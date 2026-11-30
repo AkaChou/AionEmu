@@ -78,24 +78,24 @@ class AbyssInstanceEntryRequirementTest {
 			DataManager.INSTANCE_EXIT_DATA = (InstanceExitData) JAXBContext.newInstance(InstanceExitData.class)
 					.createUnmarshaller().unmarshal(INSTANCE_EXITS.toFile());
 
-			assertTrue(TeleportService2.isAbyssExitInstance(300050000, Race.ELYOS));
-			assertTrue(TeleportService2.isAbyssExitInstance(300060000, Race.ASMODIANS));
-			assertTrue(TeleportService2.isAbyssExitInstance(300070000, Race.ELYOS));
-			assertTrue(TeleportService2.isAbyssExitInstance(300090000, Race.ASMODIANS));
-			assertTrue(TeleportService2.isAbyssExitInstance(301720000, Race.ELYOS));
-			assertTrue(TeleportService2.isAbyssExitInstance(310160000, Race.ELYOS));
-			assertTrue(TeleportService2.isAbyssExitInstance(320160000, Race.ASMODIANS));
+			assertTrue(TeleportEntryRequirements.isAbyssExitInstance(300050000, Race.ELYOS));
+			assertTrue(TeleportEntryRequirements.isAbyssExitInstance(300060000, Race.ASMODIANS));
+			assertTrue(TeleportEntryRequirements.isAbyssExitInstance(300070000, Race.ELYOS));
+			assertTrue(TeleportEntryRequirements.isAbyssExitInstance(300090000, Race.ASMODIANS));
+			assertTrue(TeleportEntryRequirements.isAbyssExitInstance(301720000, Race.ELYOS));
+			assertTrue(TeleportEntryRequirements.isAbyssExitInstance(310160000, Race.ELYOS));
+			assertTrue(TeleportEntryRequirements.isAbyssExitInstance(320160000, Race.ASMODIANS));
 
 			// 黑暗普埃塔的配置出口是天族因特尔蒂卡/魔族贝鲁斯兰；其欧比斯出口是副本内传送 NPC，
 			// 因此必须在入口门户上单独配置欧比斯入场任务前置。
 			// Dark Poeta's configured exit is Heiron/Beluslan; its Abyss route is an in-instance portal,
 			// so the Abyss entry requirement is attached to its entry portals instead.
-			assertFalse(TeleportService2.isAbyssExitInstance(300040000, Race.ELYOS));
-			assertFalse(TeleportService2.isAbyssExitInstance(300040000, Race.ASMODIANS));
-			assertTrue(TeleportService2.grantsAbyssAccess(300040000, Race.ELYOS));
-			assertTrue(TeleportService2.grantsAbyssAccess(300040000, Race.ASMODIANS));
-			assertTrue(TeleportService2.grantsAbyssAccess(300050000, Race.ELYOS));
-			assertFalse(TeleportService2.grantsAbyssAccess(310110000, Race.ELYOS));
+			assertFalse(TeleportEntryRequirements.isAbyssExitInstance(300040000, Race.ELYOS));
+			assertFalse(TeleportEntryRequirements.isAbyssExitInstance(300040000, Race.ASMODIANS));
+			assertTrue(TeleportEntryRequirements.grantsAbyssAccess(300040000, Race.ELYOS));
+			assertTrue(TeleportEntryRequirements.grantsAbyssAccess(300040000, Race.ASMODIANS));
+			assertTrue(TeleportEntryRequirements.grantsAbyssAccess(300050000, Race.ELYOS));
+			assertFalse(TeleportEntryRequirements.grantsAbyssAccess(310110000, Race.ELYOS));
 		} finally {
 			DataManager.INSTANCE_EXIT_DATA = previous;
 		}

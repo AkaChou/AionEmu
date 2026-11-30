@@ -32,6 +32,7 @@ import com.aionemu.gameserver.skillengine.model.Skill;
 import com.aionemu.gameserver.skillengine.model.Skill.SkillMethod;
 import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.utils.PacketSendUtility;
+import com.aionemu.gameserver.services.teleport.TeleportEntryRequirements;
 
 /**
  * 客户端使用物品请求包；按 type 分支处理取消、目标物、副本重置、多回城与染色等。
@@ -155,23 +156,23 @@ public class CM_USE_ITEM extends AionClientPacket {
 					.STR_CANNOT_USE_ITEM_TOO_LOW_LEVEL_MUST_BE_THIS_LEVEL(item.getNameId(), requiredLevel));
 			return;
 		}
-		if (TeleportService2.isAbyssEntryWorld(item.getItemTemplate().getReturnWorldId())
-				&& !TeleportService2.meetsAbyssEntryRequirement(player)) {
+		if (TeleportEntryRequirements.isAbyssEntryWorld(item.getItemTemplate().getReturnWorldId())
+				&& !TeleportEntryRequirements.meetsAbyssEntryRequirement(player)) {
 			PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_MSG_CANNOT_TELEPORT_TO_ABYSS);
 			return;
 		}
-		if (TeleportService2.isBalaureaEntryWorld(item.getItemTemplate().getReturnWorldId())
-				&& !TeleportService2.meetsBalaureaEntryRequirement(player, item.getItemTemplate().getReturnWorldId())) {
+		if (TeleportEntryRequirements.isBalaureaEntryWorld(item.getItemTemplate().getReturnWorldId())
+				&& !TeleportEntryRequirements.meetsBalaureaEntryRequirement(player, item.getItemTemplate().getReturnWorldId())) {
 			PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_CANNOT_MOVE_TO_AIRPORT_NEED_FINISH_QUEST);
 			return;
 		}
-		if (TeleportService2.isKahrunEntryWorld(item.getItemTemplate().getReturnWorldId())
-				&& !TeleportService2.meetsKahrunEntryRequirement(player)) {
+		if (TeleportEntryRequirements.isKahrunEntryWorld(item.getItemTemplate().getReturnWorldId())
+				&& !TeleportEntryRequirements.meetsKahrunEntryRequirement(player)) {
 			PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_CANNOT_MOVE_TO_AIRPORT_NEED_FINISH_QUEST);
 			return;
 		}
-		if (TeleportService2.isArchDaevaEntryWorld(item.getItemTemplate().getReturnWorldId())
-				&& !TeleportService2.meetsArchDaevaEntryRequirement(player,
+		if (TeleportEntryRequirements.isArchDaevaEntryWorld(item.getItemTemplate().getReturnWorldId())
+				&& !TeleportEntryRequirements.meetsArchDaevaEntryRequirement(player,
 						item.getItemTemplate().getReturnWorldId())) {
 			PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_CANNOT_MOVE_TO_AIRPORT_NEED_FINISH_QUEST);
 			return;

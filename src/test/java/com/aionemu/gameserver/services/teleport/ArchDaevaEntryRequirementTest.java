@@ -37,45 +37,45 @@ class ArchDaevaEntryRequirementTest {
 
 	@Test
 	void reachingTheRacialTeleportStepUnlocksTheHomeWorld() {
-		assertFalse(TeleportService2.meetsArchDaevaEntryRequirement(Race.ELYOS, ILUMA,
+		assertFalse(TeleportEntryRequirements.meetsArchDaevaEntryRequirement(Race.ELYOS, ILUMA,
 			questState(10520, QuestStatus.START, 3)));
-		assertTrue(TeleportService2.meetsArchDaevaEntryRequirement(Race.ELYOS, ILUMA,
+		assertTrue(TeleportEntryRequirements.meetsArchDaevaEntryRequirement(Race.ELYOS, ILUMA,
 			questState(10520, QuestStatus.START, 4)));
-		assertTrue(TeleportService2.meetsArchDaevaEntryRequirement(Race.ELYOS, ILUMA,
+		assertTrue(TeleportEntryRequirements.meetsArchDaevaEntryRequirement(Race.ELYOS, ILUMA,
 			questState(10520, QuestStatus.REWARD, 5)));
-		assertTrue(TeleportService2.meetsArchDaevaEntryRequirement(Race.ELYOS, ILUMA,
+		assertTrue(TeleportEntryRequirements.meetsArchDaevaEntryRequirement(Race.ELYOS, ILUMA,
 			questState(10520, QuestStatus.COMPLETE, 0)));
 
-		assertFalse(TeleportService2.meetsArchDaevaEntryRequirement(Race.ASMODIANS, NORSVOLD,
+		assertFalse(TeleportEntryRequirements.meetsArchDaevaEntryRequirement(Race.ASMODIANS, NORSVOLD,
 			questState(20520, QuestStatus.START, 3)));
-		assertTrue(TeleportService2.meetsArchDaevaEntryRequirement(Race.ASMODIANS, NORSVOLD,
+		assertTrue(TeleportEntryRequirements.meetsArchDaevaEntryRequirement(Race.ASMODIANS, NORSVOLD,
 			questState(20520, QuestStatus.START, 4)));
-		assertTrue(TeleportService2.meetsArchDaevaEntryRequirement(Race.ASMODIANS, NORSVOLD,
+		assertTrue(TeleportEntryRequirements.meetsArchDaevaEntryRequirement(Race.ASMODIANS, NORSVOLD,
 			questState(20520, QuestStatus.COMPLETE, 0)));
 	}
 
 	@Test
 	void earlierStepsWrongQuestAndMissingStateDoNotUnlockTravel() {
-		assertFalse(TeleportService2.meetsArchDaevaEntryRequirement(Race.ELYOS, ILUMA,
+		assertFalse(TeleportEntryRequirements.meetsArchDaevaEntryRequirement(Race.ELYOS, ILUMA,
 			questState(10520, QuestStatus.START, 0)));
-		assertFalse(TeleportService2.meetsArchDaevaEntryRequirement(Race.ELYOS, ILUMA,
+		assertFalse(TeleportEntryRequirements.meetsArchDaevaEntryRequirement(Race.ELYOS, ILUMA,
 			questState(20520, QuestStatus.COMPLETE, 0)));
-		assertFalse(TeleportService2.meetsArchDaevaEntryRequirement(Race.ELYOS, ILUMA, null));
-		assertFalse(TeleportService2.meetsArchDaevaEntryRequirement(Race.ASMODIANS, NORSVOLD,
+		assertFalse(TeleportEntryRequirements.meetsArchDaevaEntryRequirement(Race.ELYOS, ILUMA, null));
+		assertFalse(TeleportEntryRequirements.meetsArchDaevaEntryRequirement(Race.ASMODIANS, NORSVOLD,
 			questState(20520, QuestStatus.START, 3)));
-		assertFalse(TeleportService2.meetsArchDaevaEntryRequirement(Race.ASMODIANS, NORSVOLD,
+		assertFalse(TeleportEntryRequirements.meetsArchDaevaEntryRequirement(Race.ASMODIANS, NORSVOLD,
 			questState(10520, QuestStatus.COMPLETE, 0)));
-		assertFalse(TeleportService2.meetsArchDaevaEntryRequirement(Race.ASMODIANS, NORSVOLD, null));
+		assertFalse(TeleportEntryRequirements.meetsArchDaevaEntryRequirement(Race.ASMODIANS, NORSVOLD, null));
 	}
 
 	@Test
 	void oppositeRaceAndUngatedWorldsKeepTheirExistingRules() {
-		assertTrue(TeleportService2.meetsArchDaevaEntryRequirement(Race.ASMODIANS, ILUMA,
+		assertTrue(TeleportEntryRequirements.meetsArchDaevaEntryRequirement(Race.ASMODIANS, ILUMA,
 			questState(20520, QuestStatus.START, 0)));
-		assertTrue(TeleportService2.meetsArchDaevaEntryRequirement(Race.ELYOS, NORSVOLD,
+		assertTrue(TeleportEntryRequirements.meetsArchDaevaEntryRequirement(Race.ELYOS, NORSVOLD,
 			questState(10520, QuestStatus.START, 0)));
-		assertTrue(TeleportService2.meetsArchDaevaEntryRequirement(Race.PC_ALL, ILUMA, null));
-		assertTrue(TeleportService2.meetsArchDaevaEntryRequirement(Race.ELYOS, 110010000, null));
+		assertTrue(TeleportEntryRequirements.meetsArchDaevaEntryRequirement(Race.PC_ALL, ILUMA, null));
+		assertTrue(TeleportEntryRequirements.meetsArchDaevaEntryRequirement(Race.ELYOS, 110010000, null));
 	}
 
 	@Test

@@ -70,24 +70,24 @@ public class PortalService {
 		int mapId = loc.getWorldId();
 		int playerSize = portalPath.getPlayerCount();
 		boolean isInstance = portalPath.isInstance();
-		if (TeleportService2.isKahrunEntryWorld(mapId) && !TeleportService2.meetsKahrunEntryRequirement(player)) {
+		if (TeleportEntryRequirements.isKahrunEntryWorld(mapId) && !TeleportEntryRequirements.meetsKahrunEntryRequirement(player)) {
 			PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_CANNOT_MOVE_TO_AIRPORT_NEED_FINISH_QUEST);
 			return;
 		}
-		if (TeleportService2.isArchDaevaEntryWorld(mapId)
-				&& !TeleportService2.meetsArchDaevaEntryRequirement(player, mapId)) {
+		if (TeleportEntryRequirements.isArchDaevaEntryWorld(mapId)
+				&& !TeleportEntryRequirements.meetsArchDaevaEntryRequirement(player, mapId)) {
 			PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_CANNOT_MOVE_TO_AIRPORT_NEED_FINISH_QUEST);
 			return;
 		}
-		if (TeleportService2.isAbyssEntryWorld(mapId)
+		if (TeleportEntryRequirements.isAbyssEntryWorld(mapId)
 				&& !isAbyssEntryAllowed(mapId, player.getWorldId(), player.isInInstance(),
-						TeleportService2.meetsAbyssEntryRequirement(player))) {
+						TeleportEntryRequirements.meetsAbyssEntryRequirement(player))) {
 			PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_MSG_CANNOT_TELEPORT_TO_ABYSS);
 			return;
 		}
-		if (TeleportService2.isBalaureaEntryWorld(mapId)
+		if (TeleportEntryRequirements.isBalaureaEntryWorld(mapId)
 				&& !isBalaureaEntryAllowed(mapId, player.getWorldId(), player.isInInstance(),
-						TeleportService2.meetsBalaureaEntryRequirement(player, mapId))) {
+						TeleportEntryRequirements.meetsBalaureaEntryRequirement(player, mapId))) {
 			PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_CANNOT_MOVE_TO_AIRPORT_NEED_FINISH_QUEST);
 			return;
 		}
@@ -95,8 +95,8 @@ public class PortalService {
 		// 该硬门禁不受管理员/会员的任务跳过权限影响。
 		// Instances leading into the Abyss by exit data or in-instance portal require Abyss entry qualification,
 		// and this hard gate is not bypassable by instance quest permissions.
-		if (isInstance && TeleportService2.grantsAbyssAccess(mapId, player.getRace())
-				&& !TeleportService2.meetsAbyssEntryRequirement(player)) {
+		if (isInstance && TeleportEntryRequirements.grantsAbyssAccess(mapId, player.getRace())
+				&& !TeleportEntryRequirements.meetsAbyssEntryRequirement(player)) {
 			PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_MSG_CANNOT_TELEPORT_TO_ABYSS);
 			return;
 		}
@@ -105,8 +105,8 @@ public class PortalService {
 		// Hard gate for the corridor (Silentera Canyon) entry: the racial "corridor advance preparation"
 		// mission must be complete; like the Abyss/Balaurea hard gates it is not bypassable by
 		// admin/membership quest-skip permissions.
-		if (TeleportService2.isSilenteraCorridorEntryWorld(mapId)
-				&& !TeleportService2.meetsSilenteraCorridorEntryRequirement(player)) {
+		if (TeleportEntryRequirements.isSilenteraCorridorEntryWorld(mapId)
+				&& !TeleportEntryRequirements.meetsSilenteraCorridorEntryRequirement(player)) {
 			PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_CANNOT_MOVE_TO_AIRPORT_NEED_FINISH_QUEST);
 			return;
 		}
@@ -354,12 +354,12 @@ public class PortalService {
 	}
 
 	static boolean isSameBalaureaRegion(int targetWorldId, int currentWorldId) {
-		if (TeleportService2.isInggisonEntryWorld(targetWorldId)
-				&& TeleportService2.isInggisonEntryWorld(currentWorldId)) {
+		if (TeleportEntryRequirements.isInggisonEntryWorld(targetWorldId)
+				&& TeleportEntryRequirements.isInggisonEntryWorld(currentWorldId)) {
 			return true;
 		}
-		return TeleportService2.isGelkmarosEntryWorld(targetWorldId)
-				&& TeleportService2.isGelkmarosEntryWorld(currentWorldId);
+		return TeleportEntryRequirements.isGelkmarosEntryWorld(targetWorldId)
+				&& TeleportEntryRequirements.isGelkmarosEntryWorld(currentWorldId);
 	}
 
 	/**

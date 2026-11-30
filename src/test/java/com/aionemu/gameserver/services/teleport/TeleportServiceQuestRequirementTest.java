@@ -41,76 +41,76 @@ class TeleportServiceQuestRequirementTest {
 
 	@Test
 	void completedQuestAlwaysMeetsRequirement() {
-		assertTrue(TeleportService2.meetsQuestRequirement(questState(10520, QuestStatus.COMPLETE, 0), 0));
+		assertTrue(TeleportEntryRequirements.meetsQuestRequirement(questState(10520, QuestStatus.COMPLETE, 0), 0));
 	}
 
 	@Test
 	void configuredProgressStepAllowsActiveAndRewardQuest() {
-		assertTrue(TeleportService2.meetsQuestRequirement(questState(10520, QuestStatus.START, 4), 4));
-		assertTrue(TeleportService2.meetsQuestRequirement(questState(10520, QuestStatus.REWARD, 6), 4));
-		assertFalse(TeleportService2.meetsQuestRequirement(questState(10520, QuestStatus.START, 3), 4));
-		assertFalse(TeleportService2.meetsQuestRequirement(questState(10520, QuestStatus.START, 4), 0));
-		assertFalse(TeleportService2.meetsQuestRequirement(null, 4));
+		assertTrue(TeleportEntryRequirements.meetsQuestRequirement(questState(10520, QuestStatus.START, 4), 4));
+		assertTrue(TeleportEntryRequirements.meetsQuestRequirement(questState(10520, QuestStatus.REWARD, 6), 4));
+		assertFalse(TeleportEntryRequirements.meetsQuestRequirement(questState(10520, QuestStatus.START, 3), 4));
+		assertFalse(TeleportEntryRequirements.meetsQuestRequirement(questState(10520, QuestStatus.START, 4), 0));
+		assertFalse(TeleportEntryRequirements.meetsQuestRequirement(null, 4));
 	}
 
 	@Test
 	void abyssEntryRequiresTheTerminalQuestOfTheRacialChain() {
-		assertEquals(1044, TeleportService2.getAbyssEntryQuestId(Race.ELYOS));
-		assertEquals(2042, TeleportService2.getAbyssEntryQuestId(Race.ASMODIANS));
-		assertEquals(0, TeleportService2.getAbyssEntryQuestId(Race.PC_ALL));
+		assertEquals(1044, TeleportEntryRequirements.getAbyssEntryQuestId(Race.ELYOS));
+		assertEquals(2042, TeleportEntryRequirements.getAbyssEntryQuestId(Race.ASMODIANS));
+		assertEquals(0, TeleportEntryRequirements.getAbyssEntryQuestId(Race.PC_ALL));
 
-		assertTrue(TeleportService2.meetsAbyssEntryRequirement(Race.ELYOS,
+		assertTrue(TeleportEntryRequirements.meetsAbyssEntryRequirement(Race.ELYOS,
 				questState(1044, QuestStatus.COMPLETE, 0)));
-		assertTrue(TeleportService2.meetsAbyssEntryRequirement(Race.ASMODIANS,
+		assertTrue(TeleportEntryRequirements.meetsAbyssEntryRequirement(Race.ASMODIANS,
 				questState(2042, QuestStatus.COMPLETE, 0)));
 		// 链中段任务完成不构成入场资格。 / Completing a mid-chain quest does not qualify for entry.
-		assertFalse(TeleportService2.meetsAbyssEntryRequirement(Race.ELYOS,
+		assertFalse(TeleportEntryRequirements.meetsAbyssEntryRequirement(Race.ELYOS,
 				questState(1922, QuestStatus.COMPLETE, 0)));
-		assertFalse(TeleportService2.meetsAbyssEntryRequirement(Race.ASMODIANS,
+		assertFalse(TeleportEntryRequirements.meetsAbyssEntryRequirement(Race.ASMODIANS,
 				questState(2947, QuestStatus.COMPLETE, 0)));
-		assertFalse(TeleportService2.meetsAbyssEntryRequirement(Race.ELYOS,
+		assertFalse(TeleportEntryRequirements.meetsAbyssEntryRequirement(Race.ELYOS,
 				questState(1044, QuestStatus.START, 9)));
-		assertFalse(TeleportService2.meetsAbyssEntryRequirement(Race.ELYOS,
+		assertFalse(TeleportEntryRequirements.meetsAbyssEntryRequirement(Race.ELYOS,
 				questState(1044, QuestStatus.REWARD, 9)));
-		assertFalse(TeleportService2.meetsAbyssEntryRequirement(Race.ASMODIANS, null));
+		assertFalse(TeleportEntryRequirements.meetsAbyssEntryRequirement(Race.ASMODIANS, null));
 	}
 
 	@Test
 	void balaureaEntryRequiresTheRacialMissionToBeCompleteOrBoardedShip() {
-		assertEquals(10031, TeleportService2.getBalaureaEntryQuestId(Race.ELYOS));
-		assertEquals(20031, TeleportService2.getBalaureaEntryQuestId(Race.ASMODIANS));
-		assertEquals(3, TeleportService2.getBalaureaEntryQuestStep(Race.ELYOS));
-		assertEquals(3, TeleportService2.getBalaureaEntryQuestStep(Race.ASMODIANS));
-		assertEquals(0, TeleportService2.getBalaureaEntryQuestId(Race.PC_ALL));
+		assertEquals(10031, TeleportEntryRequirements.getBalaureaEntryQuestId(Race.ELYOS));
+		assertEquals(20031, TeleportEntryRequirements.getBalaureaEntryQuestId(Race.ASMODIANS));
+		assertEquals(3, TeleportEntryRequirements.getBalaureaEntryQuestStep(Race.ELYOS));
+		assertEquals(3, TeleportEntryRequirements.getBalaureaEntryQuestStep(Race.ASMODIANS));
+		assertEquals(0, TeleportEntryRequirements.getBalaureaEntryQuestId(Race.PC_ALL));
 
 		// 完成使命允许传送 / Complete quest allows entry
-		assertTrue(TeleportService2.meetsBalaureaEntryRequirement(Race.ELYOS, Race.ELYOS,
+		assertTrue(TeleportEntryRequirements.meetsBalaureaEntryRequirement(Race.ELYOS, Race.ELYOS,
 				questState(10031, QuestStatus.COMPLETE, 0)));
-		assertTrue(TeleportService2.meetsBalaureaEntryRequirement(Race.ASMODIANS, Race.ASMODIANS,
+		assertTrue(TeleportEntryRequirements.meetsBalaureaEntryRequirement(Race.ASMODIANS, Race.ASMODIANS,
 				questState(20031, QuestStatus.COMPLETE, 0)));
 
 		// 登舰前步骤（var0 = 0, 1, 2）未激活龙界传送资格 / Steps before boarding ship disallowed
-		assertFalse(TeleportService2.meetsBalaureaEntryRequirement(Race.ELYOS, Race.ELYOS,
+		assertFalse(TeleportEntryRequirements.meetsBalaureaEntryRequirement(Race.ELYOS, Race.ELYOS,
 				questState(10031, QuestStatus.START, 0)));
-		assertFalse(TeleportService2.meetsBalaureaEntryRequirement(Race.ELYOS, Race.ELYOS,
+		assertFalse(TeleportEntryRequirements.meetsBalaureaEntryRequirement(Race.ELYOS, Race.ELYOS,
 				questState(10031, QuestStatus.START, 2)));
 
 		// 登舰后及英吉斯温内后续步骤（var0 >= 3）均允许传送 / Boarded airship and beyond allowed
-		assertTrue(TeleportService2.meetsBalaureaEntryRequirement(Race.ELYOS, Race.ELYOS,
+		assertTrue(TeleportEntryRequirements.meetsBalaureaEntryRequirement(Race.ELYOS, Race.ELYOS,
 				questState(10031, QuestStatus.START, 3)));
-		assertTrue(TeleportService2.meetsBalaureaEntryRequirement(Race.ELYOS, Race.ELYOS,
+		assertTrue(TeleportEntryRequirements.meetsBalaureaEntryRequirement(Race.ELYOS, Race.ELYOS,
 				questState(10031, QuestStatus.START, 4)));
-		assertTrue(TeleportService2.meetsBalaureaEntryRequirement(Race.ELYOS, Race.ELYOS,
+		assertTrue(TeleportEntryRequirements.meetsBalaureaEntryRequirement(Race.ELYOS, Race.ELYOS,
 				questState(10031, QuestStatus.REWARD, 10)));
-		assertTrue(TeleportService2.meetsBalaureaEntryRequirement(Race.ASMODIANS, Race.ASMODIANS,
+		assertTrue(TeleportEntryRequirements.meetsBalaureaEntryRequirement(Race.ASMODIANS, Race.ASMODIANS,
 				questState(20031, QuestStatus.START, 3)));
 
 		// 异族不满足 / Opposing race is disallowed
-		assertFalse(TeleportService2.meetsBalaureaEntryRequirement(Race.ELYOS, Race.ASMODIANS,
+		assertFalse(TeleportEntryRequirements.meetsBalaureaEntryRequirement(Race.ELYOS, Race.ASMODIANS,
 				questState(10031, QuestStatus.COMPLETE, 0)));
-		assertFalse(TeleportService2.meetsBalaureaEntryRequirement(Race.ASMODIANS, Race.ELYOS,
+		assertFalse(TeleportEntryRequirements.meetsBalaureaEntryRequirement(Race.ASMODIANS, Race.ELYOS,
 				questState(20031, QuestStatus.COMPLETE, 0)));
-		assertFalse(TeleportService2.meetsBalaureaEntryRequirement(Race.ASMODIANS, Race.ASMODIANS, null));
+		assertFalse(TeleportEntryRequirements.meetsBalaureaEntryRequirement(Race.ASMODIANS, Race.ASMODIANS, null));
 	}
 
 	@Test

@@ -32,27 +32,27 @@ class SilenteraCorridorEntryRequirementTest {
 
 	@Test
 	void completedPreparationUnlocksCorridorTravel() {
-		assertTrue(TeleportService2.isSilenteraCorridorEntryWorld(600010000));
-		assertTrue(TeleportService2.meetsSilenteraCorridorEntryRequirement(Race.ELYOS,
+		assertTrue(TeleportEntryRequirements.isSilenteraCorridorEntryWorld(600010000));
+		assertTrue(TeleportEntryRequirements.meetsSilenteraCorridorEntryRequirement(Race.ELYOS,
 				questState(10035, QuestStatus.COMPLETE, 0)));
-		assertTrue(TeleportService2.meetsSilenteraCorridorEntryRequirement(Race.ASMODIANS,
+		assertTrue(TeleportEntryRequirements.meetsSilenteraCorridorEntryRequirement(Race.ASMODIANS,
 				questState(20035, QuestStatus.COMPLETE, 0)));
 	}
 
 	@Test
 	void unfinishedOrWrongRaceDoesNotUnlockTravel() {
-		assertFalse(TeleportService2.meetsSilenteraCorridorEntryRequirement(Race.ELYOS,
+		assertFalse(TeleportEntryRequirements.meetsSilenteraCorridorEntryRequirement(Race.ELYOS,
 				questState(10035, QuestStatus.START, 8)));
-		assertFalse(TeleportService2.meetsSilenteraCorridorEntryRequirement(Race.ELYOS,
+		assertFalse(TeleportEntryRequirements.meetsSilenteraCorridorEntryRequirement(Race.ELYOS,
 				questState(10035, QuestStatus.REWARD, 8)));
-		assertFalse(TeleportService2.meetsSilenteraCorridorEntryRequirement(Race.ELYOS,
+		assertFalse(TeleportEntryRequirements.meetsSilenteraCorridorEntryRequirement(Race.ELYOS,
 				questState(20035, QuestStatus.COMPLETE, 8)));
-		assertFalse(TeleportService2.meetsSilenteraCorridorEntryRequirement(Race.ASMODIANS,
+		assertFalse(TeleportEntryRequirements.meetsSilenteraCorridorEntryRequirement(Race.ASMODIANS,
 				questState(10035, QuestStatus.COMPLETE, 8)));
-		assertFalse(TeleportService2.meetsSilenteraCorridorEntryRequirement(Race.PC_ALL,
+		assertFalse(TeleportEntryRequirements.meetsSilenteraCorridorEntryRequirement(Race.PC_ALL,
 				questState(10035, QuestStatus.COMPLETE, 8)));
-		assertFalse(TeleportService2.meetsSilenteraCorridorEntryRequirement(Race.ELYOS, null));
-		assertFalse(TeleportService2.isSilenteraCorridorEntryWorld(600110000));
+		assertFalse(TeleportEntryRequirements.meetsSilenteraCorridorEntryRequirement(Race.ELYOS, null));
+		assertFalse(TeleportEntryRequirements.isSilenteraCorridorEntryWorld(600110000));
 	}
 
 	@Test

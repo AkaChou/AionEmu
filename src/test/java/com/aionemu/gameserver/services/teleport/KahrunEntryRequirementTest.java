@@ -35,34 +35,34 @@ class KahrunEntryRequirementTest {
 
 	@Test
 	void reachingKahrunTeleportStepUnlocksTravel() {
-		assertTrue(TeleportService2.meetsKahrunEntryRequirement(Race.ELYOS,
+		assertTrue(TeleportEntryRequirements.meetsKahrunEntryRequirement(Race.ELYOS,
 				questState(10100, QuestStatus.START, 1)));
-		assertTrue(TeleportService2.meetsKahrunEntryRequirement(Race.ELYOS,
+		assertTrue(TeleportEntryRequirements.meetsKahrunEntryRequirement(Race.ELYOS,
 				questState(10100, QuestStatus.START, 4)));
-		assertTrue(TeleportService2.meetsKahrunEntryRequirement(Race.ELYOS,
+		assertTrue(TeleportEntryRequirements.meetsKahrunEntryRequirement(Race.ELYOS,
 				questState(10100, QuestStatus.REWARD, 4)));
-		assertTrue(TeleportService2.meetsKahrunEntryRequirement(Race.ELYOS,
+		assertTrue(TeleportEntryRequirements.meetsKahrunEntryRequirement(Race.ELYOS,
 				questState(10100, QuestStatus.COMPLETE, 0)));
 
-		assertTrue(TeleportService2.meetsKahrunEntryRequirement(Race.ASMODIANS,
+		assertTrue(TeleportEntryRequirements.meetsKahrunEntryRequirement(Race.ASMODIANS,
 				questState(20100, QuestStatus.START, 1)));
-		assertTrue(TeleportService2.meetsKahrunEntryRequirement(Race.ASMODIANS,
+		assertTrue(TeleportEntryRequirements.meetsKahrunEntryRequirement(Race.ASMODIANS,
 				questState(20100, QuestStatus.COMPLETE, 0)));
 	}
 
 	@Test
 	void earlierStepsAndWrongRaceDoNotUnlockTravel() {
-		assertFalse(TeleportService2.meetsKahrunEntryRequirement(Race.ELYOS,
+		assertFalse(TeleportEntryRequirements.meetsKahrunEntryRequirement(Race.ELYOS,
 				questState(10100, QuestStatus.START, 0)));
-		assertFalse(TeleportService2.meetsKahrunEntryRequirement(Race.ELYOS,
+		assertFalse(TeleportEntryRequirements.meetsKahrunEntryRequirement(Race.ELYOS,
 				questState(20100, QuestStatus.COMPLETE, 0)));
-		assertFalse(TeleportService2.meetsKahrunEntryRequirement(Race.ASMODIANS,
+		assertFalse(TeleportEntryRequirements.meetsKahrunEntryRequirement(Race.ASMODIANS,
 				questState(20100, QuestStatus.START, 0)));
-		assertFalse(TeleportService2.meetsKahrunEntryRequirement(Race.ASMODIANS,
+		assertFalse(TeleportEntryRequirements.meetsKahrunEntryRequirement(Race.ASMODIANS,
 				questState(10100, QuestStatus.COMPLETE, 0)));
-		assertFalse(TeleportService2.meetsKahrunEntryRequirement(Race.PC_ALL,
+		assertFalse(TeleportEntryRequirements.meetsKahrunEntryRequirement(Race.PC_ALL,
 				questState(10100, QuestStatus.COMPLETE, 0)));
-		assertFalse(TeleportService2.meetsKahrunEntryRequirement(Race.ELYOS, null));
+		assertFalse(TeleportEntryRequirements.meetsKahrunEntryRequirement(Race.ELYOS, null));
 	}
 
 	@Test

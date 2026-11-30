@@ -110,9 +110,9 @@ class BalaureaTeleporterQuestRequirementTest {
 
 	@Test
 	void inggisonTeleportsAlwaysResolveToTheLiveWorld() {
-		assertEquals(210050000, TeleportService2.resolveInggisonWorldId(210130000));
-		assertEquals(210050000, TeleportService2.resolveInggisonWorldId(210050000));
-		assertEquals(210040000, TeleportService2.resolveInggisonWorldId(210040000));
+		assertEquals(210050000, TeleportEntryRequirements.resolveInggisonWorldId(210130000));
+		assertEquals(210050000, TeleportEntryRequirements.resolveInggisonWorldId(210050000));
+		assertEquals(210040000, TeleportEntryRequirements.resolveInggisonWorldId(210040000));
 	}
 
 	private static void assertDialogPortal(Portal2Data data, int npcId, int dialogId, int locId, Race race, int questId) {

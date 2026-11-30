@@ -18,6 +18,7 @@ import com.aionemu.gameserver.services.teleport.MultiReturnService;
 import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import lombok.Getter;
+import com.aionemu.gameserver.services.teleport.TeleportEntryRequirements;
 
 /**
  * MultiReturn 动作模板（静态数据/XML）。
@@ -47,23 +48,23 @@ public class MultiReturnAction extends AbstractItemAction {
 		if (returnData == null) {
 			return false;
 		}
-		if (TeleportService2.isAbyssEntryWorld(returnData.getWorldId())
-				&& !TeleportService2.meetsAbyssEntryRequirement(player)) {
+		if (TeleportEntryRequirements.isAbyssEntryWorld(returnData.getWorldId())
+				&& !TeleportEntryRequirements.meetsAbyssEntryRequirement(player)) {
 			PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_MSG_CANNOT_TELEPORT_TO_ABYSS);
 			return false;
 		}
-		if (TeleportService2.isBalaureaEntryWorld(returnData.getWorldId())
-				&& !TeleportService2.meetsBalaureaEntryRequirement(player, returnData.getWorldId())) {
+		if (TeleportEntryRequirements.isBalaureaEntryWorld(returnData.getWorldId())
+				&& !TeleportEntryRequirements.meetsBalaureaEntryRequirement(player, returnData.getWorldId())) {
 			PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_CANNOT_MOVE_TO_AIRPORT_NEED_FINISH_QUEST);
 			return false;
 		}
-		if (TeleportService2.isKahrunEntryWorld(returnData.getWorldId())
-				&& !TeleportService2.meetsKahrunEntryRequirement(player)) {
+		if (TeleportEntryRequirements.isKahrunEntryWorld(returnData.getWorldId())
+				&& !TeleportEntryRequirements.meetsKahrunEntryRequirement(player)) {
 			PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_CANNOT_MOVE_TO_AIRPORT_NEED_FINISH_QUEST);
 			return false;
 		}
-		if (TeleportService2.isArchDaevaEntryWorld(returnData.getWorldId())
-				&& !TeleportService2.meetsArchDaevaEntryRequirement(player, returnData.getWorldId())) {
+		if (TeleportEntryRequirements.isArchDaevaEntryWorld(returnData.getWorldId())
+				&& !TeleportEntryRequirements.meetsArchDaevaEntryRequirement(player, returnData.getWorldId())) {
 			PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_CANNOT_MOVE_TO_AIRPORT_NEED_FINISH_QUEST);
 			return false;
 		}
