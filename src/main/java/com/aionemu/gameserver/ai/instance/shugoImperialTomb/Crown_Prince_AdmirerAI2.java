@@ -1,6 +1,5 @@
 package com.aionemu.gameserver.ai.instance.shugoImperialTomb;
 
-
 import com.aionemu.boot.i18n.I18n;
 import com.aionemu.gameserver.ai2.AbstractAI;
 import com.aionemu.gameserver.ai2.AI2Actions;
@@ -15,8 +14,6 @@ import com.aionemu.gameserver.network.aion.serverpackets.SM_DIALOG_WINDOW;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_EMOTION;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.utils.PacketSendUtility;
-
-import java.util.List;
 
 /**
  * Shugo Imperial Tomb 副本 NPC AI：Crown Prince Admirer（@AIName "Crown_Prince_Admirer"），继承 NpcAI2。
@@ -87,15 +84,6 @@ public class Crown_Prince_AdmirerAI2 extends NpcAI2 {
 		npc.setState(1);
 		npc.getMoveController().moveToPoint(x, y, z);
 		PacketSendUtility.broadcastPacket(npc, new SM_EMOTION(npc, EmotionType.START_EMOTE2, 0, npc.getObjectId()));
-	}
-
-	protected void despawnNpc(int npcId) {
-		if (getPosition().getWorldMapInstance().getNpcs(npcId) != null) {
-			List<Npc> npcs = getPosition().getWorldMapInstance().getNpcs(npcId);
-			for (Npc npc: npcs) {
-				npc.getController().onDelete();
-			}
-		}
 	}
 
 	/**

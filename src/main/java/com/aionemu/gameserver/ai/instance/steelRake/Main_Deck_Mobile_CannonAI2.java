@@ -35,11 +35,11 @@ public class Main_Deck_Mobile_CannonAI2 extends ActionItemNpcAI2
 			if (worldPosition.getMapId() == 300100000) {
 				SkillEngine.getInstance().getSkill(getOwner(), 21126, 60, getOwner()).useNoAnimationSkill(); // 破坏封印 / Destroy Seal.
 				ThreadPoolManager.getInstance().schedule(() -> {
-					despawnNpc(214968);
-					despawnNpc(215402);
-					despawnNpc(215403);
-					despawnNpc(215404);
-					despawnNpc(215405);
+					despawnNpcSilently(214968);
+					despawnNpcSilently(215402);
+					despawnNpcSilently(215403);
+					despawnNpcSilently(215404);
+					despawnNpcSilently(215405);
 				}, 5000);
 			}
 		}
@@ -63,7 +63,7 @@ public class Main_Deck_Mobile_CannonAI2 extends ActionItemNpcAI2
 	 * Silently kill all NPCs of the given ID in the instance.
 	 * @param npcId 要清除的 NPC ID / NPC ID to remove
 	 */
-	private void despawnNpc(int npcId) {
+	private void despawnNpcSilently(int npcId) {
 		if (getPosition().getWorldMapInstance().getNpcs(npcId) != null) {
 			List<Npc> npcs = getPosition().getWorldMapInstance().getNpcs(npcId);
 			for (Npc npc: npcs) {

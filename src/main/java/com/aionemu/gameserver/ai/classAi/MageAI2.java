@@ -1,14 +1,10 @@
 package com.aionemu.gameserver.ai.classAi;
 
-
-
-
 import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.model.actions.PlayerActions;
 import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 
 import java.util.ArrayList;
@@ -105,7 +101,6 @@ public class MageAI2 extends AggressiveNpcAI2 {
 	public boolean canThink() {
 		return canThink;
 	}
-
 
 	private List<Player> getLifedPlayers() {
 		List<Player> players = new ArrayList<>();
@@ -396,12 +391,4 @@ public class MageAI2 extends AggressiveNpcAI2 {
 		super.handleDied();
 	}
 
-	private void despawnNpc(int npcId) {
-		if (getPosition().getWorldMapInstance().getNpcs(npcId) != null) {
-			List<Npc> npcs = getPosition().getWorldMapInstance().getNpcs(npcId);
-			for (Npc npc : npcs) {
-				npc.getController().onDelete();
-			}
-		}
-	}
 }

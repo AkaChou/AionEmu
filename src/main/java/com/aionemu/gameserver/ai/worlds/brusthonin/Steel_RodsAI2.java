@@ -1,12 +1,9 @@
 package com.aionemu.gameserver.ai.worlds.brusthonin;
 
-
 import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.ai2.NpcAI2;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 
-import java.util.List;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 
 /**
@@ -27,12 +24,4 @@ public class Steel_RodsAI2 extends NpcAI2
 		AI2Actions.scheduleRespawn(this);
 	}
 
-	private void despawnNpc(int npcId) {
-		if (getPosition().getWorldMapInstance().getNpcs(npcId) != null) {
-			List<Npc> npcs = getPosition().getWorldMapInstance().getNpcs(npcId);
-			for (Npc npc: npcs) {
-				npc.getController().onDelete();
-			}
-		}
-	}
 }

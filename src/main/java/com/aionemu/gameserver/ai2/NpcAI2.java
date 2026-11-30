@@ -24,6 +24,8 @@ import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
 import com.aionemu.gameserver.utils.MathUtil;
 import com.aionemu.gameserver.world.knownlist.KnownList;
 
+import java.util.List;
+
 /**
  * 通用 NPC AI：封装 NPC 数据访问，并处理激活/刷新/死亡/喊话等基础事件。
  * General NPC AI: wraps NPC data access and handles basic activate/spawn/death/shout events.
@@ -130,6 +132,31 @@ public class NpcAI2 extends AITemplate {
 	 */
 	protected VisibleObject getCreator() {
 		return getOwner().getCreator();
+	}
+
+	/**
+	 * 移除指定 NPC ID 对应的所有 NPC。
+	 * Despawns every NPC that matches the given NPC id.
+	 * @param npcId NPC 模板 ID / NPC template id
+	 */
+	protected void despawnNpc(int npcId) {
+		if (getPosition().getWorldMapInstance().getNpcs(npcId) != null) {
+			List<Npc> npcs = getPosition().getWorldMapInstance().getNpcs(npcId);
+			for (Npc npc : npcs) {
+				npc.getController().onDelete();
+			}
+		}
+	}
+
+	/**
+	 * 移除指定 NPC。
+	 * Despawns the given NPC.
+	 * @param npc 目标 NPC / target NPC
+	 */
+	protected void despawnNpc(Npc npc) {
+		if (npc != null) {
+			npc.getController().onDelete();
+		}
 	}
 
 	/**

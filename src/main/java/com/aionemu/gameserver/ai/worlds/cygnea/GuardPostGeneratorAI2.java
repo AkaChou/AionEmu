@@ -1,11 +1,8 @@
 package com.aionemu.gameserver.ai.worlds.cygnea;
 
-
-
 import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.ai2.NpcAI2;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.VisibleObject;
 import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
 import com.aionemu.gameserver.skillengine.SkillEngine;
@@ -13,7 +10,6 @@ import com.aionemu.gameserver.spawnengine.SpawnEngine;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import java.util.List;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 
 /**
@@ -71,12 +67,4 @@ public class GuardPostGeneratorAI2 extends NpcAI2
 		return false;
 	}
 
-	private void despawnNpc(int npcId) {
-		if (getPosition().getWorldMapInstance().getNpcs(npcId) != null) {
-			List<Npc> npcs = getPosition().getWorldMapInstance().getNpcs(npcId);
-			for (Npc npc: npcs) {
-				npc.getController().onDelete();
-			}
-		}
-	}
 }

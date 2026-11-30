@@ -1,15 +1,12 @@
 package com.aionemu.gameserver.ai.worlds.cygnea;
 
-
 import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.utils.MathUtil;
 
-import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 
@@ -46,12 +43,4 @@ public class Stygian_Mist_WarriorAI2 extends AggressiveNpcAI2
 		return false;
 	}
 
-	private void despawnNpc(int npcId) {
-		if (getPosition().getWorldMapInstance().getNpcs(npcId) != null) {
-			List<Npc> npcs = getPosition().getWorldMapInstance().getNpcs(npcId);
-			for (Npc npc: npcs) {
-				npc.getController().onDelete();
-			}
-		}
-	}
 }

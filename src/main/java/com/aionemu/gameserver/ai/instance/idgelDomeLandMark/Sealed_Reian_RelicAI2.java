@@ -1,16 +1,13 @@
 package com.aionemu.gameserver.ai.instance.idgelDomeLandMark;
 
-
 import com.aionemu.gameserver.ai.ActionItemNpcAI2;
 import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 
-import java.util.List;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 
 /**
@@ -121,17 +118,6 @@ public class Sealed_Reian_RelicAI2 extends ActionItemNpcAI2
 		ThreadPoolManager.getInstance().schedule(() -> {
 			spawn(806378, 278.78870f, 259.61780f, 85.728119f, (byte) 0, 156); //IDFortressWar_Sub_Jewel_D04.
 		}, 20000);
-	}
-
-	private void despawnNpc(int npcId) {
-		// 按 ID 移除副本内所有同 ID 的 NPC。
-		// Removes all NPCs with the given ID from the instance.
-		if (getPosition().getWorldMapInstance().getNpcs(npcId) != null) {
-			List<Npc> npcs = getPosition().getWorldMapInstance().getNpcs(npcId);
-			for (Npc npc: npcs) {
-				npc.getController().onDelete();
-			}
-		}
 	}
 
 	@Override

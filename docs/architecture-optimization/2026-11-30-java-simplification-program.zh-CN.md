@@ -257,7 +257,7 @@
 | 批次 | 目标 | 证据 | 模式 | 风险 | 验收方式 |
 |---|---|---|---|---|---|
 | **B0** | 基线、重复哈希、golden 工具、测试基线 | 66 个 >1000 行类（B0 实测）；B0 实测 1,089 测试类/4,392 测试/0 failure/0 error/9 skipped | — | 低 | 指标表 + 基线报告 |
-| **B1** | 副本辅助方法去重：`sendMsgByRace`/`despawnNpc`/`sp`/`getNpcs`，以及 `sendMsg(String)`/`sendMessage(int,long)`/`doOnAllPlayers` 匿名类 | 83/146/119/21 个定义；67/76/56/16 份同体；1,368 次 `sendMsgByRace` 调用、1,096 次 `despawnNpc(Npc)` 调用、1,872 次 `sp` 调用 | 模板方法 / 提取超类 / 钩子 | 中 | **拆 B1a/B1b/B1c**：B1a 先迁 67 个 `isInstanceDestroyed` 字段到 `GeneralInstanceHandler`，并收 `despawnNpc(Npc)` 73（instance 部分）、`getNpcs(int)` 16；B1b 收 `despawnNpc(int)` 63 与 AI 的 3 个 `despawnNpc(Npc)`，加 `trackScheduledTask(Future<?>)` 钩子，再收 `sendMsgByRace` 80/83 与 `sp` 56 个包装器 + 9 参模板；B1c 处理 `sendMsg(String)`/`sendMessage`/`doOnAllPlayers`。**新增方法不替换** `GeneralInstanceHandler.sendMsg` 的 NpcShouts 通道；保留 `AshunatalDredgionInstance:776` 等 Future 取消；`getNpcs` 保留 Crucible 空列表变体；`instance` 可能在 `onInstanceCreate` 前为 null |
+| **B1** | 副本辅助方法去重：`sendMsgByRace`/`despawnNpc`/`sp`/`getNpcs`，以及 `sendMsg(String)`/`sendMessage(int,long)`/`doOnAllPlayers` 匿名类 | 83/146/119/21 个定义；67/76/56/16 份同体；1,368 次 `sendMsgByRace` 调用、1,096 次 `despawnNpc(Npc)` 调用、1,872 次 `sp` 调用 | 模板方法 / 提取超类 / 钩子 | 中 | **拆 B1a/B1b/B1c/B1d**：B1a 迁 67 个 `isInstanceDestroyed` 字段、instance 的 73 个 `despawnNpc(Npc)`、`getNpcs(int)` 16；B1b 收 AI 的 63 个 `despawnNpc(int)` 与 3 个 `despawnNpc(Npc)` 到 `NpcAI2`；B1c 收 `sendMsgByRace`/`sp` 并加 `trackScheduledTask(Future<?>)` 钩子；B1d 处理 `sendMsg(String)`/`sendMessage`/`doOnAllPlayers`。**新增方法不替换** `GeneralInstanceHandler.sendMsg` 的 NpcShouts 通道；保留 `AshunatalDredgionInstance:776` 等 Future 取消；`getNpcs` 保留 Crucible 空列表变体；`instance` 可能在 `onInstanceCreate` 前为 null |
 | **B2** | `Player` 冗余手写 getter/setter 清理与分类 | 手写 getter 73/setter 66；纯直读/直写 81（43/38）；已有类型级 `@Getter/@Setter` | 删除可被 Lombok 完全替代者；不新增 `@Data` | 低 | 方法名与字段名匹配才删；命名不匹配、委派、有逻辑/校验的显式保留；`javap` 对比 + 编译 + 聚焦测试 |
 | **B3** | XML 工具去重：`QuestXmlBlockExpander` 子块读取、`QuestDefinitionXmlCompiler`/`QuestDefinitionCatalogManifest` 属性读取、`RetailAiDefinitionLoader` 的 10 份 open/parse | 16 个近重复 helper/3 文件；6 个相同 SAX override；`QuestXmlBlockExpander.java:1522-1552`、`QuestDefinitionXmlCompiler.java:952-1003`、`QuestDefinitionCatalogManifest.java:379-398` | 提取类 / 移动方法 / 模板 | 低-中 | 任务 XML 编译前后对比 + 生产目录 OK=707/失败 0/白名单 0；异常文本逐字保留（fail code 不同：`MISSING_ATTRIBUTE`/`MISSING_CATALOG_ATTRIBUTE`/`INVALID_INTEGER` 等） |
 | **B4** | commons/persistence 去重：DAO `catch(DataAccessException)` 样板、空值归一化、`DaoSupport` | 317 处/74 文件；24 个归一化定义/16 文件（10 份 `intValue(Integer)` 同体 + 2 份 `toInt(Object)`）；`writeS` 4 份但 3 种契约（禁止合并）；`PacketWriteHelper` 3 个 extenders；247 `QueryWrapper`/69 文件、132 `UpdateChain`/46 文件 | 模板方法 / 委托 / 提取类 | 低-中 | 只做 `intValue(Integer)`/`toInt(Object)` 与 LS 精确重复 catch；`writeS` 3 种 null 契约、`CompetitionRankingDaoImpl:298` 与 `AbyssRankDaoImpl:389/398` 语义不同，均不合并；先 1 个 DAO 验证 I18n key/参数/fallback/cause/log level |
@@ -274,6 +274,8 @@
 | **B15** | 剩余长类滚动清理；线程池 LS 副本；5 处明确丢 cause 的 error 日志 | 697 个 GS import/364 行 LS 副本；`ShutdownHook.java:110/139`、`SpawnsData2.java:943/1037`、`AionConnection.java:230` | 按需 + 构造器注入/Lombok 收敛 | 中-高 | 只删 LS 副本、不动 GS 内部；保留 LS `2+4*cores`/无 ForkJoin/150,000ms purge/3 池关闭与 GS `ThreadConfig`/ForkJoin/1,000,000ms purge/4 池关闭；`waitTermination`/关闭顺序逐项对齐；聚焦测试 + 全量相对 B0 |
 
 > **B1a 执行状态（2026-11-30）**：已完成。`GeneralInstanceHandler` 新增 `protected boolean isInstanceDestroyed`、`despawnNpc(Npc)`、`getNpcs(int)`；删除 67 个字段声明与 73 个 `despawnNpc(Npc)`，共 85 个文件、+38/−689 行。IDEA build 通过；`DrakenspireDepthsInstanceTeardownGuardTest` 3/3、`ShugoImperialTombInstanceTest` 6/6 通过。反射审计仅 `ShugoImperialTombInstanceTest` 的 `setField` 会沿父类查找，仍可用；`HallOfTenacityInstance` 的悬挂 `@Getter` 已删除。
+
+> **B1b 执行状态（2026-11-30）**：已完成。`NpcAI2` 新增 `protected void despawnNpc(int)` 与 `protected void despawnNpc(Npc)`；删除 AI 侧 63 个 `despawnNpc(int)` 与 3 个 `despawnNpc(Npc)`，并清理 106 个未使用的 `List`/`Npc` import。3 个使用 `AI2Actions.killSilently(this, npc)` 的同名方法语义不同，保留并改名为 `despawnNpcSilently`（3 个调用点同步），避免与基类 protected 方法冲突；2 个无参硬编码 ID 方法保留。共 70 个文件、+49/−748 行。IDEA build 通过；`PriestAI2Test` 1/1、`RetailWindstreamEngineTest` 1/1 通过。B1b 未提交。
 
 **横切 L 轨（不单独计批，随所有批次执行）**：
 
@@ -420,7 +422,7 @@
 ### 12.3 首批（Wave 1）建议顺序
 
 1. **B0 基线**：已完成（2026-11-30，1,089 测试类/4,392 测试/0 failure/0 error/9 skipped；静态/重复/golden/Lombok 均已入库）。
-2. **B1 副本辅助方法**：B1a 已完成（`isInstanceDestroyed`、`despawnNpc(Npc)`、`getNpcs(int)`，build + 聚焦测试通过）；B1b 下一步做 `despawnNpc(int)`、`sp`、`sendMsgByRace`（83 份/1,368 调用 + Future 跟踪）；B1c 最后评估 `sendMsg(String)`/`sendMessage(int,long)`/`doOnAllPlayers`。
+2. **B1 副本辅助方法**：B1a 已完成（`isInstanceDestroyed`、`despawnNpc(Npc)`、`getNpcs(int)`，build + 聚焦测试通过）；B1b 已完成（AI 的 `despawnNpc(int)`/`despawnNpc(Npc)` 上移 `NpcAI2`，build + 聚焦测试通过）；B1c 下一步做 `sp` 与 `sendMsgByRace`（83 份/1,368 调用 + Future 跟踪）；B1d 最后评估 `sendMsg(String)`/`sendMessage(int,long)`/`doOnAllPlayers`。
 3. **B2 Player 访问器**：按“无逻辑/有逻辑/反射语义”三类逐方法核对；只删 81 个纯直读/直写。
 4. **B3 XML 工具**：先 `QuestXmlBlockExpander` 的 16 个 helper/3 文件，再 6 个 SAX override；异常文本/fail code 参数化。
 5. **B4 DAO/commons**：只做 `intValue(Integer)`/`toInt(Object)` 与 LS 精确 catch；`writeS` 三种 null 契约、`CompetitionRanking`/`AbyssRank` 语义不同，保持现状。

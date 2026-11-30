@@ -40,7 +40,7 @@ public class SteelRoseCannonAI2 extends ActionItemNpcAI2
 				PacketSendUtility.npcSendPacketTime(getOwner(), SM_SYSTEM_MESSAGE.STR_MSG_IDLDF5_Under_02_Canon, 5000);
 				SkillEngine.getInstance().getSkill(getOwner(), 21126, 60, getOwner()).useNoAnimationSkill(); // 破坏封印。 / Destroy Seal.
 				ThreadPoolManager.getInstance().schedule(() -> {
-					despawnNpc(233142); // 不屈巨石。 / Unyielding Boulder.
+					despawnNpcSilently(233142); // 不屈巨石。 / Unyielding Boulder.
 				}, 5000);
 			}
 			// 达努阿尔圣所 4.8 / Danuar Sanctuary 4.8
@@ -49,7 +49,7 @@ public class SteelRoseCannonAI2 extends ActionItemNpcAI2
 				PacketSendUtility.npcSendPacketTime(getOwner(), SM_SYSTEM_MESSAGE.STR_MSG_IDLDF5_Under_02_Canon, 5000);
 				SkillEngine.getInstance().getSkill(getOwner(), 21126, 60, getOwner()).useNoAnimationSkill(); // 破坏封印。 / Destroy Seal.
 				ThreadPoolManager.getInstance().schedule(() -> {
-					despawnNpc(233142); // 不屈巨石。 / Unyielding Boulder.
+					despawnNpcSilently(233142); // 不屈巨石。 / Unyielding Boulder.
 				}, 5000);
 			}
 		}
@@ -60,7 +60,12 @@ public class SteelRoseCannonAI2 extends ActionItemNpcAI2
 		return false;
 	}
 
-	private void despawnNpc(int npcId) {
+	/**
+	 * 静默击杀副本内指定 ID 的全部 NPC。
+	 * Silently kills all NPCs of the given id in the instance.
+	 * @param npcId 要清除的 NPC ID / NPC id to remove
+	 */
+	private void despawnNpcSilently(int npcId) {
 		if (getPosition().getWorldMapInstance().getNpcs(npcId) != null) {
 			List<Npc> npcs = getPosition().getWorldMapInstance().getNpcs(npcId);
 			for (Npc npc: npcs) {

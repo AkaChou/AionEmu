@@ -1,15 +1,12 @@
 package com.aionemu.gameserver.ai.instance.fissureOfOblivion;
 
-
 import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.ai2.NpcAI2;
 import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.utils.MathUtil;
 
-import java.util.List;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 
 /**
@@ -270,15 +267,6 @@ public class IDTransformTransRoom02AI2 extends NpcAI2
 			spawn(244826, 604.41425f, 602.0602f, 354.69708f, (byte) 1);
 		}, 2000);
     }
-
-	private void despawnNpc(int npcId) {
-		if (getPosition().getWorldMapInstance().getNpcs(npcId) != null) {
-			List<Npc> npcs = getPosition().getWorldMapInstance().getNpcs(npcId);
-			for (Npc npc: npcs) {
-				npc.getController().onDelete();
-			}
-		}
-	}
 
 	@Override
 	public boolean isMoveSupported() {

@@ -1,15 +1,12 @@
 package com.aionemu.gameserver.ai.instance.crucibleSpire;
 
-
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.ai2.NpcAI2;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_DIALOG_WINDOW;
 import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 
-import java.util.List;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 
 /**
@@ -64,17 +61,4 @@ public class ChronomancerAI2 extends NpcAI2 {
 		}
 	}
 
-	/**
-	 * 删除副本中指定 ID 的全部 NPC。
-	 * Delete all NPCs of the given ID in the instance.
-	 * @param npcId 要删除的 NPC ID / NPC ID to delete
-	 */
-	private void despawnNpc(int npcId) {
-		if (getPosition().getWorldMapInstance().getNpcs(npcId) != null) {
-			List<Npc> npcs = getPosition().getWorldMapInstance().getNpcs(npcId);
-			for (Npc npc: npcs) {
-				npc.getController().onDelete();
-			}
-		}
-	}
 }

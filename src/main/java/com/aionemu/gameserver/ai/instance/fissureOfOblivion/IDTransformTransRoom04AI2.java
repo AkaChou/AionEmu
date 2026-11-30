@@ -1,15 +1,12 @@
 package com.aionemu.gameserver.ai.instance.fissureOfOblivion;
 
-
 import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.ai2.NpcAI2;
 import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.utils.MathUtil;
 
-import java.util.List;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 
 /**
@@ -223,15 +220,6 @@ public class IDTransformTransRoom04AI2 extends NpcAI2 {
 		spawn(245405, 301.12494f, 513.34650f, 352.99631f, (byte) 0, 33);
 		AI2Actions.deleteOwner(IDTransformTransRoom04AI2.this);
 		ThreadPoolManager.getInstance().schedule(() -> spawn(244859, 301.1525f, 512.97736f, 350.8281f, (byte) 0), 2000);
-	}
-
-	private void despawnNpc(int npcId) {
-		if (getPosition().getWorldMapInstance().getNpcs(npcId) != null) {
-			List<Npc> npcs = getPosition().getWorldMapInstance().getNpcs(npcId);
-			for (Npc npc : npcs) {
-				npc.getController().onDelete();
-			}
-		}
 	}
 
 	@Override

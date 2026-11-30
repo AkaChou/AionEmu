@@ -32,14 +32,19 @@ public class Mechaturerk_CannonAI2 extends ActionItemNpcAI2
 				PacketSendUtility.npcSendPacketTime(getOwner(), SM_SYSTEM_MESSAGE.STR_MSG_IDLDF5_Under_02_Canon, 5000);
 				SkillEngine.getInstance().getSkill(getOwner(), 21126, 60, getOwner()).useNoAnimationSkill(); //破坏封印。 / Destroy Seal.
 				ThreadPoolManager.getInstance().schedule(() -> {
-					despawnNpc(833869);
-					despawnNpc(833835);
+					despawnNpcSilently(833869);
+					despawnNpcSilently(833835);
 				}, 5000);
 			}
 		}
 	}
 
-	private void despawnNpc(int npcId) {
+	/**
+	 * 静默击杀副本内指定 ID 的全部 NPC。
+	 * Silently kills all NPCs of the given id in the instance.
+	 * @param npcId 要清除的 NPC ID / NPC id to remove
+	 */
+	private void despawnNpcSilently(int npcId) {
 		if (getPosition().getWorldMapInstance().getNpcs(npcId) != null) {
 			List<Npc> npcs = getPosition().getWorldMapInstance().getNpcs(npcId);
 			for (Npc npc: npcs) {

@@ -564,7 +564,7 @@ protected List<Npc> getNpcs(int npcId) {
 
 | 项 | 期望 |
 |---|---|
-| `despawnNpc(Npc)` 定义 | 76 → 4（基类 1 + AI 3） |
+| `despawnNpc(Npc)` 定义 | 76 → 4（B1a 后：基类 1 + AI 3；B1b 再把 AI 3 收为基类 1） |
 | `getNpcs(int)` 定义 | 17 → 2（基类 1 + `CrucibleSpireInstance` 1） |
 | `isInstanceDestroyed` 声明 | 67 → 0（基类 1 个字段） |
 | 全库 `new GeneralInstanceHandler`/子类反射构造 | 不变 |
@@ -572,21 +572,23 @@ protected List<Npc> getNpcs(int npcId) {
 | 聚焦测试 | `InstanceHandler*`、`*Instance*Test`、`GeneralInstanceHandler*` 全绿 |
 | 全量测试 | 相对 B0 的 4,392/0/0 无新增 failure/error |
 
-### 8.5 B1b/B1c 预告
+### 8.5 B1b 执行与 B1c/B1d 预告
 
-- **B1b**：`despawnNpc(int)` 63 份 → `NpcAI2` 1 份；`sp` 的 6/8/9 参/walker 重载 → `GeneralInstanceHandler` 返回 `Future<?>`，13 个 `xxxTask.add(...)` 调用点改为 `xxxTask.add(sendMsgByRace(...))`；`sendMsgByRace` 返回 `Future<?>`，保留 `KamarBattlefieldInstance`/`AshunatalDredgionInstance` 的任务列表取消语义。`sendMsgByRace` 的 3 份 lambda 与 13 份任务变体逐类核对后再合并。
-- **B1c**：只合并逐字同体的 `sendMsg(String)`/`sendMessage(int,long)`；`doOnAllPlayers` 先做局部 lambda 化，不跨类抽基类，避免把 397 个匿名类一次性引入行为差异。
+**B1b 已完成（2026-11-30）**：`NpcAI2` 新增 `protected void despawnNpc(int)` 与 `protected void despawnNpc(Npc)`；删除 AI 侧 63 个 `despawnNpc(int)` 与 3 个 `despawnNpc(Npc)`，清理 106 个未使用 import。3 个 `AI2Actions.killSilently(this, npc)` 变体保留并改名为 `despawnNpcSilently`，2 个无参硬编码 ID 方法保留。共 70 个文件、+49/−748 行；IDEA build 通过，`PriestAI2Test` 1/1、`RetailWindstreamEngineTest` 1/1 通过。
+
+- **B1c**：`sp` 的 6/8/9 参/walker 重载 → `GeneralInstanceHandler` 返回 `Future<?>`，13 个 `xxxTask.add(...)` 调用点改为 `xxxTask.add(sendMsgByRace(...))`；`sendMsgByRace` 返回 `Future<?>`，保留 `KamarBattlefieldInstance`/`AshunatalDredgionInstance` 的任务列表取消语义。`sendMsgByRace` 的 3 份 lambda 与 13 份任务变体逐类核对后再合并。
+- **B1d**：只合并逐字同体的 `sendMsg(String)`/`sendMessage(int,long)`；`doOnAllPlayers` 先做局部 lambda 化，不跨类抽基类，避免把 397 个匿名类一次性引入行为差异。
 
 ### 8.6 回滚
 
-B1a 单独一个提交；若全量测试出现任何新增 failure/error，`git revert` 该提交即可回到 B0 基线。B1b/B1c 各自独立提交，不混合字段上移与调度语义改动。
+B1a 单独一个提交；若全量测试出现任何新增 failure/error，`git revert` 该提交即可回到 B0 基线。B1b/B1c/B1d 各自独立提交，不混合字段上移与调度语义改动。
 
 ## 九、待确认与风险
 
 1. **B1a 字段上移的前提已核对，但“不写基类 `onInstanceDestroy`”是硬约束**：82 个 `onInstanceDestroy()` 覆写中只有 1 个调用 `super`。若在基类写 `isInstanceDestroyed = true`，其余 81 个覆写不会执行该赋值，反而制造“看似统一、实际不一致”的假象。B1a 只上移字段，不改变销毁钩子的调用链。
 2. **B1a 删除的是 67 个声明，不是 67 个文件**：71 个文件引用该字段，其中 4 个只引用、不声明，必须靠继承解析；字段必须是 `protected`，不能是 package-private。已验证没有直接 `getDeclaredField("isInstanceDestroyed")` 反射依赖；`ShugoImperialTombInstanceTest` 的 `setField` 会沿 `getSuperclass()` 查找，字段上移后仍可用。
-3. **B1b 的 `Future` 语义是主要风险**：13 个 `sendMsgByRace` 变体把 `schedule(...)` 的返回值放进 `xxxTask`；`sp` 的 28 个 9 参变体也各有任务列表字段（`bastionTask`/`asyunatarTask`/`divineTowerTask`/`abyssalSplinterTask` 等）。基类方法必须返回 `Future<?>`，调用点改为 `xxxTask.add(baseMethod(...))`，不能只提供 `void` 版本；`KamarBattlefieldInstance`/`AshunatalDredgionInstance` 的 `stopInstanceTask()` 仍按原列表 `cancel(true)`。
-4. **`sendMsgByRace` 有 3 种形态**：67 份匿名类同体、3 份 lambda、13 份任务变体。B1b 先合并 67 份匿名类，再逐类核对 lambda/任务变体；不要把 3 份 lambda 的差异（例如 `Visitor` vs lambda、`instance` 空判）当成同体。
+3. **B1c 的 `Future` 语义是主要风险**：13 个 `sendMsgByRace` 变体把 `schedule(...)` 的返回值放进 `xxxTask`；`sp` 的 28 个 9 参变体也各有任务列表字段（`bastionTask`/`asyunatarTask`/`divineTowerTask`/`abyssalSplinterTask` 等）。基类方法必须返回 `Future<?>`，调用点改为 `xxxTask.add(baseMethod(...))`，不能只提供 `void` 版本；`KamarBattlefieldInstance`/`AshunatalDredgionInstance` 的 `stopInstanceTask()` 仍按原列表 `cancel(true)`。
+4. **`sendMsgByRace` 有 3 种形态**：67 份匿名类同体、3 份 lambda、13 份任务变体。B1c 先合并 67 份匿名类，再逐类核对 lambda/任务变体；不要把 3 份 lambda 的差异（例如 `Visitor` vs lambda、`instance` 空判）当成同体。
 5. **`sp` 的 55 种 body 不能按“同名”批量合并**：只有 28 份 6 参包装器、28 份 8 参包装器、28 份 walker 和 9 参模板是稳定形态；其余 63 份是 1–2 拷贝的变体，差异主要是任务列表字段名与取消时机，必须逐类评审，宁可保留变体。
 6. **`AggressiveNpcAI2` 的 golden 必须按 24 个 switch 处理**：旧计划写“7,183 个 case、一个 switch”，实测是 24 个顺序 `switch(getNpcId())`、7,182 个 case 标签、7,152 个唯一 npcId、24 个 skillId；四个大块各 1,582/1,513/1,624/1,724 个直接 case，10 个 npcId 重复出现在四个大块并获得四个 buff 的语义必须保留。
 7. **XML golden 的覆盖面**：8 个 test fixture + 733 个生产 quest XML + catalog/XSD + UTF-16 `challenge_task.xml`；B3 的等价性不能只抽样 20 个文件，必须全量编译并比较 `questId/file/nodeCount/transitionCount/eventTypes/actionTypes/compiledSha256`。
@@ -602,4 +604,4 @@ B0 已完成，可作为 B1 的干净起点：
 - B1a 的范围、字段/方法上移位置、4 个继承引用点、82 个销毁覆写与 1 个 `super` 调用均已核对；B1a 不改 `InstanceHandler` 接口、不改消息通道、不改调度语义。
 - 未修改任何生产代码（B0 时）；B1a 已随后执行并通过 build + 聚焦测试，执行结果见方案文档 B1 状态。
 
-**下一步**：B1a 已完成（`GeneralInstanceHandler` 加字段/两个方法 → 删 67 个字段声明与 73 个 `despawnNpc(Npc)` → 保留 `CrucibleSpireInstance.getNpcs`），build 与聚焦测试通过；下一步 B1b。
+**下一步**：B1a 已完成（`GeneralInstanceHandler` 加字段/两个方法 → 删 67 个字段声明与 73 个 `despawnNpc(Npc)` → 保留 `CrucibleSpireInstance.getNpcs`），B1b 已完成（AI 的 `despawnNpc(int)`/`despawnNpc(Npc)` → `NpcAI2`，3 个 killSilently 变体改名保留），两者 build 与聚焦测试均通过；下一步 B1c。

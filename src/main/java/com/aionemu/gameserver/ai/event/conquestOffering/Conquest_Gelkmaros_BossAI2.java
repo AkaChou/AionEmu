@@ -1,19 +1,14 @@
 package com.aionemu.gameserver.ai.event.conquestOffering;
 
-
-
 import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.services.HTMLService;
 import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.MathUtil;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.World;
 import com.aionemu.gameserver.world.WorldPosition;
-
-import java.util.List;
 
 /**
  * Conquest Offering 活动 NPC AI：Conquest Gelkmaros Boss（@AIName "conquest_gelkmaros"），继承 AggressiveNpcAI2。
@@ -53,8 +48,6 @@ public class Conquest_Gelkmaros_BossAI2 extends AggressiveNpcAI2
 		}, 300000); //5 分钟。 / 5 Minutes.
     }
 
-
-
 	private void boostDefense() {
 		SkillEngine.getInstance().getSkill(getOwner(), 21923, 1, getOwner()).useNoAnimationSkill(); //Boost Defense.
 	}
@@ -67,12 +60,4 @@ public class Conquest_Gelkmaros_BossAI2 extends AggressiveNpcAI2
 		});
 	}
 
-	private void despawnNpc(int npcId) {
-		if (getPosition().getWorldMapInstance().getNpcs(npcId) != null) {
-			List<Npc> npcs = getPosition().getWorldMapInstance().getNpcs(npcId);
-			for (Npc npc: npcs) {
-				npc.getController().onDelete();
-			}
-		}
-	}
 }

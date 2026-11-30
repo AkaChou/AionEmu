@@ -1,6 +1,5 @@
 package com.aionemu.gameserver.ai.instance.infinityShard;
 
-
 import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
@@ -12,7 +11,6 @@ import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
-import java.util.List;
 import java.util.concurrent.Future;
 
 /**
@@ -87,15 +85,6 @@ public class IdeResonatorAI2 extends AggressiveNpcAI2
 		}
 		super.handleDied();
 		AI2Actions.deleteOwner(this);
-	}
-
-	private void despawnNpc(int npcId) {
-		if (getPosition().getWorldMapInstance().getNpcs(npcId) != null) {
-			List<Npc> npcs = getPosition().getWorldMapInstance().getNpcs(npcId);
-			for (Npc npc: npcs) {
-				npc.getController().onDelete();
-			}
-		}
 	}
 
 	@Override

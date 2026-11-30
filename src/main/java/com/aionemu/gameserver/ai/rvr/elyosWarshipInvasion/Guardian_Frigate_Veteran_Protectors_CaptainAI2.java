@@ -3,9 +3,6 @@ package com.aionemu.gameserver.ai.rvr.elyosWarshipInvasion;
 import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.model.gameobjects.Npc;
-
-import java.util.List;
 
 /**
  * RvR 相关 NPC AI：Guardian Frigate Veteran Protectors Captain（@AIName "LF6_Event_G1_S1_Kn_75_Ah"），继承 AggressiveNpcAI2。
@@ -33,12 +30,4 @@ public class Guardian_Frigate_Veteran_Protectors_CaptainAI2 extends AggressiveNp
 		AI2Actions.deleteOwner(this);
 	}
 	
-	private void despawnNpc(int npcId) {
-		if (getPosition().getWorldMapInstance().getNpcs(npcId) != null) {
-			List<Npc> npcs = getPosition().getWorldMapInstance().getNpcs(npcId);
-			for (Npc npc: npcs) {
-				npc.getController().onDelete();
-			}
-		}
-	}
 }

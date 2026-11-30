@@ -6,12 +6,9 @@ import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.ai2.NpcAI2;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.utils.MathUtil;
-
-import java.util.List;
 
 /**
  * Evergale Canyon 副本 NPC AI：ID Eternity W Tele E To OP D Up（@AIName "IDEternity_W_Tele_E_To_OP_D_Up"），继承 ActionItemNpcAI2。
@@ -61,15 +58,6 @@ public class IDEternity_W_Tele_E_To_OP_D_UpAI2 extends ActionItemNpcAI2
 		spawn(835279, 451.62146f, 1079.1924f, 347.28760f, (byte) 0, 258);
 		spawn(835453, 451.62146f, 1079.1924f, 347.28760f, (byte) 0, 302);
     }
-
-	private void despawnNpc(int npcId) {
-		if (getPosition().getWorldMapInstance().getNpcs(npcId) != null) {
-			List<Npc> npcs = getPosition().getWorldMapInstance().getNpcs(npcId);
-			for (Npc npc: npcs) {
-				npc.getController().onDelete();
-			}
-		}
-	}
 
 	@Override
 	public boolean isMoveSupported() {

@@ -1,7 +1,5 @@
 package com.aionemu.gameserver.ai.instance.empyreanCrucible;
 
-
-
 import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.ai2.AIName;
@@ -116,9 +114,4 @@ public class PriestAsmodiansPreceptorAI2 extends AggressiveNpcAI2 {
 		super.handleDied();
 	}
 
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
-	}
 }
