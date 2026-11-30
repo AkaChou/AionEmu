@@ -565,114 +565,6 @@ public class LegionService {
 	}
 
 	/**
-	 * 处理新任命的军团长。
-	 * This method will handle a new appointed legion leader
-	 * active player
-	 * target player
-	 */
-	private void appointBrigadeGeneral(final Player activePlayer, final Player targetPlayer) {
-		if (restrictions().canAppointBrigadeGeneral(activePlayer, targetPlayer)) {
-			final Legion legion = activePlayer.getLegion();
-			RequestResponseHandler responseHandler = new RequestResponseHandler(activePlayer) {
-				@Override
-				public void acceptRequest(Creature requester, Player responder) {
-					if (!targetPlayer.getCommonData().isOnline()) {
-						PacketSendUtility.sendPacket(activePlayer,
-							SM_SYSTEM_MESSAGE.STR_GUILD_CHANGE_MASTER_NO_SUCH_USER);
-					} else {
-						LegionMember legionMember = targetPlayer.getLegionMember();
-						if (legionMember.getRank().getRankId() > LegionRank.BRIGADE_GENERAL.getRankId()) {
-							// 将旅团将军降为百夫长 / Demote Brigade General to Centurion
-							activePlayer.getLegionMember().setRank(LegionRank.CENTURION);
-							PacketSendUtility.broadcastPacketToLegion(legion,
-								new SM_LEGION_UPDATE_MEMBER(activePlayer, 0, ""));
-
-							// 将成员晋升为旅团将军 / Promote member to Brigade General
-							legionMember.setRank(LegionRank.BRIGADE_GENERAL);
-							PacketSendUtility.broadcastPacketToLegion(legion,
-								new SM_LEGION_UPDATE_MEMBER(targetPlayer, 1300273, targetPlayer.getName()));
-							PacketSendUtility.broadcastPacketToLegion(legion, new SM_LEGION_EDIT(0x08));
-							addHistory(legion, targetPlayer.getName(), LegionHistoryType.APPOINTED);
-						}
-					}
-				}
-
-				@Override
-				public void denyRequest(Creature requester, Player responder) {
-					PacketSendUtility.sendPacket(activePlayer,
-						SM_SYSTEM_MESSAGE.STR_GUILD_CHANGE_MASTER_HE_DECLINE_YOUR_OFFER(targetPlayer.getName()));
-				}
-			};
-
-			boolean requested = targetPlayer.getResponseRequester()
-				.putRequest(SM_QUESTION_WINDOW.STR_GUILD_CHANGE_MASTER_DO_YOU_ACCEPT_OFFER, responseHandler);
-			// 若玩家忙碌无法询问 / If the player is busy and could not be asked
-			if (!requested) {
-				PacketSendUtility.sendPacket(activePlayer,
-					SM_SYSTEM_MESSAGE.STR_GUILD_CHANGE_MASTER_SENT_CANT_OFFER_WHEN_HE_IS_QUESTION_ASKED);
-			} else {
-				PacketSendUtility.sendPacket(activePlayer,
-					SM_SYSTEM_MESSAGE.STR_GUILD_CHANGE_MASTER_SENT_OFFER_MSG_TO_HIM(targetPlayer.getName()));
-
-				// 向好友发送询问包 / Send question packet to buddy
-				PacketSendUtility.sendPacket(targetPlayer,
-					new SM_QUESTION_WINDOW(SM_QUESTION_WINDOW.STR_GUILD_CHANGE_MASTER_DO_YOU_ACCEPT_OFFER,
-						activePlayer.getObjectId(), 0, activePlayer.getName()));
-			}
-		}
-	}
-
-	/**
-	 * 处理成员离线时的升降职。
-	 * This method will handle the process when a member is demoted or promoted while offline
-	 * active player
-	 */
-	private void appointRank(Player activePlayer, String charName, int rankId) {
-		LegionMemberEx memberEx = legionMembers().getLegionMemberEx(charName);
-		if (memberEx == null) {
-			log.error(I18n.get("log.10437023e015", charName));
-			return;
-		}
-		if (restrictions().canAppointRank(activePlayer, memberEx.getObjectId())) {
-			Legion legion = activePlayer.getLegion();
-			LegionRank rank = LegionRank.values()[rankId];
-			int msgId = getRankChangeMessageId(rank);
-			LegionMember legionMember = getLegionMember(memberEx.getObjectId());
-			legionMember.setRank(rank);
-			this.legionMemberDAO.storeLegionMember(legionMember.getObjectId(), legionMember);
-			memberEx.setRank(rank);
-			PacketSendUtility.broadcastPacketToLegion(legion, new SM_LEGION_UPDATE_MEMBER(memberEx, msgId, memberEx.getName()));
-		}
-	}
-
-	/**
-	 * 处理成员升降职。
-	 * This method will handle the process when a member is demoted or promoted
-	 * active player
-	 */
-	private void appointRank(Player activePlayer, Player targetPlayer, int rankId) {
-		if (restrictions().canAppointRank(activePlayer, targetPlayer.getObjectId())) {
-			Legion legion = activePlayer.getLegion();
-			LegionRank rank = LegionRank.values()[rankId];
-			int msgId = getRankChangeMessageId(rank);
-			LegionMember legionMember = targetPlayer.getLegionMember();
-			legionMember.setRank(rank);
-			PacketSendUtility.broadcastPacketToLegion(legion,
-				new SM_LEGION_UPDATE_MEMBER(targetPlayer, msgId, targetPlayer.getName()));
-		}
-	}
-
-	private static int getRankChangeMessageId(LegionRank rank) {
-		return switch (rank) {
-			case DEPUTY -> 1400902;
-			case LEGIONARY -> 1300268;
-			case CENTURION -> 1300267;
-			case VOLUNTEER -> 1400903;
-			default -> 0;
-		};
-	}
-
-	/**
 	 * 处理自我介绍变更。
 	 * This method will handle the changement of a self intro
 	 * active player
@@ -1187,16 +1079,16 @@ public class LegionService {
 			}
 			case 0x05 -> {
 				if (targetPlayer != null) {
-					appointBrigadeGeneral(activePlayer, targetPlayer);
+					legionMembers().appointBrigadeGeneral(activePlayer, targetPlayer);
 				} else {
 					PacketSendUtility.sendPacket(activePlayer, SM_SYSTEM_MESSAGE.STR_GUILD_CHANGE_MASTER_NO_SUCH_USER);
 				}
 			}
 			case 0x06 -> {
 				if (targetPlayer != null) {
-					appointRank(activePlayer, targetPlayer, rank);
+					legionMembers().appointRank(activePlayer, targetPlayer, rank);
 				} else {
-					appointRank(activePlayer, charName, rank);
+					legionMembers().appointRank(activePlayer, charName, rank);
 				}
 			}
 			case 0x0F -> changeNickname(activePlayer, charName, newNickname);

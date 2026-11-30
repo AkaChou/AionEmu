@@ -6,7 +6,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.aionemu.boot.i18n.I18n;
+import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
+import com.aionemu.gameserver.model.gameobjects.player.RequestResponseHandler;
 import com.aionemu.gameserver.model.team.legion.Legion;
 import com.aionemu.gameserver.model.team.legion.LegionEmblem;
 import com.aionemu.gameserver.model.team.legion.LegionHistoryType;
@@ -23,6 +25,7 @@ import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_MEMBERLIST;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_UPDATE_EMBLEM;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_UPDATE_MEMBER;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_UPDATE_TITLE;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_QUESTION_WINDOW;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.collections.ListSplitter;
@@ -303,6 +306,123 @@ final class LegionMembers {
 		} else {
 			return false;
 		}
+	}
+
+	/**
+	 * 处理新任命的军团长：向目标玩家发送确认询问，接受后降级原旅长并晋升目标成员。
+	 * Handles a newly appointed legion leader: asks the target for confirmation, then demotes the
+	 * current brigade general and promotes the target member.
+	 *
+	 * @param activePlayer 发起任命的玩家 / player initiating the appointment
+	 * @param targetPlayer 目标玩家 / target player
+	 */
+	void appointBrigadeGeneral(final Player activePlayer, final Player targetPlayer) {
+		if (service.restrictions().canAppointBrigadeGeneral(activePlayer, targetPlayer)) {
+			final Legion legion = activePlayer.getLegion();
+			RequestResponseHandler responseHandler = new RequestResponseHandler(activePlayer) {
+				@Override
+				public void acceptRequest(Creature requester, Player responder) {
+					if (!targetPlayer.getCommonData().isOnline()) {
+						PacketSendUtility.sendPacket(activePlayer,
+							SM_SYSTEM_MESSAGE.STR_GUILD_CHANGE_MASTER_NO_SUCH_USER);
+					} else {
+						LegionMember legionMember = targetPlayer.getLegionMember();
+						if (legionMember.getRank().getRankId() > LegionRank.BRIGADE_GENERAL.getRankId()) {
+							// 将旅团将军降为百夫长 / Demote Brigade General to Centurion
+							activePlayer.getLegionMember().setRank(LegionRank.CENTURION);
+							PacketSendUtility.broadcastPacketToLegion(legion,
+								new SM_LEGION_UPDATE_MEMBER(activePlayer, 0, ""));
+
+							// 将成员晋升为旅团将军 / Promote member to Brigade General
+							legionMember.setRank(LegionRank.BRIGADE_GENERAL);
+							PacketSendUtility.broadcastPacketToLegion(legion,
+								new SM_LEGION_UPDATE_MEMBER(targetPlayer, 1300273, targetPlayer.getName()));
+							PacketSendUtility.broadcastPacketToLegion(legion, new SM_LEGION_EDIT(0x08));
+							service.addHistory(legion, targetPlayer.getName(), LegionHistoryType.APPOINTED);
+						}
+					}
+				}
+
+				@Override
+				public void denyRequest(Creature requester, Player responder) {
+					PacketSendUtility.sendPacket(activePlayer,
+						SM_SYSTEM_MESSAGE.STR_GUILD_CHANGE_MASTER_HE_DECLINE_YOUR_OFFER(targetPlayer.getName()));
+				}
+			};
+
+			boolean requested = targetPlayer.getResponseRequester()
+				.putRequest(SM_QUESTION_WINDOW.STR_GUILD_CHANGE_MASTER_DO_YOU_ACCEPT_OFFER, responseHandler);
+			// 若玩家忙碌无法询问 / If the player is busy and could not be asked
+			if (!requested) {
+				PacketSendUtility.sendPacket(activePlayer,
+					SM_SYSTEM_MESSAGE.STR_GUILD_CHANGE_MASTER_SENT_CANT_OFFER_WHEN_HE_IS_QUESTION_ASKED);
+			} else {
+				PacketSendUtility.sendPacket(activePlayer,
+					SM_SYSTEM_MESSAGE.STR_GUILD_CHANGE_MASTER_SENT_OFFER_MSG_TO_HIM(targetPlayer.getName()));
+
+				// 向好友发送询问包 / Send question packet to buddy
+				PacketSendUtility.sendPacket(targetPlayer,
+					new SM_QUESTION_WINDOW(SM_QUESTION_WINDOW.STR_GUILD_CHANGE_MASTER_DO_YOU_ACCEPT_OFFER,
+						activePlayer.getObjectId(), 0, activePlayer.getName()));
+			}
+		}
+	}
+
+	/**
+	 * 处理成员离线时的升降职。
+	 * Handles promotion or demotion of an offline member.
+	 *
+	 * @param activePlayer 操作玩家 / acting player
+	 * @param charName 目标角色名 / target character name
+	 * @param rankId 目标军阶 id / target legion rank id
+	 */
+	void appointRank(Player activePlayer, String charName, int rankId) {
+		LegionMemberEx memberEx = getLegionMemberEx(charName);
+		if (memberEx == null) {
+			log.error(I18n.get("log.10437023e015", charName));
+			return;
+		}
+		if (service.restrictions().canAppointRank(activePlayer, memberEx.getObjectId())) {
+			Legion legion = activePlayer.getLegion();
+			LegionRank rank = LegionRank.values()[rankId];
+			int msgId = getRankChangeMessageId(rank);
+			LegionMember legionMember = service.getLegionMember(memberEx.getObjectId());
+			legionMember.setRank(rank);
+			service.legionMemberDAO().storeLegionMember(legionMember.getObjectId(), legionMember);
+			memberEx.setRank(rank);
+			PacketSendUtility.broadcastPacketToLegion(legion,
+				new SM_LEGION_UPDATE_MEMBER(memberEx, msgId, memberEx.getName()));
+		}
+	}
+
+	/**
+	 * 处理在线成员的升降职。
+	 * Handles promotion or demotion of an online member.
+	 *
+	 * @param activePlayer 操作玩家 / acting player
+	 * @param targetPlayer 目标玩家 / target player
+	 * @param rankId 目标军阶 id / target legion rank id
+	 */
+	void appointRank(Player activePlayer, Player targetPlayer, int rankId) {
+		if (service.restrictions().canAppointRank(activePlayer, targetPlayer.getObjectId())) {
+			Legion legion = activePlayer.getLegion();
+			LegionRank rank = LegionRank.values()[rankId];
+			int msgId = getRankChangeMessageId(rank);
+			LegionMember legionMember = targetPlayer.getLegionMember();
+			legionMember.setRank(rank);
+			PacketSendUtility.broadcastPacketToLegion(legion,
+				new SM_LEGION_UPDATE_MEMBER(targetPlayer, msgId, targetPlayer.getName()));
+		}
+	}
+
+	private static int getRankChangeMessageId(LegionRank rank) {
+		return switch (rank) {
+			case DEPUTY -> 1400902;
+			case LEGIONARY -> 1300268;
+			case CENTURION -> 1300267;
+			case VOLUNTEER -> 1400903;
+			default -> 0;
+		};
 	}
 
 	/**
