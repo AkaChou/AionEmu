@@ -449,7 +449,7 @@ public class LegionService {
 
 			storeLegion(legion, true);
 			Timestamp currentTime = new Timestamp(System.currentTimeMillis());
-			storeNewAnnouncement(legion.getLegionId(), currentTime, "");
+			announcements().storeNewAnnouncement(legion.getLegionId(), currentTime, "");
 			legion.addAnnouncementToList(currentTime, "");
 			legionMembers().addLegionMember(legion, activePlayer, LegionRank.BRIGADE_GENERAL);
 			PacketSendUtility.broadcastPacketToLegion(legion,
@@ -509,10 +509,7 @@ public class LegionService {
 	 * current announcement
 	 */
 	void displayLegionMessage(Player targetPlayer, Entry<Timestamp, String> currentAnnouncement) {
-		if (currentAnnouncement != null) {
-			PacketSendUtility.sendPacket(targetPlayer, SM_SYSTEM_MESSAGE.STR_GUILD_NOTICE(
-				currentAnnouncement.getValue(), (int) (currentAnnouncement.getKey().getTime() / 1000)));
-		}
+		announcements().displayLegionMessage(targetPlayer, currentAnnouncement);
 	}
 
 	/**
@@ -904,58 +901,13 @@ public class LegionService {
 	}
 
 	/**
-	 * 向数据库添加新公告并更新当前公告。
-	 * This will add a new announcement to the DB and change the current announcement
-	 * active player
-	 * announcement
-	 */
-	private void changeAnnouncement(Player activePlayer, String announcement) {
-		if (restrictions().canChangeAnnouncement(activePlayer.getLegionMember(), announcement)) {
-			Legion legion = activePlayer.getLegion();
-
-			Timestamp currentTime = new Timestamp(System.currentTimeMillis());
-			storeNewAnnouncement(legion.getLegionId(), currentTime, announcement);
-			legion.addAnnouncementToList(currentTime, announcement);
-			PacketSendUtility.sendPacket(activePlayer, SM_SYSTEM_MESSAGE.STR_GUILD_WRITE_NOTICE_DONE);
-			PacketSendUtility.broadcastPacketToLegion(legion,
-				new SM_LEGION_EDIT(0x05, (int) (currentTime.getTime() / 1000), announcement));
-		}
-	}
-
-	/**
-	 * 存储全部军团公告（保留最近 7 条）。
-	 * This method stores all legion announcements, retaining the 7 most recent.
+	 * 存储全部军团公告，保留最近 7 条。
+	 * Stores all legion announcements, retaining the seven most recent.
 	 *
 	 * @param legion 军团 / legion
 	 */
 	void storeLegionAnnouncements(Legion legion) {
-		while (legion.getAnnouncementList().size() > 7) {
-			removeAnnouncement(legion.getLegionId(), legion.getAnnouncementList().firstEntry().getKey());
-			legion.removeFirstEntry();
-		}
-	}
-
-	/**
-	 * 存储新创建的公告。
-	 * Stores newly created announcement.
-	 *
-	 * @param legionId    军团 ID / legion id
-	 * @param currentTime 当前时间 / current time
-	 * @param message     公告消息 / message
-	 */
-	private void storeNewAnnouncement(int legionId, Timestamp currentTime, String message) {
-		this.legionDAO.saveNewAnnouncement(legionId, currentTime, message);
-	}
-
-	/**
-	 * 移除指定军团的特定时间戳公告。
-	 * Removes the announcement with the given timestamp from the legion.
-	 *
-	 * @param legionId 军团 ID / legion id
-	 * @param key      时间戳键 / timestamp key
-	 */
-	private void removeAnnouncement(int legionId, Timestamp key) {
-		this.legionDAO.removeAnnouncement(legionId, key);
+		announcements().storeLegionAnnouncements(legion);
 	}
 
 	void addHistory(Legion legion, String text, LegionHistoryType legionHistoryType) {
@@ -1058,7 +1010,7 @@ public class LegionService {
 	 */
 	public void handleLegionRequest(int exOpcode, Player activePlayer, String text) {
 		switch (exOpcode) {
-			case 0x09 -> changeAnnouncement(activePlayer, text);
+			case 0x09 -> announcements().changeAnnouncement(activePlayer, text);
 			case 0x0A -> changeSelfIntro(activePlayer, text);
 			default -> {
 			}
@@ -1091,6 +1043,26 @@ public class LegionService {
 			}
 		}
 	}
+
+	/**
+	 * 惰性获取公告域实现。
+	 * Lazily resolves the announcement-domain implementation.
+	 *
+	 * @return 公告域 / announcement domain
+	 */
+	LegionAnnouncements announcements() {
+		LegionAnnouncements current = announcements;
+		if (current == null) {
+			current = new LegionAnnouncements(this);
+			announcements = current;
+		}
+		return current;
+	}
+
+	/**
+	 * 公告域实现，按需构造 / announcement-domain implementation, built on demand.
+	 */
+	private LegionAnnouncements announcements;
 
 	/**
 	 * 惰性获取成员域实现。
