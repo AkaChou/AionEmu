@@ -48,6 +48,8 @@ import com.mybatisflex.spring.service.impl.ServiceImpl;
 
 import lombok.extern.slf4j.Slf4j;
 
+import static com.aionemu.gameserver.persistence.dao.impl.DaoValues.intValue;
+
 /**
  * 玩家核心数据访问实现。
  * Core player data access implementation.
@@ -834,17 +836,6 @@ public class PlayerDaoImpl extends ServiceImpl<PlayerMapper, PlayerPo> implement
 		} catch (DataAccessException e) {
 			log.error(I18n.get("log.01aadaeb4af5", player.getObjectId()), e);
 		}
-	}
-
-	/**
-	 * 可空整数列的空值归一化，保持原 rs.getInt 读取语义（NULL 视为 0）。
-	 * Normalizes nullable integer columns on read, keeping the legacy rs.getInt semantics (NULL becomes 0).
-	 *
-	 * @param value 可空值 / nullable value
-	 * @return 归一化后的整数 / normalized int
-	 */
-	private static int intValue(Integer value) {
-		return value == null ? 0 : value;
 	}
 
 	/**

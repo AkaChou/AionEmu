@@ -19,6 +19,8 @@ import com.mybatisflex.spring.service.impl.ServiceImpl;
 
 import lombok.extern.slf4j.Slf4j;
 
+import static com.aionemu.gameserver.persistence.dao.impl.DaoValues.intValue;
+
 /**
  * 天梯排行榜数据访问实现。
  * Data access implementation for ladder rankings.
@@ -209,13 +211,5 @@ public class LadderPlayerDaoImpl extends ServiceImpl<LadderPlayerMapper, LadderP
 			log.error(I18n.get("log.960d9c9f47e1", playerId), e);
 			return 0;
 		}
-	}
-
-	/**
-	 * 空值安全取整：与原 rs.getInt 的 NULL→0 语义一致。
-	 * Null-safe int, matching the original rs.getInt NULL→0 semantics.
-	 */
-	private static int intValue(Integer value) {
-		return value == null ? 0 : value;
 	}
 }

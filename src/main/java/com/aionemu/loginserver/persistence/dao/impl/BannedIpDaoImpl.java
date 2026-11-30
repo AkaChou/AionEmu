@@ -97,7 +97,7 @@ public class BannedIpDaoImpl extends ServiceImpl<BannedIpMapper, BannedIpPo> imp
 				result.add(ip);
 			}
 		} catch (DataAccessException e) {
-			log.error(I18n.get("log.13feade4c9b9"), e);
+			DaoErrors.logDataAccessFailure(log, e);
 		}
 		return result;
 	}
@@ -112,7 +112,7 @@ public class BannedIpDaoImpl extends ServiceImpl<BannedIpMapper, BannedIpPo> imp
 				log.info(I18n.get("log.351f92913e18", deleted));
 			}
 		} catch (DataAccessException e) {
-			log.error(I18n.get("log.13feade4c9b9"), e);
+			DaoErrors.logDataAccessFailure(log, e);
 		}
 	}
 }

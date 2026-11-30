@@ -7,7 +7,6 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
-import com.aionemu.boot.i18n.I18n;
 import com.aionemu.loginserver.GameServerInfo;
 import com.aionemu.loginserver.persistence.dao.GameserverDao;
 import com.aionemu.loginserver.persistence.entity.GameserverPo;
@@ -34,7 +33,7 @@ public class GameserverDaoImpl extends ServiceImpl<GameserverMapper, GameserverP
 				result.put(info.getId(), info);
 			}
 		} catch (DataAccessException e) {
-			log.error(I18n.get("log.13feade4c9b9"), e);
+			DaoErrors.logDataAccessFailure(log, e);
 		}
 		return result;
 	}

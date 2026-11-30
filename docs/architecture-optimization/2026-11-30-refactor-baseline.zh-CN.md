@@ -573,7 +573,7 @@ protected List<Npc> getNpcs(int npcId) {
 | 聚焦测试 | `InstanceHandler*`、`*Instance*Test`、`GeneralInstanceHandler*` 全绿 |
 | 全量测试 | 相对 B0 的 4,392/0/0 无新增 failure/error |
 
-### 8.5 B1b/B1c/B1d/B2 执行与 B15 预告
+### 8.5 B1b/B1c/B1d/B2/B3/B4 执行与 B15 预告
 
 **B1b 已完成并提交（2026-11-30，`744866439`）**：`NpcAI2` 新增 `protected void despawnNpc(int)` 与 `protected void despawnNpc(Npc)`；删除 AI 侧 63 个 `despawnNpc(int)` 与 3 个 `despawnNpc(Npc)`，清理 106 个未使用 import。3 个 `AI2Actions.killSilently(this, npc)` 变体保留并改名为 `despawnNpcSilently`，2 个无参硬编码 ID 方法保留。共 72 个文件、+63/−758 行；IDEA build 通过，`PriestAI2Test` 1/1、`RetailWindstreamEngineTest` 1/1 通过。
 
@@ -581,7 +581,11 @@ protected List<Npc> getNpcs(int npcId) {
 
 **B1d 已完成并提交（2026-11-30，`5d6eb47c2`）**：`GeneralInstanceHandler` 新增 `sendMsg(String)` 与 `sendMessage(int,long)`；删除 28 个 `sendMsg(String)` 与 14 个 `sendMessage(int,long)`，共 42 个方法、30 个文件、+70/−556 行。`LinkgateFoundryInstance` 的 lambda 版与匿名 `Visitor` 版语义一致，一并收敛。IDEA build 通过，`TalocsHollowInstanceTest` 3/3 通过；提交共 32 个文件、+86/−568 行（含 2 个 docs）。
 
-**B2 已完成（待提交，2026-11-30）**：Player 的 202 个访问器样式方法中识别 78 个纯直读/直写；采用“字段改名使 Lombok 生成名与现有公共方法同名”的 API 归一化路线，删除 62 个手写访问器、重命名 26 行字段声明，并同步 `VisibleObjectSpawner.java:957`、`PetSpawnService.java:137` 的 `setToyPet` 调用。为保护反射/测试契约，`playerCommonData`/`regularWarehouse` 及其 `getCommonData()`/`getWarehouse()` 保留；`getAdminTeleportation`、`getResStatus`/`setPlayerResActivate`、`getIsFlyingBeforeDeath`/`setIsFlyingBeforeDeath`、`isInEditMode`/`setEditMode`、`isInResPostState`/`setResPosState`、`setUnWispable`/`setWispable`、`setIsThieves`、`setSprintMode`、`setBonus` 保留为非标准 API。共 3 个文件、+38/−325 行；IDEA build 通过；全量测试 4,392/0 failures/0 errors/9 skipped，与 B0 基线一致。
+**B2 已完成并提交（2026-11-30，`6d51ba7d3`）**：Player 的 202 个访问器样式方法中识别 78 个纯直读/直写；采用“字段改名使 Lombok 生成名与现有公共方法同名”的 API 归一化路线，删除 62 个手写访问器、重命名 26 行字段声明，并同步 `VisibleObjectSpawner.java:957`、`PetSpawnService.java:137` 的 `setToyPet` 调用。为保护反射/测试契约，`playerCommonData`/`regularWarehouse` 及其 `getCommonData()`/`getWarehouse()` 保留；`getAdminTeleportation`、`getResStatus`/`setPlayerResActivate`、`getIsFlyingBeforeDeath`/`setIsFlyingBeforeDeath`、`isInEditMode`/`setEditMode`、`isInResPostState`/`setResPosState`、`setUnWispable`/`setWispable`、`setIsThieves`、`setSprintMode`、`setBonus` 保留为非标准 API。共 3 个文件、+38/−325 行；IDEA build 通过；全量测试 4,392/0 failures/0 errors/9 skipped，与 B0 基线一致。
+
+**B3 已实施，尚未提交（2026-11-30）**：B3A 新增 `QuestXmlDom`，把 16 个近重复 helper 中的 11 个收敛为 5 个（`child`/`children`/`requiredAttribute`/`requiredInt`/`fail`），5 个专用 helper 保留；`QuestDefinitionXmlCompiler`/`QuestDefinitionCatalogManifest` 的 parser 与 6 个 SAX override 收敛到 `QuestXmlDom.documentBuilder(Schema)`；`QuestXmlBlockExpander` 仅委托 `child`/`children`。B3B 把 `RetailAiDefinitionLoader` 实际 12 个 open/parse 方法统一为嵌套 `XmlBody<T>` + 两个 `readXml`，保留 factory 在 try 外创建、`reader.close()` 在 body 后而非 finally、12 个失败前缀逐字不变。验证：IDEA build 通过；`RetailAiDefinitionLoaderTest` 6/6、`QuestDefinitionCatalogManifestTest`、`QuestDefinitionCompilerTest`、`QuestXmlDomainBlocksTest` 均通过；`ProductionCatalogWhitelistVerificationTest#verifyProductionCatalogWhitelist` 输出 707/0/0/0。
+
+**B4 已实施，尚未提交（2026-11-30）**：`DaoValues.intValue(Integer)` 替换 10 个 DAO 的私有同体方法（83 个调用点）；`DaoErrors.logDataAccessFailure(Logger,DataAccessException)` 替换登录服 5 个 DAO 的 9 处精确 G1 catch（`BannedIpDaoImpl` 2、`BannedMacDaoImpl` 2、`SvstatDaoImpl` 3、`GameserverDaoImpl` 1、`AccountDataDaoImpl` 1）。`writeS` 4 变体/3 种 null 契约、`toInt(Object)` 单例、事务边界与查询链均未合并。IDEA build 通过；B4 未单独跑聚焦测试。
 
 - **B15**：302 处 `doOnAllPlayers(new Visitor<>(){...})` 只做局部 lambda 化，不跨类抽基类；Hall/Arena 两个无调用的 `sendMsg(int,Race,int)` 与其余死代码一起评估删除。
 
@@ -610,4 +614,4 @@ B0 已完成，可作为 B1 的干净起点：
 - B1a 的范围、字段/方法上移位置、4 个继承引用点、82 个销毁覆写与 1 个 `super` 调用均已核对；B1a 不改 `InstanceHandler` 接口、不改消息通道、不改调度语义。
 - 未修改任何生产代码（B0 时）；B1a/B1b/B1c 已随后执行，执行结果见方案文档 B1 状态。
 
-**下一步**：B1a 已完成（`GeneralInstanceHandler` 加字段/两个方法 → 删 67 个字段声明与 73 个 `despawnNpc(Npc)` → 保留 `CrucibleSpireInstance.getNpcs`），B1b 已完成并提交（AI 的 `despawnNpc(int)`/`despawnNpc(Npc)` → `NpcAI2`，3 个 killSilently 变体改名保留），B1c 已完成并提交（`sp` 4 个重载/占位方法 → `GeneralInstanceHandler`，29 个任务钩子，195 个方法删除，build + 5 个聚焦测试 + 全量 4,392/0/0/9 通过，`3b2e47f2e`）；B1d 已完成并提交（`sendMsg(String)`/`sendMessage(int,long)` → 基类，42 个方法删除，build + `TalocsHollowInstanceTest` 3/3 通过，`5d6eb47c2`）；B2 已完成（Player 62 个访问器删除、26 行字段重命名，build + 全量 4,392/0/0/9 通过，待提交）。下一步 B3。
+**下一步**：B1a 已完成（`GeneralInstanceHandler` 加字段/两个方法 → 删 67 个字段声明与 73 个 `despawnNpc(Npc)` → 保留 `CrucibleSpireInstance.getNpcs`），B1b 已完成并提交（AI 的 `despawnNpc(int)`/`despawnNpc(Npc)` → `NpcAI2`，3 个 killSilently 变体改名保留），B1c 已完成并提交（`sp` 4 个重载/占位方法 → `GeneralInstanceHandler`，29 个任务钩子，195 个方法删除，build + 5 个聚焦测试 + 全量 4,392/0/0/9 通过，`3b2e47f2e`）；B1d 已完成并提交（`sendMsg(String)`/`sendMessage(int,long)` → 基类，42 个方法删除，build + `TalocsHollowInstanceTest` 3/3 通过，`5d6eb47c2`）；B2 已完成并提交（Player 62 个访问器删除、26 行字段重命名，build + 全量 4,392/0/0/9 通过，`6d51ba7d3`）；B3 已实施（`QuestXmlDom` + 12 个 loader open/parse 收敛，build + 707/0/0/0 + 4 个聚焦测试通过），B4 已实施（`DaoValues`/`DaoErrors`，build 通过），B3/B4 待提交。下一步 B5（Illuminary 同构对，卡片见方案文档）。

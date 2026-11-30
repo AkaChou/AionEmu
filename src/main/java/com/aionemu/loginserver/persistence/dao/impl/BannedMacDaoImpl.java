@@ -35,7 +35,7 @@ public class BannedMacDaoImpl extends ServiceImpl<BannedMacMapper, BannedMacPo> 
 				map.put(entry.getMac(), entry);
 			}
 		} catch (DataAccessException e) {
-			log.error(I18n.get("log.13feade4c9b9"), e);
+			DaoErrors.logDataAccessFailure(log, e);
 		}
 		return map;
 	}
@@ -67,7 +67,7 @@ public class BannedMacDaoImpl extends ServiceImpl<BannedMacMapper, BannedMacPo> 
 				log.info(I18n.get("log.bfee9964538a", deleted));
 			}
 		} catch (DataAccessException e) {
-			log.error(I18n.get("log.13feade4c9b9"), e);
+			DaoErrors.logDataAccessFailure(log, e);
 		}
 	}
 }

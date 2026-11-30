@@ -145,7 +145,7 @@ public class AccountDataDaoImpl extends ServiceImpl<AccountDataMapper, AccountDa
 		try {
 			mapper.deleteInactiveAccounts(daysOfInactivity);
 		} catch (DataAccessException e) {
-			log.error(I18n.get("log.13feade4c9b9"), e);
+			DaoErrors.logDataAccessFailure(log, e);
 		}
 	}
 

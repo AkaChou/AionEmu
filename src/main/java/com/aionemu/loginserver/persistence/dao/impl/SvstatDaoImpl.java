@@ -4,7 +4,6 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
-import com.aionemu.boot.i18n.I18n;
 import com.aionemu.loginserver.persistence.dao.SvstatDao;
 import com.aionemu.loginserver.persistence.entity.SvstatPo;
 import com.aionemu.loginserver.persistence.mapper.SvstatMapper;
@@ -36,7 +35,7 @@ public class SvstatDaoImpl extends ServiceImpl<SvstatMapper, SvstatPo> implement
 				insertServerStats(server, status, current, max);
 			}
 		} catch (DataAccessException e) {
-			log.error(I18n.get("log.13feade4c9b9"), e);
+			DaoErrors.logDataAccessFailure(log, e);
 		}
 	}
 
@@ -53,7 +52,7 @@ public class SvstatDaoImpl extends ServiceImpl<SvstatMapper, SvstatPo> implement
 				insertServerStats(server, status, current, 0);
 			}
 		} catch (DataAccessException e) {
-			log.error(I18n.get("log.13feade4c9b9"), e);
+			DaoErrors.logDataAccessFailure(log, e);
 		}
 	}
 
@@ -62,7 +61,7 @@ public class SvstatDaoImpl extends ServiceImpl<SvstatMapper, SvstatPo> implement
 		try {
 			mapper.updateAllOffline(status, current);
 		} catch (DataAccessException e) {
-			log.error(I18n.get("log.13feade4c9b9"), e);
+			DaoErrors.logDataAccessFailure(log, e);
 		}
 	}
 

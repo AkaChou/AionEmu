@@ -32,6 +32,8 @@ import com.mybatisflex.spring.service.impl.ServiceImpl;
 
 import lombok.extern.slf4j.Slf4j;
 
+import static com.aionemu.gameserver.persistence.dao.impl.DaoValues.intValue;
+
 /**
  * 物品镶嵌石（Mana/God/Fusion/Idian 等）列表数据访问实现。
  * Data access implementation for item stone lists (Mana/God/Fusion/Idian).
@@ -362,15 +364,5 @@ public class ItemStoneDaoImpl extends ServiceImpl<ItemStoneMapper, ItemStonePo> 
 			log.error(I18n.get("log.48e07380c52b"), e);
 			throw e;
 		}
-	}
-
-	/**
-	 * 空值安全的整型转换（库内可为 NULL 的整数列按遗留 {@code getInt} 语义取 0）。
-	 * Null-safe integer conversion (nullable integer columns yield 0, matching the legacy {@code getInt}).
-	 * @param value 原始值 / raw value
-	 * @return 非空整数 / non-null integer
-	 */
-	private static int intValue(Integer value) {
-		return value == null ? 0 : value;
 	}
 }

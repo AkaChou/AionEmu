@@ -33,6 +33,8 @@ import lombok.extern.slf4j.Slf4j;
 import com.aionemu.gameserver.utils.idfactory.IDFactory;
 import com.aionemu.gameserver.world.World;
 
+import static com.aionemu.gameserver.persistence.dao.impl.DaoValues.intValue;
+
 /**
  * 玩家已注册房屋物品数据访问实现。
  * Data access implementation for player house registered items.
@@ -497,15 +499,5 @@ public class PlayerRegisteredItemDaoImpl extends ServiceImpl<PlayerRegisteredIte
 		} catch (DataAccessException e) {
 			log.error(I18n.get("log.7f671b6e18ee", playerId), e);
 		}
-	}
-
-	/**
-	 * 空值安全的整型转换（库内可为 NULL 的整数列按遗留 {@code getInt} 语义取 0）。
-	 * Null-safe integer conversion (nullable integer columns yield 0, matching the legacy {@code getInt}).
-	 * @param value 原始值 / raw value
-	 * @return 非空整数 / non-null integer
-	 */
-	private static int intValue(Integer value) {
-		return value == null ? 0 : value;
 	}
 }

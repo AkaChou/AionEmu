@@ -32,6 +32,8 @@ import com.mybatisflex.spring.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import static com.aionemu.gameserver.persistence.dao.impl.DaoValues.intValue;
+
 /**
  * 邮件系统数据访问实现。
  * Data access implementation for the mailbox system.
@@ -329,13 +331,5 @@ public class MailDaoImpl extends ServiceImpl<MailMapper, MailPo> implements Mail
 			log.error(I18n.get("log.39fd601f311d"), e);
 			return new int[0];
 		}
-	}
-
-	/**
-	 * 空值安全取整：与原 rs.getInt 的 NULL→0 语义一致。
-	 * Null-safe int, matching the original rs.getInt NULL→0 semantics.
-	 */
-	private static int intValue(Integer value) {
-		return value == null ? 0 : value;
 	}
 }

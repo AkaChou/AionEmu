@@ -25,6 +25,8 @@ import com.mybatisflex.spring.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import static com.aionemu.gameserver.persistence.dao.impl.DaoValues.intValue;
+
 /**
  * 交易所（Broker）数据访问实现。
  * Data access implementation for the broker exchange.
@@ -281,13 +283,5 @@ public class BrokerDaoImpl extends ServiceImpl<BrokerMapper, BrokerPo> implement
 			log.error(I18n.get("log.ce9d363cd21c"), e);
 			return new int[0];
 		}
-	}
-
-	/**
-	 * 空值安全取整：与原 rs.getInt 的 NULL→0 语义一致。
-	 * Null-safe int, matching the original rs.getInt NULL→0 semantics.
-	 */
-	private static int intValue(Integer value) {
-		return value == null ? 0 : value;
 	}
 }

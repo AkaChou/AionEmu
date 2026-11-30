@@ -27,6 +27,8 @@ import com.mybatisflex.spring.service.impl.ServiceImpl;
 
 import lombok.extern.slf4j.Slf4j;
 
+import static com.aionemu.gameserver.persistence.dao.impl.DaoValues.intValue;
+
 /**
  * 玩家技能列表数据访问实现。
  * Data access implementation for player skill list persistence.
@@ -209,16 +211,5 @@ public class PlayerSkillDaoImpl extends ServiceImpl<PlayerSkillMapper, PlayerSki
 				.where(PlayerSkillPo::getPlayerId).eq(player.getObjectId())
 				.and(PlayerSkillPo::getSkillId).eq(skill.getSkillId()));
 		}
-	}
-
-	/**
-	 * 可空整数列的空值归一化，保持原 rs.getInt 读取语义（NULL 视为 0）。
-	 * Normalizes nullable integer columns on read, keeping the legacy rs.getInt semantics (NULL becomes 0).
-	 *
-	 * @param value 可空值 / nullable value
-	 * @return 归一化后的整数 / normalized int
-	 */
-	private static int intValue(Integer value) {
-		return value == null ? 0 : value;
 	}
 }
