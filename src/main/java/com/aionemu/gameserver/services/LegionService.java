@@ -503,55 +503,6 @@ public class LegionService {
 	}
 
 	/**
-	 * 处理军团邀请。
-	 * Method that will handle a invitation to a legion
-	 * active player
-	 * target player
-	 */
-	private void invitePlayerToLegion(final Player activePlayer, final Player targetPlayer) {
-		if (restrictions().canInvitePlayer(activePlayer, targetPlayer)) {
-			final Legion legion = activePlayer.getLegion();
-			RequestResponseHandler responseHandler = new RequestResponseHandler(activePlayer) {
-				@Override
-				public void acceptRequest(Creature requester, Player responder) {
-					if (!targetPlayer.getCommonData().isOnline()) {
-						PacketSendUtility.sendPacket(activePlayer,
-							SM_SYSTEM_MESSAGE.STR_NO_SUCH_USER(targetPlayer.getName()));
-					} else {
-						int playerObjId = targetPlayer.getObjectId();
-						if (legion.addLegionMember(playerObjId)) {
-							legionMembers().addLegionMember(legion, targetPlayer);
-							displayLegionMessage(targetPlayer, legion.getCurrentAnnouncement());
-							addHistory(legion, targetPlayer.getName(), LegionHistoryType.JOIN);
-						} else {
-							PacketSendUtility.sendPacket(activePlayer,
-								SM_SYSTEM_MESSAGE.STR_GUILD_INVITE_CAN_NOT_ADD_MEMBER_ANY_MORE);
-							targetPlayer.resetLegionMember();
-						}
-					}
-				}
-
-				@Override
-				public void denyRequest(Creature requester, Player responder) {
-					PacketSendUtility.sendPacket(activePlayer,
-						SM_SYSTEM_MESSAGE.STR_GUILD_INVITE_HE_REJECTED_INVITATION(targetPlayer.getName()));
-				}
-			};
-			boolean requested = targetPlayer.getResponseRequester()
-				.putRequest(SM_QUESTION_WINDOW.STR_GUILD_INVITE_I_JOINED_MSGBOX, responseHandler);
-			if (!requested) {
-				PacketSendUtility.sendPacket(activePlayer, SM_SYSTEM_MESSAGE.STR_GUILD_INVITE_OTHER_IS_BUSY);
-			} else {
-				PacketSendUtility.sendPacket(activePlayer,
-					SM_SYSTEM_MESSAGE.STR_GUILD_INVITE_SENT_INVITE_MSG_TO_HIM(targetPlayer.getName()));
-				PacketSendUtility.sendPacket(targetPlayer,
-					new SM_QUESTION_WINDOW(SM_QUESTION_WINDOW.STR_GUILD_INVITE_I_JOINED_MSGBOX, 0, 0,
-						legion.getLegionName(), legion.getLegionLevel() + "", activePlayer.getName()));
-			}
-		}
-	}
-
-	/**
 	 * 显示当前军团公告。
 	 * Displays current legion announcement
 	 * target player
@@ -1059,7 +1010,7 @@ public class LegionService {
 							SM_SYSTEM_MESSAGE.STR_MSG_REJECTED_INVITE_GUILD(charName));
 						return;
 					}
-					invitePlayerToLegion(activePlayer, targetPlayer);
+					legionMembers().invitePlayerToLegion(activePlayer, targetPlayer);
 				} else {
 					PacketSendUtility.sendPacket(activePlayer, SM_SYSTEM_MESSAGE.STR_GUILD_INVITE_NO_USER_TO_INVITE);
 				}

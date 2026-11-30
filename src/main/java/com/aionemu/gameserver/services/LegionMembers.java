@@ -426,6 +426,57 @@ final class LegionMembers {
 	}
 
 	/**
+	 * 处理军团邀请：向目标玩家发送入团确认，接受后加入成员并记录历史。
+	 * Handles a legion invitation: asks the target for confirmation, then adds the member and
+	 * records the join history.
+	 *
+	 * @param activePlayer 邀请者 / inviting player
+	 * @param targetPlayer 目标玩家 / target player
+	 */
+	void invitePlayerToLegion(final Player activePlayer, final Player targetPlayer) {
+		if (service.restrictions().canInvitePlayer(activePlayer, targetPlayer)) {
+			final Legion legion = activePlayer.getLegion();
+			RequestResponseHandler responseHandler = new RequestResponseHandler(activePlayer) {
+				@Override
+				public void acceptRequest(Creature requester, Player responder) {
+					if (!targetPlayer.getCommonData().isOnline()) {
+						PacketSendUtility.sendPacket(activePlayer,
+							SM_SYSTEM_MESSAGE.STR_NO_SUCH_USER(targetPlayer.getName()));
+					} else {
+						int playerObjId = targetPlayer.getObjectId();
+						if (legion.addLegionMember(playerObjId)) {
+							addLegionMember(legion, targetPlayer);
+							service.displayLegionMessage(targetPlayer, legion.getCurrentAnnouncement());
+							service.addHistory(legion, targetPlayer.getName(), LegionHistoryType.JOIN);
+						} else {
+							PacketSendUtility.sendPacket(activePlayer,
+								SM_SYSTEM_MESSAGE.STR_GUILD_INVITE_CAN_NOT_ADD_MEMBER_ANY_MORE);
+							targetPlayer.resetLegionMember();
+						}
+					}
+				}
+
+				@Override
+				public void denyRequest(Creature requester, Player responder) {
+					PacketSendUtility.sendPacket(activePlayer,
+						SM_SYSTEM_MESSAGE.STR_GUILD_INVITE_HE_REJECTED_INVITATION(targetPlayer.getName()));
+				}
+			};
+			boolean requested = targetPlayer.getResponseRequester()
+				.putRequest(SM_QUESTION_WINDOW.STR_GUILD_INVITE_I_JOINED_MSGBOX, responseHandler);
+			if (!requested) {
+				PacketSendUtility.sendPacket(activePlayer, SM_SYSTEM_MESSAGE.STR_GUILD_INVITE_OTHER_IS_BUSY);
+			} else {
+				PacketSendUtility.sendPacket(activePlayer,
+					SM_SYSTEM_MESSAGE.STR_GUILD_INVITE_SENT_INVITE_MSG_TO_HIM(targetPlayer.getName()));
+				PacketSendUtility.sendPacket(targetPlayer,
+					new SM_QUESTION_WINDOW(SM_QUESTION_WINDOW.STR_GUILD_INVITE_I_JOINED_MSGBOX, 0, 0,
+						legion.getLegionName(), legion.getLegionLevel() + "", activePlayer.getName()));
+			}
+		}
+	}
+
+	/**
 	 * 玩家登录时同步军团信息：成员列表、公告、解散状态与加成。
 	 * On login, syncs legion info: member list, announcement, disband state and bonuses.
 	 *
