@@ -229,6 +229,7 @@ class ModelCollectionImplementationTest {
 	void multiListInstanceFutureTaskListsUseJdkLists() throws Exception {
 		List<String> instanceScripts = List.of(
 				"src/main/java/com/aionemu/gameserver/instance/handlers/scripts/luna/SecretMunitionsFactoryInstance.java",
+				"src/main/java/com/aionemu/gameserver/instance/handlers/scripts/illuminaryObelisk/AbstractIlluminaryObeliskInstance.java",
 				"src/main/java/com/aionemu/gameserver/instance/handlers/scripts/illuminaryObelisk/IlluminaryObeliskInstance.java",
 				"src/main/java/com/aionemu/gameserver/instance/handlers/scripts/illuminaryObelisk/Infernal_IlluminaryObeliskInstance.java",
 				"src/main/java/com/aionemu/gameserver/instance/handlers/scripts/StonespearReachInstance.java",
