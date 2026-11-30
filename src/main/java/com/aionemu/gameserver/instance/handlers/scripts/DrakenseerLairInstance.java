@@ -40,8 +40,6 @@ public class DrakenseerLairInstance extends GeneralInstanceHandler
 		private int abyssGateEnhancerKilled;
 		/** 是否启动计时器 / is start timer */
 		private boolean isStartTimer = false;
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	protected boolean isInstanceDestroyed = false;
 		/** drakenseerlair 任务 / drakenseer lair task */
 		private final List<Future<?>> drakenseerLairTask = new ArrayList<>();
 
@@ -315,11 +313,6 @@ public class DrakenseerLairInstance extends GeneralInstanceHandler
 		isInstanceDestroyed = true;
 	}
 
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
-	}
 	/**
 	 * 玩家请求退出副本时处理。
 	 * Handle a player exit request.

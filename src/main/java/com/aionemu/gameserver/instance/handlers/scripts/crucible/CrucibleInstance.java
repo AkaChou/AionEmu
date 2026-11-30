@@ -28,8 +28,6 @@ import java.util.List;
 @SuppressWarnings("rawtypes")
 public class CrucibleInstance extends GeneralInstanceHandler
 {
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	protected boolean isInstanceDestroyed = false;
 	/** stage 类型 / stage type */
 		protected StageType stageType = StageType.DEFAULT;
 	/** 副本奖励对象 / instance reward object */
@@ -143,17 +141,6 @@ public class CrucibleInstance extends GeneralInstanceHandler
 				});
 			}
 		}, time);
-	}
-	/**
-	 * 移除指定 NPC。
-	 * Despawn the given NPC.
-	 * @param npc npc
-	 */
-
-	protected void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
 	}
 	/**
 	 * 处理 despawnNpcs。

@@ -62,10 +62,6 @@ public class StonespearReachInstance extends GeneralInstanceHandler {
 	 * 副本计时器 / timer instance
 	 */
 	private Future<?> timerInstance;
-	/**
-	 * 副本是否已销毁 / whether the instance is destroyed
-	 */
-	private boolean isInstanceDestroyed;
 
 	// 准备时间。 / Preparation Time.
 	/**

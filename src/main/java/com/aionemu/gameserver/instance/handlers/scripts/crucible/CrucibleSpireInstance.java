@@ -44,8 +44,6 @@ public class CrucibleSpireInstance extends GeneralInstanceHandler {
     private Race spawnRace;
     /** 门映射 / door map */
     private Map<Integer, StaticDoor> doors;
-    /** 副本是否已销毁 / whether the instance is destroyed */
-    protected boolean isInstanceDestroyed = false;
     /** crucible 任务 / crucible task */
         private final List<Future<?>> crucibleTask = new ArrayList<>();
     /** last teleport time / last teleport time */
@@ -726,11 +724,6 @@ public class CrucibleSpireInstance extends GeneralInstanceHandler {
         }
     }
 
-    private void despawnNpc(Npc npc) {
-        if (npc != null) {
-            npc.getController().onDelete();
-        }
-    }
     /**
      * 处理 despawnNpcs。
      * Handle despawnNpcs.

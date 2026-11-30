@@ -26,8 +26,6 @@ import java.util.Set;
 
 @InstanceID(300100000)
 public class SteelRakeInstance extends GeneralInstanceHandler {
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	private boolean isInstanceDestroyed;
 
 	/**
 	 * NPC 掉落表注册时处理。
@@ -362,9 +360,4 @@ public class SteelRakeInstance extends GeneralInstanceHandler {
 		}), time);
 	}
 
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
-	}
 }

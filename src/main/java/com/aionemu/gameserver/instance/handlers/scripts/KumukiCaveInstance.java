@@ -42,10 +42,6 @@ public class KumukiCaveInstance extends GeneralInstanceHandler {
 	 */
 	private int poppySaved;
 	/**
-	 * 副本是否已销毁 / whether the instance is destroyed
-	 */
-	private boolean isInstanceDestroyed;
-	/**
 	 * 门映射 / door map
 	 */
 	private Map<Integer, StaticDoor> doors;
@@ -383,12 +379,6 @@ public class KumukiCaveInstance extends GeneralInstanceHandler {
 		stopInstanceTask();
 		onInstanceDestroy();
 		// 成功逃脱消息（注释掉的调试输出）。 / sendMsg("[SUCCES]: You managed to save all <Poppy> :) ");
-	}
-
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
 	}
 
 	private void stopInstanceTask() {

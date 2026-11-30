@@ -33,8 +33,6 @@ public class InfinityShardInstance extends GeneralInstanceHandler
 {
 		/** ide forcefield generator / ide forcefield generator */
 		private int ideForcefieldGenerator;
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	private boolean isInstanceDestroyed = false;
 		/** 对象 / objects */
 		private final Map<Integer, VisibleObject> objects = new LinkedHashMap<>();
 
@@ -133,12 +131,6 @@ public class InfinityShardInstance extends GeneralInstanceHandler
 	private void deleteNpc(int npcId) {
 		if (getNpc(npcId) != null) {
 			getNpc(npcId).getController().onDelete();
-		}
-	}
-
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
 		}
 	}
 

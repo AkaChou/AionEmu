@@ -38,8 +38,6 @@ public class TreasureIslandOfCourageInstance extends GeneralInstanceHandler {
     private Map<Integer, StaticDoor> doors;
         /** 副本计时器 / instance timer */
         private Future<?> instanceTimer;
-    /** 副本是否已销毁 / whether the instance is destroyed */
-    protected boolean isInstanceDestroyed = false;
 
 	/**
 	 * 副本创建时初始化逻辑。

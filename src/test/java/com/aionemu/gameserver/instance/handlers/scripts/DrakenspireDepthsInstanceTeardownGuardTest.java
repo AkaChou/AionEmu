@@ -1,17 +1,13 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * 龙脊深渊副本销毁后的延迟任务闸门。
@@ -31,8 +27,11 @@ class DrakenspireDepthsInstanceTeardownGuardTest {
 
 	@Test
 	void questInstanceSuppressesSpawnsAndNullNpcListsAfterTeardown() {
-		DrakenspireDepthsQInstance handler = new DrakenspireDepthsQInstance();
-		handler.isInstanceDestroyed = true;
+		DrakenspireDepthsQInstance handler = new DrakenspireDepthsQInstance() {
+			{
+				isInstanceDestroyed = true;
+			}
+		};
 
 		assertNull(handler.spawn(237219, 632.9971f, 788.14307f, 1596.5493f, (byte) 28),
 			"the quest instance must not reach the world after teardown");
@@ -42,8 +41,11 @@ class DrakenspireDepthsInstanceTeardownGuardTest {
 
 	@Test
 	void storyInstanceSuppressesSpawnsAndNullNpcListsAfterTeardown() {
-		DrakenspireDepthsInstance handler = new DrakenspireDepthsInstance();
-		handler.isInstanceDestroyed = true;
+		DrakenspireDepthsInstance handler = new DrakenspireDepthsInstance() {
+			{
+				isInstanceDestroyed = true;
+			}
+		};
 
 		assertNull(handler.spawn(209679, 353.3932f, 185.61818f, 1684.2164f, (byte) 1),
 			"the story instance must not reach the world after teardown");

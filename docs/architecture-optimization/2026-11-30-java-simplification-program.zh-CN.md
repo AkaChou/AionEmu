@@ -1,0 +1,436 @@
+# AionEmu Java 类/方法大规模简化重构方案 (2026-11-30)
+
+## AionEmu Java Class/Method Simplification Program
+
+> **English summary**: This document defines the second architecture-optimization round for AionEmu. It targets 67 classes over 1,000 lines, five methods over 900 lines, and large clusters of duplicated instance/DAO/XML helpers. The program is organized into 15 batches across four waves, with a hard bias toward behavior-preserving refactoring, golden diffs, and focused verification. Public API evolution is allowed only when strict tests or golden evidence prove identical observable results; otherwise strict equivalence and compatibility bridges are required. Mandatory Spring dependencies use `private final` plus `@RequiredArgsConstructor`; optional/lifecycle dependencies keep `ObjectProvider` or optional setters; no new `@Data`. Build and test execution remain subject to explicit user authorization.
+>
+> 状态：方案已定稿（Agent 1/2/3 调研完成；用户已确认全案 15 批、800/60 行、公共 API 可演进但须严格测试兜底、每批聚焦 + 每 3 批全量、前后一致硬门槛、Lombok 构造器注入）。下一步：B0 基线。
+>
+> 定位：这是继 2026-10-10 架构优化之后的**第二轮**，不做全库重写，而是以“行为等价 + 可验证”为前提，按评分滚动清理长类、长方法与重复实现。
+
+## 目录
+
+- [1. 目标与非目标](#1-目标与非目标)
+- [2. 现状基线（只读统计）](#2-现状基线只读统计)
+- [3. 重构原则与红线](#3-重构原则与红线)
+- [4. 设计模式目录](#4-设计模式目录按适用性排序)
+- [5. JDK 25 使用规则](#5-jdk-25-使用规则)
+- [6. 候选清单与评分](#6-候选清单与评分)
+- [7. 单批工作流（SOP）](#7-单批工作流sop)
+- [8. 验证矩阵](#8-验证矩阵)
+- [9. 指标与验收](#9-指标与验收)
+- [10. 风险与回滚](#10-风险与回滚)
+- [11. 交付物](#11-交付物)
+- [12. 已确认决策与下一步](#12-已确认决策与下一步)
+- [13. 方案审批记录](#13-方案审批记录)
+
+## 1. 目标与非目标
+
+### 1.1 目标
+
+1. **类更短、职责更单一**：优先处理 B0 实测的 66 个 >1000 行的类，尤其是 `instance`（22 个）、`services`（9 个）、`questEngine`（8 个）。
+2. **方法更短、参数更少**：拆解 7,259 / 1,384 / 1,201 / 1,155 / 993 行级巨型方法；长参数列表改为参数对象。
+3. **抽取公共方法**：把副本脚本中 83 份 `sendMsgByRace`（67 份匿名类同体 + 3 份 lambda + 13 份带 Future 跟踪）、146 份 `despawnNpc`（76 份 `Npc` 同体 + 63 份 `int` 同体 + 3 份 `killSilently` + 4 个单例组）、119 份 `sp`（28+28 份包装器 + 9 参模板 + 28 份 walker 变体 + 63 份任务字段差异变体）、21 份 `getNpcs`（16 份同体）等重复实现收敛到基类/工具类；同时清理 DAO、网络写包、XML 加载中的跨模块样板。
+4. **用设计模式消除结构性重复**：模板方法、策略 + 注册表、门面、参数对象、值对象；不为模式而模式。
+5. **符合 JDK 25 语法基线**：record、sealed、模式匹配、switch 表达式等只在提升清晰度且不改变行为时使用。
+6. **功能不变**：公共 API、日志、协议字节、任务/副本时序、随机数顺序、锁语义全部保持等价。
+7. **Lombok 与构造器注入**：Spring 强制依赖统一 `private final` + `@RequiredArgsConstructor`；可选/生命周期依赖保留 `ObjectProvider`/optional setter；不新增 `@Data`。
+
+### 1.2 非目标
+
+- 不做纯格式化、纯改名、纯 import 排序的全库扰动。
+- 不重写稳定且职责清晰的小类。
+- 不修改配置键、数据库 schema、任务 XML 语义、网络协议语义。
+- 不引入新框架、新依赖、预览特性、虚拟线程改造。
+- 不为了缩短行数把内聚类强行切碎；行数是诊断指标，不是唯一目标。
+
+## 2. 现状基线（只读统计）
+
+### 2.1 规模
+
+- `src/main/java`：4,892 个 Java 文件、637,689 行（含注释/空行）。
+- 95% 行数在 `gameserver`：`model 86,155`、`ai 80,128`、`services 76,314`、`instance 70,032`、`network 69,401`、`questEngine 45,838`。
+- 文件长度分布：`>=2000` 行 8 个；`1500–1999` 行 9 个；`1000–1499` 行 49 个；`800–999` 行 37 个；`500–799` 行 110 个；`<500` 行 4,679 个。
+- 67 个文件 >1000 行；其中 `instance` 22、`services` 9、`questEngine` 8、`model` 5、`controllers` 4、`configs` 4。
+
+### 2.2 最大类与结构问题（Agent 1）
+
+| 类（仓库相对路径） | 行数/方法数 | 结构问题 |
+|---|---:|---|
+| `src/main/java/com/aionemu/gameserver/network/aion/serverpackets/SM_SYSTEM_MESSAGE.java` | 24,950 / 2,066 | 消息码静态工厂目录；**排除** |
+| `src/main/java/com/aionemu/gameserver/ai/AggressiveNpcAI2.java` | 7,463 / 33 | `handleSpawned` **91–7349 行（7,259 行）**，24 个顺序 switch 共 7,182 个 case，实质是数据表 |
+| `src/main/java/com/aionemu/gameserver/ai/RetailPatternAI2.java` | 3,989 / 238 | `supports` 143 行/32 if、`matches` 176 行、`execute` 174 行字符串 switch |
+| `src/main/java/com/aionemu/gameserver/questEngine/tablelane/DataDrivenNativeRuntime.java` | 3,243 / 109 | `create` 13 参并调用 35 参构造；`ActionPlan` 12 组件、`RowPlan` 11 组件；`scanFacedActions` 228 行 |
+| `src/main/java/com/aionemu/gameserver/controllers/movement/NpcMoveController.java` | 2,850 / 155 | `moveToLocation` 209 行、`moveToDestination` 173 行；14/11/10/9 参长参数 |
+| `src/main/java/com/aionemu/gameserver/instance/handlers/scripts/crucible/EmpyreanCrucibleInstance.java` | 2,312 / 53 | `onDie` **173–1556 行（1,384 行）**，380 case，depth 10 |
+| `src/main/java/com/aionemu/gameserver/model/gameobjects/player/Player.java` | 2,138 / 244 | 已有 `@Getter/@Setter`，仍手写 73 个 getter + 66 个 setter；其中 81 个是纯直读/直写（43 getter/38 setter）；PvP 关系规则混杂 |
+| `src/main/java/com/aionemu/gameserver/configs/main/CustomConfig.java` | 2,030 / 218 | 配置访问器；**排除** |
+| `src/main/java/com/aionemu/gameserver/world/geo/path/PathData.java` | 1,910 / 110 | 二进制加载 + A* + workspace 缓存混杂 |
+| `src/main/java/com/aionemu/gameserver/instance/handlers/scripts/BastionOfSoulsInstance.java` | 1,762 / 107 | `startInstanceTask` 349 行、42 个匿名 Runnable |
+| `src/main/java/com/aionemu/gameserver/questEngine/QuestEngine.java` | 1,695 / 84 | 事件分发器，无超长方法；**低优先** |
+| `src/main/java/com/aionemu/gameserver/instance/handlers/scripts/DrakenspireDepthsInstance.java` | 1,688 / 106 | `onDie` **145–1299 行（1,155 行）**，62 个 Runnable，12 处重复种族 switch |
+| `src/main/java/com/aionemu/gameserver/questEngine/definition/QuestXmlBlockExpander.java` | 1,668 / 72 | `expandEquipmentExchange` 208 行；71 个私有静态方法；子块 switch 重复 |
+| `src/main/java/com/aionemu/gameserver/instance/handlers/scripts/DrakenspireDepthsQInstance.java` | 1,649 / 101 | `onDie` **184–1176 行（993 行）**；与上者同构 |
+| `src/main/java/com/aionemu/gameserver/network/aion/serverpackets/SM_INSTANCE_SCORE.java` | 1,598 / 8 | `writeImpl` **220–1420 行（1,201 行）**，38 个 mapId case，622 次 write |
+| `src/main/java/com/aionemu/gameserver/instance/handlers/scripts/illuminaryObelisk/IlluminaryObeliskInstance.java` | 1,500 / 114 | 与 `Infernal_IlluminaryObeliskInstance` 同构，diff 仅 518 行 |
+| `src/main/java/com/aionemu/gameserver/instance/handlers/scripts/illuminaryObelisk/Infernal_IlluminaryObeliskInstance.java` | 1,500 / 114 | 同上 |
+| `src/main/java/com/aionemu/gameserver/services/LegionService.java` | 1,461 / 70 | `:511–623` 网络请求 + 持久化 + 权限混杂 |
+| `src/main/java/com/aionemu/gameserver/instance/handlers/scripts/FissureOfOblivionInstance.java` | 1,454 / 136 | 与 `event/Opportunity_FissureOfOblivionInstance` 同构，diff 542 行 |
+| `src/main/java/com/aionemu/gameserver/services/events/bg/Battleground.java` | 1,376 | 战场状态与奖励 |
+| `src/main/java/com/aionemu/gameserver/services/QuestService.java` | 1,374 | 任务接取/完成/奖励聚合 |
+| `src/main/java/com/aionemu/gameserver/dataholders/loadingutils/XmlDataLoader.java` | 1,371 | 反射式 XML 加载 |
+| `src/main/java/com/aionemu/gameserver/controllers/PlayerController.java` | 1,361 | 受源码切片断言保护；**保守** |
+| `src/main/java/com/aionemu/gameserver/instance/handlers/scripts/ShugoImperialTombInstance.java` | 1,349 | 阶段脚本 |
+| `src/main/java/com/aionemu/gameserver/services/teleport/TeleportService2.java` | 1,331 | 传送校验/费用/目标混杂 |
+| `src/main/java/com/aionemu/gameserver/world/geo/path/PathService.java` | 1,321 | 路径服务与缓存 |
+| `src/main/java/com/aionemu/gameserver/model/gameobjects/player/Equipment.java` | 1,321 | 装备聚合；2026-10-10 已重构过 |
+| `src/main/java/com/aionemu/gameserver/skillengine/model/Effect.java` | 1,309 | 效果模型；2026-10-10 已重构过 |
+| `src/main/java/com/aionemu/gameserver/questEngine/tablelane/NativeQuestTableLoader.java` | 1,307 | 任务表加载 |
+
+### 2.3 重复实现（Agent 1 + Agent 2 证据）
+
+- **副本脚本辅助方法**：`sendMsgByRace(int,Race,int)` 有 **83 个定义/15 种方法体、1 个限定调用 + 1,367 个裸调用**（67 份匿名类同体 `ea586ea7be`、3 份 lambda `941a8285b8`、13 份 `xxxTask.add(...)` 变体；如 `OccupiedRentusBaseInstance.java:377`、`TheShugoEmperorVaultInstance.java:643`、`AshunatalDredgionInstance.java:776`、`BastionOfSoulsInstance.java:1649`）；`despawnNpc` **146 个定义/7 种方法体**（76 份 `Npc` 同体 `aab020775d`：73 个副本处理器 + 3 个 AI；63 份 `int` 同体 `51a7aaf9e4`；3 份 `killSilently`）；`sp` **119 个定义/55 种方法体**（28 份 6 参包装器 `cd25c7554e`、28 份 8 参包装器 `a1077c5272`、9 参模板、28 份 walker、63 份任务字段差异变体）；`getNpcs` **21 个定义/6 种方法体**（16 份同体 `0ae31ad781`）。另有 28 份 `sendMsg(String)`、14 份 `sendMessage(int,long)`、397 处 `doOnAllPlayers(new Visitor<Player>(){...})` 匿名类。
+- **通道差异**：`GeneralInstanceHandler.sendMsg` 走 `NpcShoutsService`，与脚本里的 `new SM_SYSTEM_MESSAGE(msg)` **不是同一通道**，只能新增方法、不能替换；`AshunatalDredgionInstance:776` 变体把 `Future` 收进 list 用于取消，必须保留可拿到 `ScheduledFuture` 的钩子；`instance` 在 `onInstanceCreate` 前为 null。
+- **DAO 样板**：`catch (DataAccessException)` 固定形态 **317 处/74 个文件**（如 `AccountDataDaoImpl.java:32-39`、`:43-49`、`MailDaoImpl.java:74-90`、`PlayerDaoImpl.java` 893 行/14 处 `QueryWrapper.create()`）；另有 176 处 `QueryWrapper.create()`、118 处 `UpdateChain`。
+- **DAO 空值归一化**：**24 个定义/16 个文件**；真正成组的是 `intValue(Integer)` 10 份同体（`PlayerDaoImpl.java:846`、`InventoryDaoImpl.java:596`、`PlayerSettingDaoImpl.java:158`、`LadderPlayerDaoImpl.java:218`、`PlayerSkillDaoImpl.java:221`、`BrokerDaoImpl.java:290`、`PlayerRegisteredItemDaoImpl.java:508`、`PlayerSkillSkinDaoImpl.java:99`、`MailDaoImpl.java:338`、`ItemStoneDaoImpl.java:373`）与 `toInt(Object)` 2 份（`LegionMemberDaoImpl.java:214`、`CompetitionRankingDaoImpl.java:298`）；其余是单例/不同契约（`longValue`/`floatValue`/`byteValue`/`booleanValue`/`BigInteger`）。`CompetitionRankingDaoImpl.java:298` 的 `intValue(Object)` 与 `AbyssRankDaoImpl.java:389/398` 的 `(Map,String)` 版本语义不同，不能并成一个重载。
+- **网络写样板**：`writeS` 4 份但 **3 种 null 契约，禁止合并**：`AionServerPacket.java:99` 写定长全零字段；`PacketWriteHelper.java:85` 与 chatserver `BaseServerPacket.java:85` 写单个 `\0`；commons `BaseServerPacket.java:105` 写 `\u0000`。`PacketWriteHelper.java:25-113` 与 commons `BaseServerPacket` 的写 API 平行，只有 3 个 extenders（`ItemInfoBlob`、`ItemBlobEntry`、`UseableItemObject`），本轮不动。
+- **长度前缀帧**：6 份实现（`LsServerPacket.java:31-35`、`CsServerPacket.java:29-33`、loginserver `GsServerPacket.java:30-33`、chatserver `GsServerPacket.java:30-33`、gameserver `AionServerPacket.java:65-69`、loginserver `AionServerPacket.java:28-36`）。差异必须逐个保留：GS Aion 包要 `Crypt.encodeOpcodec` 混淆 opcode 并加密整段；LS Aion 包是“先加密再回填 size 到 index 0”：`short size = (short)(con.encrypt(b)+2); buf.putShort(0,size); buf.position(0).limit(size);`；opcode 有 byte/short 两种宽度。
+- **线程池**：`gameserver/utils/ThreadPoolManager.java` 496 行/697 个 import；`loginserver/utils/ThreadPoolManager.java` 364 行/13 个 import；`commons/network/util/ThreadPoolManager.java` 202 行/2 个 import；GS vs LS 归一化 diff 748 行。线程数、ForkJoin、purge 周期、关闭顺序/await 全不同，**禁止合并**；本轮只评估“删 LS 副本 + 显式注入”，并保留 LS 的 `2+4*cores`/无 ForkJoin/150,000ms purge/3 池关闭与 GS 的 `ThreadConfig`/ForkJoin/1,000,000ms purge/4 池关闭。
+- **随机数**：`gameserver/utils/RndArray.java:20` 是 `commons/utils/Rnd.java:34-47/55-57` 的整类复制；两者是**两个独立 MTRandom 实例**，合并会改变随机序列，影响掉落/刷怪。本轮不替换，只禁止新代码使用 `RndArray`。
+- **角度/距离**：`PositionUtil.java:20-37/40-57/83-97` 三次写同一段 wrap；`NpcMoveController.java:779-792`、`FortressAssault.java:99`、`SiegeWeaponMoveController.java:91` 内联 `MathUtil.convertDegreeToHeading`（`MathUtil.java:355-357`）的等价逻辑；3D 距离公式 8–10 处（`BoundingSphere.java:244`、`SpatialPathfinder.java:134/178`、`PathService.java:913/958/971/1218`、`WaterVolumeStore.java:230`、`GeomUtil.java:93`、`Point3D.java:39`）。热路径用 `FastMath`，精度差异会改变寻路采样，不能无差别替换。
+- **吞异常/丢 cause**：98 个空 catch、56 个 `catch (Exception ignored)`（`AbstractCronTask.java:127/140/156/170`、`QuestTemplate.java:602/612/625/683`）；明确丢 cause 的 error 日志 5 处（`ShutdownHook.java:110/139`、`AionConnection.java:230`、`JAXBUtil.java:188`、`SpawnsData2.java:943/1037`）。空 catch 多为清理/取消任务，改成打日志会显著增加日志量，只修 5 处明确丢 cause 的。
+- **XML 加载样板**：`RetailAiDefinitionLoader.java:187-217/219/266/294/319-387/389/422/442/604` 单文件内 10 份 open/parse；`NpcDropData.java:156/360`、`NpcCombatElementsDefinitionLoader.java:65` 同类。异常文本 `"Failed to load <what> from " + file.getPath()` 属诊断契约，保留原串。
+- **已收敛/不动**：配置读取只剩 10 处手写 `properties.getProperty(...)`，62 个 config 类共 727 个 `@Property`，`ConfigurableProcessor` 已统一；AI 状态 OR 链仅 3 处；`Math.max(a, Math.min(...))` 仅 10 处且 `FastMath.clamp` 已存在；ByteBuffer 池化仅 15 处，无必要；model 层无放错的公共静态工具方法。`PacketSendUtility` 的 13 个消息包装可折成 1 个私有方法，但 `sendSys2Message:109` **故意忽略 sender**（传 null/WHITE），不能顺手修正；`new SM_SYSTEM_MESSAGE(...)` 5,239 处、2,656 个 `STR_*` 工厂属生成代码，`broadcast*` 740 处已统一，不再硬抽。
+
+### 2.3.1 同构副本
+
+- `IlluminaryObeliskInstance` vs `Infernal_IlluminaryObeliskInstance`：各 1,500 行，diff 518 行（约 83% 同构）。
+- `FissureOfOblivionInstance`（1,454） vs `event/Opportunity_FissureOfOblivionInstance`（1,326）：diff 542 行。
+- `DrakenspireDepthsInstance`（1,688） vs `DrakenspireDepthsQInstance`（1,649）：diff 1,057 行。
+- XML 属性/子节点读取逻辑重复：`QuestXmlBlockExpander.java:1522/1538/1542`、`QuestDefinitionXmlCompiler.java:977/992`、`QuestDefinitionCatalogManifest.java:379`。
+
+### 2.4 排除项与不可动物
+
+| 对象 | 原因 |
+|---|---|
+| `SM_SYSTEM_MESSAGE` | 手工维护的消息码静态工厂（2,066 个短方法）；拆分类会破坏 static API；lint 超时；应从消息表生成而非手拆 |
+| `CustomConfig`、`RateConfig`、`LegionConfig`、`AutoGroupConfig` | 配置字段 + 访问器；拆分破坏 `@ConfigurationProperties`/属性绑定 |
+| `TribeClass` | 常量表 |
+| `QuestDsl` | 流式 DSL，172 个短方法属于 API 表面 |
+| JAXB/XML 模板 | 约 880 个文件含 `@Xml`、4,815 处注解；字段名、getter/setter、静态工厂、`merge(SelfType)` 都是 `StreamingXmlBinder`/`XmlDataLoader` 的反射契约 |
+| MyBatis-Flex Po/Mapper | 88 个 Mapper、88 个 `@Table` 实体；`@Table`/`@Id`/字段名/无参构造/TableDef 都是契约，禁止改 record |
+| 动态加载 handler | `AI2Engine` 扫描 `com.aionemu.gameserver.ai` 并反射构造；`InstanceEngine`、`ZoneService`、`ChatCommandsLoader`、`TaskManagerFromDB` 等同样依赖 FQCN/无参构造；不得随意移动/改名 |
+| Spring 扫描入口 | `AionBootApplication` 的 `@MapperScan` 包列表、`@EnableConfigurationProperties`、`spring.factories` 中的类名 |
+| 静态单例 provider 桥 | `instanceProvider`/`resolvedInstance`/`getInstance()`/`setInstanceProvider()` 名称与语义；约 7,244 处 `getInstance()`；`LegacySingletonFallbackAuditTest` 冻结 131 个退役类 |
+| 可选生命周期依赖 | 123 处 `@Autowired` 分布在 33 个类，几乎全是 `required = false` 的可选 setter/方法注入（字段级为 0）；改成构造器必需参数可能导致启动失败/循环依赖 |
+| `QuestEngine` | 五守则保护（门面 API、日志类别、调用图、锁语义、迁移行逐字）；只做低风险局部整理 |
+| `ProductionQuestDefinitions` 反射字段 | `catalog/overlayView/startupPreload/startupCatalog` 被测试反射；不得改名/删字段 |
+| `PlayerController`、`Skill` | 源码切片/字节码断言保护；方法签名与合成类必须保持 |
+
+### 2.5 验证基线与盲区（Agent 3）
+
+- `src/test/java`：1,121 个文件、160,542 行；1,081 个含 `@Test`；全部普通 JUnit 5。
+- **无 `@SpringBootTest`、无 `ApplicationContextRunner`、无 `@Tag`**；构造器/可选装配/扫描失败不一定被现有测试捕获。
+- 无 `.idea/runConfigurations` 入库；无 CI test job；实际验证入口是 IDEA MCP（静态诊断、`build_project`、聚焦 JUnit），Maven 为备选。
+- `ServiceConstructorInjectionTest` 只覆盖约 50/89 个服务；`LegacySingletonFallbackAuditTest` 冻结 131 个退役类；`LocalizedLogCallsTest` 要求 `I18n.get` 调用点 ≥1,000。
+- 生产任务目录基线：OK=707、失败 0、白名单违规 0；任何 quest 编译器/引擎改动都必须复跑该门禁。
+- 历史测试基线约 40–41 个既有失败类；旧快照不可信。2026-11-30 B0 实测：1,089 个测试类、4,392 个测试、0 failure、0 error、9 skipped（`mvn -q test`，198.039s），后续以 B0 为干净基线。
+- IDEA 增量编译可能产生陈旧 class 假红灯；先显式 build，再跑测试。
+
+## 3. 重构原则与红线
+
+### 3.1 行为等价清单（每批逐项核对）
+
+- **前后一致是硬门槛**：每批必须产出“前后一致证据包”（见 §3.3）；没有证据视为未完成，不得进入下一批，也不得以“编译通过/人工检查”替代。
+- 公共/受保护方法签名、可见性、返回类型不变；除非单独获批。
+- **公共 API 演进闸门（用户决策）**：允许演进，但每个被改/删的 public/protected 成员必须同时具备“旧可观察行为”的严格测试或 golden（返回值、异常、协议字节、日志、时序至少覆盖其一），且新旧结果逐项一致；没有测试兜底的，退回严格等价，保留旧签名/桥接方法。禁止“先改 API、测试以后补”。
+  - 可接受的兜底：现有聚焦单测、新增回归单测、协议/映射/XML golden、源码切片/字节码断言、可重复的实机脚本记录。
+  - 不可接受的兜底：“编译通过”“IDE 没报错”“人工看了一遍”“服务端能启动”这类无法逐项比对的证据。
+- 返回值语义不变：`null` vs 空集合、`0` vs 缺省、异常类型与消息。
+- 异常必须保留 cause；不得新增空 catch 或吞异常。异常类型、消息、cause 链是契约；堆栈行号变化不算契约（除非测试显式断言）。
+- 日志 key、级别、类别、输出顺序不变；新增日志必须走 `I18n.get(...)` 且中英 properties 同步。
+- 网络协议字节序、opcode、字段顺序、长度计算不变。
+- 集合迭代顺序、`HashMap`→`LinkedHashMap`/`EnumMap` 等替换必须逐处确认。
+- 随机数调用次数与顺序不变（`Rnd` 序列不可重排）。
+- 调度器延迟、任务提交顺序、线程边界、锁范围不变。
+- 反射/JAXB/MyBatis/Netty 依赖的类名、字段名、注解、无参构造不变。
+- 任务 XML 元素顺序、XSD 校验、错误码与报错顺序不变。
+- 配置键、默认值、绑定方式不变。
+- 静态初始化顺序与副作用不变。
+
+### 3.2 工程红线
+
+- 禁止机械批量套模板；每批先完整阅读目标类及其调用方/子类。
+- 构建、测试、服务端启停必须用户显式授权；未授权时状态记为 `PENDING`。
+- 测试优先走 IDEA MCP；只跑聚焦测试，不默认全量；禁止 shell 跑 `mvn`（除非用户明确要求）。
+- 提交需授权；message 英文；禁止 AI 署名；禁止 `git add -A`；显式路径暂存。
+- 禁止新建 worktree，除非主工作树无法验证且用户批准，用完立即清理。
+- 临时脚本/中间数据用后删除，不放 `scripts/`、`src/` 或生产目录。
+- 持久化文档放 `docs/architecture-optimization/`；知识沉淀走 Hindsight（Bank `AionEmu`）。
+
+### 3.3 前后一致证据包（每批强制）
+
+每个批次必须在执行日志中附一份“前后一致证据包”，至少包含：
+
+1. **API diff**：变更前后 `public/protected` 方法、构造器、字段的签名/可见性/参数顺序对比；Lombok 生成的构造器/访问器用 `javap -p -s` 对比。
+2. **行为证据**：聚焦测试、golden（协议字节/映射表/XML 产物/消息顺序）或可重复的实机记录；每条证据必须能逐项比对“旧结果 = 新结果”。
+3. **差异清单**：列出所有有意的可观察差异（例如异常消息、日志文本、构造器参数顺序），并附用户批准记录；未列入清单的差异一律视为回归。
+4. **例外清单**：无法证明等价的类/方法，保留旧实现或标记阻塞，不得“先改后补测试”。
+5. **装配证据**：涉及 Spring Bean 时，列出构造器参数、`@Qualifier`/`Optional`/`ObjectProvider` 处理方式，并做启动级冒烟或明确标注“未验证”。
+
+**判定规则**：证据包不完整 = 批次未完成；任何未解释的行为差异 = 回滚；Lombok/构造器注入不得改变字段初始化顺序、空值校验、异常类型/消息、Bean 解析顺序。
+
+## 4. 设计模式目录（按适用性排序）
+
+| 模式 | 适用场景 | 本仓库落点 | 禁忌 |
+|---|---|---|---|
+| **模板方法** | 生命周期顺序固定、变体只覆盖钩子 | 副本基类、XML 加载器、任务阶段 | 变体需要不同顺序时不要硬套 |
+| **策略 + 注册表** | `key → 行为` 分派，分支巨大 | `SM_INSTANCE_SCORE` 的 mapId writer、副本 npcId handler、`QuestXmlBlockExpander` 子块、AI operation | 注册表不要引入运行期动态扫描；静态 map 足够 |
+| **门面（Facade）** | 保留公共 API，内部拆协作者 | `Player`、`LegionService`、`QuestService`、`TeleportService2` | 门面不要变成第二个上帝类 |
+| **提取类 / 移动方法** | 一个类混杂多个职责 | `PathData`、`NpcMoveController`、`Player` PvP 规则 | 只移动内聚簇，不按行数切 |
+| **参数对象 / Builder** | 长参数列表、可选参数多 | `DataDrivenNativeRuntime` 的 13 参 `create`、35 参构造、`ActionPlan`/`RowPlan` | 不要造 12 字段的“大 record”；按语义分组 |
+| **值对象（record）** | 不可变载体、坐标/奖励/范围/ID 组合 | 副本奖励、刷怪点、传送目标、任务动作描述 | JAXB/MyBatis/需要无参构造的类不能用 |
+| **状态** | 明确的阶段与转移 | `EmpyreanCrucible`、`Drakenspire` 多阶段副本 | 只有 if/else 分支、没有状态语义时不要用 |
+| **命令** | 可排队/可重放的动作 | 任务动作、副本步骤 | 没有撤销/重放需求时不要引入 |
+| **适配器** | 外部/真端端口隔离 | `Native*Port`、`Retail*` 运行时 | 不要为已有简单调用加一层 |
+| **组合** | 树形奖励/掉落 | 奖励组、掉落组 | 线性列表不要用组合 |
+
+**模式使用判据**：引入后必须至少满足一项——删除重复实现、缩短最长方法、降低扇出、让变体只写差异；否则回退。
+
+**服务拆分的装配约束**：本轮优先使用“既有服务内部 `new` 普通协作者 / 构造器注入普通对象”，不新增 `@Service` Bean。原因：项目无 Spring 上下文测试，新增 Bean/扫描/可选装配的失败无法被现有测试捕获；`ServiceConstructorInjectionTest` 只覆盖约 50/89 个服务。若确需新 Bean，必须单列装配验证并请求授权。Spring 托管的**强制依赖**统一 `private final` + `@RequiredArgsConstructor`；**可选/生命周期依赖**保留 `ObjectProvider`/optional setter；`LegionService` 等已有双构造器（含 `safeWorld()` 回退）的类先核对调用方，不盲目替换。
+
+**历史范本**：优先复用 `d441f05c4`（`TwoTeamRoundBg` 抽象骨架，先证明相同、只抽稳定骨架、保留 3 个语义钩子）的粒度；死代码参考 `2059e7cc2`、`18f7a6d49`。`933ad0601`/`a1393f0af` 级千文件迁移不在本轮默认范围。
+
+## 5. JDK 25 使用规则
+
+> 现状：record 323 处/138 文件、sealed 38、`case ... ->` 2,218、`yield` 109、record 解构 32、`instanceof` 模式 562、text blocks 60、`ScopedValue` 0。JDK 25 语法已广泛使用，本轮不是“全面现代化”，只在改动点提升清晰度。
+
+### 5.1 推荐使用
+
+- `record`：内部不可变参数对象、值对象、返回载体；构造器内做校验（fail-fast）。
+- `sealed interface` + 模式匹配 `switch`：封闭的事件/结果/处理器层次；编译期穷尽检查。
+- `switch` 表达式：纯映射；必须保留 `default` 与副作用顺序。
+- 模式匹配 `instanceof`：消除显式强转与重复 `instanceof`。
+- `List/Deque.getFirst()/getLast()`：仅当**非空不变量**成立；空列表时异常类型会从 `IndexOutOfBoundsException` 变为 `NoSuchElementException`。
+- `Math.clamp(x, min, max)`：仅当 `min <= max` 恒成立；否则语义与 `Math.min/Math.max` 不同。
+- `EnumMap`/`EnumSet`：仅当迭代顺序变化不影响行为。
+- `Map.of`/`List.of`：仅当不需要 `null`、不依赖迭代顺序、不需要可变。
+
+### 5.2 禁止或慎用
+
+- `var`：项目规范禁止。
+- 预览特性：禁止。
+- 紧凑源文件：Spring/反射/序列化敏感类禁用。
+- 文本块：SQL/XML 等对空白敏感的字符串禁用，除非逐字比对。
+- 虚拟线程/线程模型改造：不属于本轮语法优化，禁止顺带改。
+- 合成内部类/`$SwitchMap`：`Skill` 等有字节码断言保护的类禁止。
+
+### 5.3 Lombok 与 `@RequiredArgsConstructor` 规约
+
+> 现状：119 个文件已使用 `@RequiredArgsConstructor`；870 个文件用 `@Getter`、261 个用 `@Setter`、103 个用 `@Data`；33 个类共 123 处 `@Autowired`，几乎全是可选 setter/方法注入，字段级为 0；仓库根目录无 `lombok.config`；Lombok 1.18.46。
+
+**强制采用**
+
+- Spring 托管 Bean 的**强制依赖**统一声明为 `private final`，类级 `@RequiredArgsConstructor` 生成构造器；删除字段 `@Autowired` 与“仅赋值”的手写构造器。
+- 新增/修改代码禁止字段注入；构造器注入是默认方式。可选依赖继续 `ObjectProvider<>` 或 `@Autowired(required = false)` 的 setter/方法注入，不得为了“全是 final”而改变可缺省语义。
+- 旧构造器使用 `Objects.requireNonNull(x, "msg")` 的，优先保留显式构造器；若改用 `@NonNull`，必须确认 NPE 类型/消息没有测试或调用方依赖（Lombok 的消息不同）。
+- 旧构造器可见性不是 `public` 时，用 `@RequiredArgsConstructor(access = AccessLevel.PACKAGE/PRIVATE)` 保持等价。
+- 字段声明顺序即生成构造器参数顺序；不得为“看起来整齐”重排，除非同时证明 Spring 按类型/名称解析结果不变。
+- 声明时已初始化的 `final` 字段不会进入生成构造器；需要注入的依赖必须保持未初始化。
+- 多构造器、`super(...)` 带参、构造器内有校验/归一化/副作用/缓存/事件发布时，保留显式构造器，不强行 Lombok 化。
+- 同一类型多个 Bean、需要 `@Qualifier` 时，保留显式构造器；当前无 `lombok.config`，`@RequiredArgsConstructor` 不会自动复制 `@Qualifier`。新增 `lombok.config` 属全局构建变更，须单独批准。
+- JAXB/MyBatis-Flex/`@ConfigurationProperties`/反射实例化/需要无参构造的类，不使用 `@RequiredArgsConstructor` 替代无参构造。
+- `@Data` 仅通过 `.agents/rules/lombok.md` 的 5 项排查；实体、可变身份对象、循环引用、敏感字段一律用 `@Getter/@Setter` 或显式实现。`@Value`/record 仅用于真正不可变载体；本轮不新增 `@Data`。
+- 日志仍走 `I18n.get(...)`；`@Slf4j` 只用于非本地化诊断，不得绕过 i18n 门禁。
+- Lombok 对同名同参数数量的方法会静默跳过生成；删除手写方法前先确认没有重载冲突，必要时用 `javap`/`delombok` 验证。
+
+**验证**
+
+- 每个 Lombok 化的类用 `javap -p -s` 对比构造器/访问器签名、可见性、参数顺序；必要时 `delombok` 抽查。
+- 全量检索新增字段注入（`@Autowired` 直接标注字段）；`ServiceConstructorInjectionTest`、`RemainingServiceBindingsTest` 按需复跑。
+- 构造器注入改动必须做启动级冒烟（用户执行或明确标注未验证），重点检查循环依赖、可选 Bean 缺失、lifecycle 顺序。
+
+## 6. 候选清单与评分
+
+评分维度：收益（行数/方法数/重复数）、风险（扇入、协议/时序敏感、测试覆盖）、可验证性（能否 golden diff）。优先级 = 收益 × 可验证性 ÷ 风险。
+
+| 批次 | 目标 | 证据 | 模式 | 风险 | 验收方式 |
+|---|---|---|---|---|---|
+| **B0** | 基线、重复哈希、golden 工具、测试基线 | 66 个 >1000 行类（B0 实测）；B0 实测 1,089 测试类/4,392 测试/0 failure/0 error/9 skipped | — | 低 | 指标表 + 基线报告 |
+| **B1** | 副本辅助方法去重：`sendMsgByRace`/`despawnNpc`/`sp`/`getNpcs`，以及 `sendMsg(String)`/`sendMessage(int,long)`/`doOnAllPlayers` 匿名类 | 83/146/119/21 个定义；67/76/56/16 份同体；1,368 次 `sendMsgByRace` 调用、1,096 次 `despawnNpc(Npc)` 调用、1,872 次 `sp` 调用 | 模板方法 / 提取超类 / 钩子 | 中 | **拆 B1a/B1b/B1c**：B1a 先迁 67 个 `isInstanceDestroyed` 字段到 `GeneralInstanceHandler`，并收 `despawnNpc(Npc)` 73（instance 部分）、`getNpcs(int)` 16；B1b 收 `despawnNpc(int)` 63 与 AI 的 3 个 `despawnNpc(Npc)`，加 `trackScheduledTask(Future<?>)` 钩子，再收 `sendMsgByRace` 80/83 与 `sp` 56 个包装器 + 9 参模板；B1c 处理 `sendMsg(String)`/`sendMessage`/`doOnAllPlayers`。**新增方法不替换** `GeneralInstanceHandler.sendMsg` 的 NpcShouts 通道；保留 `AshunatalDredgionInstance:776` 等 Future 取消；`getNpcs` 保留 Crucible 空列表变体；`instance` 可能在 `onInstanceCreate` 前为 null |
+| **B2** | `Player` 冗余手写 getter/setter 清理与分类 | 手写 getter 73/setter 66；纯直读/直写 81（43/38）；已有类型级 `@Getter/@Setter` | 删除可被 Lombok 完全替代者；不新增 `@Data` | 低 | 方法名与字段名匹配才删；命名不匹配、委派、有逻辑/校验的显式保留；`javap` 对比 + 编译 + 聚焦测试 |
+| **B3** | XML 工具去重：`QuestXmlBlockExpander` 子块读取、`QuestDefinitionXmlCompiler`/`QuestDefinitionCatalogManifest` 属性读取、`RetailAiDefinitionLoader` 的 10 份 open/parse | 16 个近重复 helper/3 文件；6 个相同 SAX override；`QuestXmlBlockExpander.java:1522-1552`、`QuestDefinitionXmlCompiler.java:952-1003`、`QuestDefinitionCatalogManifest.java:379-398` | 提取类 / 移动方法 / 模板 | 低-中 | 任务 XML 编译前后对比 + 生产目录 OK=707/失败 0/白名单 0；异常文本逐字保留（fail code 不同：`MISSING_ATTRIBUTE`/`MISSING_CATALOG_ATTRIBUTE`/`INVALID_INTEGER` 等） |
+| **B4** | commons/persistence 去重：DAO `catch(DataAccessException)` 样板、空值归一化、`DaoSupport` | 317 处/74 文件；24 个归一化定义/16 文件（10 份 `intValue(Integer)` 同体 + 2 份 `toInt(Object)`）；`writeS` 4 份但 3 种契约（禁止合并）；`PacketWriteHelper` 3 个 extenders；247 `QueryWrapper`/69 文件、132 `UpdateChain`/46 文件 | 模板方法 / 委托 / 提取类 | 低-中 | 只做 `intValue(Integer)`/`toInt(Object)` 与 LS 精确重复 catch；`writeS` 3 种 null 契约、`CompetitionRankingDaoImpl:298` 与 `AbyssRankDaoImpl:389/398` 语义不同，均不合并；先 1 个 DAO 验证 I18n key/参数/fallback/cause/log level |
+| **B5** | `IlluminaryObeliskInstance` 同构对抽基类 | 1,500/1,500，diff 518 | 模板方法 + 数据表 | 中 | 差异清单 + 刷怪/消息 fixture |
+| **B6** | `FissureOfOblivionInstance` 同构对抽基类 | 1,454/1,326，diff 542 | 模板方法 + 数据表 | 中 | 差异清单 + 阶段 fixture |
+| **B7** | `DrakenspireDepths` 同构对抽基类 | 1,688/1,649，diff 1,057 | 模板方法 + 策略 | 中-高 | 差异清单 + onDie case 对照 |
+| **B8** | `AggressiveNpcAI2` 7,182 case 外置为数据表 | `handleSpawned:91–7349`，24 个顺序 switch；尾部 24 个 buff 方法各硬编码一个 skillId | 表驱动 + 资源加载 | 中（机械但量大） | 解析覆盖率报告（机械匹配率 100% 才继续）+ 全量 npcId→skillId golden + 例外清单；**保留类 FQCN 与无参构造**（`AI2Engine` 反射扫描 `com.aionemu.gameserver.ai`） |
+| **B9** | `SM_INSTANCE_SCORE` writer 注册表 | `writeImpl:220–1420`；36 个唯一 mapId/22 个 case 组；6 个同构 `*Table` helper | 策略 + 注册表 | 中-高 | 逐 mapId 字节级 golden；按奖励族分组为 4–6 个 writer 类，避免 36 个单方法类；`fillTableWithGroup` 保持独立 |
+| **B10** | `EmpyreanCrucibleInstance.onDie` 拆 handler 表 | 1,384 行，380 case | 策略 + 提取方法 | 高 | 分两步：①case 体机械抽方法（保留 switch）②替换为 npcId→handler 表；计时/消息顺序 fixture |
+| **B11** | `DataDrivenNativeRuntime` 参数对象/Builder | 13 参/35 参、12/11 组件 | 参数对象 + Builder | 中 | 构造回归测试 + 任务表解析对比 |
+| **B12** | `NpcMoveController` 移动策略/参数对象；角度/距离工具同文件合并 | 209/173 行，14/11/10/9 参；`PositionUtil.java:20-37/40-57/83-97`；8–10 处 3D 距离 | 策略 + 参数对象 + 移动方法 | 高 | 需要回放/实机验证；`FastMath` 热路径与浮点边界不动；无验证手段则只做同文件合并 + 单测 |
+| **B13** | `Player` PvP 关系规则提取 | `isEnemyFrom:932–958`、`isAggroIconTo:1025–1063`、`checkSiegeRelations:1068–1114` | 提取类 / 门面 | 中-高 | PvP 规则表测试 + 全量编译 |
+| **B14** | 核心服务拆分：`LegionService`、`QuestService`、`TeleportService2`、`PathService` | 1,461/1,374/1,331/1,321 行；`LegionService.java:511-623` 网络+持久化+权限混杂 | 门面 + 提取类 + @RequiredArgsConstructor | 中 | 聚焦测试 + 调用方编译；不新增 `@Service` Bean；强制依赖 `private final` + Lombok 构造器，可选依赖保留 `ObjectProvider`/optional setter |
+| **B15** | 剩余长类滚动清理；线程池 LS 副本；5 处明确丢 cause 的 error 日志 | 697 个 GS import/364 行 LS 副本；`ShutdownHook.java:110/139`、`SpawnsData2.java:943/1037`、`AionConnection.java:230` | 按需 + 构造器注入/Lombok 收敛 | 中-高 | 只删 LS 副本、不动 GS 内部；保留 LS `2+4*cores`/无 ForkJoin/150,000ms purge/3 池关闭与 GS `ThreadConfig`/ForkJoin/1,000,000ms purge/4 池关闭；`waitTermination`/关闭顺序逐项对齐；聚焦测试 + 全量相对 B0 |
+
+> **B1a 执行状态（2026-11-30）**：已完成。`GeneralInstanceHandler` 新增 `protected boolean isInstanceDestroyed`、`despawnNpc(Npc)`、`getNpcs(int)`；删除 67 个字段声明与 73 个 `despawnNpc(Npc)`，共 85 个文件、+38/−689 行。IDEA build 通过；`DrakenspireDepthsInstanceTeardownGuardTest` 3/3、`ShugoImperialTombInstanceTest` 6/6 通过。反射审计仅 `ShugoImperialTombInstanceTest` 的 `setField` 会沿父类查找，仍可用；`HallOfTenacityInstance` 的悬挂 `@Getter` 已删除。
+
+**横切 L 轨（不单独计批，随所有批次执行）**：
+
+- **L1 新改代码**：Spring 强制依赖一律 `private final` + `@RequiredArgsConstructor`；禁止新增字段注入。
+- **L2 B14 集中收敛**：核心服务的强制协作者改为 Lombok 构造器注入；可选/生命周期依赖保留 `ObjectProvider`/optional setter，不改变可缺省语义。
+- **L3 B15 残余清理**：逐类判定 33 个类中的 123 处 `@Autowired`（其中 119 处 `required = false`）是“必需/可选/循环/Qualifier”；可安全转换的强制依赖改为 `@RequiredArgsConstructor`，不能安全转换的列入例外并保留。当前字段级 `@Autowired` 为 0，重点是手写构造器与可选 setter 的边界，不是“把 setter 全部删掉”。
+- 每批触及的 Lombok/DI 变更都走 §3.3 证据包与 §5.3 验证。
+
+**四波推进（全部 15 批，不跳过）**：
+
+1. **Wave 1（B0–B4，低风险）**：先建立基线与 golden 工具，再做副本辅助方法、`Player` 访问器、XML 工具、DAO/commons 去重。这一波用来跑通“行为等价 + 可验证”的流程。
+2. **Wave 2（B5–B7，同构副本）**：三对副本按 diff 从小到大做；每对先证明相同，再抽基类，差异保留为显式钩子。
+3. **Wave 3（B8–B11，数据表/协议/任务运行时）**：`AggressiveNpcAI2`、`SM_INSTANCE_SCORE`、`EmpyreanCrucible`、`DataDrivenNativeRuntime`；每批必须先有 golden，再做替换。
+4. **Wave 4（B12–B15，控制器/PvP/服务/残余）**：`NpcMoveController`、`Player` PvP、核心服务、线程池 LS 副本；高风险项允许拆子批，但不从计划中删除。
+
+**排序原则**：先做“低风险、可静态验证、收益明确”的 B1–B4，验证流程；再做同构副本与数据表 B5–B8；协议/复杂脚本 B9–B11 在 golden 工具成熟后做；核心高扇入类 B12–B14 最后做；B15 收尾并按指标滚动。允许根据基线结果调整批次内部顺序，但不跳过任何一批；若某批被证明不可安全重构，必须在执行日志中记录原因和替代方案，而不是静默删除。
+
+## 7. 单批工作流（SOP）
+
+### 7.0 B0 基线交付（开工第一步）
+
+- **静态指标**：文件/类/方法计数、最长方法、>800/>1000 行清单、每个类的 `public/protected` 签名清单；输出到临时文件，不提交。
+- **重复哈希**：按“方法名 + 参数签名 + 归一化方法体”分组，产出 83/76/119/21 等重复组的精确文件/行号/差异；同名不同实现的显式标注。
+- **golden 工具**：协议字节 hex 对比器、`AggressiveNpcAI2` 的 npcId→skillId 提取器、任务 XML 编译产物/错误码快照、副本消息/刷怪顺序记录器。
+- **测试基线**：干净工作树跑一次全量（需授权），记录失败类清单与耗时；不把旧快照当基线。
+- **交付**：`docs/architecture-optimization/2026-11-30-refactor-baseline.zh-CN.md`（中英双语标题/术语），并生成 B1 的 refactor card。
+- **禁止**：B0 不改生产代码、不提交临时脚本、不把基线文件放进 `src/` 或 `scripts/`。
+
+### 7.1 常规批次
+
+1. **选批**：从候选表取一个类家族；写 refactor card（行数、方法数、最长方法、重复数、扇入、风险、目标结构、验收）。
+2. **读全**：完整阅读目标类、父类、所有子类/实现、主要调用方；用 codegraph 追动态分派；**列出所有构造器、字段初始化、`new` 调用点与 Spring 注入点**；禁止只看片段。
+3. **冻结基线**：能 golden 的先 golden（映射表、协议字节、XML 编译产物、消息/刷怪顺序）；不能 golden 的列行为不变量清单。
+4. **分组**：重复方法先按方法体 hash 分组；同名但实现不同的，保留差异版本，不强行合并。
+5. **小步改**：一次只做一种变换（移动 → 提取 → 改调用 → 删旧），每步 lint/编译；禁止“移动 + 改逻辑”同一提交。
+6. **等价核对**：逐项过 §3.1 清单；重点检查异常、日志、顺序、锁、随机数、反射契约。涉及 public/protected 变更时，先通过“公共 API 演进闸门”：列出旧可观察行为 + 对应测试/golden；没有兜底就保留旧签名/桥接。**Lombok/构造器注入改动额外核对**：生成构造器参数顺序、可见性、空值校验、可选依赖与 `@Qualifier`。
+7. **验证**：改动文件 lint；编译；聚焦测试；golden diff；`javap -p -s`/API diff（涉及 Lombok 或 public/protected 时）；架构测试（`LocalizedLogCallsTest`、`SkillBytecodeTest`、`PlayerController` 源码断言、QuestEngine 五守则）；**每 3 批跑一次全量并与干净基线对比**。
+8. **评审 diff**：确认无无关格式化、无通配符 import、无遗留死代码、无新增字段注入、Lombok 未绕过校验、新类双语 Javadoc 完整。
+9. **提交**：用户授权后，显式路径暂存；英文 message；一个批次一个提交；记录批次号与指标。
+10. **沉淀**：更新执行日志；里程碑写 Hindsight；不写本地总结文档。
+
+## 8. 验证矩阵
+
+| 层级 | 手段 | 频率 | 授权 |
+|---|---|---|---|
+| 静态 | IDEA `lint_files`（批 ≤10，失败逐文件回退）、`get_file_problems`；`git diff --check` | 每批 | 只读，无需构建授权 |
+| 编译 | IDEA `build_project` 或 `mvn -q -DskipTests compile` | 每批 | 需用户授权 |
+| 聚焦测试 | IDEA `execute_run_configuration` 运行相关测试类/方法 | 每批 | 需用户授权 |
+| i18n | `LocalizedLogCallsTest`、`LocalizedLogArgumentsTest`（≥1,000 调用点；异常作末参） | 涉及日志/注释 | 需用户授权 |
+| 装配审计 | `LegacySingletonFallbackAuditTest`、`ServiceConstructorInjectionTest`、`RemainingServiceBindingsTest` | 涉及服务/provider | 需用户授权 |
+| 生产任务目录 | `ProductionCatalogWhitelistVerificationTest`、`ProductionQuestDefinitionsTest`、`QuestDefinitionCompilerTest` | 涉及 quest 编译器/引擎/XML | 需用户授权 |
+| 配置绑定 | `*BindingsTest`、`ConfigurationPropertiesBindingTest`、`ConfigBindingTest` | 涉及配置类 | 需用户授权 |
+| 子系统测试 | 相关包测试集 | 每 3 批 | 需用户授权 |
+| 全量测试 | 全量套件 + 与干净基线对比 | 里程碑/收尾 | 需用户授权 |
+| 协议 golden | `SM_INSTANCE_SCORE` 逐 mapId 字节对比 | B9 | 本地测试 |
+| 映射 golden | `AggressiveNpcAI2` 全量 npcId→skillId 对比 | B8 | 本地测试 |
+| XML golden | 任务 XML 编译产物/错误码对比 | B3/B10 | 本地测试 |
+| API diff | 变更前后 `public/protected` 签名清单对比 | 每批 | 本地脚本 |
+| Lombok 生成契约 | `javap -p -s` 对比构造器/访问器签名、可见性、参数顺序；`delombok` 抽查；检查未初始化 final 字段与重载冲突 | 涉及 Lombok | 只读 |
+| 构造器注入/装配 | 全量检索字段注入；`ServiceConstructorInjectionTest`、`RemainingServiceBindingsTest`；启动冒烟（用户执行） | 涉及 Spring Bean/DI | 需用户授权 |
+| 前后一致证据包 | API diff + golden/聚焦测试 + 差异清单 | 每批 | 本地/授权 |
+| 公共 API 兜底 | 旧可观察行为测试/golden；反射/源码切片断言；无兜底则保留旧签名 | 涉及 public/protected 变更 | 需用户授权 |
+| 指标 | LOC、方法数、最长方法、重复组数 | 每批/里程碑 | 本地脚本 |
+
+**已知测试基线**：历史约 40–41 个失败测试类的快照已过时。2026-11-30 B0 干净基线为 **1,089 个测试类、4,392 个测试、0 failure、0 error、9 skipped、198.039s**（`mvn -q test`，退出码 0）；后续全量测试必须写成“相对 B0 的增量”，任何新增 failure/error 都是回归。无 Spring 上下文测试，涉及 `@Service`/扫描/可选装配的改动必须额外做启动级验证或明确标为未验证。
+
+## 9. 指标与验收
+
+### 9.1 程序级目标（用户已选：800 行 / 60 行）
+
+- **类软上限 800 行、方法软上限 60 行**；数据表、配置绑定、JAXB/MyBatis/反射契约、`SM_SYSTEM_MESSAGE` 等受保护类除外。
+- 可重构类中，>1000 行类减少 **≥80%**；800–1000 行类减少 **≥50%**；剩余 >800 行的类必须逐条记录例外原因。
+- 最长方法（非数据表）：**7,259 / 1,384 / 1,201 / 1,155 / 993 行 → 全部 ≤60 行**；数据表类（`SM_SYSTEM_MESSAGE`、外置后的 `AggressiveNpcAI2`）不受方法长度目标约束，但必须外置为资源/注册表。
+- 副本重复辅助方法：83/76/119/21 个定义（副本内同体 67/76/56/16）→ **基类 1 份 + 差异版本显式命名**（`sendMsg` 通道不混用）。
+- 三对同构副本：→ **3 个基类 + 3 个薄变体**。
+- `Player` 手写访问器：73 getter/66 setter；其中 **81 个纯直读/直写 → 0**（命名不匹配/委派/有逻辑的访问器保留）。
+- 公共 API 演进必须有严格测试/golden 兜底；没有兜底的保持旧签名或桥接。
+- Spring 强制依赖：本轮触及的 Bean 中 `private final` + `@RequiredArgsConstructor` 覆盖率 **100%**；新增/修改代码字段注入 **0**；可选/生命周期依赖例外逐条记录。
+- Lombok：不新增 `@Data`；现有 `@Data` 文件若被批次触及，按 5 项排查决定是否收窄为 `@Getter/@Setter`。
+- 新增/修改代码：JDK 25 合规、双语 Javadoc、I18n 日志、Tab/120 列。
+- 聚焦测试与 golden：无回归；全量测试相对基线无新增失败。
+
+### 9.2 单批 Definition of Done
+
+- refactor card 完成；行为不变量清单逐项打勾。
+- §3.3 前后一致证据包完整（API diff + 行为证据 + 差异/例外清单 + 装配证据）。
+- 改动文件 lint 无新增问题；编译通过。
+- 聚焦测试/golden 通过；无证据缺口。
+- 公共 API 变更均通过“演进闸门”（测试/golden 兜底）；日志/协议/时序不变。
+- Lombok/构造器注入：`javap` 对比通过；无新增字段注入；可选依赖语义未变。
+- 指标有前后对比；diff 可评审；文档/执行日志已更新。
+- 提交已获授权且只含本批文件。
+
+## 10. 风险与回滚
+
+| 风险 | 触发点 | 缓解 |
+|---|---|---|
+| 7,182 case 漏映射 | B8 | 解析器生成表 + 全量 ID 对照 + 例外清单；不一致即停止 |
+| 协议字节变化 | B9 | 逐 mapId golden；任何字节差异即回退 |
+| 副本时序/消息顺序变化 | B5–B7、B10 | 保留调度调用顺序；阶段 fixture；不做“顺手优化” |
+| 随机数顺序变化 | 所有战斗/掉落/副本 | 禁止重排 `Rnd` 调用；diff 审查 |
+| 锁/线程边界变化 | 服务/控制器 | 保留 `synchronized` 范围与线程池；单独评审 |
+| 反射/JAXB/MyBatis 契约破坏 | 实体/加载器 | 排除清单；检查注解/字段/无构造器；`StreamingXmlBinder`/`XmlDataLoader` 路径不动 |
+| 动态加载 FQCN/构造器破坏 | AI/instance/zone/command/task handler | 保留类名、包名、public 无参构造；`AI2Engine`/`InstanceEngine` 扫描路径不改 |
+| 公共 API 扇出 | `Player`/服务 | 门面保留旧签名；先加新、后改调用、最后删旧；公共 API 演进必须有测试/golden 兜底，否则桥接 |
+| Lombok 构造器语义变化 | `@RequiredArgsConstructor` 替换手写构造器 | 保持字段顺序/可见性；`@NonNull` 与 `Objects.requireNonNull` 的消息差异；初始化 final 字段/多构造器/`@Qualifier` 例外；`javap` 对比 |
+| 构造器注入改变启动 | 强制依赖改构造器、lifecycle 顺序 | 逐类判定必需/可选；可选保留 `ObjectProvider`/setter；启动冒烟；循环依赖回退原注入方式 |
+| `@Data` 误用 | 触及可变身份/循环引用/敏感字段的类 | 5 项排查；不新增 `@Data`；必要时收窄为 `@Getter/@Setter` |
+| 测试兜底不足 | 公共 API 演进 | 每个被改/删的 public/protected 成员先列出可观察行为与对应测试；无测试则不改签名 |
+| Spring 装配不可见 | 新增/移动 `@Service`、可选依赖 | 本轮不新增 Bean；必须改时单列启动验证 |
+| 日志调用点低于门禁 | 删除日志 | `LocalizedLogCallsTest` 要求 ≥1,000；不删无替代的日志 |
+| 测试基线噪声 | 全量测试 | 干净基线；只比较增量；不把既有失败算作回归 |
+| 大 diff 不可评审 | 巨型类 | 一个类家族一批；先机械移动，再清理；必要时拆提交 |
+| IDE/lint 超时 | 大文件 | 批 ≤10；逐文件回退；`SM_SYSTEM_MESSAGE` 排除 |
+| 构建授权阻塞 | 每批 | 明确列出待执行命令；未授权保持 `PENDING` |
+
+**回滚**：一轮一批一提交；分支开发；`git revert <sha>` 可独立回退；批次之间不共享未提交改动；大重构不引入运行期开关（避免配置分支）。
+
+## 11. 交付物
+
+- 本方案定稿：`docs/architecture-optimization/2026-11-30-java-simplification-program.zh-CN.md`
+- 基线报告：`docs/architecture-optimization/2026-11-30-refactor-baseline.zh-CN.md`
+- 执行日志：`docs/architecture-optimization/2026-11-30-refactor-execution-log.zh-CN.md`（滚动更新，不按批建文件）
+- Hindsight：每个里程碑沉淀“模式 + 验收证据 + 避坑”。
+- 最终报告：指标前后对比、批次清单、遗留项、未执行命令。
+
+## 12. 已确认决策与下一步
+
+### 12.1 用户决策（2026-11-30）
+
+1. **范围**：直接全案 15 批（B1–B15，B0 为基线），不先做试点后停；按四波推进，不跳过批次。
+2. **长度目标**：类软上限 **800 行**、方法软上限 **60 行**；数据表与受保护类除外。
+3. **行为边界**：**允许公共 API 演进**，但必须有严格测试/golden 兜底并证明前后结果一致；没有兜底的按严格等价处理，保留旧签名或桥接。
+4. **验证节奏**：功能分支；每批 lint/编译/聚焦测试；每 3 批全量并与干净基线对比；每批一个提交。
+5. **前后一致与 Lombok/注入（2026-11-30 追加）**：所有批次以“可观察行为前后一致”为硬门槛，证据包见 §3.3；Spring 强制依赖优先 `private final` + `@RequiredArgsConstructor` 构造器注入；可选/生命周期依赖保留 `ObjectProvider`/optional setter；不新增 `@Data`。
+
+### 12.2 执行前置
+
+- 先做 B0：生成基线指标、重复方法 hash、golden 工具、干净测试基线；B0 只读统计，不改生产代码。
+- 每批开工前写 refactor card；构建/测试命令逐批列出并请求授权（用户选择的是节奏，不等于预授权具体命令）。
+- 第一个提交前确认分支名与暂存范围；不使用 `git add -A`；不把 B0 统计脚本提交进仓库。
+- 若某批无法满足“行为等价或测试兜底”，暂停该批并在执行日志记录阻塞原因，不静默降级。
+
+### 12.3 首批（Wave 1）建议顺序
+
+1. **B0 基线**：已完成（2026-11-30，1,089 测试类/4,392 测试/0 failure/0 error/9 skipped；静态/重复/golden/Lombok 均已入库）。
+2. **B1 副本辅助方法**：B1a 已完成（`isInstanceDestroyed`、`despawnNpc(Npc)`、`getNpcs(int)`，build + 聚焦测试通过）；B1b 下一步做 `despawnNpc(int)`、`sp`、`sendMsgByRace`（83 份/1,368 调用 + Future 跟踪）；B1c 最后评估 `sendMsg(String)`/`sendMessage(int,long)`/`doOnAllPlayers`。
+3. **B2 Player 访问器**：按“无逻辑/有逻辑/反射语义”三类逐方法核对；只删 81 个纯直读/直写。
+4. **B3 XML 工具**：先 `QuestXmlBlockExpander` 的 16 个 helper/3 文件，再 6 个 SAX override；异常文本/fail code 参数化。
+5. **B4 DAO/commons**：只做 `intValue(Integer)`/`toInt(Object)` 与 LS 精确 catch；`writeS` 三种 null 契约、`CompetitionRanking`/`AbyssRank` 语义不同，保持现状。
+
+> L 轨从 B1 起随批执行；B14 是强制依赖构造器注入的集中收敛点，不额外增加批次。
+
+> 构建/测试授权说明：方案批准不等于构建授权。每批需要编译/测试时，会列出具体命令、范围与原因，等待用户逐次授权；若用户希望预授权本轮所有编译与聚焦测试，请在开工时明确说明。B0 为建立干净基线额外需要一次全量测试，同样单独申请授权。
+
+## 13. 方案审批记录
+
+- 2026-11-30：用户确认全案 15 批（B1–B15，B0 基线）、类 800 行/方法 60 行、公共 API 可在严格测试兜底下演进（否则严格等价）、每批聚焦 + 每 3 批全量。
+- 2026-11-30：用户追加“必须保证前后一致；多使用 Lombok；使用 `@RequiredArgsConstructor` 注入”。已写入 §3.3、§4、§5.3、§9、§10、§12.1；强制依赖构造器注入，可选依赖保留原语义。
+- 本方案为定稿版；执行前从 B0 基线开始，构建/测试命令逐批申请授权。

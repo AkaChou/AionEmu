@@ -79,10 +79,6 @@ public class EngulfedOphidanBridgeInstance extends GeneralInstanceHandler {
 	 */
 	private float loosingGroupMultiplier = 1;
 	/**
-	 * 副本是否已销毁 / whether the instance is destroyed
-	 */
-	private boolean isInstanceDestroyed = false;
-	/**
 	 * 副本是否已开始 / whether the instance started
 	 */
 	protected AtomicBoolean isInstanceStarted = new AtomicBoolean(false);
@@ -1055,12 +1051,6 @@ public class EngulfedOphidanBridgeInstance extends GeneralInstanceHandler {
 					PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1402005));
 				}
 				break;
-		}
-	}
-
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
 		}
 	}
 

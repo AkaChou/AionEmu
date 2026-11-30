@@ -41,8 +41,6 @@ public class AbyssalSplinterInstance extends GeneralInstanceHandler {
 	private int luminousWaterworm;
 		/** 巨型奥德碎片 / huge aether fragment */
 		private int hugeAetherFragment;
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	private boolean isInstanceDestroyed;
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
 		/** abyssalsplinter 任务 / abyssal splinter task */
@@ -362,9 +360,4 @@ public class AbyssalSplinterInstance extends GeneralInstanceHandler {
 	}
 
 
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
-	}
 }

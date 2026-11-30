@@ -91,12 +91,6 @@ public class AetherMineQInstance extends GeneralInstanceHandler
         spawn(wi75An, 168.0f, 158.0f, 230.86432f, (byte) 97);
     }
 
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
-	}
-
 	private void spawnIDLF6_Q_Advance_Teleporter_Q10529A() {
 		SpawnTemplate advanceTeleporter1 = SpawnEngine.addNewSingleTimeSpawn(301690000, 703317, 163.97794f, 150.90314f, 231.73216f, (byte) 0);
 		advanceTeleporter1.setEntityId(39);

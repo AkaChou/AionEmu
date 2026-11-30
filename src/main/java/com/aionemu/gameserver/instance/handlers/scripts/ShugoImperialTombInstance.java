@@ -65,8 +65,6 @@ public class ShugoImperialTombInstance extends GeneralInstanceHandler {
 		private int swiftKrallGraverobber;
 		/** krall lookout commander / krall lookout commander */
 		private int krallLookoutCommander;
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	private boolean isInstanceDestroyed;
 	/** 当前绑定副本代次 / current instance binding generation */
 	private long lifecycleGeneration;
 	/** 当前波次任务组；派生的 sp/sendMsgByRace 自动归属该组 / current wave group for nested tasks */

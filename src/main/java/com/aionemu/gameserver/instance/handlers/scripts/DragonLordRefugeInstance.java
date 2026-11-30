@@ -41,8 +41,6 @@ public class DragonLordRefugeInstance extends GeneralInstanceHandler
 {
 		/** tiamat buff / tiamat buff */
 		private int tiamatBuff;
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	protected boolean isInstanceDestroyed = false;
 	/** 已播放动画集合 / played-movie set */
 	private final List<Integer> movies = new ArrayList<>();
 
@@ -734,17 +732,6 @@ public class DragonLordRefugeInstance extends GeneralInstanceHandler
 		rushWalk((Npc)spawn(219537, 544.4505f, 561.9321f, 417.40436f, (byte) 67)); //Sardha Drakan Wizard.
 	}
 
-	/**
-	 * 移除指定 NPC。
-	 * Despawn the given NPC.
-	 * @param npc NPC / npc
-	 */
-
-	protected void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
-	}
 	/**
 	 * 处理 despawnNpcs。
 	 * Handle despawnNpcs.

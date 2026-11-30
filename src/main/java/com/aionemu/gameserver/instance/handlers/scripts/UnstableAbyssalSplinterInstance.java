@@ -38,8 +38,6 @@ import java.util.concurrent.Future;
 public class UnstableAbyssalSplinterInstance extends GeneralInstanceHandler {
 	/** 巨型奥德碎片 / huge aether fragment */
 	private int hugeAetherFragment;
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	private boolean isInstanceDestroyed;
 		/** unstable luminous waterworm / unstable luminous waterworm */
 		private int unstableLuminousWaterworm;
 	/** 门映射 / door map */
@@ -359,9 +357,4 @@ public class UnstableAbyssalSplinterInstance extends GeneralInstanceHandler {
 	}
 
 
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
-	}
 }

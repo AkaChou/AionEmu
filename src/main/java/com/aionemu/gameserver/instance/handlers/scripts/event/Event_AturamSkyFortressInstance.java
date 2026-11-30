@@ -52,8 +52,6 @@ public class Event_AturamSkyFortressInstance extends GeneralInstanceHandler
 		private int drakanChiefOfStaff;
 	/** drakan petty officer / drakan petty officer */
 		private int drakanPettyOfficer;
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	private boolean isInstanceDestroyed;
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
 	/** 已播放动画集合 / played-movie set */
@@ -670,9 +668,4 @@ public class Event_AturamSkyFortressInstance extends GeneralInstanceHandler
 		}
 	}
 
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
-	}
 }

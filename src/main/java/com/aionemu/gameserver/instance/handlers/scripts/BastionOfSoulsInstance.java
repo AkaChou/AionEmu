@@ -86,8 +86,6 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 		private Future<?> bastionTaskA11;
 		/** 灵魂堡垒任务 a12 / bastion task a12 */
 		private Future<?> bastionTaskA12;
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	private boolean isInstanceDestroyed;
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
 	/** 已播放动画集合 / played-movie set */
@@ -1716,12 +1714,6 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 	private void deleteNpc(int npcId) {
 		if (getNpc(npcId) != null) {
 			getNpc(npcId).getController().onDelete();
-		}
-	}
-
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
 		}
 	}
 

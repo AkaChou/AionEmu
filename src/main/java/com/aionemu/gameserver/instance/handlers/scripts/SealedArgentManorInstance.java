@@ -58,10 +58,6 @@ public class SealedArgentManorInstance extends GeneralInstanceHandler {
 	 */
 	private Future<?> timerInstance;
 	/**
-	 * 副本是否已销毁 / whether the instance is destroyed
-	 */
-	private boolean isInstanceDestroyed;
-	/**
 	 * 门映射 / door map
 	 */
 	private Map<Integer, StaticDoor> doors;
@@ -573,12 +569,6 @@ public class SealedArgentManorInstance extends GeneralInstanceHandler {
 			if (task != null) {
 				task.cancel(true);
 			}
-		}
-	}
-
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
 		}
 	}
 

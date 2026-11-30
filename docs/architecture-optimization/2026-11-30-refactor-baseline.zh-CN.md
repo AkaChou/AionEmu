@@ -1,0 +1,605 @@
+# B0 基线报告：Java 类/方法简化重构
+
+> **English summary**: This is the B0 baseline for the AionEmu Java simplification program. It records the tested revision, static size metrics, duplicate-method hashes, golden-data assets, Lombok/DI constraints, and the clean test baseline. B0 is read-only with respect to production code: no production file is modified, no refactor is performed, and no generated artifact is committed. The current test baseline is 4,392 tests in 1,089 test classes with 0 failures and 0 errors, so later batches must be compared against this run rather than the older 40–41-failure snapshot.
+>
+> 状态：B0 已定稿（静态指标、重复 hash、golden、Lombok/DI、测试基线均已并入）
+> 依据：`docs/architecture-optimization/2026-11-30-java-simplification-program.zh-CN.md`
+> 基线提交：`59e20d886ef2891eeb2f876f97a23263eefb3053`（分支 `dev`）
+> 环境：OpenJDK 25.0.5 LTS；采集时间 2026-11-30 20:17–20:30 CST
+
+---
+
+## 目录
+
+- [一、结论摘要](#一结论摘要)
+- [二、基线与复现](#二基线与复现)
+- [三、静态指标](#三静态指标)
+- [四、重复方法基线](#四重复方法基线)
+- [五、Golden 资产](#五golden-资产)
+- [六、Lombok 与 DI 基线](#六lombok-与-di-基线)
+- [七、测试基线](#七测试基线)
+- [八、B1 Refactor Card](#八b1-refactor-card)
+- [九、待确认与风险](#九待确认与风险)
+- [十、B0 结论](#十b0-结论)
+
+---
+
+## 一、结论摘要
+
+B0 确认：当前代码库为 **4,892 个 Java 文件 / 637,689 行**，**103 个 >800 行、66 个 >1000 行、15 个 >1500 行、8 个 >2000 行**；干净测试基线为 **1,089 个测试类、4,392 个测试、0 failure、0 error、9 skipped（198.039s）**。后续批次必须与本次基线比较，不能再引用历史“40–41 个失败类”的快照。
+
+已确认的关键事实：
+
+1. `AggressiveNpcAI2.handleSpawned()` 不是单个巨型 switch，而是 **24 个顺序 `switch (getNpcId())` 块**，共 **7,182 个 case 标签、7,152 个唯一 npcId、24 个唯一 skillId**；其中 10 个 npcId 在四个大块中重复出现，是“同一 NPC 获得四种 buff”的有意设计，不是冲突映射。
+2. `SM_INSTANCE_SCORE.writeImpl` 是 **1 个 mapId switch、36 个唯一 mapId、22 个 case 组**，无 `default`；未命中 mapId 只写前置的 `mapId/instanceTime/instanceScoreType` 三个 D 字。
+3. `GeneralInstanceHandler` 有 **108 个直接子类、10 个二级子类**；`spawnPartyMember` 全仓库零调用；`sendMsg`/`spawn`/`getNpc` 存在大量同签名本地遮蔽，B1 必须先按方法体 hash 分组再合并。
+4. 副本辅助方法重复规模：`sendMsgByRace` 83 个定义（约 80 份同体）、`despawnNpc` 146 个（76 个 `Npc` 同体、63 个 `int` 同体，其余 7 个不同签名）、`sp` 119 个（28 份 6 参 + 28 份 8 参 + 28 份 walker，其余为 9 参变体）、`getNpcs` 21 个（16 份同体）。
+5. 所有 123 处 `@Autowired` 中 **0 处字段注入**，119 处是 `required=false` 的可选 setter；因此 B2/B14 只能“强制依赖改构造器、可选依赖保留”，不能机械把所有 setter 改成必需构造器。
+6. `Player` 已有类型级 `@Getter/@Setter`；手写 getter 73、setter 66，其中 **81 个是纯直读/直写**（43 getter/38 setter），但 16 个是委派 getter、多个方法名与字段名不匹配，B2 的目标是“删可被 Lombok 完全替代者”，不是把 152 个访问器清零。
+
+## 二、基线与复现
+
+| 项 | 值 |
+|---|---|
+| 仓库 | `/Users/mc/IdeaProjects/AionEmu` |
+| 分支 | `dev` |
+| 提交 | `59e20d886ef2891eeb2f876f97a23263eefb3053` |
+| JDK | OpenJDK 25.0.5 LTS |
+| 测试命令 | `mvn -q test` |
+| 测试日志 | `/tmp/aionemu-b0/test/mvn-test.log`（临时，不提交） |
+| Surefire 报告 | `target/surefire-reports/*.xml`（构建产物，不提交） |
+| 工作树状态 | 仅两个未跟踪 docs：`2026-11-30-java-simplification-program.zh-CN.md` 与 `2026-11-30-refactor-baseline.zh-CN.md`；无生产代码改动 |
+
+复现命令（只读统计）：
+
+```bash
+# 测试基线
+mvn -q test
+
+# Surefire 汇总
+python3 - <<'PY'
+import glob, xml.etree.ElementTree as ET
+files=glob.glob('target/surefire-reports/*.xml')
+tests=failures=errors=skipped=0; time=0.0
+for f in files:
+    r=ET.parse(f).getroot()
+    tests+=int(r.get('tests',0)); failures+=int(r.get('failures',0))
+    errors+=int(r.get('errors',0)); skipped+=int(r.get('skipped',0))
+    time+=float(r.get('time',0) or 0)
+print(len(files), tests, failures, errors, skipped, round(time,3))
+PY
+```
+
+## 三、静态指标
+
+### 3.1 总量与类型
+
+| 指标 | 值 |
+|---|---:|
+| `.java` 文件 | 4,892 |
+| 物理行数 | 637,689 |
+| 含方法体的方法 | 31,056 |
+| 声明构造器 | 2,158 |
+| 无可解析 body 的文件 | 608（接口 226、类 271、枚举 101、其他 9、record 1） |
+| 顶层类型（估算） | 4,249 class / 277 interface / 288 enum / 72 record / 9 `@interface` |
+
+顶层类型数之和大于文件数，是因为少数文件含多个顶层类型；该计数来自列 0 锚定正则，注释/缩进声明可能漏计，只用于量级判断。
+
+### 3.2 按顶层包
+
+| 包 | 文件 | 行数 | 最大文件 |
+|---|---:|---:|---|
+| `com.aionemu.boot` | 25 | 2,279 | `boot/lifecycle/AionServicePaths.java` 347 |
+| `com.aionemu.commons` | 97 | 12,149 | `commons/utils/xml/StreamingXmlBinder.java` 1,224 |
+| `com.aionemu.loginserver` | 144 | 10,880 | `loginserver/configs/Config.java` 461 |
+| `com.aionemu.chatserver` | 71 | 6,575 | `chatserver/model/channel/ChatChannels.java` 597 |
+| `com.aionemu.gameserver` | 4,554 | 605,745 | `gameserver/network/aion/serverpackets/SM_SYSTEM_MESSAGE.java` 24,950 |
+| `com.aionemu` 根 | 1 | 61 | `AionBootApplication.java` 61 |
+
+### 3.3 长文件
+
+精确计数（`wc -l`，排除 `total` 行）：**103 个 >800 行、66 个 >1000 行、15 个 >1500 行、8 个 >2000 行**。旧计划中的“67 个 >1000”是估算值，B0 以 66 为准。
+
+前 30 个长文件（方法数不含构造器；FQCN 前缀除注明外均为 `com.aionemu.gameserver.`）：
+
+| LOC | 方法 | FQCN |
+|---:|---:|---|
+| 24,950 | 2,070 | `network.aion.serverpackets.SM_SYSTEM_MESSAGE`（排除拆分） |
+| 7,463 | 33 | `ai.AggressiveNpcAI2` |
+| 3,989 | 252 | `ai.RetailPatternAI2` |
+| 3,243 | 102 | `questEngine.tablelane.DataDrivenNativeRuntime` |
+| 2,850 | 169 | `controllers.movement.NpcMoveController` |
+| 2,312 | 63 | `instance.handlers.scripts.crucible.EmpyreanCrucibleInstance` |
+| 2,138 | 248 | `model.gameobjects.player.Player` |
+| 2,030 | 218 | `configs.main.CustomConfig`（排除） |
+| 1,910 | 112 | `world.geo.path.PathData` |
+| 1,762 | 107 | `instance.handlers.scripts.BastionOfSoulsInstance` |
+| 1,695 | 93 | `questEngine.QuestEngine`（保守） |
+| 1,688 | 106 | `instance.handlers.scripts.DrakenspireDepthsInstance` |
+| 1,668 | 65 | `questEngine.definition.QuestXmlBlockExpander` |
+| 1,649 | 101 | `instance.handlers.scripts.DrakenspireDepthsQInstance` |
+| 1,598 | 16 | `network.aion.serverpackets.SM_INSTANCE_SCORE` |
+| 1,500 | 114 | `instance.handlers.scripts.illuminaryObelisk.IlluminaryObeliskInstance` |
+| 1,500 | 114 | `instance.handlers.scripts.illuminaryObelisk.Infernal_IlluminaryObeliskInstance` |
+| 1,461 | 91 | `services.LegionService` |
+| 1,454 | 56 | `instance.handlers.scripts.FissureOfOblivionInstance` |
+| 1,376 | 56 | `services.events.bg.Battleground` |
+| 1,374 | 48 | `services.QuestService` |
+| 1,371 | 74 | `dataholders.loadingutils.XmlDataLoader` |
+| 1,361 | 54 | `controllers.PlayerController`（保守） |
+| 1,349 | 112 | `instance.handlers.scripts.ShugoImperialTombInstance` |
+| 1,331 | 64 | `services.teleport.TeleportService2` |
+| 1,326 | 50 | `instance.handlers.scripts.event.Opportunity_FissureOfOblivionInstance` |
+| 1,321 | 58 | `model.gameobjects.player.Equipment` |
+| 1,321 | 95 | `world.geo.path.PathService` |
+| 1,309 | 76 | `skillengine.model.Effect` |
+| 1,307 | 63 | `questEngine.tablelane.NativeQuestTableLoader` |
+
+其余 >1000 行类包括：`SimpleCollectItemHandler` 1,285、`RateConfig` 1,255（排除）、`Skill` 1,245（保守）、`EvergaleCanyonInstance` 1,241、`MinionService` 1,236、`EngulfedOphidanBridgeInstance` 1,231、`StreamingXmlBinder` 1,224、`EffectController` 1,218、`Item` 1,211、`OphidanWarpathInstance` 1,205、`SimpleTalkHandler` 1,203、`TribeClass` 1,179（排除）、`KamarBattlefieldInstance` 1,175、`SpawnsData2` 1,163、`LadderService` 1,162、`AttackUtil` 1,158、`StonespearReachInstance` 1,149、`StatFunctions` 1,144、`Matrix4f` 1,124、`TrialsOfEternityInstance` 1,118、`BrokerService` 1,104、`AutoGroupType` 1,098、`LegionConfig` 1,096（排除）、`SoloSurvivorBg` 1,095、`QuestDefinitionXmlCompiler` 1,084、`IronWallWarfrontInstance` 1,079、`VisibleObjectSpawner` 1,076、`TheEternalBastionInstance` 1,076、`CrucibleChallengeInstance` 1,067、`Event_ContaminatedUnderpathInstance` 1,067、`IDEvent_Def_HInstance` 1,067、`PandaemoniumInstance` 1,050、`AutoGroupConfig` 1,048（排除）、`SanctumInstance` 1,036、`EnchantService` 1,028、`SimpleUseItemHandler` 1,003。
+
+### 3.4 方法数 Top 15
+
+构造器不计；`SM_SYSTEM_MESSAGE` 为手工维护的静态消息工厂，B0 保留但不拆分类。
+
+| # | 方法 | 构造器 | LOC | FQCN |
+|---:|---:|---:|---:|---|
+| 1 | 2,070 | 4 | 24,950 | `com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE`（排除） |
+| 2 | 252 | 0 | 3,989 | `ai.RetailPatternAI2` |
+| 3 | 248 | 1 | 2,138 | `model.gameobjects.player.Player` |
+| 4 | 218 | 0 | 2,030 | `configs.main.CustomConfig`（排除） |
+| 5 | 173 | 1 | 864 | `questEngine.definition.QuestDsl` |
+| 6 | 169 | 1 | 2,850 | `controllers.movement.NpcMoveController` |
+| 7 | 160 | 2 | 1,098 | `model.autogroup.AutoGroupType` |
+| 8 | 115 | 0 | 1,048 | `configs.main.AutoGroupConfig`（排除） |
+| 9 | 114 | 0 | 1,500 | `instance.handlers.scripts.illuminaryObelisk.IlluminaryObeliskInstance` |
+| 10 | 114 | 0 | 1,500 | `instance.handlers.scripts.illuminaryObelisk.Infernal_IlluminaryObeliskInstance` |
+| 11 | 112 | 0 | 1,349 | `instance.handlers.scripts.ShugoImperialTombInstance` |
+| 12 | 112 | 0 | 1,910 | `world.geo.path.PathData` |
+| 13 | 107 | 0 | 1,762 | `instance.handlers.scripts.BastionOfSoulsInstance` |
+| 14 | 106 | 0 | 1,688 | `instance.handlers.scripts.DrakenspireDepthsInstance` |
+| 15 | 104 | 0 | 1,096 | `configs.main.LegionConfig`（排除） |
+
+其后为 `DataDrivenNativeRuntime` 102、`DrakenspireDepthsQInstance` 101、`Item` 97、`PathService` 95、`QuestEngine` 93、`LegionService` 91、`StonespearReachInstance`/`OphidanWarpathInstance`/`PlayerCommonData` 76、`Effect` 76、`QuestDefinitionXmlCompiler` 74。
+
+### 3.5 最长方法 Top 20
+
+`switch/cases` 为该方法内嵌套 switch 的近似统计；`Cov.` 是 switch 跨度占方法跨度的比例，仅用于判断“switch 主导”。
+
+| 跨度 | 位置 | 方法 | switch/cases | Cov. |
+|---:|---|---|---:|---:|
+| 7,259 | `src/main/java/com/aionemu/gameserver/ai/AggressiveNpcAI2.java:91-7349` | `handleSpawned()` | 24/7,182 | 1.00 |
+| 1,384 | `.../instance/handlers/scripts/crucible/EmpyreanCrucibleInstance.java:173-1556` | `onDie(Npc)` | 10/302 | 1.00 |
+| 1,201 | `.../network/aion/serverpackets/SM_INSTANCE_SCORE.java:220-1420` | `writeImpl(AionConnection)` | 11/104 | 1.00 |
+| 1,155 | `.../instance/handlers/scripts/DrakenspireDepthsInstance.java:145-1299` | `onDie(Npc)` | 13/62 | 1.00 |
+| 993 | `.../instance/handlers/scripts/DrakenspireDepthsQInstance.java:184-1176` | `onDie(Npc)` | 13/47 | 1.00 |
+| 677 | `.../skillengine/model/SkillCooldownTables.java:28-704` | `StigmaEnchantCoolDown(Skill,int)` | 1/7 | 0.97 |
+| 447 | `.../dataholders/SpawnsData2.java:184-630` | `indexTemplates(List<SpawnMap>)` | 0/0 | 0.00 |
+| 444 | `.../questEngine/QuestDialogRouter.java:72-515` | `onDialog(QuestEnv)` | 0/0 | 0.00 |
+| 443 | `.../instance/handlers/scripts/EvergaleCanyonInstance.java:639-1081` | `handleUseItemFinish(Player,Npc)` | 16/45 | 1.00 |
+| 442 | `.../services/player/PlayerEnterWorldService.java:301-742` | `enterWorld(AionConnection,int)` | 1/4 | 0.02 |
+| 440 | `.../instance/handlers/scripts/DragonLordRefugeInstance.java:109-548` | `onDie(Npc)` | 4/26 | 1.00 |
+| 439 | `.../instance/handlers/scripts/AnguishedDragonLordRefugeInstance.java:117-555` | `onDie(Npc)` | 4/26 | 1.00 |
+| 368 | `.../instance/handlers/scripts/dredgionDefense/PandaemoniumInstance.java:79-446` | `onDie(Npc)` | 1/27 | 0.99 |
+| 360 | `.../instance/handlers/scripts/dredgionDefense/SanctumInstance.java:79-438` | `onDie(Npc)` | 1/27 | 0.99 |
+| 359 | `.../services/DialogService.java:186-544` | `onDialogSelect(int,Player,Npc,int,int,boolean)` | 6/68 | 1.00 |
+| 353 | `.../services/teleport/TransformPanelSync.java:189-541` | `syncInstanceEventPanels(Player)` | 0/0 | 0.00 |
+| 351 | `.../network/aion/gmhandler/CmdAttrBonus.java:175-525` | `apply(Stat2)` | 1/88 | 1.00 |
+| 350 | `.../instance/handlers/scripts/crucible/CrucibleChallengeInstance.java:130-479` | `onDie(Npc)` | 3/92 | 1.00 |
+| 349 | `.../instance/handlers/scripts/BastionOfSoulsInstance.java:873-1221` | `startInstanceTask()` | 0/0 | 0.00 |
+| 343 | `.../instance/handlers/scripts/EngulfedOphidanBridgeInstance.java:606-948` | `onDie(Npc)` | 1/28 | 0.98 |
+
+其后为 `OphidanWarpathInstance.startInstanceTask()` 314、`SimpleTalkHandler.handleDialog` 313、`CrucibleSpireInstance.spawnNextFloor` 292、`PortalService.port` 291、`DarkPoetaInstance.onDie` 268。四个 BG 构造器 `SoloSurvivorBg:38-770`、`TwoTeamSmallBg:25-757`、`DeathmatchBg:27-758`、`TwoTeamBg:24-755` 各约 732–733 行，若把构造器计入方法长度会进入前列；它们是初始化脚本，B0 只登记、不在 B1 处理。
+
+### 3.6 候选类方法长度分布
+
+| 类 | >60 | >80 | >120 |
+|---|---:|---:|---:|
+| `AggressiveNpcAI2` | 1 | 1 | 1 |
+| `RetailPatternAI2` | 6 | 4 | 4 |
+| `NpcMoveController` | 3 | 3 | 2 |
+| `BastionOfSoulsInstance` | 5 | 4 | 3 |
+| `DrakenspireDepthsInstance` | 1 | 1 | 1 |
+| `DrakenspireDepthsQInstance` | 2 | 1 | 1 |
+| `FissureOfOblivionInstance` | 3 | 2 | 1 |
+| `EmpyreanCrucibleInstance` | 4 | 3 | 3 |
+| `IlluminaryObeliskInstance` | 6 | 1 | 1 |
+| `Infernal_IlluminaryObeliskInstance` | 6 | 1 | 1 |
+| `Player` | 0 | 0 | 0 |
+| `SM_INSTANCE_SCORE` | 1 | 1 | 1 |
+| `QuestEngine` | 0 | 0 | 0 |
+| `QuestXmlBlockExpander` | 5 | 3 | 2 |
+| `DataDrivenNativeRuntime` | 8 | 6 | 6 |
+| `LegionService` | 0 | 0 | 0 |
+| `QuestService` | 3 | 2 | 0 |
+| `Battleground` | 1 | 0 | 0 |
+| `TeleportService2` | 3 | 2 | 0 |
+| `PathService` | 1 | 0 | 0 |
+
+### 3.7 候选类 API 面
+
+字段为列 0 深度字段声明；方法含方法体、不含构造器；public/protected 为声明起始修饰符的粗略计数。
+
+| FQCN | 字段 | 方法 | public/protected | 构造器 |
+|---|---:|---:|---:|---:|
+| `com.aionemu.gameserver.ai.AggressiveNpcAI2` | 0 | 33 | 9 | 0 |
+| `com.aionemu.gameserver.ai.RetailPatternAI2` | 51 | 252 | 39 | 0 |
+| `com.aionemu.gameserver.controllers.movement.NpcMoveController` | 124 | 168 | 36 | 1 |
+| `com.aionemu.gameserver.instance.handlers.scripts.BastionOfSoulsInstance` | 24 | 107 | 78 | 0 |
+| `com.aionemu.gameserver.instance.handlers.scripts.DrakenspireDepthsInstance` | 8 | 106 | 89 | 0 |
+| `com.aionemu.gameserver.instance.handlers.scripts.DrakenspireDepthsQInstance` | 9 | 101 | 80 | 0 |
+| `com.aionemu.gameserver.instance.handlers.scripts.FissureOfOblivionInstance` | 15 | 56 | 36 | 0 |
+| `com.aionemu.gameserver.instance.handlers.scripts.crucible.EmpyreanCrucibleInstance` | 6 | 63 | 36 | 0 |
+| `com.aionemu.gameserver.instance.handlers.scripts.illuminaryObelisk.IlluminaryObeliskInstance` | 27 | 114 | 86 | 0 |
+| `com.aionemu.gameserver.instance.handlers.scripts.illuminaryObelisk.Infernal_IlluminaryObeliskInstance` | 27 | 114 | 86 | 0 |
+| `com.aionemu.gameserver.model.gameobjects.player.Player` | 196 | 247 | 240 | 1 |
+| `com.aionemu.gameserver.network.aion.serverpackets.SM_INSTANCE_SCORE` | 11 | 8 | 1 | 8 |
+| `com.aionemu.gameserver.questEngine.QuestEngine` | 9 | 92 | 76 | 1 |
+| `com.aionemu.gameserver.questEngine.definition.QuestXmlBlockExpander` | 0 | 64 | 0 | 1（private） |
+| `com.aionemu.gameserver.questEngine.tablelane.DataDrivenNativeRuntime` | 60 | 101 | 46 | 1 |
+| `com.aionemu.gameserver.services.LegionService` | 15 | 89 | 54 | 2 |
+| `com.aionemu.gameserver.services.QuestService` | 1 | 48 | 29 | 0 |
+| `com.aionemu.gameserver.services.events.bg.Battleground` | 30 | 56 | 55 | 0 |
+| `com.aionemu.gameserver.services.teleport.TeleportService2` | 26 | 64 | 46 | 0 |
+| `com.aionemu.gameserver.world.geo.path.PathService` | 50 | 94 | 34 | 1 |
+
+### 3.8 switch 结构
+
+- `AggressiveNpcAI2` 的 24 个 switch 中，四个大块分别有 1,582 / 1,513 / 1,624 / 1,724 个直接 case；其余 20 个小块 70–281 个。`handleSpawned` 没有 `default`，也没有“一个 case 对应零/多 skill”的分组。
+- `RetailPatternAI2.java:2017-2188` 的 `action.type()` switch 有 51 个 case；`EmpyreanCrucibleInstance` 的 `onDie` 内两个大 switch 分别 144/143 个直接 case（第二个总 case 158）。
+- 十大文件中其余 7 个（`SM_SYSTEM_MESSAGE`、`DataDrivenNativeRuntime`、`NpcMoveController`、`Player`、`CustomConfig`、`PathData`、`BastionOfSoulsInstance`）没有 >50 个 case 的 switch。
+
+### 3.9 测量口径与限制
+
+- 方法计数只统计带花括号 body 的声明；接口/抽象方法以 `;` 结尾不计，lambda 与注解成员不计。
+- 嵌套/匿名类的方法归属最外层 FQCN，`Player`、`RetailPatternAI2`、`QuestXmlBlockExpander` 的计数含此类方法，略偏高。
+- 字段计数是列 0 深度行启发式，多行声明、同一行多个声明符、枚举常量会少计；`MovementMask` 已核对为 11 个字段。
+- switch coverage 对嵌套 switch 重复计跨距并 cap 1.00，只能作“是否 switch 主导”的粗判。
+- 完整数据在 `/tmp/aionemu-b0/metrics/`（临时，不提交）；本报告只保留可复核的汇总与 Top 列表。
+
+## 四、重复方法基线
+
+重复判定以“归一化方法体 hash”为准；同名只用于召回，不能证明同体。完整分组在 `/tmp/aionemu-b0/duplicates/`，本报告保留可执行结论。
+
+### 4.1 副本辅助方法
+
+| 方法 | 定义数 | 同体分组 | 调用面 | B1 判定 |
+|---|---:|---|---:|---|
+| `sendMsgByRace(int,Race,int)` | 83 | 15 种 body；67 份匿名类同体 `ea586ea7be`、3 份 lambda `941a8285b8`、13 份 `xxxTask.add(...)` 变体 | 1 个限定调用 + 1,367 个裸调用 | GO（需 Future 钩子）；保留 NpcShouts 通道差异 |
+| `despawnNpc(Npc)` | 76 | 73 个副本处理器 + 3 个 AI，同体 `aab020775d` | 1,096 次 `despawnNpc(Npc)` 调用 | GO；副本进 `GeneralInstanceHandler`，AI 进 `NpcAI2` |
+| `despawnNpc(int)` | 63 | 全部 AI，同体 `51a7aaf9e4`（canonical：`ai/classAi/MageAI2.java:399`） | 与 63 个定义同域 | GO（B1b，进 `NpcAI2`） |
+| `sp` | 119 | 55 种 body；28 份 6 参包装器 `cd25c7554e`、28 份 8 参包装器 `a1077c5272`、9 参模板、28 份 walker、63 份任务字段差异变体 | 1,872 次 | GO（B1b，保留任务列表字段名/取消语义） |
+| `getNpcs(int)` | 21 | 16 份同体 `0ae31ad781`（`if (!isInstanceDestroyed) return instance.getNpcs(npcId); return null;`） | 16 个副本处理器 | GO（B1a）；`CrucibleSpireInstance` 保留空列表变体 |
+| `sendMsg(String)` | 30 | 多为 `PacketSendUtility.sendMessage` 包装 | — | B1c 评估 |
+| `sendMessage(int,long)` | 14 | 同类广播包装 | — | B1c 评估 |
+| `doOnAllPlayers(new Visitor<Player>(){...})` | 397 处 | 匿名类形态 | — | B1c 评估，先做局部 lambda 化 |
+
+`sendMsgByRace` 的 canonical body：
+
+```java
+ThreadPoolManager.getInstance().schedule(() ->
+    instance.doOnAllPlayers(player -> {
+        if (player.getRace().equals(race) || race.equals(Race.PC_ALL)) {
+            PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(msg));
+        }
+    }), time);
+```
+
+`KamarBattlefieldInstance.java:1110` 把返回的 `Future` 放入 `kamarTask`，`AshunatalDredgionInstance.java:776` 放入 `asyunatarTask`，`BastionOfSoulsInstance` 等 13 处使用 `xxxTask.add(...)`；所以基类方法必须返回/登记 `Future`，不能只提供 `void` 版本。
+
+`sp` 的 9 参 canonical 在 `BastionOfSoulsInstance.java:1584`：
+
+```java
+xxxTask.add(schedule(() -> {
+    if (!isInstanceDestroyed) {
+        spawn(npcId, x, y, z, (byte) heading);
+        if (msg > 0) {
+            sendMsgByRace(msg, race, 0);
+        }
+    }
+}, time));
+```
+
+6 参/8 参版本只是它的包装；walker 重载在 `BastionOfSoulsInstance.java:1602`，spawn 后调用 `setWalkerId` 与 `WalkManager.startWalking((NpcAI2) npc.getAi2())`。
+
+### 4.2 跨模块重复
+
+| 领域 | 规模 | 结论 |
+|---|---|---|
+| DAO `catch (DataAccessException ...)` | 317 处/74 文件 | 精确重复少；最大一组 9 份在 LS；只做“逐字同体”提取 |
+| DAO 空值归一化 | 24 个定义/16 文件 | `intValue(Integer)` 10 份同体 `387c54f034`；`toInt(Object)` 2 份；其余 long/float/byte/boolean 单例不合并 |
+| `writeS` | 4 份，3 种 null 契约 | **禁止合并**：`AionServerPacket.java:99` 定长全零；`PacketWriteHelper.java:85`/chatserver `BaseServerPacket.java:85` 单 `\0`；commons `BaseServerPacket.java:105` `\u0000` |
+| `PacketWriteHelper` | 3 个 extenders | 与 commons `BaseServerPacket` 平行；B4 不动 |
+| `QueryWrapper` / `UpdateChain` | 247 处/69 文件、132 处/46 文件 | 只做与本次类拆分直接相关的局部收敛，不全局改写 |
+| XML 属性/子节点读取 | 16 个近重复 helper/3 文件 | `QuestXmlBlockExpander.java:1522-1552`、`QuestDefinitionXmlCompiler.java:952-1003`、`QuestDefinitionCatalogManifest.java:379-398`；异常文本/fail code 参数化 |
+| 线程池 | GS 496 行/697 import；LS 364 行/13；commons 202 行/2 | **禁止合并**；B15 只删 LS 副本并保留 `2+4*cores`/无 ForkJoin/150,000ms purge/3 池关闭 |
+| 协议帧写入器 | 6 份/3 种形状/2 种 crypto | **禁止合并**；opcode 混淆与加密顺序不同 |
+| RNG | `RndArray` 独立 `MTRandom`（23 引用）与 `Rnd`（839 调用） | **禁止合并**；两条随机流会改变掉落序列 |
+| 空 catch | 70 个 `catch (... ignored)`、100 个空 body、4 处只记 `e.getMessage()` | B15 只修 5 处明确丢 cause 的 error 日志 |
+
+### 4.3 明确丢 cause 的日志（B15 清单）
+
+| 文件:行 | 现状 | 处理 |
+|---|---|---|
+| `src/main/java/com/aionemu/gameserver/utils/ShutdownHook.java:110` | `log.error(e.getMessage())` | 保留消息，补 `e` 作为最后参数 |
+| `src/main/java/com/aionemu/gameserver/utils/ShutdownHook.java:139` | 同上 | 同上 |
+| `src/main/java/com/aionemu/gameserver/dataholders/SpawnsData2.java:943` | 同上 | 同上 |
+| `src/main/java/com/aionemu/gameserver/dataholders/SpawnsData2.java:1037` | 同上 | 同上 |
+| `src/main/java/com/aionemu/gameserver/network/aion/AionConnection.java:230` | 同上 | 同上 |
+
+`ZoneData.java:172/186`、`WalkerData.java:114/128` 只记录 `e.getCause()`；它们不是“丢掉 cause”，B15 保留现状，除非单独评审。
+
+## 五、Golden 资产
+
+### 5.1 AggressiveNpcAI2 npcId→skillId
+
+- 输入：`src/main/java/com/aionemu/gameserver/ai/AggressiveNpcAI2.java`（`handleSpawned()` 起于 `:91`；24 个 switch 行号 `93, 1678, 3194, 4821, 6548, 6567, 6598, 6671, 6763, 7047, 7071, 7091, 7099, 7119, 7213, 7222, 7229, 7233, 7248, 7296, 7303, 7310, 7317, 7324`；buff 方法位于 `:7351-7422`）。
+- CSV：`/tmp/aionemu-b0/golden/aggressive_npc_skills.csv`（7,182 行数据 + 1 行表头，178,973 bytes，SHA-256 `3a56daa59bc1d5d39dcd5c681e93e20f178882b4b2a6b2e47df5829adab4aea5`）。
+- 列：`npcId,method,skillId,sourceLine`。
+- 每个 buff 方法体均为 `SkillEngine.getInstance().getSkill(getOwner(), <skillId>, 1, getOwner()).useNoAnimationSkill();`。
+- 24 个 skill：typeA 22987、typeB 22988、typeC 22989、typeD 22990、iceClawBlessing 16979、mistShadeBlessing 16980、anuhartBravery 18168、survivalInstinct 20656、conquerorPassion 20665、midnightRobe 20700、firmBelief 20962、beritraFavor 21135、malevolence 21181、exultation 21236、orderPerfectObeisance 21844、darkLordBlessing 22664、ereshkigalRage 22682、elementalLordship 22744、brokenMorale 22791、knowledgeOfFlame 22943、knowledgeOfEarth 22944、knowledgeOfWater 22945、knowledgeOfAir 22969、IDEternity03Guard 17753。
+- 无 `default`；无“一个 case 零/多 skill”的分组；10 个 npcId 各在四个大块中出现，应获得四 buff：244489、244530、244571、244612、244653、244694、244735、244776、244817、244858。
+- 反射契约：`AggressiveNpcAI2`、`GeneralNpcAI2`、`NpcAI2` 均无显式构造器，隐式 public 无参构造链完整；`AI2Engine.load()` 经 `CompiledScriptLoader.load("com.aionemu.gameserver.ai")` 扫描 `AbstractAI` 子类（`AI2Engine.java:76/84`；`AI2HandlerClassListener.java:34-36`）。
+
+### 5.2 SM_INSTANCE_SCORE mapId dispatch
+
+- 输入：`src/main/java/com/aionemu/gameserver/network/aion/serverpackets/SM_INSTANCE_SCORE.java`（`writeImpl` `:220-1420`；helpers `:1422-1598`）。
+- CSV：`/tmp/aionemu-b0/golden/sm_instance_score_map.csv`（36 行数据 + 1 行表头，1,559 bytes，SHA-256 `4fc17774e21cdf98ab23d1ca20da5402d81b5222d627897de515f05bc69e7468`）。
+- 列：`mapId,caseLine,writerCalls`；`writerCalls` 为有序去重 token（循环内重复写入折叠），helper 记为 `helper:<name>`。
+- 36 个唯一 mapId、22 个 case 组；switch `:227-1419` 无 `default`；前置固定写 `writeD(mapId); writeD(instanceTime); writeD(instanceScoreType.getId());`。
+- 6 个 `*Table(Race)` helper 结构相同：`kamarBattlefieldTable:1455`、`engulfedOphidanBridgeTable:1479`、`ironWallWarfrontTable:1503`、`idgelDomeTable:1527`、`landMarkTable:1551`、`evergaleCanyonTable:1575`；差异仅在 reward class/getter。`fillTableWithGroup:1422` 是 Dredgion 专用（6 槽/88 字节行/name 54/winner 逻辑），不可与 6 个 table helper 合并。
+- 全文件 writer 计数：`writeD 587, writeC 77, writeB 30, writeQ 29, writeH 15, writeS 11`。
+
+### 5.3 GeneralInstanceHandler 重载普查
+
+| 行 | 签名 | 通道/行为 |
+|---:|---|---|
+| `:132` | `protected VisibleObject spawn(int,float,float,float,byte)` | `SpawnEngine.addNewSingleTimeSpawn` + `spawnObject`，同步 |
+| `:137` | `protected VisibleObject spawnPartyMember(String,int,float,float,float,byte)` | 同上 + `setNpcPartyId`；空 partyId 抛 `IllegalArgumentException`；**全仓库零调用** |
+| `:157` | `protected VisibleObject spawn(int,float,float,float,byte,int)` | 同上 + `setEntityId` |
+| `:169` | `protected Npc getNpc(int)` | `instance.getNpc(npcId)` |
+| `:181` | `protected void sendMsg(int,int,boolean,int)` | 委托 5 参，`time=0` |
+| `:194` | `protected void sendMsg(int,int,boolean,int,int)` | `NpcShoutsService.sendMsg(instance,...)`，延迟广播 |
+| `:203` | `protected void sendMsg(int)` | `sendMsg(msg,0,false,25)` |
+
+- 继承：108 个直接子类 + 10 个二级子类（`HarmonyArenaInstance`、`PvPArenaInstance`、`CrucibleInstance` 三条链），无三级。
+- 源级调用普查（108 个直接子类，括号平衡解析）：`sendMsg` 416 次、`getNpc` 241 次、`spawn` 3,668 次；`spawnPartyMember` 0 次。
+- 本地遮蔽：30 个 `private void sendMsg(String)`；2 个 `sendMsg(int,Race,int)`（`HallOfTenacityInstance.java:265`、`ArenaOfTenacityInstance.java:246`）；`spawn(int,float,float,float,byte)` 覆写于 `DrakenspireDepthsQInstance.java:1563`、`DrakenspireDepthsInstance.java:1608`；`getNpc(int)` 覆写于 `DrakenspireDepthsQInstance.java:1576`、`DrakenspireDepthsInstance.java:1615`、`DragonLordRefugeInstance.java:766`、`AnguishedDragonLordRefugeInstance.java:773`、`TiamatStrongholdInstance.java:509`。
+- 结论：B1 不能按“同名”直接删；必须按方法体 hash 分组，并保留所有本地遮蔽/覆写。
+
+### 5.4 任务 XML golden 输入
+
+- 手写 fixture 8 个：`src/test/resources/quest-definition-fixtures/{one,two,metadata-only,simplecollect-1103,simpleuseitem-1107,simpleitemplay-9623,simpleserialhunt-9622,simpletalk-1115}.xml`。
+- 生产语料：`src/main/resources/aion/data/static_data/quest/definitions/quests/` 下 733 个 XML；`.../quest_definition_catalog.xml`；`quest_definition.xsd` / `quest_definition_catalog.xsd`。
+- 真端任务表：`.../quest/retail/Quest_CombineTask.xml`、`.../quest/retail/quest.xml`；测试副本 `src/test/resources/aion/data/static_data/quest/retail/challenge_task.xml`（UTF-16）、`quest_random_rewards.xml`。
+- 建议输出：`questId,file,nodeCount,transitionCount,eventTypes(sorted),actionTypes(sorted),compiledSha256`，另加失败语料 `file,expectedCode`。
+- 已有 harness：`QuestDefinitionCompilerTest`、`QuestXmlDomainBlocksTest`（`compile` helper `:1062`）、`RetailMetadataEquivalenceGateTest`、`CombineTaskFamilyRowInventoryGateTest`；入口 `QuestDefinitionXmlCompiler.compile(InputStream)`、`QuestDefinitionDirectoryLoader.compile(ClassLoader)` `:36`。
+
+## 六、Lombok 与 DI 基线
+
+### 6.1 注解现状
+
+| 注解 | 注解数 | 文件数 | 备注 |
+|---|---:|---:|---|
+| `@RequiredArgsConstructor` | 120 | 119 | 已大量使用，B2/B14 不重复造构造器 |
+| `@AllArgsConstructor` | 216 | 214 | 多为值对象/内部数据类 |
+| `@NoArgsConstructor` | 129 | 128 | 含 JAXB/反射/框架类 |
+| `@Getter` | 1,386 | 870 | 多数类型级 |
+| `@Setter` | 313 | 261 | 多数类型级 |
+| `@Data` | 103 | 104 | **不新增**；现有类逐个排查 |
+| Lombok `@Value` | 0 | 0 | 8 个 `@ValueSource` 是 JUnit，不是 Lombok |
+| `@Builder` | 0 | 0 | 本轮不引入 |
+
+### 6.2 注入现状
+
+- `@Autowired` **123 处 / 33 个文件**；**字段注入 0 处**。
+- 119 处是 `required = false` 的 package-private `void setX(...)`，其中 27 个文件在 lifecycle 包；这些是可选/生命周期依赖，不能改成必需构造器。
+- 4 处是必需构造器注入：`GameShutdownRequest.java:28`、`GameAdminPanelShutdownRequest.java:34`、`AionTransportBoundary.java:32`、`AionServiceLauncher.java:63`。
+- 0 处 `@Inject`/`@Resource`/`@Qualifier`。
+- 现有 `@RequiredArgsConstructor` 已覆盖多数服务；本轮的增量目标只是“新增/改动的强制依赖用 `private final` + `@RequiredArgsConstructor`”，不是全库重写。
+
+### 6.3 构造器转换清单
+
+| 类 | 现状 | 判定 |
+|---|---|---|
+| `LegionService.java:73` | 5 参构造 `:142-149` 委托 6 参；`:150-156 safeWorld()` 可返回 null；`:158-160 getWorld()` 回退；6 参 `:173-190` 逐个 `Objects.requireNonNull`；字段 `world` 在 `:85` 早于 DAO `:126-130` | **保持手写**；Lombok 参数顺序会变成 `(World, 5 DAO)`，破坏 5 参委托、空检查与测试 NPE 文本 |
+| `NativeQuestTableLoader.java:61` | 7 个 final 字段，`:215-229` 纯赋值且同序 | 可 `@RequiredArgsConstructor(access = PRIVATE)` 并删手写构造器；工厂 `:411` 不变 |
+| `DataDrivenNativeRuntime.java:81` | `:542-596` 36 个纯赋值；但 `collectObjectsByNpcId:518`/`tableQuestIds:527`/`instanceLeaveRollbacks:535` 与构造器尾部顺序不一致 | 先移动字段顺序或改参数对象，再加 `(access = PRIVATE)`；`loadProduction():628`/`create(...)` 工厂不变 |
+| `QuestXmlBlockExpander.java:22-23` | 空私有构造器 | 可换 `@NoArgsConstructor(access = PRIVATE)`（非注入转换） |
+| `QuestService`/`TeleportService2` | 全静态、0 实例字段 | 不转换 |
+| `PathService` | 构造器创建 `Semaphore`/线程池，8 个调用点 | 不转换 |
+| `Player` | 构造器有 super/alloc/setup，2 个生产调用点 | 不转换 |
+| `QuestEngine` | 构造器 `this` escape，38 个测试构造点 | 不转换 |
+| `GeneralInstanceHandler` | 时钟副作用、反射、108 个子类 | 不转换 |
+| `Battleground`/`InstanceEngine`/`AI2Engine`/`XmlDataLoader` | 无必需依赖；Lombok 只会生成 no-op 构造器 | 不转换 |
+
+### 6.4 `@Data` 禁止清单
+
+- `Player`：已有类型级 `@Getter/@Setter`，且作为 `Map`/`Set` 的 identity key（`RetailAreaEngine.java:41`、`RetailGroupControlEngine.java:129/275/263`）；加 `@Data` 会生成 `equals/hashCode/toString`，破坏身份语义。
+- `Battleground`：可变、被 5 个类继承、手写 `setIsEvent`；`@Data` 会与继承/手写方法冲突。
+- `EntityIdentitySemanticsTest.java:185` 有负向 `@Data` 夹具，说明测试已把“不要给实体加 @Data”作为契约。
+- 其余 103 个 `@Data` 类：本轮不新增，也不主动移除；B2/B14 只处理 touched 类，且必须先过 `.agents/rules/lombok.md` 的 5 项排查。
+
+### 6.5 `Player` 访问器实测
+
+- `Player.java:133-134` 已有 `@Getter/@Setter`；202 个访问器样方法中，手写 getter 73、setter 66。
+- 纯直读/直写 **81 个**（43 getter/38 setter，全部 public），是 B2 的安全候选。
+- 命名与字段不匹配：`getCP`/`cp`、`getEquipedStigmaList`/`equipped_stigma`、`getResStatus`/`isResByPlayer`、`getPlayerAllianceGroup2`/`playerAllianceGroup`、`getProtectorInfo`/`protectorList`、`isInEditMode`/`edit_mode`、`getCurrentFlyPath`/`flyLocationId`、`setHurt` 等；这些不能直接删，否则 Lombok 生成名不匹配的方法会丢 API。
+- 16 个 delegate getter（`getPlayerClass`/`getName`/`getAccessLevel` 等）保留。
+- B2 的目标是“删除方法名与字段名匹配且无逻辑的纯访问器”，不是把 152 个访问器清零。
+
+## 七、测试基线
+
+### 7.1 汇总
+
+| 指标 | 值 |
+|---|---:|
+| 测试类 | 1,089 |
+| 测试数 | 4,392 |
+| Failures | 0 |
+| Errors | 0 |
+| Skipped | 9 |
+| Surefire 累计耗时 | 198.039 s |
+| Maven 退出码 | 0 |
+
+- 命令：`mvn -q test`；工作树仅有一个未跟踪方案文档，无生产代码改动。
+- 日志中有预期的 `ERROR` 诊断（AI2Engine、QuestEngine、AionServiceLauncher、BannedMacDaoImpl、ThreadPoolManager shutdown 等），但 Surefire XML 的 `failures/errors` 均为 0；这些是负路径测试/关闭诊断，不是失败。
+- 历史“40–41 个失败类”快照已过时；后续批次以本次为干净基线。
+
+### 7.2 Skipped（9）
+
+| 测试类#方法 |
+|---|
+| `ItemTemplateShardSchemaTest#customOverrideValidatesAgainstSchemaWhenPopulated` |
+| `QuestDialogMigrationEquivalenceTest#migratedDefinitionsPreserveCanonicalIr` |
+| `CounterChainBriefingStageContractTest#briefingTalkClearsTheFlagInOneStepAndKillsStayGated` |
+| `CounterChainBriefingStageContractTest#legacySavesMigrateOnEnterWorld` |
+| `CounterChainBriefingStageContractTest#eachKillAdvancesOnlyItsOwnSlotInOrder` |
+| `CounterChainBriefingStageContractTest#completionsGrantTheFullFixedRewardSet` |
+| `CounterChainBriefingStageContractTest#everyClientRowOwnsItsCounterSlotAndTheBriefingFlag` |
+| `CounterChainBriefingStageContractTest#journalNpcOwnersConvergeAndUnreachableLegacyOwnersAreGone` |
+| `RetailSkillTemplateFileTest#generatedRetailTemplatesValidateAndLoadIntoSkillData` |
+
+### 7.3 慢测试 Top 5
+
+| 耗时 | 测试数 | 测试类 |
+|---:|---:|---|
+| 55.325 s | 3 | `EntityIdentitySemanticsTest` |
+| 15.388 s | 5 | `QuestChainAcquireResourceGateTest` |
+| 12.088 s | 12 | `AionBootApplicationTest` |
+| 11.455 s | 2 | `AdminConsoleWebLayerTest` |
+| 8.481 s | 3 | `NettyServerTest` |
+
+## 八、B1 Refactor Card
+
+### 8.1 范围与非目标
+
+**B1 只做“基类已有能力可承载、已证明同体、无消息通道差异”的副本辅助方法。** 不改 `InstanceHandler` 接口，不新增 `@Service`，不改调度时间、取消语义、消息构造方式、覆写关系与可见性对外行为。
+
+B1 拆三段，按顺序提交：
+
+| 段 | 内容 | 预估删除 | 风险 |
+|---|---|---:|---|
+| **B1a** | `isInstanceDestroyed` 上移；`despawnNpc(Npc)`、`getNpcs(int)` 上移 | 约 420 行 | 低 |
+| **B1b** | `despawnNpc(int)`、`sp` 重载、`sendMsgByRace` 上移；`Future` 跟踪 | 约 950–1,000 行 | 中 |
+| **B1c** | `sendMsg(String)`、`sendMessage(int,long)`、`doOnAllPlayers` 局部收敛 | 约 100–200 行 | 低-中 |
+
+`sendMsg` 走 `NpcShoutsService` 的通道与脚本内 `new SM_SYSTEM_MESSAGE` 的通道不同，B1 只新增基类方法，不替换既有通道。
+
+### 8.2 B1a 精确清单
+
+**上移字段**：`GeneralInstanceHandler` 新增
+
+```java
+/** 副本是否已销毁 / whether the instance has been destroyed */
+protected boolean isInstanceDestroyed;
+```
+
+删除副本处理器中的 **67 个字段声明**；其余 4 个处理器只引用、不声明，继续通过继承解析：
+
+| 只引用不声明 | 继承来源 |
+|---|---|
+| `CrucibleChallengeInstance` | `CrucibleInstance` |
+| `EmpyreanCrucibleInstance` | `CrucibleInstance` |
+| `HarmonyTrainingGroundInstance` | `HarmonyArenaInstance` |
+| `UnityTrainingGroundInstance` | `HarmonyArenaInstance` |
+
+全库 82 个 `onInstanceDestroy()` 覆写中只有 1 个调用 `super.onInstanceDestroy()`；因此**不在基类 `onInstanceDestroy()` 里写 `isInstanceDestroyed = true`**。子类原有的 `isInstanceDestroyed = true` 赋值在删除字段后解析到继承字段，行为不变；从未赋值的处理器也保持原状。
+
+**上移方法 1**：删除 73 个副本处理器中的
+
+```java
+private void despawnNpc(Npc npc) {
+    if (npc != null) {
+        npc.getController().onDelete();
+    }
+}
+```
+
+在基类新增：
+
+```java
+/**
+ * 安全删除 NPC；null 时忽略。
+ * Safely despawn an NPC; null is ignored.
+ *
+ * @param npc 目标 NPC / target npc
+ */
+protected void despawnNpc(Npc npc) {
+    if (npc != null) {
+        npc.getController().onDelete();
+    }
+}
+```
+
+**上移方法 2**：删除 16 个同体 `getNpcs(int)`，在基类新增：
+
+```java
+/**
+ * 返回副本内指定模板的 NPC；副本已销毁时返回 null。
+ * Return NPCs of the given template; null once the instance is destroyed.
+ *
+ * @param npcId NPC 模板 ID / npc template id
+ * @return NPC 列表或 null / npc list or null
+ */
+protected List<Npc> getNpcs(int npcId) {
+    if (!isInstanceDestroyed) {
+        return instance.getNpcs(npcId);
+    }
+    return null;
+}
+```
+
+**保留**：`CrucibleSpireInstance` 的覆写（额外判 `instance != null` 并返回空列表）；`despawnNpc(Npc)` 的 3 个 AI 副本（`MagePreceptorAI2`、`PriestAsmodiansPreceptorAI2`、`PriestElyosPreceptorAI2`）与 63 个 `despawnNpc(int)` 全部留到 B1b，进 `NpcAI2`。
+
+### 8.3 B1a 行为不变量
+
+1. `despawnNpc(null)` 仍不抛异常；非 null 仍调用 `onDelete()` 恰好一次。
+2. `getNpcs` 在 `isInstanceDestroyed == true` 时仍返回 `null`；未销毁时仍委托 `instance.getNpcs(npcId)`。
+3. 字段初始值仍为 `false`；`onInstanceCreate` 不重置；销毁后所有读取点看到 `true`。
+4. 71 个文件的 `isInstanceDestroyed` 引用点真值表不变；4 个继承引用点仍解析到同一字段。
+5. `CrucibleSpireInstance.getNpcs` 仍返回 `new ArrayList<>()` 而非 null。
+6. `GeneralInstanceHandler` 的 public/protected 既有方法签名、`InstanceHandler` 接口、反射构造契约不变；新增成员不改变类初始化顺序（`creationTime` 仍先于字段默认值之后由构造器赋值）。
+
+### 8.4 B1a 验收
+
+| 项 | 期望 |
+|---|---|
+| `despawnNpc(Npc)` 定义 | 76 → 4（基类 1 + AI 3） |
+| `getNpcs(int)` 定义 | 17 → 2（基类 1 + `CrucibleSpireInstance` 1） |
+| `isInstanceDestroyed` 声明 | 67 → 0（基类 1 个字段） |
+| 全库 `new GeneralInstanceHandler`/子类反射构造 | 不变 |
+| 编译/lint | 无新增 warning；无未使用 import |
+| 聚焦测试 | `InstanceHandler*`、`*Instance*Test`、`GeneralInstanceHandler*` 全绿 |
+| 全量测试 | 相对 B0 的 4,392/0/0 无新增 failure/error |
+
+### 8.5 B1b/B1c 预告
+
+- **B1b**：`despawnNpc(int)` 63 份 → `NpcAI2` 1 份；`sp` 的 6/8/9 参/walker 重载 → `GeneralInstanceHandler` 返回 `Future<?>`，13 个 `xxxTask.add(...)` 调用点改为 `xxxTask.add(sendMsgByRace(...))`；`sendMsgByRace` 返回 `Future<?>`，保留 `KamarBattlefieldInstance`/`AshunatalDredgionInstance` 的任务列表取消语义。`sendMsgByRace` 的 3 份 lambda 与 13 份任务变体逐类核对后再合并。
+- **B1c**：只合并逐字同体的 `sendMsg(String)`/`sendMessage(int,long)`；`doOnAllPlayers` 先做局部 lambda 化，不跨类抽基类，避免把 397 个匿名类一次性引入行为差异。
+
+### 8.6 回滚
+
+B1a 单独一个提交；若全量测试出现任何新增 failure/error，`git revert` 该提交即可回到 B0 基线。B1b/B1c 各自独立提交，不混合字段上移与调度语义改动。
+
+## 九、待确认与风险
+
+1. **B1a 字段上移的前提已核对，但“不写基类 `onInstanceDestroy`”是硬约束**：82 个 `onInstanceDestroy()` 覆写中只有 1 个调用 `super`。若在基类写 `isInstanceDestroyed = true`，其余 81 个覆写不会执行该赋值，反而制造“看似统一、实际不一致”的假象。B1a 只上移字段，不改变销毁钩子的调用链。
+2. **B1a 删除的是 67 个声明，不是 67 个文件**：71 个文件引用该字段，其中 4 个只引用、不声明，必须靠继承解析；字段必须是 `protected`，不能是 package-private。已验证没有直接 `getDeclaredField("isInstanceDestroyed")` 反射依赖；`ShugoImperialTombInstanceTest` 的 `setField` 会沿 `getSuperclass()` 查找，字段上移后仍可用。
+3. **B1b 的 `Future` 语义是主要风险**：13 个 `sendMsgByRace` 变体把 `schedule(...)` 的返回值放进 `xxxTask`；`sp` 的 28 个 9 参变体也各有任务列表字段（`bastionTask`/`asyunatarTask`/`divineTowerTask`/`abyssalSplinterTask` 等）。基类方法必须返回 `Future<?>`，调用点改为 `xxxTask.add(baseMethod(...))`，不能只提供 `void` 版本；`KamarBattlefieldInstance`/`AshunatalDredgionInstance` 的 `stopInstanceTask()` 仍按原列表 `cancel(true)`。
+4. **`sendMsgByRace` 有 3 种形态**：67 份匿名类同体、3 份 lambda、13 份任务变体。B1b 先合并 67 份匿名类，再逐类核对 lambda/任务变体；不要把 3 份 lambda 的差异（例如 `Visitor` vs lambda、`instance` 空判）当成同体。
+5. **`sp` 的 55 种 body 不能按“同名”批量合并**：只有 28 份 6 参包装器、28 份 8 参包装器、28 份 walker 和 9 参模板是稳定形态；其余 63 份是 1–2 拷贝的变体，差异主要是任务列表字段名与取消时机，必须逐类评审，宁可保留变体。
+6. **`AggressiveNpcAI2` 的 golden 必须按 24 个 switch 处理**：旧计划写“7,183 个 case、一个 switch”，实测是 24 个顺序 `switch(getNpcId())`、7,182 个 case 标签、7,152 个唯一 npcId、24 个 skillId；四个大块各 1,582/1,513/1,624/1,724 个直接 case，10 个 npcId 重复出现在四个大块并获得四个 buff 的语义必须保留。
+7. **XML golden 的覆盖面**：8 个 test fixture + 733 个生产 quest XML + catalog/XSD + UTF-16 `challenge_task.xml`；B3 的等价性不能只抽样 20 个文件，必须全量编译并比较 `questId/file/nodeCount/transitionCount/eventTypes/actionTypes/compiledSha256`。
+8. **`SM_INSTANCE_SCORE` 的 36 个 mapId/22 个 case 组**：`fillTableWithGroup` 是 Dredgion 专用，6 个 `*Table(Race)` helper 虽同构但不能与它合并；golden 必须逐 mapId 比较写入字节序列，而不只是“类能编译”。
+9. **测试基线为全绿**：后续任何 failure/error 都是新增回归，不再有“历史失败”豁免；9 个 skipped 在涉及对应领域时必须单独核对，不能把 skipped 当通过。
+10. **B0 临时产物不提交**：`/tmp/aionemu-b0/`、`target/surefire-reports/`、`target/` 全部忽略；CSV/golden 若要长期保留，转成测试资源并单独评审，不能直接塞进 `docs/` 或 `scripts/`。
+
+## 十、B0 结论
+
+B0 已完成，可作为 B1 的干净起点：
+
+- 静态基线、重复分组、golden 资产、Lombok/DI 清单、测试基线五项均有可复现数据；关键数字已回填方案文档，旧的 67 个 >1000 行、84/73/32/17 重复组、152→0 访问器等估算已按实测修正为 66、83/76/119/21、81 个纯访问器。
+- B1a 的范围、字段/方法上移位置、4 个继承引用点、82 个销毁覆写与 1 个 `super` 调用均已核对；B1a 不改 `InstanceHandler` 接口、不改消息通道、不改调度语义。
+- 未修改任何生产代码（B0 时）；B1a 已随后执行并通过 build + 聚焦测试，执行结果见方案文档 B1 状态。
+
+**下一步**：B1a 已完成（`GeneralInstanceHandler` 加字段/两个方法 → 删 67 个字段声明与 73 个 `despawnNpc(Npc)` → 保留 `CrucibleSpireInstance.getNpcs`），build 与聚焦测试通过；下一步 B1b。

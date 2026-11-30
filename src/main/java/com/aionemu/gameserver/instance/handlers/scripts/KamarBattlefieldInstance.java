@@ -69,10 +69,6 @@ public class KamarBattlefieldInstance extends GeneralInstanceHandler {
 	 */
 	private float loosingGroupMultiplier = 1;
 	/**
-	 * 副本是否已销毁 / whether the instance is destroyed
-	 */
-	private boolean isInstanceDestroyed = false;
-	/**
 	 * kamar battlefield reward / kamar battlefield reward
 	 */
 	protected KamarBattlefieldReward kamarBattlefieldReward;
@@ -953,12 +949,6 @@ public class KamarBattlefieldInstance extends GeneralInstanceHandler {
 	@Override
 	public void onPlayerLogOut(Player player) {
 		removeEffects(player);
-	}
-
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
 	}
 
 	/**

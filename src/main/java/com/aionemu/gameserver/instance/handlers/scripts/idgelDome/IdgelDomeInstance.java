@@ -73,10 +73,6 @@ public class IdgelDomeInstance extends GeneralInstanceHandler {
 	 */
 	private float loosingGroupMultiplier = 1;
 	/**
-	 * 副本是否已销毁 / whether the instance is destroyed
-	 */
-	private boolean isInstanceDestroyed = false;
-	/**
 	 * 已播放动画集合 / played-movie set
 	 */
 	private final List<Integer> movies = new ArrayList<>();
@@ -618,12 +614,6 @@ public class IdgelDomeInstance extends GeneralInstanceHandler {
 				sp(702405, 294.4634f, 323.84235f, 79.23065f, (byte) 15, 0);
 				sp(702405, 294.70172f, 324.23065f, 79.23065f, (byte) 45, 0);
 				break;
-		}
-	}
-
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
 		}
 	}
 

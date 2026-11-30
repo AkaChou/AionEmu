@@ -57,10 +57,6 @@ public class SealedDanuarMysticariumInstance extends GeneralInstanceHandler {
 	 * 门映射 / door map
 	 */
 	private Map<Integer, StaticDoor> doors;
-	/**
-	 * 副本是否已销毁 / whether the instance is destroyed
-	 */
-	protected boolean isInstanceDestroyed = false;
 	// 小游戏 1 / Mini Game 1
 	/**
 	 * ancient box1 / ancient box1
@@ -909,12 +905,6 @@ public class SealedDanuarMysticariumInstance extends GeneralInstanceHandler {
 					sendMsg(msgId);
 				}
 			}, delay);
-		}
-	}
-
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
 		}
 	}
 

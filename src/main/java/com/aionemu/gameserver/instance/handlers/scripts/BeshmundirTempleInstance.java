@@ -33,8 +33,6 @@ import com.aionemu.gameserver.world.knownlist.Visitor;
 @InstanceID(300170000)
 public class BeshmundirTempleInstance extends GeneralInstanceHandler
 {
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	private boolean isInstanceDestroyed;
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
 	/** 已播放动画集合 / played-movie set */
@@ -513,12 +511,6 @@ public class BeshmundirTempleInstance extends GeneralInstanceHandler
 				});
 			}
 		}, time);
-	}
-
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
 	}
 
     /**

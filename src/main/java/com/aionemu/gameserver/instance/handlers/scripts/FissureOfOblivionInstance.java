@@ -65,10 +65,6 @@ public class FissureOfOblivionInstance extends GeneralInstanceHandler {
 	private final boolean[] summonedBossTypes = new boolean[4];
 
 	/**
-	 * 副本是否已销毁 / whether the instance is destroyed
-	 */
-	private boolean isInstanceDestroyed;
-	/**
 	 * 门映射 / door map
 	 */
 	private Map<Integer, StaticDoor> doors;
@@ -1313,12 +1309,6 @@ public class FissureOfOblivionInstance extends GeneralInstanceHandler {
 			if (task != null) {
 				task.cancel(true);
 			}
-		}
-	}
-
-	protected void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
 		}
 	}
 

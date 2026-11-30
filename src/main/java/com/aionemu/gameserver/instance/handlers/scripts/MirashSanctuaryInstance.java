@@ -33,8 +33,6 @@ import java.util.*;
 @InstanceID(301720000)
 public class MirashSanctuaryInstance extends GeneralInstanceHandler
 {
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	private boolean isInstanceDestroyed;
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
 
@@ -257,12 +255,6 @@ public class MirashSanctuaryInstance extends GeneralInstanceHandler
 		isInstanceDestroyed = true;
         doors.clear();
     }
-
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
-	}
 
 	private void removeItems(Player player) {
 		Storage storage = player.getInventory();

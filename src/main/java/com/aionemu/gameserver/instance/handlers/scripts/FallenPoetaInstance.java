@@ -37,8 +37,6 @@ public class FallenPoetaInstance extends GeneralInstanceHandler
 	private Race spawnRace;
 		/** anuhart 任务 A1 / anuhart task a1 */
 		private Future<?> anuhartTaskA1;
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	protected boolean isInstanceDestroyed = false;
 		/** fallen 任务 / fallen task */
 		private final List<Future<?>> fallenTask = new ArrayList<>();
 
@@ -709,11 +707,6 @@ public class FallenPoetaInstance extends GeneralInstanceHandler
 		}
 	}
 
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
-	}
 	/**
 	 * 处理 killNpc。
 	 * Handle killNpc.

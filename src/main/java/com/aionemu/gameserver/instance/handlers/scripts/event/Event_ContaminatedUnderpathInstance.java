@@ -78,10 +78,6 @@ public class Event_ContaminatedUnderpathInstance extends GeneralInstanceHandler 
 	 */
 	private Future<?> underpathTaskA4;
 	/**
-	 * 副本是否已销毁 / whether the instance is destroyed
-	 */
-	private boolean isInstanceDestroyed;
-	/**
 	 * idevent def zombie vampire1 / idevent def zombie vampire1
 	 */
 	private int IDEventDefZombieVampire1;
@@ -930,19 +926,6 @@ public class Event_ContaminatedUnderpathInstance extends GeneralInstanceHandler 
 				}
 			}
 		}, time));
-	}
-
-	/**
-	 * 移除指定 NPC。
-	 * Despawn the given NPC.
-	 *
-	 * @param npc 目标 NPC / target NPC
-	 */
-
-	protected void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
 	}
 
 	private void deleteNpc(int npcId) {

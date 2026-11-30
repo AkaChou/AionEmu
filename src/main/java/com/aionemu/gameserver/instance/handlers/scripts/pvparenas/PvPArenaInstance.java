@@ -46,8 +46,6 @@ public class PvPArenaInstance extends GeneralInstanceHandler
 	protected int killBonus;
 	/** 死亡扣分 / death fine */
 	protected int deathFine;
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	private boolean isInstanceDestroyed;
 	/** 副本奖励对象 / instance reward object */
 	protected PvPArenaReward instanceReward;
 
@@ -457,12 +455,6 @@ public class PvPArenaInstance extends GeneralInstanceHandler
 
 	protected void sendPacket() {
 		instanceReward.sendPacket();
-	}
-
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
 	}
 
 	/**

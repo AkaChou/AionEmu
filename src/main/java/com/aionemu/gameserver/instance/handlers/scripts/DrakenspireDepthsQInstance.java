@@ -53,8 +53,6 @@ public class DrakenspireDepthsQInstance extends GeneralInstanceHandler {
 		private Future<?> drakenspireQTask;
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	protected boolean isInstanceDestroyed = false;
 	/** 不灭之奥里萨（变身前形态）/ Immortal Orissan (pre-transform form). */
 	private static final int IMMORTAL_ORISSAN_NPC_ID = 237230;
 	/** 虚脱的奥里萨（任务 15300/25300 唯一认可的击杀目标）/ Exhausted Orissan (the only accepted quest kill target). */
@@ -1565,12 +1563,6 @@ public class DrakenspireDepthsQInstance extends GeneralInstanceHandler {
 			return null;
 		}
 		return super.spawn(npcId, x, y, z, heading);
-	}
-
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
 	}
 
 	protected Npc getNpc(int npcId) {

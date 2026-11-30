@@ -37,8 +37,6 @@ public class DivineTowerInstanceD extends GeneralInstanceHandler
 		private int IDAb1Heroes3RDWaveDoor;
 		/** idab1heroes4thwave door / idab1heroes4thwave door */
 		private int IDAb1Heroes4THWaveDoor;
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	private boolean isInstanceDestroyed;
 		/** divinetower 任务 / divine tower task */
 		private final List<Future<?>> divineTowerTask = new ArrayList<>();
 

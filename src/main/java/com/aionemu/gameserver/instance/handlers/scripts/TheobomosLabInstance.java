@@ -276,12 +276,6 @@ public class TheobomosLabInstance extends GeneralInstanceHandler
 		}
 	}
 
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
-	}
-
 
 	/**
 	 * 处理 sendMsgByRace。

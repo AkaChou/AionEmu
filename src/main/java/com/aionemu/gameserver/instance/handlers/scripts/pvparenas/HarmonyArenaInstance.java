@@ -47,8 +47,6 @@ public class HarmonyArenaInstance extends GeneralInstanceHandler
 	protected int deathFine = -150;
 	/** 副本奖励对象 / instance reward object */
 	protected HarmonyArenaReward instanceReward;
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	protected boolean isInstanceDestroyed;
 
 	/**
 	 * 返回本副本奖励对象。

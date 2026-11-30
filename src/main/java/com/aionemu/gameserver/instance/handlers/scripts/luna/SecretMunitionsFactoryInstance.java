@@ -58,10 +58,6 @@ public class SecretMunitionsFactoryInstance extends GeneralInstanceHandler {
 	 */
 	private Future<?> timerPrepare;
 	/**
-	 * 副本是否已销毁 / whether the instance is destroyed
-	 */
-	private boolean isInstanceDestroyed;
-	/**
 	 * 门映射 / door map
 	 */
 	private Map<Integer, StaticDoor> doors;
@@ -410,12 +406,6 @@ public class SecretMunitionsFactoryInstance extends GeneralInstanceHandler {
 			if (task != null) {
 				task.cancel(true);
 			}
-		}
-	}
-
-	protected void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
 		}
 	}
 

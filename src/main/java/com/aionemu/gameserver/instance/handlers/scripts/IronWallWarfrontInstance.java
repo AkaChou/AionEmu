@@ -78,10 +78,6 @@ public class IronWallWarfrontInstance extends GeneralInstanceHandler {
 	 */
 	private float loosingGroupMultiplier = 1;
 	/**
-	 * 副本是否已销毁 / whether the instance is destroyed
-	 */
-	private boolean isInstanceDestroyed = false;
-	/**
 	 * 副本是否已开始 / whether the instance started
 	 */
 	protected AtomicBoolean isInstanceStarted = new AtomicBoolean(false);
@@ -837,12 +833,6 @@ public class IronWallWarfrontInstance extends GeneralInstanceHandler {
 		storage.decreaseByItemId(185000137, storage.getItemCountByItemId(185000137));
 		storage.decreaseByItemId(182006996, storage.getItemCountByItemId(182006996));
 		storage.decreaseByItemId(182006997, storage.getItemCountByItemId(182006997));
-	}
-
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
 	}
 
 	private void deleteNpc(int npcId) {

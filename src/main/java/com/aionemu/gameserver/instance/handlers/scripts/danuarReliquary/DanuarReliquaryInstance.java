@@ -32,8 +32,6 @@ public class DanuarReliquaryInstance extends GeneralInstanceHandler
 		private int cloneModorKilled;
 	/** danuarreliquary 任务 / danuar reliquary task */
 		private Future<?> danuarReliquaryTask;
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	protected boolean isInstanceDestroyed = false;
 
 	/**
 	 * NPC 掉落表注册时处理。
@@ -253,11 +251,6 @@ public class DanuarReliquaryInstance extends GeneralInstanceHandler
 		isInstanceDestroyed = true;
 	}
 
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
-	}
 	/**
 	 * 玩家请求退出副本时处理。
 	 * Handle a player exit request.

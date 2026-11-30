@@ -32,8 +32,6 @@ public class RightWingChamberInstance extends GeneralInstanceHandler
 		private Future<?> rightWingTask;
 		/** 是否启动计时器 / is start timer */
 		private boolean isStartTimer = false;
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	protected boolean isInstanceDestroyed = false;
 		/** ancien treasure box / ancien treasure box */
 		private final List<Npc> AncienTreasureBox = new ArrayList<>();
 

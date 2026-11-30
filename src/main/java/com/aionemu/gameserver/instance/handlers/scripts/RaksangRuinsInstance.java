@@ -67,8 +67,6 @@ public class RaksangRuinsInstance extends GeneralInstanceHandler {
 	private Race spawnRace;
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	protected boolean isInstanceDestroyed = false;
 
 	/**
 	 * 副本创建时初始化逻辑。
@@ -772,12 +770,6 @@ public class RaksangRuinsInstance extends GeneralInstanceHandler {
 				});
 			}
 		}, time);
-	}
-
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
 	}
 
 	private void stopInstanceTask() {

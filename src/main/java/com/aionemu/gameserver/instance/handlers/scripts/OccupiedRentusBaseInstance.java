@@ -40,8 +40,6 @@ public class OccupiedRentusBaseInstance extends GeneralInstanceHandler
 {
 	/** 刷怪种族 / spawn race */
 	private Race spawnRace;
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	private boolean isInstanceDestroyed;
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
 	/** 已播放动画集合 / played-movie set */
@@ -397,12 +395,6 @@ public class OccupiedRentusBaseInstance extends GeneralInstanceHandler
 				});
 			}
 		}, time);
-	}
-
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
 	}
 
 	private boolean isDead(Npc npc) {

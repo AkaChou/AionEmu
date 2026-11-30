@@ -48,8 +48,6 @@ public class TransidiumAnnexInstance extends GeneralInstanceHandler
 		private int transidiumAnnexBase;
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	protected boolean isInstanceDestroyed = false;
 	/**
 	 * NPC 掉落表注册时处理。
 	 * Handle NPC drop-table registration.
@@ -476,17 +474,6 @@ public class TransidiumAnnexInstance extends GeneralInstanceHandler
 		effectController.removeEffect(21590);
 		effectController.removeEffect(21591);
 	}
-	/**
-	 * 移除指定 NPC。
-	 * Despawn the given NPC.
-	 * @param npc NPC / npc
-	 */
-
-	protected void despawnNpc(Npc npc) {
-        if (npc != null) {
-            npc.getController().onDelete();
-        }
-    }
 
 	private void deleteNpc(int npcId) {
 		if (getNpc(npcId) != null) {

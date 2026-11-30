@@ -51,8 +51,6 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 		private Future<?> drakenspireTask;
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	protected boolean isInstanceDestroyed = false;
 	/** 已播放动画集合 / played-movie set */
 	private final List<Integer> movies = new ArrayList<>();
 		/** 对象 / objects */
@@ -1580,12 +1578,6 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 	private void deleteNpc(int npcId) {
 		if (getNpc(npcId) != null) {
 			getNpc(npcId).getController().onDelete();
-		}
-	}
-
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
 		}
 	}
 

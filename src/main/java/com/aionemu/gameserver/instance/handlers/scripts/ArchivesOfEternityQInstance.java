@@ -268,12 +268,6 @@ public class ArchivesOfEternityQInstance extends GeneralInstanceHandler
 		}
 	}
 
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
-	}
-
 	private void sendMovie(Player player, int movie) {
 		if (player == null) {
 			return;

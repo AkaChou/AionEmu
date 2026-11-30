@@ -47,8 +47,6 @@ import com.aionemu.gameserver.world.zone.ZoneName;
 @InstanceID(300190000)
 public class TalocsHollowInstance extends GeneralInstanceHandler
 {
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	private boolean isInstanceDestroyed;
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
 	/** 已播放动画集合 / played-movie set */
@@ -367,12 +365,6 @@ public class TalocsHollowInstance extends GeneralInstanceHandler
 		PlayerEffectController effectController = player.getEffectController();
 		effectController.removeEffect(10251); // 卡斯帕的果实 / Taloc Fruit.
 		effectController.removeEffect(10252); // 卡斯帕的果实 / Taloc Fruit.
-	}
-
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
 	}
 
 	private void deleteNpc(int npcId) {

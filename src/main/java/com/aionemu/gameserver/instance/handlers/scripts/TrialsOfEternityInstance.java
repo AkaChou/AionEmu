@@ -61,8 +61,6 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 		private Future<?> fakeBook2Task;
 		/** 副本计时器 / instance timer */
 		private Future<?> instanceTimer;
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	private boolean isInstanceDestroyed;
 		/** protector of resurrection agaldima / protector of resurrection agaldima */
 		private int protectorOfResurrectionAgaldima;
 	/** 门映射 / door map */
@@ -1097,12 +1095,6 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 	private void deleteNpc(int npcId) {
 		if (getNpc(npcId) != null) {
 			getNpc(npcId).getController().onDelete();
-		}
-	}
-
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
 		}
 	}
 

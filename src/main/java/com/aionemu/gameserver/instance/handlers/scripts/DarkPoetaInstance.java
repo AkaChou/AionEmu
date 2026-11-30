@@ -58,10 +58,6 @@ public class DarkPoetaInstance extends GeneralInstanceHandler {
 	 */
 	private Future<?> timerInstance;
 	/**
-	 * 副本是否已销毁 / whether the instance is destroyed
-	 */
-	private boolean isInstanceDestroyed;
-	/**
 	 * 门映射 / door map
 	 */
 	private Map<Integer, StaticDoor> doors;
@@ -680,19 +676,6 @@ public class DarkPoetaInstance extends GeneralInstanceHandler {
 		instanceReward.setRank(checkRank(instanceReward.getPoints()));
 		instanceReward.setInstanceScoreType(InstanceScoreType.END_PROGRESS);
 		sendPacket(0, 0);
-	}
-
-	/**
-	 * 移除指定 NPC。
-	 * Despawn the given NPC.
-	 *
-	 * @param npc NPC / npc
-	 */
-
-	protected void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
 	}
 
 	/**

@@ -110,12 +110,6 @@ public class HaramelInstance extends GeneralInstanceHandler
         }
     }
 
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
-	}
-
 	private boolean sendMovie(Player player, int movie) {
 		if (player == null || movies.contains(movie)) {
 			return false;

@@ -69,10 +69,6 @@ public class EvergaleCanyonInstance extends GeneralInstanceHandler {
 	 */
 	protected EvergaleCanyonReward evergaleCanyonReward;
 	/**
-	 * 副本是否已销毁 / whether the instance is destroyed
-	 */
-	private boolean isInstanceDestroyed = false;
-	/**
 	 * evergalecanyon 任务 / evergale canyon task
 	 */
 	private final List<Future<?>> evergaleCanyonTask = new ArrayList<>();
@@ -1078,12 +1074,6 @@ public class EvergaleCanyonInstance extends GeneralInstanceHandler {
 				break;
 		}
 		updateScore(player, npc, point, false);
-	}
-
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
 	}
 
 	private void deleteNpc(int npcId) {

@@ -266,12 +266,6 @@ public class AdmaStrongholdInstance extends GeneralInstanceHandler
 		storage.decreaseByItemId(185000032, storage.getItemCountByItemId(185000032)); //Observation Post Passage Key.
     }
 
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
-	}
-
 
 	/**
 	 * 处理 sendMsgByRace。

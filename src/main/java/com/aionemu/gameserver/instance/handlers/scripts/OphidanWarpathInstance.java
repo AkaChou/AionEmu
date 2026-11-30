@@ -78,10 +78,6 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 	 */
 	private float loosingGroupMultiplier = 1;
 	/**
-	 * 副本是否已销毁 / whether the instance is destroyed
-	 */
-	private boolean isInstanceDestroyed = false;
-	/**
 	 * 副本是否已开始 / whether the instance started
 	 */
 	protected AtomicBoolean isInstanceStarted = new AtomicBoolean(false);
@@ -1030,12 +1026,6 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 				break;
 		}
 		updateScore(player, npc, point, false);
-	}
-
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
 	}
 
 	private void deleteNpc(int npcId) {

@@ -60,10 +60,6 @@ public class Opportunity_FissureOfOblivionInstance extends GeneralInstanceHandle
 	private final int[] killCounters = new int[10];
 
 	/**
-	 * 副本是否已销毁 / whether the instance is destroyed
-	 */
-	private boolean isInstanceDestroyed;
-	/**
 	 * 门映射 / door map
 	 */
 	private Map<Integer, StaticDoor> doors;
@@ -1191,12 +1187,6 @@ public class Opportunity_FissureOfOblivionInstance extends GeneralInstanceHandle
 			if (task != null) {
 				task.cancel(true);
 			}
-		}
-	}
-
-	protected void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
 		}
 	}
 

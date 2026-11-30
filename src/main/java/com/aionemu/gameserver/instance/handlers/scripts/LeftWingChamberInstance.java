@@ -505,12 +505,6 @@ public class LeftWingChamberInstance extends GeneralInstanceHandler {
 		}
 	}
 
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
-	}
-
 	/**
 	 * 副本销毁时清理资源。
 	 * Clean up resources when the instance is destroyed.

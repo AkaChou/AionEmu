@@ -49,8 +49,6 @@ public class SanctumInstance extends GeneralInstanceHandler
 		private int dredgionMainModule;
 	/** surkana shock cannon / surkana shock cannon */
 		private int surkanaShockCannon;
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	private boolean isInstanceDestroyed;
 	/** 已播放动画集合 / played-movie set */
 	private final List<Integer> movies = new ArrayList<>();
 	/** sanctum 任务 / sanctum task */
@@ -905,12 +903,6 @@ public class SanctumInstance extends GeneralInstanceHandler
                 }
             }
         }, time));
-    }
-
-	protected void despawnNpc(Npc npc) {
-        if (npc != null) {
-            npc.getController().onDelete();
-        }
     }
 
 	private void deleteNpc(int npcId) {

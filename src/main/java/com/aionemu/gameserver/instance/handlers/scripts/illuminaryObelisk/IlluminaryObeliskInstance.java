@@ -84,8 +84,6 @@ public class IlluminaryObeliskInstance extends GeneralInstanceHandler
 		private Future<?> northernTaskN4;
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	protected boolean isInstanceDestroyed = false;
 	/** 已播放动画集合 / played-movie set */
 	private final List<Integer> movies = new ArrayList<>();
 	/** illuminary task1 / illuminary task1 */
@@ -1463,12 +1461,6 @@ public class IlluminaryObeliskInstance extends GeneralInstanceHandler
 			}
 		}
 	}
-
-	protected void despawnNpc(Npc npc) {
-        if (npc != null) {
-            npc.getController().onDelete();
-        }
-    }
 
 	private void deleteNpc(int npcId) {
 		if (getNpc(npcId) != null) {

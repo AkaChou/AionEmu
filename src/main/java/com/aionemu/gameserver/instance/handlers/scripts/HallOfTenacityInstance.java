@@ -1,6 +1,5 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
@@ -38,9 +37,6 @@ import com.aionemu.gameserver.world.knownlist.Visitor;
 public class HallOfTenacityInstance extends GeneralInstanceHandler {
 	/** 副本时间戳 / instance timestamp */
 	private long instanceTime;
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	@Getter
-	private boolean isInstanceDestroyed = false;
 	/** 副本奖励对象 / instance reward object */
 	protected HallOfTenacityReward instanceReward;
         /** 副本是否已开始 / whether the instance started */

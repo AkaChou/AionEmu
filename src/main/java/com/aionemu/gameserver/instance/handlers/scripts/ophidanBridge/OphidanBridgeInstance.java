@@ -217,10 +217,4 @@ public class OphidanBridgeInstance extends GeneralInstanceHandler
 		}
 	}
 
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
-	}
-
 }

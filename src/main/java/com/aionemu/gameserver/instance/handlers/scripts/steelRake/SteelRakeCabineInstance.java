@@ -119,9 +119,4 @@ public class SteelRakeCabineInstance extends GeneralInstanceHandler {
 	}
 
 
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
-	}
 }

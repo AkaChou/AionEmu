@@ -39,8 +39,6 @@ public class DraupnirCaveInstance extends GeneralInstanceHandler
 		private int adjutantsKilled;
 		/** 欧比斯 gate 任务 / abyss gate task */
 		private Future<?> abyssGateTask;
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	protected boolean isInstanceDestroyed = false;
 
 	/**
 	 * 玩家进入副本时处理。
@@ -281,17 +279,6 @@ public class DraupnirCaveInstance extends GeneralInstanceHandler
 			}
 		}, 1000);
 	}
-	/**
-	 * 移除指定 NPC。
-	 * Despawn the given NPC.
-	 * @param npc NPC / npc
-	 */
-
-	protected void despawnNpc(Npc npc) {
-        if (npc != null) {
-            npc.getController().onDelete();
-        }
-    }
 
 	private void deleteNpc(int npcId) {
 		if (getNpc(npcId) != null) {

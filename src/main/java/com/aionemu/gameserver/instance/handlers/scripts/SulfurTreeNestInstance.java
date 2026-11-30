@@ -30,8 +30,6 @@ public class SulfurTreeNestInstance extends GeneralInstanceHandler
 		private Future<?> sulfurTreeNestTask;
 		/** 是否启动计时器 / is start timer */
 		private boolean isStartTimer = false;
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	protected boolean isInstanceDestroyed = false;
 
 	/**
 	 * 副本创建时初始化逻辑。

@@ -1,5 +1,7 @@
 package com.aionemu.gameserver.instance.handlers;
 
+import java.util.List;
+
 import com.aionemu.gameserver.services.NpcShoutsService;
 
 import com.aionemu.gameserver.model.gameobjects.Creature;
@@ -29,6 +31,8 @@ public class GeneralInstanceHandler implements InstanceHandler {
 	protected int instanceId;
 	/** 地图 ID / map id */
 	protected Integer mapId;
+	/** 副本是否已销毁 / whether the instance has been destroyed */
+	protected boolean isInstanceDestroyed;
 
 	/**
 	 * 构造处理器并记录创建时间。
@@ -168,6 +172,30 @@ public class GeneralInstanceHandler implements InstanceHandler {
 	 */
 	protected Npc getNpc(final int npcId) {
 		return instance.getNpc(npcId);
+	}
+
+	/**
+	 * 返回当前实例内指定模板的全部 NPC；副本已销毁时返回 {@code null}。
+	 * Return all NPCs of the given template in the current instance; {@code null} once destroyed.
+	 * @param npcId NPC 模板 ID / NPC template id
+	 * @return NPC 列表，副本已销毁时为 {@code null} / NPC list, or {@code null} when destroyed
+	 */
+	protected List<Npc> getNpcs(final int npcId) {
+		if (!isInstanceDestroyed) {
+			return instance.getNpcs(npcId);
+		}
+		return null;
+	}
+
+	/**
+	 * 安全删除 NPC；{@code null} 时忽略。
+	 * Safely despawn an NPC; {@code null} is ignored.
+	 * @param npc 目标 NPC / target NPC
+	 */
+	protected void despawnNpc(final Npc npc) {
+		if (npc != null) {
+			npc.getController().onDelete();
+		}
 	}
 
 	/**

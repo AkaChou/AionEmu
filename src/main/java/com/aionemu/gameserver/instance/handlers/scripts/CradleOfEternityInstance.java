@@ -46,8 +46,6 @@ public class CradleOfEternityInstance extends GeneralInstanceHandler
 		private Future<?> instanceTimer;
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
-	/** 副本是否已销毁 / whether the instance is destroyed */
-	protected boolean isInstanceDestroyed = false;
 		/** 对象 / objects */
 		private final Map<Integer, VisibleObject> objects = new LinkedHashMap<>();
 
@@ -501,9 +499,4 @@ public class CradleOfEternityInstance extends GeneralInstanceHandler
 		}
 	}
 
-	private void despawnNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
-	}
 }
