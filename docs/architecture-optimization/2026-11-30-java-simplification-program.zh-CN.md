@@ -265,6 +265,7 @@
 | **B6** | `FissureOfOblivionInstance` 同构对抽基类 | 1,390/1,262，diff 542；评估后跳过（Boss 召唤链/warp/表形状不同） | 模板方法 + 数据表 | 中 | 不同构，保留现状 |
 | **B7** | `DrakenspireDepths` 同构对抽基类 | 1,688/1,649，diff 1,057 | 模板方法 + 策略 | 中-高 | 差异清单 + onDie case 对照 |
 | **B8** | `AggressiveNpcAI2` 7,182 case 外置为数据表 | `handleSpawned:91–7349`，24 个顺序 switch；尾部 24 个 buff 方法各硬编码一个 skillId | 静态区间表 + `IntConsumer` 查询 | 中（机械但量大） | 解析覆盖率报告（机械匹配率 100% 才继续）+ 全量 npcId→skillId golden + 例外清单；**保留类 FQCN 与无参构造**（`AI2Engine` 反射扫描 `com.aionemu.gameserver.ai`） |
+| **B8b** | 职业 AI 生成技能表外置 | Invisible 6 组/Mage 7 组+Ranger 4 组+Priest 6 组，约 600 个 npcId；全部单技能 `useNoAnimationSkill` | 枚举 `Kind` + `SkillGroup` 记录 + 静态表 | 中（机械） | 全量 npcId→skillId 多重集与顺序 golden；保留类 FQCN、无参构造与 Mage/Priest 特例顺序 |
 | **B9** | `SM_INSTANCE_SCORE` writer 注册表 | `writeImpl:220–1420`；36 个唯一 mapId/22 个 case 组；6 个同构 `*Table` helper | 策略 + 注册表 | 中-高 | 逐 mapId 字节级 golden；按奖励族分组为 4–6 个 writer 类，避免 36 个单方法类；`fillTableWithGroup` 保持独立 |
 | **B10** | `EmpyreanCrucibleInstance.onDie` 拆 handler 表 | 1,384 行，380 case | 策略 + 提取方法 | 高 | 分两步：①case 体机械抽方法（保留 switch）②替换为 npcId→handler 表；计时/消息顺序 fixture |
 | **B11** | `DataDrivenNativeRuntime` 参数对象/Builder | 13 参/35 参、12/11 组件 | 参数对象 + Builder | 中 | 构造回归测试 + 任务表解析对比 |
@@ -292,6 +293,8 @@
 > **B6 执行状态（2026-11-30）**：评估后跳过，不做强制抽象。A=`FissureOfOblivionInstance` 1,390 行、B=`event/Opportunity_FissureOfOblivionInstance` 1,262 行，实际 33 hunks/542 差异；A 独有 Boss 召唤链（`summonedBossTypes`/80% HP/30% 概率/5000ms/3 个 warp），B 独有 `DOOR_MOB_SPAWN` 与 3 个 warp 方法；A 的奖励怪为 40 个 `int`（246200–246239），B 为 10×4 `int[][]`（248037–248076），坐标表也不同。两者不是“除常量表外完全相同”的同构对，抽基类会引入行为风险，保留现状并记录为不同构。
 
 > **B8 执行状态（2026-11-30）**：已完成并提交（见 `git log`）。`AggressiveNpcAI2` 的 24 个顺序 switch / 7,182 个 case / 7,152 个唯一 npcId / 24 个 skillId 解析为 2,011 个闭区间；新建 `src/main/java/com/aionemu/gameserver/ai/AggressiveSpawnSkills.java`（1,082 行）承载 `SpawnSkill(firstNpcId,lastNpcId,skillId)` 区间表与 `forEachSkill(int,IntConsumer)`，`AggressiveNpcAI2` 缩到 136 行，`handleSpawned` 只保留 `super.handleSpawned()` + 一次区间查询。10 个 Boss 的 4 个 buff 按原 switch 顺序叠加，`typeB→typeC→typeD→typeA` 顺序由区间声明顺序保留。解析脚本逐 ID 校验 7,182 个 case → 区间映射，0 mismatch/0 extra；IDEA build 通过；`AggressiveSpawnSkillsTest` 4/4 通过。原 7,463 行 → 1,218 行（AI + 数据表），净减 6,245 行。
+
+> **B8b 执行状态（2026-12-01）**：已完成并提交（见 `git log`）。新建 `src/main/java/com/aionemu/gameserver/ai/classAi/ClassAiSpawnSkills.java`：`public final class` + `public enum Kind` + `private record SkillGroup(int skillId,int[] npcIds)`，按原 switch 顺序保存职业 AI 的生成技能组；`InvisibleNpcAI2`/`MageAI2`/`RangerAI2`/`PriestAI2` 的 `handleSpawned` 只保留 `super.handleSpawned()` 与一次 `ClassAiSpawnSkills.apply(...)`，删除各自 6/8/4/6 个技能 helper。全量对照：Invisible 169/169、Ranger 195/195 完全一致；Mage 178 vs 解析 176、Priest 160 vs 158，差额为源码 `if` 特例 `211596/212734 mistShade` 与 `230804/230805 midnightRobe`，已补入，交集 `orderdiff=0`。验证：IDEA build 通过；`ClassAiSpawnSkillsTest` 4/4、`PriestAI2Test#servantsAreLevelMatchedCreatorScopedAndRaceSafe` 1/1 通过。
 
 **横切 L 轨（不单独计批，随所有批次执行）**：
 
