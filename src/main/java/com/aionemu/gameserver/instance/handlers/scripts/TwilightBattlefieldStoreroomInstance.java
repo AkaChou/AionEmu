@@ -684,19 +684,7 @@ public class TwilightBattlefieldStoreroomInstance extends GeneralInstanceHandler
 		storage.decreaseByItemId(185000070, storage.getItemCountByItemId(185000070));
 	}
 
-	private void sendMsg(final String str) {
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				PacketSendUtility.sendWhiteMessageOnCenter(player, str);
-			}
-		});
-	}
+
 
 	private void deleteNpc(int npcId) {
 		if (getNpc(npcId) != null) {

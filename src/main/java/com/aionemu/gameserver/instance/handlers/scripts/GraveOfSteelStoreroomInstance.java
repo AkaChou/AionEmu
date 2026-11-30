@@ -684,19 +684,7 @@ public class GraveOfSteelStoreroomInstance extends GeneralInstanceHandler
 		storage.decreaseByItemId(185000065, storage.getItemCountByItemId(185000065));
 	}
 
-	private void sendMsg(final String str) {
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				PacketSendUtility.sendWhiteMessageOnCenter(player, str);
-			}
-		});
-	}
+
 
 	private void deleteNpc(int npcId) {
 		if (getNpc(npcId) != null) {

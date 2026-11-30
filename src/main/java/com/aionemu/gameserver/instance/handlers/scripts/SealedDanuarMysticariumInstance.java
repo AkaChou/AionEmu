@@ -859,21 +859,7 @@ public class SealedDanuarMysticariumInstance extends GeneralInstanceHandler {
 
 
 
-	private void sendMessage(final int msgId, long delay) {
-		if (delay == 0) {
-			this.sendMsg(msgId);
-		} else {
-			ThreadPoolManager.getInstance().schedule(new Runnable() {
-				/**
-				 * 处理 run。
-				 * Handle run.
-				 */
-				public void run() {
-					sendMsg(msgId);
-				}
-			}, delay);
-		}
-	}
+
 
 	private void deleteNpc(int npcId) {
 		if (getNpc(npcId) != null) {

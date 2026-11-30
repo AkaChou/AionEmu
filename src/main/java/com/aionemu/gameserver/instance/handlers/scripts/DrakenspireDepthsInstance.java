@@ -1520,36 +1520,10 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 		raidSeal((Npc)spawn(236238, 688.66656f, 931.058f, 1617.5339f, (byte) 72));
 	}
 
-	private void sendMsg(final String str) {
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				PacketSendUtility.sendWhiteMessageOnCenter(player, str);
-			}
-		});
-	}
 
 
-	private void sendMessage(final int msgId, long delay) {
-        if (delay == 0) {
-            this.sendMsg(msgId);
-        } else {
-            ThreadPoolManager.getInstance().schedule(new Runnable() {
-                /**
-                 * 处理 run。
-                 * Handle run.
-                 */
-                public void run() {
-                    sendMsg(msgId);
-                }
-            }, delay);
-        }
-    }
+
+
 
 	private void deleteNpc(int npcId) {
 		if (getNpc(npcId) != null) {

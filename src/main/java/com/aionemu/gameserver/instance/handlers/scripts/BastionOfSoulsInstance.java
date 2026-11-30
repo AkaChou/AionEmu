@@ -1584,35 +1584,9 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 
 
 
-	private void sendMsg(final String str) {
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				PacketSendUtility.sendWhiteMessageOnCenter(player, str);
-			}
-		});
-	}
 
-	private void sendMessage(final int msgId, long delay) {
-        if (delay == 0) {
-            this.sendMsg(msgId);
-        } else {
-            ThreadPoolManager.getInstance().schedule(new Runnable() {
-                /**
-                 * 处理 run。
-                 * Handle run.
-                 */
-                public void run() {
-                    sendMsg(msgId);
-                }
-            }, delay);
-        }
-    }
+
+
 
 
 	private void removeItems(Player player) {

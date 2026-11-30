@@ -159,19 +159,7 @@ public class CarpusIsleStoreroomInstance extends GeneralInstanceHandler
 		}, 900000); //15 Minutes.
     }
 
-	private void sendMsg(final String str) {
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-            public void visit(Player player) {
-                PacketSendUtility.sendWhiteMessageOnCenter(player, str);
-            }
-        });
-	}
+
 
 	/**
 	 * 玩家离开副本时处理。

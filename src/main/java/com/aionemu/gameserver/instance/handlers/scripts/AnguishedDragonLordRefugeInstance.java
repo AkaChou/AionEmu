@@ -788,19 +788,7 @@ public class AnguishedDragonLordRefugeInstance extends GeneralInstanceHandler
         }
     }
 
-	private void sendMsg(final String str) {
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				PacketSendUtility.sendWhiteMessageOnCenter(player, str);
-			}
-		});
-	}
+
 
 	private void sendMovie(Player player, int movie) {
 		if (player == null) {

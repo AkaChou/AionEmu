@@ -354,6 +354,34 @@ public class GeneralInstanceHandler implements InstanceHandler {
 	}
 
 	/**
+	 * 向副本内所有玩家发送居中的白色文本消息。
+	 * Send a centered white text message to every player in the instance.
+	 * @param message 文本消息 / text message
+	 */
+	protected void sendMsg(final String message) {
+		instance.doOnAllPlayers(new Visitor<>() {
+			@Override
+			public void visit(final Player player) {
+				PacketSendUtility.sendWhiteMessageOnCenter(player, message);
+			}
+		});
+	}
+
+	/**
+	 * 延迟向副本内发送系统消息；延迟为 0 时立即发送。
+	 * Send a system message inside the instance after a delay; zero means immediately.
+	 * @param msgId 系统消息 ID / system message id
+	 * @param delay 延迟毫秒 / delay in milliseconds
+	 */
+	protected void sendMessage(final int msgId, final long delay) {
+		if (delay == 0) {
+			sendMsg(msgId);
+		} else {
+			ThreadPoolManager.getInstance().schedule(() -> sendMsg(msgId), delay);
+		}
+	}
+
+	/**
 	 * {@inheritDoc}
 	 */
 	@Override

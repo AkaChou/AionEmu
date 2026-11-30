@@ -349,15 +349,7 @@ public class LinkgateFoundryInstance extends GeneralInstanceHandler
 		removeItems(player);
 	}
 
-	private void sendMsg(final String str) {
-		instance.doOnAllPlayers(player -> PacketSendUtility.sendWhiteMessageOnCenter(player, str));
-	}
 
-	private void sendMessage(final int msgId, long delay) {
-        if (delay == 0) {
-            this.sendMsg(msgId);
-        } else {
-            ThreadPoolManager.getInstance().schedule(() -> sendMsg(msgId), delay);
-        }
-    }
+
+
 }
