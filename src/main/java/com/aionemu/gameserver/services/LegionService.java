@@ -17,13 +17,11 @@ import java.util.Objects;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.ObjectProvider;
 
-import com.aionemu.gameserver.configs.main.LegionConfig;
 import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.Item;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.DeniedStatus;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.model.gameobjects.player.RequestResponseHandler;
 import com.aionemu.gameserver.model.items.storage.IStorage;
 import com.aionemu.gameserver.model.items.storage.StorageType;
 import com.aionemu.gameserver.model.team.legion.Legion;
@@ -44,7 +42,6 @@ import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_UPDATE_MEMBER
 import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_UPDATE_NICKNAME;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_UPDATE_SELF_INTRO;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_UPDATE_TITLE;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_QUESTION_WINDOW;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_WAREHOUSE_INFO;
 import com.aionemu.gameserver.persistence.dao.InventoryDao;
@@ -55,7 +52,6 @@ import com.aionemu.gameserver.persistence.dao.PlayerDao;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.Util;
 import com.aionemu.gameserver.utils.collections.ListSplitter;
-import com.aionemu.gameserver.utils.idfactory.IDFactory;
 import com.aionemu.gameserver.world.World;
 import com.aionemu.gameserver.world.container.LegionContainer;
 import com.aionemu.gameserver.world.container.LegionMemberContainer;
@@ -212,7 +208,7 @@ public class LegionService {
 	 *
 	 * @param newLegion 是否新军团 / new legion
 	 */
-	private void storeLegion(Legion legion, boolean newLegion) {
+	void storeLegion(Legion legion, boolean newLegion) {
 		if (newLegion) {
 			addCachedLegion(legion);
 			this.legionDAO.saveNewLegion(legion);
@@ -396,70 +392,35 @@ public class LegionService {
 			this.allCachedLegionMembers.remove(legionMembers().getLegionMemberEx(memberObjId));
 		}
 		SiegeService.getInstance().cleanLegionId(legion.getLegionId());
-		updateAfterDisbandLegion(legion);
+		lifecycle().updateAfterDisbandLegion(legion);
 		deleteLegionFromDB(legion);
 	}
 
 
 	/**
 	 * 处理军团解散申请：校验权限后弹出确认框，接受则设置解散倒计时。
-	 * Handles a legion disband request: validates rights, shows confirm dialog, and schedules disband on accept.
-	 * Triggering NPC
-	 * Requesting player
+	 * Handles a legion disband request: validates rights, shows a confirmation and schedules the disband.
+	 *
+	 * @param npc 触发 NPC / triggering NPC
+	 * @param activePlayer 申请玩家 / requesting player
 	 */
-	public void requestDisbandLegion(Creature npc, final Player activePlayer) {
-		final Legion legion = activePlayer.getLegion();
-		if (restrictions().canDisbandLegion(activePlayer, legion)) {
-			RequestResponseHandler disbandResponseHandler = new RequestResponseHandler(npc) {
-				@Override
-				public void acceptRequest(Creature requester, Player responder) {
-					int unixTime = (int) ((System.currentTimeMillis() / 1000) + LegionConfig.LEGION_DISBAND_TIME);
-					legion.setDisbandTime(unixTime);
-					updateMembersOfDisbandLegion(legion, unixTime);
-				}
-
-				@Override
-				public void denyRequest(Creature requester, Player responder) {
-					// 无消息 / no message
-				}
-			};
-
-			boolean disbandResult = activePlayer.getResponseRequester()
-				.putRequest(SM_QUESTION_WINDOW.STR_GUILD_DISPERSE_STAYMODE, disbandResponseHandler);
-			if (disbandResult) {
-				PacketSendUtility.sendPacket(activePlayer,
-					new SM_QUESTION_WINDOW(SM_QUESTION_WINDOW.STR_GUILD_DISPERSE_STAYMODE, 0, 0));
-			}
-		}
+	public void requestDisbandLegion(Creature npc, Player activePlayer) {
+		lifecycle().requestDisbandLegion(npc, activePlayer);
 	}
+
 
 	/**
 	 * 创建军团：扣费、写入数据库，并将创建者设为旅长。
-	 * Creates a legion: charges kinah, persists data, and sets the creator as brigade general.
-	 * Creator player
-	 * Legion name
-	 * legion creator NPC
+	 * Creates a legion: charges kinah, persists data and sets the creator as brigade general.
+	 *
+	 * @param activePlayer 创建者 / creator
+	 * @param legionName 军团名 / legion name
+	 * @param creatorNpc 创建 NPC / legion creator NPC
 	 */
 	public void createLegion(Player activePlayer, String legionName, Npc creatorNpc) {
-		if (restrictions().canCreateLegion(activePlayer, legionName, creatorNpc)) {
-			Legion legion = new Legion(IDFactory.getInstance().nextId(), legionName);
-			legion.addLegionMember(activePlayer.getObjectId());
-
-			activePlayer.getInventory().decreaseKinah(LegionConfig.LEGION_CREATE_REQUIRED_KINAH);
-
-			storeLegion(legion, true);
-			Timestamp currentTime = new Timestamp(System.currentTimeMillis());
-			announcements().storeNewAnnouncement(legion.getLegionId(), currentTime, "");
-			legion.addAnnouncementToList(currentTime, "");
-			legionMembers().addLegionMember(legion, activePlayer, LegionRank.BRIGADE_GENERAL);
-			PacketSendUtility.broadcastPacketToLegion(legion,
-				new SM_LEGION_EDIT(0x05, (int) (currentTime.getTime() / 1000), ""));
-			addHistory(legion, "", LegionHistoryType.CREATE);
-			addHistory(legion, activePlayer.getName(), LegionHistoryType.JOIN);
-
-			PacketSendUtility.sendPacket(activePlayer, SM_SYSTEM_MESSAGE.STR_GUILD_CREATED(legion.getLegionName()));
-		}
+		lifecycle().createLegion(activePlayer, legionName, creatorNpc);
 	}
+
 
 
 	/**
@@ -523,49 +484,6 @@ public class LegionService {
 	public void changeLevel(Legion legion, int newLevel, boolean save) {
 		settings().changeLevel(legion, newLevel, save);
 	}
-
-	/**
-	 * 军团解散后从所有在线成员移除军团信息。
-	 * This method will remove legion from all legion members online after a legion has been disbanded
-	 * legion
-	 */
-	private void updateAfterDisbandLegion(Legion legion) {
-		for (Player onlineLegionMember : legion.getOnlineLegionMembers()) {
-			PacketSendUtility.broadcastPacket(onlineLegionMember,
-				new SM_LEGION_UPDATE_TITLE(onlineLegionMember.getObjectId(), 0, "", 0), true);
-			PacketSendUtility.sendPacket(onlineLegionMember,
-				new SM_LEGION_LEAVE_MEMBER(1300302, 0, legion.getLegionName()));
-			onlineLegionMember.resetLegionMember();
-		}
-	}
-
-	/**
-	 * 向每位军团成员发送数据包并更新解散信息。
-	 * This method will send a packet to every legion member and update them about the disband
-	 * legion
-	 * unix time
-	 */
-	private void updateMembersOfDisbandLegion(Legion legion, int unixTime) {
-		for (Player onlineLegionMember : legion.getOnlineLegionMembers()) {
-			PacketSendUtility.sendPacket(onlineLegionMember,
-				new SM_LEGION_UPDATE_MEMBER(onlineLegionMember, 1300303, String.valueOf(unixTime)));
-		}
-		PacketSendUtility.broadcastPacketToLegion(legion, new SM_LEGION_EDIT(0x06, unixTime));
-	}
-
-	/**
-	 * 向每位军团成员发送数据包并更新解散信息。
-	 * This method will send a packet to every legion member and update them about the disband
-	 * legion
-	 */
-	private void updateMembersOfRecreateLegion(Legion legion) {
-		for (Player onlineLegionMember : legion.getOnlineLegionMembers()) {
-			PacketSendUtility.sendPacket(onlineLegionMember,
-				new SM_LEGION_UPDATE_MEMBER(onlineLegionMember, 1300307, ""));
-		}
-		PacketSendUtility.broadcastPacketToLegion(legion, new SM_LEGION_EDIT(0x07));
-	}
-
 
 	/**
 	 * 保存预设/标准军团徽章（扣费、写历史、广播更新）。
@@ -646,35 +564,15 @@ public class LegionService {
 
 	/**
 	 * 取消进行中的解散并恢复军团（需旅长确认）。
-	 * Cancels an in-progress disband and recreates/restores the legion (brigade general confirm).
-	 * Triggering NPC
-	 * Acting player
+	 * Cancels an in-progress disband and restores the legion (brigade-general confirmation).
+	 *
+	 * @param npc 触发 NPC / triggering NPC
+	 * @param activePlayer 操作玩家 / acting player
 	 */
 	public void recreateLegion(Npc npc, Player activePlayer) {
-		final Legion legion = activePlayer.getLegion();
-		if (restrictions().canRecreateLegion(activePlayer, legion)) {
-			RequestResponseHandler disbandResponseHandler = new RequestResponseHandler(npc) {
-				@Override
-				public void acceptRequest(Creature requester, Player responder) {
-					legion.setDisbandTime(0);
-					PacketSendUtility.broadcastPacketToLegion(legion, new SM_LEGION_EDIT(0x07));
-					updateMembersOfRecreateLegion(legion);
-				}
-
-				@Override
-				public void denyRequest(Creature requester, Player responder) {
-					// 无消息 / no message
-				}
-			};
-
-			boolean disbandResult = activePlayer.getResponseRequester()
-				.putRequest(SM_QUESTION_WINDOW.STR_GUILD_DISPERSE_STAYMODE_CANCEL, disbandResponseHandler);
-			if (disbandResult) {
-				PacketSendUtility.sendPacket(activePlayer,
-					new SM_QUESTION_WINDOW(SM_QUESTION_WINDOW.STR_GUILD_DISPERSE_STAYMODE_CANCEL, 0, 0));
-			}
-		}
+		lifecycle().recreateLegion(npc, activePlayer);
 	}
+
 
 	/**
 	 * 根据新排行表刷新已缓存军团的排名并广播编辑包。
@@ -977,6 +875,26 @@ public class LegionService {
 	 * 设置域实现，按需构造 / settings-domain implementation, built on demand.
 	 */
 	private LegionSettings settings;
+
+	/**
+	 * 惰性获取生命周期域实现。
+	 * Lazily resolves the lifecycle-domain implementation.
+	 *
+	 * @return 生命周期域 / lifecycle domain
+	 */
+	LegionLifecycle lifecycle() {
+		LegionLifecycle current = lifecycle;
+		if (current == null) {
+			current = new LegionLifecycle(this);
+			lifecycle = current;
+		}
+		return current;
+	}
+
+	/**
+	 * 生命周期域实现，按需构造 / lifecycle-domain implementation, built on demand.
+	 */
+	private LegionLifecycle lifecycle;
 
 	/**
 	 * 惰性获取公告域实现。
