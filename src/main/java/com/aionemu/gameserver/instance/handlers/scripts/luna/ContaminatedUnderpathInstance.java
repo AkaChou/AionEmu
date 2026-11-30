@@ -407,14 +407,4 @@ public class ContaminatedUnderpathInstance extends GeneralInstanceHandler {
 		effectController.removeEffect(22741);
 	}
 
-	protected void sendMsgByRace(final int msg, final Race race, int time) {
-		ThreadPoolManager.getInstance().schedule(() -> instance.doOnAllPlayers(new Visitor<>() {
-			@Override
-			public void visit(Player player) {
-				if (player.getRace().equals(race) || race.equals(Race.PC_ALL)) {
-					PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(msg));
-				}
-			}
-		}), time);
-	}
 }

@@ -1,8 +1,15 @@
 package com.aionemu.gameserver.instance.handlers;
 
 import java.util.List;
+import java.util.concurrent.Future;
 
+import com.aionemu.gameserver.ai2.NpcAI2;
+import com.aionemu.gameserver.ai2.manager.WalkManager;
+import com.aionemu.gameserver.model.Race;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.NpcShoutsService;
+import com.aionemu.gameserver.utils.PacketSendUtility;
+import com.aionemu.gameserver.utils.ThreadPoolManager;
 
 import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.Gatherable;
@@ -14,6 +21,7 @@ import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
 import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
 import com.aionemu.gameserver.spawnengine.SpawnEngine;
 import com.aionemu.gameserver.world.WorldMapInstance;
+import com.aionemu.gameserver.world.knownlist.Visitor;
 import com.aionemu.gameserver.world.zone.ZoneInstance;
 
 /**
@@ -196,6 +204,119 @@ public class GeneralInstanceHandler implements InstanceHandler {
 		if (npc != null) {
 			npc.getController().onDelete();
 		}
+	}
+
+	/**
+	 * 延迟刷出 NPC。
+	 * Spawn an NPC after a delay.
+	 * @param npcId NPC 模板 ID / NPC template id
+	 * @param x X 坐标 / X coordinate
+	 * @param y Y 坐标 / Y coordinate
+	 * @param z Z 坐标 / Z coordinate
+	 * @param h 朝向 / heading
+	 * @param time 延迟毫秒 / delay in milliseconds
+	 * @return 调度任务 / scheduled task
+	 */
+	protected Future<?> sp(final int npcId, final float x, final float y, final float z, final byte h,
+		final int time) {
+		return sp(npcId, x, y, z, h, 0, time, 0, null);
+	}
+
+	/**
+	 * 延迟刷出 NPC 并向指定阵营发送系统消息。
+	 * Spawn an NPC after a delay and send a system message to the given race.
+	 * @param npcId NPC 模板 ID / NPC template id
+	 * @param x X 坐标 / X coordinate
+	 * @param y Y 坐标 / Y coordinate
+	 * @param z Z 坐标 / Z coordinate
+	 * @param h 朝向 / heading
+	 * @param time 延迟毫秒 / delay in milliseconds
+	 * @param msg 系统消息 ID / system message id
+	 * @param race 目标阵营 / target race
+	 * @return 调度任务 / scheduled task
+	 */
+	protected Future<?> sp(final int npcId, final float x, final float y, final float z, final byte h,
+		final int time, final int msg, final Race race) {
+		return sp(npcId, x, y, z, h, 0, time, msg, race);
+	}
+
+	/**
+	 * 延迟刷出绑定实体 ID 的 NPC 并可选发送系统消息。
+	 * Spawn an entity-bound NPC after a delay and optionally send a system message.
+	 * @param npcId NPC 模板 ID / NPC template id
+	 * @param x X 坐标 / X coordinate
+	 * @param y Y 坐标 / Y coordinate
+	 * @param z Z 坐标 / Z coordinate
+	 * @param h 朝向 / heading
+	 * @param entityId 实体 ID / entity id
+	 * @param time 延迟毫秒 / delay in milliseconds
+	 * @param msg 系统消息 ID / system message id
+	 * @param race 目标阵营 / target race
+	 * @return 调度任务 / scheduled task
+	 */
+	protected Future<?> sp(final int npcId, final float x, final float y, final float z, final byte h,
+		final int entityId, final int time, final int msg, final Race race) {
+		return trackScheduledTask(ThreadPoolManager.getInstance().schedule(() -> {
+			if (!isInstanceDestroyed) {
+				spawn(npcId, x, y, z, h, entityId);
+				if (msg > 0) {
+					sendMsgByRace(msg, race, 0);
+				}
+			}
+		}, time));
+	}
+
+	/**
+	 * 延迟刷出沿指定路线行走的 NPC。
+	 * Spawn an NPC after a delay that walks along the given route.
+	 * @param npcId NPC 模板 ID / NPC template id
+	 * @param x X 坐标 / X coordinate
+	 * @param y Y 坐标 / Y coordinate
+	 * @param z Z 坐标 / Z coordinate
+	 * @param h 朝向 / heading
+	 * @param time 延迟毫秒 / delay in milliseconds
+	 * @param walkerId 巡行路线 ID / walker route id
+	 * @return 调度任务 / scheduled task
+	 */
+	protected Future<?> sp(final int npcId, final float x, final float y, final float z, final byte h,
+		final int time, final String walkerId) {
+		return trackScheduledTask(ThreadPoolManager.getInstance().schedule(() -> {
+			if (!isInstanceDestroyed) {
+				Npc npc = (Npc) spawn(npcId, x, y, z, h);
+				npc.getSpawn().setWalkerId(walkerId);
+				WalkManager.startWalking((NpcAI2) npc.getAi2());
+			}
+		}, time));
+	}
+
+	/**
+	 * 延迟向指定阵营广播系统消息。
+	 * Broadcast a system message to the given race after a delay.
+	 * @param msg 系统消息 ID / system message id
+	 * @param race 目标阵营 / target race
+	 * @param time 延迟毫秒 / delay in milliseconds
+	 * @return 调度任务 / scheduled task
+	 */
+	protected Future<?> sendMsgByRace(final int msg, final Race race, final int time) {
+		return trackScheduledTask(ThreadPoolManager.getInstance().schedule(
+			() -> instance.doOnAllPlayers(new Visitor<>() {
+				@Override
+				public void visit(final Player player) {
+					if (player.getRace().equals(race) || race.equals(Race.PC_ALL)) {
+						PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(msg));
+					}
+				}
+			}), time));
+	}
+
+	/**
+	 * 登记刚创建的调度任务；默认不保存，需要取消语义的子类覆写并加入自己的任务列表。
+	 * Registers a freshly created scheduled task; subclasses that need cancellation track it in their own list.
+	 * @param task 调度任务 / scheduled task
+	 * @return 同一任务，便于直接返回 / the same task, for direct return
+	 */
+	protected Future<?> trackScheduledTask(final Future<?> task) {
+		return task;
 	}
 
 	/**

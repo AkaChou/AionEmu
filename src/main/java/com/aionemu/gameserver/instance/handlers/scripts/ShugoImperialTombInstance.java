@@ -1171,25 +1171,26 @@ public class ShugoImperialTombInstance extends GeneralInstanceHandler {
 	 * @param task 场景动作 / Scene action
 	 * @param delay 延迟毫秒 / Delay in milliseconds
 	 */
-	public void scheduleTask(Runnable task, int delay) {
-		scheduleTask(currentWaveTasks.get(), task, delay);
+	public Future<?> scheduleTask(Runnable task, int delay) {
+		return scheduleTask(currentWaveTasks.get(), task, delay);
 	}
 
-	private synchronized void scheduleTask(List<Future<?>> waveTasks, Runnable task, int delay) {
+	private synchronized Future<?> scheduleTask(List<Future<?>> waveTasks, Runnable task, int delay) {
 		Objects.requireNonNull(task, "task");
 		if (!isActiveLifecycle()) {
-			return;
+			return null;
 		}
 		imperialTombTask.removeIf(Future::isDone);
 		long generation = lifecycleGeneration;
 		Future<?> future = scheduleTaskExecution(() -> runTask(task, waveTasks, generation), delay);
 		if (future == null) {
-			return;
+			return null;
 		}
 		imperialTombTask.add(future);
 		if (waveTasks != null) {
 			waveTasks.add(future);
 		}
+		return future;
 	}
 
 	/**
@@ -1257,8 +1258,9 @@ public class ShugoImperialTombInstance extends GeneralInstanceHandler {
 	 * 延迟生成并启动巡逻；副本销毁或生成被底层拒绝时不再操作 NPC。
 	 * Spawns a delayed walker; does not touch an NPC after teardown or a rejected spawn.
 	 */
-	protected void sp(int npcId, float x, float y, float z, byte h, int time, String walkerId) {
-		scheduleTask(currentWaveTasks.get(), () -> {
+	@Override
+	protected Future<?> sp(int npcId, float x, float y, float z, byte h, int time, String walkerId) {
+		return scheduleTask(currentWaveTasks.get(), () -> {
 			Npc npc = (Npc) spawn(npcId, x, y, z, h);
 			if (npc != null) {
 				npc.getSpawn().setWalkerId(walkerId);
@@ -1267,8 +1269,9 @@ public class ShugoImperialTombInstance extends GeneralInstanceHandler {
 		}, time);
 	}
 
-	protected void sendMsgByRace(final int msg, final Race race, int time) {
-		scheduleTask(currentWaveTasks.get(), new Runnable() {
+	@Override
+	protected Future<?> sendMsgByRace(final int msg, final Race race, int time) {
+		return scheduleTask(currentWaveTasks.get(), new Runnable() {
 			/**
 			 * 处理 run。
 			 * Handle run.

@@ -11,7 +11,6 @@ import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.network.aion.serverpackets.*;
 import com.aionemu.gameserver.utils.*;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 
 /**
  * 永恒档案库任务副本事件处理器。
@@ -229,38 +228,6 @@ public class ArchivesOfEternityQInstance extends GeneralInstanceHandler
 		}
 	}
 
-	/**
-	 * 处理 sendMsgByRace。
-	 * Handle sendMsgByRace.
-	 * @param msg 消息 / message
-	 * @param race 阵营 / race
-	 * @param time 时间 / time
-	 */
-
-	protected void sendMsgByRace(final int msg, final Race race, int time) {
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.getRace().equals(race) || race.equals(Race.PC_ALL)) {
-							PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(msg));
-						}
-					}
-				});
-			}
-		}, time);
-	}
 
 	private void deleteNpc(int npcId) {
 		if (getNpc(npcId) != null) {

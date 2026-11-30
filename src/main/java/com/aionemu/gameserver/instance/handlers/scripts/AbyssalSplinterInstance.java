@@ -2,8 +2,6 @@ package com.aionemu.gameserver.instance.handlers.scripts;
 
 
 import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.ai2.NpcAI2;
-import com.aionemu.gameserver.ai2.manager.WalkManager;
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
@@ -18,10 +16,7 @@ import com.aionemu.gameserver.network.aion.serverpackets.*;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.skillengine.model.Effect;
 import com.aionemu.gameserver.skillengine.model.SkillTemplate;
-import com.aionemu.gameserver.utils.PacketSendUtility;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,6 +40,17 @@ public class AbyssalSplinterInstance extends GeneralInstanceHandler {
 	private Map<Integer, StaticDoor> doors;
 		/** abyssalsplinter 任务 / abyssal splinter task */
 		private final List<Future<?>> abyssalSplinterTask = new ArrayList<>();
+	/**
+	 * 登记延迟任务，供实例销毁时统一取消。
+	 * Registers delayed tasks so instance teardown can cancel them.
+	 * @param task 调度任务 / scheduled task
+	 * @return 同一任务 / the same task
+	 */
+	@Override
+	protected Future<?> trackScheduledTask(final Future<?> task) {
+		abyssalSplinterTask.add(task);
+		return task;
+	}
 
 	/**
 	 * 副本创建时初始化逻辑。
@@ -232,128 +238,7 @@ public class AbyssalSplinterInstance extends GeneralInstanceHandler {
 		doors.clear();
 	}
 
-	/**
-	 * 处理 sp。
-	 * Handle sp.
-	 * @param npcId NPC / NPC
-	 * @param x X 坐标 / X
-	 * @param y Y 坐标 / Y
-	 * @param z Z 坐标 / Z
-	 * @param h 朝向 / h
-	 * @param time 时间 / time
-	 */
 
-	protected void sp(final int npcId, final float x, final float y, final float z, final byte h, final int time) {
-        sp(npcId, x, y, z, h, 0, time, 0, null);
-    }
-    /**
-     * 处理 sp。
-     * Handle sp.
-     * @param npcId NPC / NPC
-     * @param x X 坐标 / X
-     * @param y Y 坐标 / Y
-     * @param z Z 坐标 / Z
-     * @param h 朝向 / h
-     * @param time 时间 / time
-     * @param msg 消息 / message
-     * @param race 阵营 / race
-     */
-
-    protected void sp(final int npcId, final float x, final float y, final float z, final byte h, final int time, final int msg, final Race race) {
-        sp(npcId, x, y, z, h, 0, time, msg, race);
-    }
-    /**
-     * 处理 sp。
-     * Handle sp.
-     * @param npcId NPC / NPC
-     * @param x X 坐标 / X
-     * @param y Y 坐标 / Y
-     * @param z Z 坐标 / Z
-     * @param h 朝向 / h
-     * @param entityId 实体 ID / entity id
-     * @param time 时间 / time
-     * @param msg 消息 / message
-     * @param race 阵营 / race
-     */
-
-    protected void sp(final int npcId, final float x, final float y, final float z, final byte h, final int entityId, final int time, final int msg, final Race race) {
-        abyssalSplinterTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-                if (!isInstanceDestroyed) {
-                    spawn(npcId, x, y, z, h, entityId);
-                    if (msg > 0) {
-                        sendMsgByRace(msg, race, 0);
-                    }
-                }
-            }
-        }, time));
-    }
-	/**
-	 * 处理 sp。
-	 * Handle sp.
-	 * @param npcId NPC / NPC
-	 * @param x X 坐标 / X
-	 * @param y Y 坐标 / Y
-	 * @param z Z 坐标 / Z
-	 * @param h 朝向 / h
-	 * @param time 时间 / time
-	 * @param walkerId 寻路器 ID / walkerId
-	 */
-
-	protected void sp(final int npcId, final float x, final float y, final float z, final byte h, final int time, final String walkerId) {
-        abyssalSplinterTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-                if (!isInstanceDestroyed) {
-                    Npc npc = (Npc) spawn(npcId, x, y, z, h);
-                    npc.getSpawn().setWalkerId(walkerId);
-                    WalkManager.startWalking((NpcAI2) npc.getAi2());
-                }
-            }
-        }, time));
-    }
-
-	/**
-	 * 处理 sendMsgByRace。
-	 * Handle sendMsgByRace.
-	 * @param msg 消息 / message
-	 * @param race 阵营 / race
-	 * @param time 时间 / time
-	 */
-
-	protected void sendMsgByRace(final int msg, final Race race, int time) {
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				instance.doOnAllPlayers(new Visitor<>() {
-                    /**
-                     * 处理 visit。
-                     * Handle visit.
-                     * @param player 玩家 / player
-                     */
-                    @Override
-                    public void visit(Player player) {
-                        if (player.getRace().equals(race) || race.equals(Race.PC_ALL)) {
-                            PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(msg));
-                        }
-                    }
-                });
-			}
-		}, time);
-	}
 
 	private boolean isDead(Npc npc) {
 		return (npc == null || npc.getLifeStats().isAlreadyDead());

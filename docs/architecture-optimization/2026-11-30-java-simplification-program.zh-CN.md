@@ -275,7 +275,9 @@
 
 > **B1a 执行状态（2026-11-30）**：已完成。`GeneralInstanceHandler` 新增 `protected boolean isInstanceDestroyed`、`despawnNpc(Npc)`、`getNpcs(int)`；删除 67 个字段声明与 73 个 `despawnNpc(Npc)`，共 85 个文件、+38/−689 行。IDEA build 通过；`DrakenspireDepthsInstanceTeardownGuardTest` 3/3、`ShugoImperialTombInstanceTest` 6/6 通过。反射审计仅 `ShugoImperialTombInstanceTest` 的 `setField` 会沿父类查找，仍可用；`HallOfTenacityInstance` 的悬挂 `@Getter` 已删除。
 
-> **B1b 执行状态（2026-11-30）**：已完成。`NpcAI2` 新增 `protected void despawnNpc(int)` 与 `protected void despawnNpc(Npc)`；删除 AI 侧 63 个 `despawnNpc(int)` 与 3 个 `despawnNpc(Npc)`，并清理 106 个未使用的 `List`/`Npc` import。3 个使用 `AI2Actions.killSilently(this, npc)` 的同名方法语义不同，保留并改名为 `despawnNpcSilently`（3 个调用点同步），避免与基类 protected 方法冲突；2 个无参硬编码 ID 方法保留。共 70 个文件、+49/−748 行。IDEA build 通过；`PriestAI2Test` 1/1、`RetailWindstreamEngineTest` 1/1 通过。B1b 未提交。
+> **B1b 执行状态（2026-11-30）**：已完成并提交 `744866439 refactor(ai): hoist shared NPC despawn helpers`。`NpcAI2` 新增 `protected void despawnNpc(int)` 与 `protected void despawnNpc(Npc)`；删除 AI 侧 63 个 `despawnNpc(int)` 与 3 个 `despawnNpc(Npc)`，并清理 106 个未使用的 `List`/`Npc` import。3 个使用 `AI2Actions.killSilently(this, npc)` 的同名方法语义不同，保留并改名为 `despawnNpcSilently`（3 个调用点同步），避免与基类 protected 方法冲突；2 个无参硬编码 ID 方法保留。共 72 个文件、+63/−758 行（含 2 个 docs）。IDEA build 通过；`PriestAI2Test` 1/1、`RetailWindstreamEngineTest` 1/1 通过。
+
+> **B1c 执行状态（2026-11-30）**：已完成（待提交）。`GeneralInstanceHandler` 新增 6 个 `protected` 成员：4 个 `sp(...)` 重载（6/8/9 参 + walker）、`sendMsgByRace(int,Race,int)` 与 `trackScheduledTask(Future<?>)` 钩子；4 个 `sp` 与占位方法均返回 `Future<?>`，默认钩子原样返回，任务列表子类覆写钩子完成 `xxxTask.add(task); return task;`。删除 113 个 `sp` 与 82 个占位方法（共 195 个），29 个任务列表类新增钩子，52 个文件清理未使用 import；`ShugoImperialTombInstance` 保留自定义生命周期但改为 `@Override` 返回 `Future<?>`，`CrucibleChallengeInstance`/`EmpyreanCrucibleInstance` 的 3 个 private `sp` 改名 `scheduleSpawn`（73+281 个调用点同步）。共 86 个文件、+806/−4,984 行。IDEA build 通过；`ArenaOfTenacityInstanceTest` 1/1、`BeshmundirTempleInstanceTest` 1/1、`FissureOfOblivionInstanceTest` 4/4、`TalocsHollowInstanceTest` 3/3、`ShugoImperialTombInstanceTest` 6/6 通过；全量测试 4,392/0 failures/0 errors/9 skipped，与 B0 基线一致。B1c 未提交。
 
 **横切 L 轨（不单独计批，随所有批次执行）**：
 
@@ -422,7 +424,7 @@
 ### 12.3 首批（Wave 1）建议顺序
 
 1. **B0 基线**：已完成（2026-11-30，1,089 测试类/4,392 测试/0 failure/0 error/9 skipped；静态/重复/golden/Lombok 均已入库）。
-2. **B1 副本辅助方法**：B1a 已完成（`isInstanceDestroyed`、`despawnNpc(Npc)`、`getNpcs(int)`，build + 聚焦测试通过）；B1b 已完成（AI 的 `despawnNpc(int)`/`despawnNpc(Npc)` 上移 `NpcAI2`，build + 聚焦测试通过）；B1c 下一步做 `sp` 与 `sendMsgByRace`（83 份/1,368 调用 + Future 跟踪）；B1d 最后评估 `sendMsg(String)`/`sendMessage(int,long)`/`doOnAllPlayers`。
+2. **B1 副本辅助方法**：B1a 已完成（`isInstanceDestroyed`、`despawnNpc(Npc)`、`getNpcs(int)`，build + 聚焦测试通过）；B1b 已完成并提交（AI 的 `despawnNpc(int)`/`despawnNpc(Npc)` 上移 `NpcAI2`）；B1c 已完成（`sp` 4 个重载与 `sendMsgByRace` 上移，195 个方法删除、29 个任务钩子、build + 5 个聚焦测试通过，待提交）；B1d 最后评估 `sendMsg(String)`/`sendMessage(int,long)`/`doOnAllPlayers`。
 3. **B2 Player 访问器**：按“无逻辑/有逻辑/反射语义”三类逐方法核对；只删 81 个纯直读/直写。
 4. **B3 XML 工具**：先 `QuestXmlBlockExpander` 的 16 个 helper/3 文件，再 6 个 SAX override；异常文本/fail code 参数化。
 5. **B4 DAO/commons**：只做 `intValue(Integer)`/`toInt(Object)` 与 LS 精确 catch；`writeS` 三种 null 契约、`CompetitionRanking`/`AbyssRank` 语义不同，保持现状。

@@ -63,8 +63,8 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 	@Override
 	public void onInstanceCreate(WorldMapInstance instance) {
 		super.onInstanceCreate(instance);
-		sp(205668, 345.77954f, 1662.6697f, 95.25f, (byte) 0, 10000);
-		sp(205682, 383.3434f, 1667.2977f, 97.79293f, (byte) 60, 10000);
+		scheduleSpawn(205668, 345.77954f, 1662.6697f, 95.25f, (byte) 0, 10000);
+		scheduleSpawn(205682, 383.3434f, 1667.2977f, 97.79293f, (byte) 60, 10000);
 	}
 
 	private void removeItems(Player player) {
@@ -201,15 +201,15 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 				npcId = npc.getNpcId();
 				stage1Count++;
 				if (stage1Count == 2) {
-					sp(npcId, 342.855f, 1652.6703f, 95.63069f, (byte) 0, 1000);
-					sp(npcId, 342.83942f, 1673.2863f, 95.66078f, (byte) 0, 2000);
+					scheduleSpawn(npcId, 342.855f, 1652.6703f, 95.63069f, (byte) 0, 1000);
+					scheduleSpawn(npcId, 342.83942f, 1673.2863f, 95.66078f, (byte) 0, 2000);
 				}
 				despawnNpc(npc);
 				if (getNpcs(npcId).isEmpty()) {
 					//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
 					sendMsgByRace(1400929, Race.PC_ALL, 0);
 					setEvent(StageType.START_STAGE_1_ROUND_2, 2000);
-					sp(217783, 337.82263f, 1662.9073f, 95.27217f, (byte) 0, 2000);
+					scheduleSpawn(217783, 337.82263f, 1662.9073f, 95.27217f, (byte) 0, 2000);
 				}
 			break;
 			case 217783:
@@ -219,24 +219,24 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 				sendMsgByRace(1400929, Race.PC_ALL, 2000);
 				//你已通过第 %0 阶段！ / You have passed Stage %0!
 				sendMsgByRace(1400930, Race.PC_ALL, 4000);
-				sp(217758, 347.24026f, 1660.2524f, 95.35922f, (byte) 0, 0); // 败者复活券 / Worthiness Ticket.
-				sp(205674, 345.52954f, 1662.6697f, 95.25f, (byte) 0, 0);
+				scheduleSpawn(217758, 347.24026f, 1660.2524f, 95.35922f, (byte) 0, 0); // 败者复活券 / Worthiness Ticket.
+				scheduleSpawn(205674, 345.52954f, 1662.6697f, 95.25f, (byte) 0, 0);
 			break;
 			case 217843:
 			case 217845:
 				despawnNpc(npc);
-				sp(217848, 1309.2858f, 1732.6802f, 316.0825f, (byte) 0, 1000);
-				sp(217848, 1306.1871f, 1731.7861f, 316.25168f, (byte) 0, 1000);
-				sp(217848, 1308.4879f, 1734.4999f, 316f, (byte) 0, 1000);
-				sp(217848, 1308.67419f, 1736.2063f, 316f, (byte) 0, 1000);
-				sp(217848, 1306.9414f, 1736.5365f, 316f, (byte) 0, 1000);
-				sp(217848, 1305.2534f, 1735.1603f, 315.94586f, (byte) 0, 1000);
+				scheduleSpawn(217848, 1309.2858f, 1732.6802f, 316.0825f, (byte) 0, 1000);
+				scheduleSpawn(217848, 1306.1871f, 1731.7861f, 316.25168f, (byte) 0, 1000);
+				scheduleSpawn(217848, 1308.4879f, 1734.4999f, 316f, (byte) 0, 1000);
+				scheduleSpawn(217848, 1308.67419f, 1736.2063f, 316f, (byte) 0, 1000);
+				scheduleSpawn(217848, 1306.9414f, 1736.5365f, 316f, (byte) 0, 1000);
+				scheduleSpawn(217848, 1305.2534f, 1735.1603f, 315.94586f, (byte) 0, 1000);
 				//第 %0 轮开始！ / Round %0 begins!
 				sendMsgByRace(1400928, Race.PC_ALL, 4000);
 				setEvent(StageType.START_STAGE_3_ROUND_2, 2000);
 				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
 				sendMsgByRace(1400929, Race.PC_ALL, 0);
-				sp(217847, 1307.2786f, 1734.3274f, 316f, (byte) 0, 2000);
+				scheduleSpawn(217847, 1307.2786f, 1734.3274f, 316f, (byte) 0, 2000);
 				// 阻止戈姆朱进行无意义的屠杀！ / Stop Gomju from perpetrating a senseless massacre!
 				sendMsgByRace(1401086, Race.PC_ALL, 3000);
 				ThreadPoolManager.getInstance().schedule(new Runnable() {
@@ -257,7 +257,7 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 				sendMsgByRace(1400929, Race.PC_ALL, 2000);
 				//你已通过第 %0 阶段！ / You have passed Stage %0!
 				sendMsgByRace(1400930, Race.PC_ALL, 4000);
-				sp(205676, 1307.6722f, 1732.9865f, 316.07373f, (byte) 6, 0);
+				scheduleSpawn(205676, 1307.6722f, 1732.9865f, 316.07373f, (byte) 6, 0);
 			break;
 			case 217788:
 			case 217789:
@@ -269,7 +269,7 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 				sendMsgByRace(1400928, Race.PC_ALL, 4000);
 				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
 				sendMsgByRace(1400929, Race.PC_ALL, 0);
-				sp(217794, 1271f, 791.5752f, 436.63998f, (byte) 0, 2000);
+				scheduleSpawn(217794, 1271f, 791.5752f, 436.63998f, (byte) 0, 2000);
 			break;
 			case 217791:
 			case 217792:
@@ -281,11 +281,11 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 				sendMsgByRace(1400928, Race.PC_ALL, 4000);
 				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
 				sendMsgByRace(1400929, Race.PC_ALL, 0);
-				sp(217795, 1258.8425f, 237.91522f, 405.3968f, (byte) 0, 2000);
+				scheduleSpawn(217795, 1258.8425f, 237.91522f, 405.3968f, (byte) 0, 2000);
 			break;
 			case 217794:
 				despawnNpc(npc);
-				sp(217820, 1266.9661f, 791.5348f, 436.64014f, (byte) 0, 2000);
+				scheduleSpawn(217820, 1266.9661f, 791.5348f, 436.64014f, (byte) 0, 2000);
 				//第 %0 轮开始！ / Round %0 begins!
 				sendMsgByRace(1400928, Race.PC_ALL, 4000);
 				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
@@ -294,7 +294,7 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 			break;
 			case 217795:
 				despawnNpc(npc);
-				sp(217820, 1251.1598f, 237.97736f, 405.3968f, (byte) 0, 2000);
+				scheduleSpawn(217820, 1251.1598f, 237.97736f, 405.3968f, (byte) 0, 2000);
 				//第 %0 轮开始！ / Round %0 begins!
 				sendMsgByRace(1400928, Race.PC_ALL, 4000);
 				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
@@ -328,7 +328,7 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 					case 6 -> 218565;
 					default -> npcId;
 				};
-				sp(npcId, 332.3786f, 349.31204f, 96.090935f, (byte) 0, 2000);
+				scheduleSpawn(npcId, 332.3786f, 349.31204f, 96.090935f, (byte) 0, 2000);
 			break;
 			case 217806:
 			case 217815:
@@ -342,7 +342,7 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 				sendMsgByRace(1400929, Race.PC_ALL, 2000);
 				//你已通过第 %0 阶段！ / You have passed Stage %0!
 				sendMsgByRace(1400930, Race.PC_ALL, 4000);
-				sp(205678, 346.64798f, 349.25586f, 96.090965f, (byte) 0, 0);
+				scheduleSpawn(205678, 346.64798f, 349.25586f, 96.090965f, (byte) 0, 0);
 			break;
 			case 217819:
 				ThreadPoolManager.getInstance().schedule(new Runnable() {
@@ -362,7 +362,7 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 							if (qs != null && qs.getStatus() == QuestStatus.START) {
 								if (qs.getQuestVarById(0) == 1 ||
 								    qs.getQuestVarById(1) == 4) { //Kill x5 Vanktrist Spacetwine.
-									sp(730459, 1765.7104f, 1281.2388f, 389.11743f, (byte) 0, 2000);
+									scheduleSpawn(730459, 1765.7104f, 1281.2388f, 389.11743f, (byte) 0, 2000);
 									return;
 								}
 							}
@@ -372,7 +372,7 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 						sendMsgByRace(1400929, Race.PC_ALL, 2000);
 						//你已通过第 %0 阶段！ / You have passed Stage %0!
 						sendMsgByRace(1400930, Race.PC_ALL, 4000);
-						sp(205679, 1765.522f, 1282.1051f, 389.11743f, (byte) 0, 2000);
+						scheduleSpawn(205679, 1765.522f, 1282.1051f, 389.11743f, (byte) 0, 2000);
 					}
 				}, 4000);
 			break;
@@ -381,9 +381,9 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 				Player player = npc.getAggroList().getMostPlayerDamage();
 				if (player != null) {
 					if (player.isInsideZone(ZoneName.get("TRAINING_ROOM_04B_300320000"))) {
-						sp(217820, 1251.1598f, 237.97736f, 405.3968f, (byte) 0, 0);
+						scheduleSpawn(217820, 1251.1598f, 237.97736f, 405.3968f, (byte) 0, 0);
 					} else if (player.isInsideZone(ZoneName.get("TRAINING_ROOM_04A_300320000"))) {
-						sp(217820, 1266.9661f, 791.5348f, 436.64014f, (byte) 0, 0);
+						scheduleSpawn(217820, 1266.9661f, 791.5348f, 436.64014f, (byte) 0, 0);
 					}
 				}
 				despawnNpc(npc);
@@ -403,7 +403,7 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 				despawnNpcs(getNpcs(217803));
 				// 波比被杜卡基厨师抓住……整只烤了！ / Poppy was captured by the Dukaki Cooks... and roasted whole!
 				sendMsgByRace(1401075, Race.PC_ALL, 0);
-				sp(218570, 1780.5371f, 307.3513f, 469.25f, (byte) 0, 0); //Whole Roast Poppy.
+				scheduleSpawn(218570, 1780.5371f, 307.3513f, 469.25f, (byte) 0, 0); //Whole Roast Poppy.
 				bonusTimer.cancel(false);
 				passStage2();
 			break;
@@ -437,7 +437,7 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 						sendMsgByRace(1401071, Race.PC_ALL, 0);
 						// 你已消灭全部杜卡基厨师并成功救出波比！ / You have eliminated all of the Dukaki Cooks and successfully rescued Poppy!
 						sendMsgByRace(1401072, Race.PC_ALL, 3000);
-						sp(218571, poppy.getX(), poppy.getY(), poppy.getZ(), (byte) 0, 0); //Poppy's Present.
+						scheduleSpawn(218571, poppy.getX(), poppy.getY(), poppy.getZ(), (byte) 0, 0); //Poppy's Present.
 						poppy.getController().onDelete();
 					}
 				}
@@ -465,15 +465,15 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 				despawnNpc(npc);
 				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
 				sendMsgByRace(1400929, Race.PC_ALL, 0);
-				sp(217833, 1765.1195f, 313.09018f, 469.25f, (byte) 119, 2000); //Box Bonus (Stage Bonus 6)
-				sp(730460, 1804.46f, 309.16406f, 469.25f, (byte) 63, 2000); //Crucible Rift Exit.
+				scheduleSpawn(217833, 1765.1195f, 313.09018f, 469.25f, (byte) 119, 2000); //Box Bonus (Stage Bonus 6)
+				scheduleSpawn(730460, 1804.46f, 309.16406f, 469.25f, (byte) 63, 2000); //Crucible Rift Exit.
             break;
 			case 218200: //Rank 5, Asmodian Soldier Mediatec.
 				despawnNpc(npc);
 				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
 				sendMsgByRace(1400929, Race.PC_ALL, 0);
-				sp(217833, 1765.1195f, 313.09018f, 469.25f, (byte) 119, 2000); //Box Bonus (Stage Bonus 6)
-				sp(730460, 1804.46f, 309.16406f, 469.25f, (byte) 63, 2000); //Crucible Rift Exit.
+				scheduleSpawn(217833, 1765.1195f, 313.09018f, 469.25f, (byte) 119, 2000); //Box Bonus (Stage Bonus 6)
+				scheduleSpawn(730460, 1804.46f, 309.16406f, 469.25f, (byte) 63, 2000); //Crucible Rift Exit.
             break;
 		}
 	}
@@ -484,7 +484,7 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 			case 217842 -> 217843;
 			default -> 0;
 		};
-		sp(bossId, 1287.6239f, 1724.2721f, 317.1485f, (byte) 6, 2000);
+		scheduleSpawn(bossId, 1287.6239f, 1724.2721f, 317.1485f, (byte) 6, 2000);
 		despawnNpcs(getNpcs(npcId));
 		despawnNpc(getNpc(217840));
 		despawnNpc(getNpc(218560));
@@ -574,38 +574,38 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 	private void spawnBonus2() {
 		switch (spawnCount) {
 			case 1:
-				sp(217803, 1789.923f, 310.853f, 469.25f, (byte) 0, 0);
+				scheduleSpawn(217803, 1789.923f, 310.853f, 469.25f, (byte) 0, 0);
 			break;
 			case 2:
-				sp(217803, 1780.9126f, 315.63382f, 469.25f, (byte) 0, 0);
+				scheduleSpawn(217803, 1780.9126f, 315.63382f, 469.25f, (byte) 0, 0);
 			break;
 			case 3:
 				// 杜卡基厨师攻击并打伤了波比！ / The Dukaki Cooks attacked and wounded Poppy!
 				sendMsgByRace(1401082, Race.PC_ALL, 0);
-				sp(217803, 1784.4752f, 300.1912f, 469.25f, (byte) 0, 0);
+				scheduleSpawn(217803, 1784.4752f, 300.1912f, 469.25f, (byte) 0, 0);
 			break;
 			case 4:
-				sp(217803, 1793.2847f, 312.59842f, 469.25f, (byte) 0, 0);
+				scheduleSpawn(217803, 1793.2847f, 312.59842f, 469.25f, (byte) 0, 0);
 			break;
 			case 5:
-				sp(217803, 1777.6609f, 316.1443f, 469.25f, (byte) 0, 0);
+				scheduleSpawn(217803, 1777.6609f, 316.1443f, 469.25f, (byte) 0, 0);
 			break;
 			case 6:
-				sp(217803, 1776.5625f, 299.30347f, 469.25f, (byte) 0, 0);
+				scheduleSpawn(217803, 1776.5625f, 299.30347f, 469.25f, (byte) 0, 0);
 			break;
 			case 7:
-				sp(217803, 1793.6469f, 301.40973f, 469.25f, (byte) 0, 0);
+				scheduleSpawn(217803, 1793.6469f, 301.40973f, 469.25f, (byte) 0, 0);
 			break;
 			case 8:
 				// 波比遭到杜卡基厨师攻击。他们打算把波比烤了当晚餐！ / Poppy was attacked by the Dukaki Cooks. They're planning to roast Poppy for dinner!
 				sendMsgByRace(1401083, Race.PC_ALL, 0);
-				sp(217803, 1797.4891f, 310.50418f, 469.25f, (byte) 0, 0);
+				scheduleSpawn(217803, 1797.4891f, 310.50418f, 469.25f, (byte) 0, 0);
 			break;
 			case 9:
-				sp(217803, 1782.552f, 319.43973f, 469.25f, (byte) 0, 0);
+				scheduleSpawn(217803, 1782.552f, 319.43973f, 469.25f, (byte) 0, 0);
 			break;
 			case 10:
-				sp(217803, 1776.1577f, 305.80396f, 469.25f, (byte) 0, 0);
+				scheduleSpawn(217803, 1776.1577f, 305.80396f, 469.25f, (byte) 0, 0);
 			break;
 		}
 	}
@@ -629,7 +629,7 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 		sendMsgByRace(1400929, Race.PC_ALL, 2000);
 		//你已通过第 %0 阶段！ / You have passed Stage %0!
 		sendMsgByRace(1400930, Race.PC_ALL, 4000);
-		sp(205675, 1784.5883f, 306.98645f, 469.25f, (byte) 0, 0);
+		scheduleSpawn(205675, 1784.5883f, 306.98645f, 469.25f, (byte) 0, 0);
 	}
 
 	/**
@@ -789,22 +789,22 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 					case 2 -> 217785;
 					default -> npcId;
 				};
-				sp(npcId, 334.85098f, 1657.8495f, 95.77262f, (byte) 0, 2000);
-				sp(npcId, 334.74506f, 1668.7478f, 95.67427f, (byte) 0, 3000);
-				sp(npcId, 350.63846f, 1663.84f, 95.385f, (byte) 0, 4000);
+				scheduleSpawn(npcId, 334.85098f, 1657.8495f, 95.77262f, (byte) 0, 2000);
+				scheduleSpawn(npcId, 334.74506f, 1668.7478f, 95.67427f, (byte) 0, 3000);
+				scheduleSpawn(npcId, 350.63846f, 1663.84f, 95.385f, (byte) 0, 4000);
 			break;
 			case START_STAGE_2_ROUND_1:
 				//第 %0 轮开始！ / Round %0 begins!
 				sendMsgByRace(1400928, Race.PC_ALL, 2000);
 				switch (Rnd.get(1, 2)) {
 					case 1:
-						sp(217800, 1779.9993f, 305.76697f, 469.25f, (byte) 30, 2000);
-						sp(217801, 1779.9845f, 308.82013f, 469.25f, (byte) 90, 2000);
+						scheduleSpawn(217800, 1779.9993f, 305.76697f, 469.25f, (byte) 30, 2000);
+						scheduleSpawn(217801, 1779.9845f, 308.82013f, 469.25f, (byte) 90, 2000);
 					break;
 					case 2:
-						sp(217797, 1771.5549f, 307.09192f, 469.25f, (byte) 30, 2000);
-						sp(217798, 1775.9717f, 317.69516f, 469.25f, (byte) 90, 3000);
-						sp(217799, 1775.9646f, 296.3559f, 469.25f, (byte) 90, 4000);
+						scheduleSpawn(217797, 1771.5549f, 307.09192f, 469.25f, (byte) 30, 2000);
+						scheduleSpawn(217798, 1775.9717f, 317.69516f, 469.25f, (byte) 90, 3000);
+						scheduleSpawn(217799, 1775.9646f, 296.3559f, 469.25f, (byte) 90, 4000);
 					break;
 				}
 			break;
@@ -825,12 +825,12 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 						barrelId = 218560;
 					break;
 				}
-				sp(barrelId, 1302.4689f, 1732.1583f, 316.4486f, (byte) 0, 2000);
-				sp(npcId, 1288.6692f, 1730.5212f, 316.85333f, (byte) 0, 2000);
-				sp(npcId, 1296.7896f, 1726.1091f, 316.82837f, (byte) 0, 2000);
-				sp(npcId, 1294.3018f, 1730.9f, 316.875f, (byte) 0, 2000);
-				sp(npcId, 1292.1957f, 1726.921f, 316.875f, (byte) 0, 2000);
-				sp(npcId, 1293.0376f, 1722.3871f, 316.93515f, (byte) 0, 2000);
+				scheduleSpawn(barrelId, 1302.4689f, 1732.1583f, 316.4486f, (byte) 0, 2000);
+				scheduleSpawn(npcId, 1288.6692f, 1730.5212f, 316.85333f, (byte) 0, 2000);
+				scheduleSpawn(npcId, 1296.7896f, 1726.1091f, 316.82837f, (byte) 0, 2000);
+				scheduleSpawn(npcId, 1294.3018f, 1730.9f, 316.875f, (byte) 0, 2000);
+				scheduleSpawn(npcId, 1292.1957f, 1726.921f, 316.875f, (byte) 0, 2000);
+				scheduleSpawn(npcId, 1293.0376f, 1722.3871f, 316.93515f, (byte) 0, 2000);
 			break;
 			case START_HARAMEL_STAGE_4_ROUND_1:
 				//第 %0 轮开始！ / Round %0 begins!
@@ -841,10 +841,10 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 					case 3 -> 217790;
 					default -> npcId;
 				};
-				sp(217786, 1263.4213f, 791.8533f, 436.64014f, (byte) 60, 2000);
-				sp(217786, 1267.2097f, 804.04456f, 436.64008f, (byte) 60, 3000);
-				sp(217786, 1267.0653f, 781.0253f, 436.64017f, (byte) 60, 4000);
-				sp(npcId, 1253.5984f, 791.6149f, 436.64008f, (byte) 0, 8000);
+				scheduleSpawn(217786, 1263.4213f, 791.8533f, 436.64014f, (byte) 60, 2000);
+				scheduleSpawn(217786, 1267.2097f, 804.04456f, 436.64008f, (byte) 60, 3000);
+				scheduleSpawn(217786, 1267.0653f, 781.0253f, 436.64017f, (byte) 60, 4000);
+				scheduleSpawn(npcId, 1253.5984f, 791.6149f, 436.64008f, (byte) 0, 8000);
 			break;
 			case START_KROMEDE_STAGE_4_ROUND_1:
 				//第 %0 轮开始！ / Round %0 begins!
@@ -855,10 +855,10 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 					case 3 -> 217793;
 					default -> npcId;
 				};
-				sp(217787, 1252.525f, 248.50781f, 405.38016f, (byte) 60, 2000);
-				sp(217787, 1250.0901f, 237.69656f, 405.39676f, (byte) 60, 3000);
-				sp(217787, 1253.0117f, 225.77977f, 405.3801f, (byte) 60, 4000);
-				sp(npcId, 1242.3618f, 237.89081f, 405.3801f, (byte) 0, 8000);
+				scheduleSpawn(217787, 1252.525f, 248.50781f, 405.38016f, (byte) 60, 2000);
+				scheduleSpawn(217787, 1250.0901f, 237.69656f, 405.39676f, (byte) 60, 3000);
+				scheduleSpawn(217787, 1253.0117f, 225.77977f, 405.3801f, (byte) 60, 4000);
+				scheduleSpawn(npcId, 1242.3618f, 237.89081f, 405.3801f, (byte) 0, 8000);
 			break;
 			case START_STAGE_5_ROUND_1:
 				//第 %0 轮开始！ / Round %0 begins!
@@ -874,17 +874,17 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 					case 8 -> 217814;
 					default -> npcId;
 				};
-				sp(npcId, 335.7365f, 337.93097f, 96.0909f, (byte) 0, 2000);
+				scheduleSpawn(npcId, 335.7365f, 337.93097f, 96.0909f, (byte) 0, 2000);
 			break;
 			case START_STAGE_6_ROUND_1:
 				//第 %0 轮开始！ / Round %0 begins!
 				sendMsgByRace(1400928, Race.PC_ALL, 2000);
-				sp(217819, 1769.4579f, 1290.9342f, 389.11728f, (byte) 80, 2000);
+				scheduleSpawn(217819, 1769.4579f, 1290.9342f, 389.11728f, (byte) 80, 2000);
 			break;
 		}
 	}
 
-	private void sp(final int npcId, final float x, final float y, final float z, final byte h, int time) {
+	private void scheduleSpawn(final int npcId, final float x, final float y, final float z, final byte h, int time) {
 		ThreadPoolManager.getInstance().schedule(new Runnable() {
 			/**
 			 * 处理 run。
@@ -1033,11 +1033,11 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 					break;
 				} if (count == 0) {
 					if (rewardCount == 0) {
-						sp(217837, npc.getX(), npc.getY(), npc.getZ(), (byte) 0, 0); //Pet Kirca.
+						scheduleSpawn(217837, npc.getX(), npc.getY(), npc.getZ(), (byte) 0, 0); //Pet Kirca.
 					} else if (rewardCount == 1) {
-						sp(217838, npc.getX(), npc.getY(), npc.getZ(), (byte) 0, 0); //Pet Manduri.
+						scheduleSpawn(217838, npc.getX(), npc.getY(), npc.getZ(), (byte) 0, 0); //Pet Manduri.
 					} else if (rewardCount == 1) {
-						sp(217839, npc.getX(), npc.getY(), npc.getZ(), (byte) 0, 0); //Pet Starcrab.
+						scheduleSpawn(217839, npc.getX(), npc.getY(), npc.getZ(), (byte) 0, 0); //Pet Starcrab.
 					}
 					despawnNpc(npc);
 					return;
@@ -1051,12 +1051,12 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 						setEvent(StageType.PASS_STAGE_4, 0);
 						//你已通过第 %0 阶段！ / You have passed Stage %0!
 						sendMsgByRace(1400930, Race.PC_ALL, 4000);
-						sp(205667, 1258.8464f, 237.85518f, 405.39673f, (byte) 0, 0);
+						scheduleSpawn(205667, 1258.8464f, 237.85518f, 405.39673f, (byte) 0, 0);
 					} else if (player.isInsideZone(ZoneName.get("TRAINING_ROOM_04A_300320000"))) {
 						setEvent(StageType.PASS_STAGE_4, 0);
 						//你已通过第 %0 阶段！ / You have passed Stage %0!
 						sendMsgByRace(1400930, Race.PC_ALL, 4000);
-						sp(205677, 1271.5472f, 791.36145f, 436.64017f, (byte) 0, 0);
+						scheduleSpawn(205677, 1271.5472f, 791.36145f, 436.64017f, (byte) 0, 0);
 					}
 				}
 				dropItems.clear();

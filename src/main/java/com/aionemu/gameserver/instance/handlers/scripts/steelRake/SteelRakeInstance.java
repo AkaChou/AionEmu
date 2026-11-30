@@ -8,13 +8,9 @@ import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.services.teleport.TeleportService2;
-import com.aionemu.gameserver.utils.PacketSendUtility;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 
 import java.util.Set;
 
@@ -336,28 +332,5 @@ public class SteelRakeInstance extends GeneralInstanceHandler {
 		isInstanceDestroyed = true;
     }
 
-	/**
-	 * 延迟后向指定阵营广播系统消息。
-	 * Broadcast a system message to the given race after a delay.
-	 * @param msg 系统消息 ID / system message id
-	 * @param race 目标阵营 / target race
-	 * @param time 延迟毫秒数 / delay in milliseconds
-	 */
-
-	protected void sendMsgByRace(final int msg, final Race race, int time) {
-		ThreadPoolManager.getInstance().schedule(() -> instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				if (player.getRace().equals(race) || race.equals(Race.PC_ALL)) {
-					PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(msg));
-				}
-			}
-		}), time);
-	}
 
 }

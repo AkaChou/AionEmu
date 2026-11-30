@@ -2,8 +2,6 @@ package com.aionemu.gameserver.instance.handlers.scripts;
 
 
 
-import com.aionemu.gameserver.ai2.NpcAI2;
-import com.aionemu.gameserver.ai2.manager.WalkManager;
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
@@ -57,6 +55,17 @@ public class KumukiCaveInstance extends GeneralInstanceHandler {
 	 * kumukicave 任务 / kumuki cave task
 	 */
 	private final List<Future<?>> kumukiCaveTask = new ArrayList<>();
+	/**
+	 * 登记延迟任务，供实例销毁时统一取消。
+	 * Registers delayed tasks so instance teardown can cancel them.
+	 * @param task 调度任务 / scheduled task
+	 * @return 同一任务 / the same task
+	 */
+	@Override
+	protected Future<?> trackScheduledTask(final Future<?> task) {
+		kumukiCaveTask.add(task);
+		return task;
+	}
 
 	/**
 	 * NPC 掉落表注册时处理。
@@ -389,102 +398,9 @@ public class KumukiCaveInstance extends GeneralInstanceHandler {
 		}
 	}
 
-	/**
-	 * 处理 sp。
-	 * Handle sp.
-	 *
-	 * @param npcId NPC / NPC
-	 * @param x     X 坐标 / X
-	 * @param y     Y 坐标 / Y
-	 * @param z     Z 坐标 / Z
-	 * @param h     朝向 / h
-	 * @param time  时间 / time
-	 */
 
-	protected void sp(final int npcId, final float x, final float y, final float z, final byte h, final int time) {
-		sp(npcId, x, y, z, h, 0, time, 0, null);
-	}
 
-	/**
-	 * 处理 sp。
-	 * Handle sp.
-	 *
-	 * @param npcId NPC / NPC
-	 * @param x     X 坐标 / X
-	 * @param y     Y 坐标 / Y
-	 * @param z     Z 坐标 / Z
-	 * @param h     朝向 / h
-	 * @param time  时间 / time
-	 * @param msg   消息 / message
-	 * @param race  阵营 / race
-	 */
 
-	protected void sp(final int npcId, final float x, final float y, final float z, final byte h, final int time, final int msg, final Race race) {
-		sp(npcId, x, y, z, h, 0, time, msg, race);
-	}
-
-	/**
-	 * 处理 sp。
-	 * Handle sp.
-	 *
-	 * @param npcId    NPC / NPC
-	 * @param x        X 坐标 / X
-	 * @param y        Y 坐标 / Y
-	 * @param z        Z 坐标 / Z
-	 * @param h        朝向 / h
-	 * @param entityId 实体 ID / entity id
-	 * @param time     时间 / time
-	 * @param msg      消息 / message
-	 * @param race     阵营 / race
-	 */
-
-	protected void sp(final int npcId, final float x, final float y, final float z, final byte h, final int entityId, final int time, final int msg, final Race race) {
-		kumukiCaveTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				if (!isInstanceDestroyed) {
-					spawn(npcId, x, y, z, h, entityId);
-					if (msg > 0) {
-						sendMsgByRace(msg, race, 0);
-					}
-				}
-			}
-		}, time));
-	}
-
-	/**
-	 * 处理 sp。
-	 * Handle sp.
-	 *
-	 * @param npcId    NPC / NPC
-	 * @param x        X 坐标 / X
-	 * @param y        Y 坐标 / Y
-	 * @param z        Z 坐标 / Z
-	 * @param h        朝向 / h
-	 * @param time     时间 / time
-	 * @param walkerId 寻路器 ID / walkerId
-	 */
-
-	protected void sp(final int npcId, final float x, final float y, final float z, final byte h, final int time, final String walkerId) {
-		kumukiCaveTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				if (!isInstanceDestroyed) {
-					Npc npc = (Npc) spawn(npcId, x, y, z, h);
-					npc.getSpawn().setWalkerId(walkerId);
-					WalkManager.startWalking((NpcAI2) npc.getAi2());
-				}
-			}
-		}, time));
-	}
 
 	private void sendMsg(final String str) {
 		instance.doOnAllPlayers(new Visitor<>() {
@@ -516,39 +432,6 @@ public class KumukiCaveInstance extends GeneralInstanceHandler {
 		}
 	}
 
-	/**
-	 * 处理 sendMsgByRace。
-	 * Handle sendMsgByRace.
-	 *
-	 * @param msg  消息 / message
-	 * @param race 阵营 / race
-	 * @param time 时间 / time
-	 */
-
-	protected void sendMsgByRace(final int msg, final Race race, int time) {
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.getRace().equals(race) || race.equals(Race.PC_ALL)) {
-							PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(msg));
-						}
-					}
-				});
-			}
-		}, time);
-	}
 
 	/**
 	 * 玩家离开副本时处理。

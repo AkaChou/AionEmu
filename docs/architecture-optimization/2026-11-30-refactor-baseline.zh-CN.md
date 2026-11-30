@@ -269,9 +269,9 @@ PY
 | `despawnNpc(int)` | 63 | 全部 AI，同体 `51a7aaf9e4`（canonical：`ai/classAi/MageAI2.java:399`） | 与 63 个定义同域 | GO（B1b，进 `NpcAI2`） |
 | `sp` | 119 | 55 种 body；28 份 6 参包装器 `cd25c7554e`、28 份 8 参包装器 `a1077c5272`、9 参模板、28 份 walker、63 份任务字段差异变体 | 1,872 次 | GO（B1b，保留任务列表字段名/取消语义） |
 | `getNpcs(int)` | 21 | 16 份同体 `0ae31ad781`（`if (!isInstanceDestroyed) return instance.getNpcs(npcId); return null;`） | 16 个副本处理器 | GO（B1a）；`CrucibleSpireInstance` 保留空列表变体 |
-| `sendMsg(String)` | 30 | 多为 `PacketSendUtility.sendMessage` 包装 | — | B1c 评估 |
-| `sendMessage(int,long)` | 14 | 同类广播包装 | — | B1c 评估 |
-| `doOnAllPlayers(new Visitor<Player>(){...})` | 397 处 | 匿名类形态 | — | B1c 评估，先做局部 lambda 化 |
+| `sendMsg(String)` | 30 | 多为 `PacketSendUtility.sendMessage` 包装 | — | B1d 评估 |
+| `sendMessage(int,long)` | 14 | 同类广播包装 | — | B1d 评估 |
+| `doOnAllPlayers(new Visitor<Player>(){...})` | 397 处 | 匿名类形态 | — | B1d 评估，先做局部 lambda 化 |
 
 `sendMsgByRace` 的 canonical body：
 
@@ -480,8 +480,9 @@ B1 拆三段，按顺序提交：
 | 段 | 内容 | 预估删除 | 风险 |
 |---|---|---:|---|
 | **B1a** | `isInstanceDestroyed` 上移；`despawnNpc(Npc)`、`getNpcs(int)` 上移 | 约 420 行 | 低 |
-| **B1b** | `despawnNpc(int)`、`sp` 重载、`sendMsgByRace` 上移；`Future` 跟踪 | 约 950–1,000 行 | 中 |
-| **B1c** | `sendMsg(String)`、`sendMessage(int,long)`、`doOnAllPlayers` 局部收敛 | 约 100–200 行 | 低-中 |
+| **B1b** | AI 的 `despawnNpc(int)`、`despawnNpc(Npc)` 上移 `NpcAI2` | 约 750 行 | 中 |
+| **B1c** | `sp` 4 个重载与 `sendMsgByRace` 上移；`trackScheduledTask(Future<?>)` 保留任务列表取消 | 约 4,900 行 | 中 |
+| **B1d** | `sendMsg(String)`、`sendMessage(int,long)`、`doOnAllPlayers` 局部收敛 | 约 100–200 行 | 低-中 |
 
 `sendMsg` 走 `NpcShoutsService` 的通道与脚本内 `new SM_SYSTEM_MESSAGE` 的通道不同，B1 只新增基类方法，不替换既有通道。
 
@@ -572,12 +573,13 @@ protected List<Npc> getNpcs(int npcId) {
 | 聚焦测试 | `InstanceHandler*`、`*Instance*Test`、`GeneralInstanceHandler*` 全绿 |
 | 全量测试 | 相对 B0 的 4,392/0/0 无新增 failure/error |
 
-### 8.5 B1b 执行与 B1c/B1d 预告
+### 8.5 B1b/B1c 执行与 B1d 预告
 
-**B1b 已完成（2026-11-30）**：`NpcAI2` 新增 `protected void despawnNpc(int)` 与 `protected void despawnNpc(Npc)`；删除 AI 侧 63 个 `despawnNpc(int)` 与 3 个 `despawnNpc(Npc)`，清理 106 个未使用 import。3 个 `AI2Actions.killSilently(this, npc)` 变体保留并改名为 `despawnNpcSilently`，2 个无参硬编码 ID 方法保留。共 70 个文件、+49/−748 行；IDEA build 通过，`PriestAI2Test` 1/1、`RetailWindstreamEngineTest` 1/1 通过。
+**B1b 已完成并提交（2026-11-30，`744866439`）**：`NpcAI2` 新增 `protected void despawnNpc(int)` 与 `protected void despawnNpc(Npc)`；删除 AI 侧 63 个 `despawnNpc(int)` 与 3 个 `despawnNpc(Npc)`，清理 106 个未使用 import。3 个 `AI2Actions.killSilently(this, npc)` 变体保留并改名为 `despawnNpcSilently`，2 个无参硬编码 ID 方法保留。共 72 个文件、+63/−758 行；IDEA build 通过，`PriestAI2Test` 1/1、`RetailWindstreamEngineTest` 1/1 通过。
 
-- **B1c**：`sp` 的 6/8/9 参/walker 重载 → `GeneralInstanceHandler` 返回 `Future<?>`，13 个 `xxxTask.add(...)` 调用点改为 `xxxTask.add(sendMsgByRace(...))`；`sendMsgByRace` 返回 `Future<?>`，保留 `KamarBattlefieldInstance`/`AshunatalDredgionInstance` 的任务列表取消语义。`sendMsgByRace` 的 3 份 lambda 与 13 份任务变体逐类核对后再合并。
-- **B1d**：只合并逐字同体的 `sendMsg(String)`/`sendMessage(int,long)`；`doOnAllPlayers` 先做局部 lambda 化，不跨类抽基类，避免把 397 个匿名类一次性引入行为差异。
+**B1c 已完成（待提交，2026-11-30）**：`GeneralInstanceHandler` 新增 4 个 `sp(...)` 重载（6/8/9 参与 walker）、`sendMsgByRace(int,Race,int)`、`trackScheduledTask(Future<?>)` 钩子；删除 113 个 `sp` 与 82 个占位方法（共 195 个），29 个任务列表类覆写钩子，52 个文件清理未使用 import。`ShugoImperialTombInstance` 保留自定义生命周期但改为 `@Override` 返回 `Future<?>`；`CrucibleChallengeInstance`/`EmpyreanCrucibleInstance` 的 3 个 private `sp` 改名 `scheduleSpawn`（73+281 个调用点同步）。共 86 个文件、+806/−4,984 行；IDEA build 通过，`ArenaOfTenacityInstanceTest` 1/1、`BeshmundirTempleInstanceTest` 1/1、`FissureOfOblivionInstanceTest` 4/4、`TalocsHollowInstanceTest` 3/3、`ShugoImperialTombInstanceTest` 6/6 通过；全量测试 4,392/0 failures/0 errors/9 skipped，与 B0 基线一致。
+
+- **B1d**：只合并逐字同体的 `sendMsg(String)`/`sendMessage(int,long)`；`doOnAllPlayers` 先做局部 lambda 化，不跨类抽基类，避免把 397 个匿名类一次性引入行为差异。`HallOfTenacityInstance`/`ArenaOfTenacityInstance` 的 `sendMsg(int,Race,int)` 保留到 B1d 处理。
 
 ### 8.6 回滚
 
@@ -587,9 +589,9 @@ B1a 单独一个提交；若全量测试出现任何新增 failure/error，`git 
 
 1. **B1a 字段上移的前提已核对，但“不写基类 `onInstanceDestroy`”是硬约束**：82 个 `onInstanceDestroy()` 覆写中只有 1 个调用 `super`。若在基类写 `isInstanceDestroyed = true`，其余 81 个覆写不会执行该赋值，反而制造“看似统一、实际不一致”的假象。B1a 只上移字段，不改变销毁钩子的调用链。
 2. **B1a 删除的是 67 个声明，不是 67 个文件**：71 个文件引用该字段，其中 4 个只引用、不声明，必须靠继承解析；字段必须是 `protected`，不能是 package-private。已验证没有直接 `getDeclaredField("isInstanceDestroyed")` 反射依赖；`ShugoImperialTombInstanceTest` 的 `setField` 会沿 `getSuperclass()` 查找，字段上移后仍可用。
-3. **B1c 的 `Future` 语义是主要风险**：13 个 `sendMsgByRace` 变体把 `schedule(...)` 的返回值放进 `xxxTask`；`sp` 的 28 个 9 参变体也各有任务列表字段（`bastionTask`/`asyunatarTask`/`divineTowerTask`/`abyssalSplinterTask` 等）。基类方法必须返回 `Future<?>`，调用点改为 `xxxTask.add(baseMethod(...))`，不能只提供 `void` 版本；`KamarBattlefieldInstance`/`AshunatalDredgionInstance` 的 `stopInstanceTask()` 仍按原列表 `cancel(true)`。
-4. **`sendMsgByRace` 有 3 种形态**：67 份匿名类同体、3 份 lambda、13 份任务变体。B1c 先合并 67 份匿名类，再逐类核对 lambda/任务变体；不要把 3 份 lambda 的差异（例如 `Visitor` vs lambda、`instance` 空判）当成同体。
-5. **`sp` 的 55 种 body 不能按“同名”批量合并**：只有 28 份 6 参包装器、28 份 8 参包装器、28 份 walker 和 9 参模板是稳定形态；其余 63 份是 1–2 拷贝的变体，差异主要是任务列表字段名与取消时机，必须逐类评审，宁可保留变体。
+3. **B1c 的 `Future` 语义已按钩子保留**：29 个任务列表类覆写 `trackScheduledTask(Future<?>)`，基类 `sp`/占位方法调度后立即登记；`KamarBattlefieldInstance`/`AshunatalDredgionInstance` 的 `stopInstanceTask()` 仍按原列表 `cancel(true)`。Shugo 的自定义生命周期通过 `scheduleTask` 返回 `Future<?>` 保留，不能被基类默认钩子替代。
+4. **占位方法已按 3 种形态核对**：67 份匿名类同体、3 份 lambda、13 份任务变体均验证为同一消息/延迟语义后删除；`ShugoImperialTombInstance` 因 `currentWaveTasks`/`lifecycleGeneration` 例外保留为 `@Override`，`HallOfTenacityInstance`/`ArenaOfTenacityInstance` 的 `sendMsg(int,Race,int)` 留到 B1d。
+5. **`sp` 的形态已收敛为 4 个基类重载**：28 份 6 参包装器、28 份 8 参包装器、28 份 walker（含 Shugo 1 份非 final 签名）和 28 份 9 参模板；3 个 private Crucible 变体改名 `scheduleSpawn` 保留，不参与基类收敛。
 6. **`AggressiveNpcAI2` 的 golden 必须按 24 个 switch 处理**：旧计划写“7,183 个 case、一个 switch”，实测是 24 个顺序 `switch(getNpcId())`、7,182 个 case 标签、7,152 个唯一 npcId、24 个 skillId；四个大块各 1,582/1,513/1,624/1,724 个直接 case，10 个 npcId 重复出现在四个大块并获得四个 buff 的语义必须保留。
 7. **XML golden 的覆盖面**：8 个 test fixture + 733 个生产 quest XML + catalog/XSD + UTF-16 `challenge_task.xml`；B3 的等价性不能只抽样 20 个文件，必须全量编译并比较 `questId/file/nodeCount/transitionCount/eventTypes/actionTypes/compiledSha256`。
 8. **`SM_INSTANCE_SCORE` 的 36 个 mapId/22 个 case 组**：`fillTableWithGroup` 是 Dredgion 专用，6 个 `*Table(Race)` helper 虽同构但不能与它合并；golden 必须逐 mapId 比较写入字节序列，而不只是“类能编译”。
@@ -602,6 +604,6 @@ B0 已完成，可作为 B1 的干净起点：
 
 - 静态基线、重复分组、golden 资产、Lombok/DI 清单、测试基线五项均有可复现数据；关键数字已回填方案文档，旧的 67 个 >1000 行、84/73/32/17 重复组、152→0 访问器等估算已按实测修正为 66、83/76/119/21、81 个纯访问器。
 - B1a 的范围、字段/方法上移位置、4 个继承引用点、82 个销毁覆写与 1 个 `super` 调用均已核对；B1a 不改 `InstanceHandler` 接口、不改消息通道、不改调度语义。
-- 未修改任何生产代码（B0 时）；B1a 已随后执行并通过 build + 聚焦测试，执行结果见方案文档 B1 状态。
+- 未修改任何生产代码（B0 时）；B1a/B1b/B1c 已随后执行，执行结果见方案文档 B1 状态。
 
-**下一步**：B1a 已完成（`GeneralInstanceHandler` 加字段/两个方法 → 删 67 个字段声明与 73 个 `despawnNpc(Npc)` → 保留 `CrucibleSpireInstance.getNpcs`），B1b 已完成（AI 的 `despawnNpc(int)`/`despawnNpc(Npc)` → `NpcAI2`，3 个 killSilently 变体改名保留），两者 build 与聚焦测试均通过；下一步 B1c。
+**下一步**：B1a 已完成（`GeneralInstanceHandler` 加字段/两个方法 → 删 67 个字段声明与 73 个 `despawnNpc(Npc)` → 保留 `CrucibleSpireInstance.getNpcs`），B1b 已完成并提交（AI 的 `despawnNpc(int)`/`despawnNpc(Npc)` → `NpcAI2`，3 个 killSilently 变体改名保留），B1c 已完成（`sp` 4 个重载/占位方法 → `GeneralInstanceHandler`，29 个任务钩子，195 个方法删除，build + 5 个聚焦测试 + 全量 4,392/0/0/9 通过，待提交）；三者均通过 build 与聚焦测试。下一步 B1d。

@@ -3,8 +3,6 @@ package com.aionemu.gameserver.instance.handlers.scripts;
 
 
 import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.ai2.NpcAI2;
-import com.aionemu.gameserver.ai2.manager.WalkManager;
 import com.aionemu.gameserver.configs.main.GroupConfig;
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
@@ -72,6 +70,17 @@ public class EvergaleCanyonInstance extends GeneralInstanceHandler {
 	 * evergalecanyon 任务 / evergale canyon task
 	 */
 	private final List<Future<?>> evergaleCanyonTask = new ArrayList<>();
+	/**
+	 * 登记延迟任务，供实例销毁时统一取消。
+	 * Registers delayed tasks so instance teardown can cancel them.
+	 * @param task 调度任务 / scheduled task
+	 * @return 同一任务 / the same task
+	 */
+	@Override
+	protected Future<?> trackScheduledTask(final Future<?> task) {
+		evergaleCanyonTask.add(task);
+		return task;
+	}
 
 	protected EvergaleCanyonPlayerReward getPlayerReward(Player player) {
 		evergaleCanyonReward.regPlayerReward(player);
@@ -1106,73 +1115,10 @@ public class EvergaleCanyonInstance extends GeneralInstanceHandler {
 		}
 	}
 
-	protected void sp(final int npcId, final float x, final float y, final float z, final byte h, final int time) {
-		sp(npcId, x, y, z, h, 0, time, 0, null);
-	}
 
-	protected void sp(final int npcId, final float x, final float y, final float z, final byte h, final int time, final int msg, final Race race) {
-		sp(npcId, x, y, z, h, 0, time, msg, race);
-	}
 
-	protected void sp(final int npcId, final float x, final float y, final float z, final byte h, final int entityId, final int time, final int msg, final Race race) {
-		evergaleCanyonTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				if (!isInstanceDestroyed) {
-					spawn(npcId, x, y, z, h, entityId);
-					if (msg > 0) {
-						sendMsgByRace(msg, race, 0);
-					}
-				}
-			}
-		}, time));
-	}
 
-	protected void sp(final int npcId, final float x, final float y, final float z, final byte h, final int time, final String walkerId) {
-		evergaleCanyonTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				if (!isInstanceDestroyed) {
-					Npc npc = (Npc) spawn(npcId, x, y, z, h);
-					npc.getSpawn().setWalkerId(walkerId);
-					WalkManager.startWalking((NpcAI2) npc.getAi2());
-				}
-			}
-		}, time));
-	}
 
-	protected void sendMsgByRace(final int msg, final Race race, int time) {
-		evergaleCanyonTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.getRace().equals(race) || race.equals(Race.PC_ALL)) {
-							PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(msg));
-						}
-					}
-				});
-			}
-		}, time));
-	}
 
 	private void stopInstanceTask() {
 		for (Future<?> task : evergaleCanyonTask) {
