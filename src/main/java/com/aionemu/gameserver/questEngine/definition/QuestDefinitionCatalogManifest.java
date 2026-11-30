@@ -4,14 +4,9 @@ import com.aionemu.gameserver.questEngine.QuestDataResources;
 
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
-import org.w3c.dom.Node;
-import org.w3c.dom.NodeList;
 import org.xml.sax.SAXException;
-import org.xml.sax.SAXParseException;
-import org.xml.sax.helpers.DefaultHandler;
 
 import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.transform.stream.StreamSource;
 import javax.xml.validation.Schema;
 import javax.xml.validation.SchemaFactory;
@@ -133,30 +128,7 @@ public final class QuestDefinitionCatalogManifest {
 		Objects.requireNonNull(input, "input");
 		Objects.requireNonNull(schema, "schema");
 		try {
-			DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-			factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-			factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-			factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
-			factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
-			factory.setSchema(schema);
-			var builder = factory.newDocumentBuilder();
-			builder.setErrorHandler(new DefaultHandler() {
-				@Override
-				public void warning(SAXParseException exception) throws SAXException {
-					throw exception;
-				}
-
-				@Override
-				public void error(SAXParseException exception) throws SAXException {
-					throw exception;
-				}
-
-				@Override
-				public void fatalError(SAXParseException exception) throws SAXException {
-					throw exception;
-				}
-			});
-			Document document = builder.parse(input);
+			Document document = QuestXmlDom.documentBuilder(schema).parse(input);
 			Element root = document.getDocumentElement();
 			if (!"quest-definition-catalog".equals(root.getTagName())) {
 				fail("INVALID_CATALOG_ROOT", root.getTagName());
@@ -377,31 +349,15 @@ public final class QuestDefinitionCatalogManifest {
 	}
 
 	private static List<Element> children(Element parent, String name) {
-		List<Element> result = new ArrayList<>();
-		NodeList nodes = parent.getChildNodes();
-		for (int i = 0; i < nodes.getLength(); i++) {
-			Node node = nodes.item(i);
-			if (node instanceof Element element && name.equals(element.getTagName())) {
-				result.add(element);
-			}
-		}
-		return result;
+		return QuestXmlDom.children(parent, name);
 	}
 
 	private static String required(Element element, String name) {
-		if (!element.hasAttribute(name) || element.getAttribute(name).isBlank()) {
-			fail("MISSING_CATALOG_ATTRIBUTE", element.getTagName() + "." + name);
-		}
-		return element.getAttribute(name);
+		return QuestXmlDom.requiredAttribute(element, name, "MISSING_CATALOG_ATTRIBUTE");
 	}
 
 	private static int integer(Element element, String name) {
-		try {
-			return Integer.parseInt(required(element, name));
-		} catch (NumberFormatException e) {
-			fail("INVALID_CATALOG_INTEGER", element.getTagName() + "." + name);
-			return 0;
-		}
+		return QuestXmlDom.requiredInt(element, name, "MISSING_CATALOG_ATTRIBUTE", "INVALID_CATALOG_INTEGER");
 	}
 
 	private static QuestCatalogEntryMode entryMode(Element element) {
@@ -426,7 +382,7 @@ public final class QuestDefinitionCatalogManifest {
 		return value;
 	}
 
-	private static void fail(String code, String message) {
-		throw new QuestCompilationException(code, message);
+	private static <T> T fail(String code, String message) {
+		return QuestXmlDom.fail(code, message);
 	}
 }

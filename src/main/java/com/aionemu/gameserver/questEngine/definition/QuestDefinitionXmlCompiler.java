@@ -6,14 +6,9 @@ import com.aionemu.gameserver.questEngine.QuestDataResources;
 import com.aionemu.gameserver.questEngine.model.QuestStatus;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
-import org.w3c.dom.Node;
-import org.w3c.dom.NodeList;
 import org.xml.sax.SAXException;
-import org.xml.sax.SAXParseException;
-import org.xml.sax.helpers.DefaultHandler;
 
 import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.transform.stream.StreamSource;
 import javax.xml.validation.Schema;
 import javax.xml.validation.SchemaFactory;
@@ -80,31 +75,7 @@ public final class QuestDefinitionXmlCompiler {
 	static QuestDefinition parse(InputStream input, Schema schema) {
 		Objects.requireNonNull(schema, "schema");
 		try {
-			DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-			factory.setNamespaceAware(false);
-			factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-			factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-			factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
-			factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
-			factory.setSchema(schema);
-			var builder = factory.newDocumentBuilder();
-			builder.setErrorHandler(new DefaultHandler() {
-				@Override
-				public void warning(SAXParseException exception) throws SAXException {
-					throw exception;
-				}
-
-				@Override
-				public void error(SAXParseException exception) throws SAXException {
-					throw exception;
-				}
-
-				@Override
-				public void fatalError(SAXParseException exception) throws SAXException {
-					throw exception;
-				}
-			});
-			Document document = builder.parse(input);
+			Document document = QuestXmlDom.documentBuilder(schema).parse(input);
 			return parseDefinition(document.getDocumentElement());
 		} catch (QuestCompilationException e) {
 			throw e;
@@ -966,34 +937,15 @@ public final class QuestDefinitionXmlCompiler {
 	}
 
 	private static Element child(Element parent, String name) {
-		for (Element element : children(parent, null)) {
-			if (name.equals(element.getTagName())) {
-				return element;
-			}
-		}
-		return null;
+		return QuestXmlDom.child(parent, name);
 	}
 
 	private static List<Element> children(Element parent, String name) {
-		List<Element> result = new ArrayList<>();
-		if (parent == null) {
-			return result;
-		}
-		NodeList childNodes = parent.getChildNodes();
-		for (int index = 0; index < childNodes.getLength(); index++) {
-			Node node = childNodes.item(index);
-			if (node instanceof Element element && (name == null || name.equals(element.getTagName()))) {
-				result.add(element);
-			}
-		}
-		return result;
+		return QuestXmlDom.children(parent, name);
 	}
 
 	private static String attribute(Element element, String name) {
-		if (!element.hasAttribute(name) || element.getAttribute(name).isBlank()) {
-			fail("MISSING_ATTRIBUTE", element.getTagName() + "." + name);
-		}
-		return element.getAttribute(name);
+		return QuestXmlDom.requiredAttribute(element, name, "MISSING_ATTRIBUTE");
 	}
 
 	private static String attributeOrDefault(Element element, String name, String defaultValue) {
@@ -1001,12 +953,7 @@ public final class QuestDefinitionXmlCompiler {
 	}
 
 	private static int integer(Element element, String name) {
-		try {
-			return Integer.parseInt(attribute(element, name));
-		} catch (NumberFormatException e) {
-			fail("INVALID_INTEGER", element.getTagName() + "." + name);
-			return 0;
-		}
+		return QuestXmlDom.requiredInt(element, name, "MISSING_ATTRIBUTE", "INVALID_INTEGER");
 	}
 
 	private static int dialogPage(Element element) {
@@ -1079,6 +1026,6 @@ public final class QuestDefinitionXmlCompiler {
 	}
 
 	private static <T> T fail(String code, String message) {
-		throw new QuestCompilationException(code, message);
+		return QuestXmlDom.fail(code, message);
 	}
 }

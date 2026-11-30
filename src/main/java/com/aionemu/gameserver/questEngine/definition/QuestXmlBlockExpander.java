@@ -3,7 +3,6 @@ package com.aionemu.gameserver.questEngine.definition;
 import com.aionemu.gameserver.model.PlayerClass;
 import com.aionemu.gameserver.questEngine.model.QuestStatus;
 import org.w3c.dom.Element;
-import org.w3c.dom.Node;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -1524,29 +1523,15 @@ final class QuestXmlBlockExpander {
 	}
 
 	private static Element child(Element parent, String name) {
-		if (parent == null) {
-			return null;
-		}
-		for (Element element : children(parent)) {
-			if (name.equals(element.getTagName())) {
-				return element;
-			}
-		}
-		return null;
+		return QuestXmlDom.child(parent, name);
 	}
 
 	private static List<Element> children(Element parent) {
-		return children(parent, null);
+		return QuestXmlDom.children(parent, null);
 	}
 
 	private static List<Element> children(Element parent, String name) {
-		List<Element> result = new ArrayList<>();
-		for (Node node = parent.getFirstChild(); node != null; node = node.getNextSibling()) {
-			if (node instanceof Element element && (name == null || name.equals(element.getTagName()))) {
-				result.add(element);
-			}
-		}
-		return result;
+		return QuestXmlDom.children(parent, name);
 	}
 
 	private static Element onlyChild(Element parent) {

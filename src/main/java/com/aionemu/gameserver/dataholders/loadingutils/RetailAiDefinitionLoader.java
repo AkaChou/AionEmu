@@ -186,9 +186,7 @@ final class RetailAiDefinitionLoader {
 
 	static Map<Integer, Map<String, Map<Integer, DynamicArea>>> loadDynamicAreas(File file) {
 		Map<Integer, Map<String, Map<Integer, DynamicArea>>> areas = new HashMap<>();
-		XMLInputFactory factory = xmlFactory();
-		try (FileInputStream stream = new FileInputStream(file)) {
-			XMLStreamReader reader = factory.createXMLStreamReader(stream);
+		return readXml(file, "Failed to load retail dynamic areas from ", reader -> {
 			while (reader.hasNext()) {
 				if (reader.next() != XMLStreamConstants.START_ELEMENT || !reader.getLocalName().equals("area")) {
 					continue;
@@ -209,20 +207,15 @@ final class RetailAiDefinitionLoader {
 					throw new IllegalStateException("Duplicate retail dynamic area: " + worldId + "/" + type + "/" + id);
 				}
 			}
-			reader.close();
 			return areas;
-		} catch (Exception e) {
-			throw new IllegalStateException("Failed to load retail dynamic areas from " + file.getPath(), e);
-		}
+		});
 	}
 
 	static Map<Integer, List<NpcParty>> loadNpcParties(File file) {
 		Map<Integer, List<NpcParty>> parties = new HashMap<>();
 		Set<String> tokens = new HashSet<>();
 		Set<String> members = new HashSet<>();
-		XMLInputFactory factory = xmlFactory();
-		try (FileInputStream stream = new FileInputStream(file)) {
-			XMLStreamReader reader = factory.createXMLStreamReader(stream);
+		return readXml(file, "Failed to load retail NPC parties from ", reader -> {
 			int worldId = 0;
 			String token = null;
 			List<NpcPartyMember> partyMembers = null;
@@ -256,18 +249,13 @@ final class RetailAiDefinitionLoader {
 					parties.computeIfAbsent(worldId, ignored -> new ArrayList<>()).add(new NpcParty(token, partyMembers));
 				}
 			}
-			reader.close();
 			return parties;
-		} catch (Exception e) {
-			throw new IllegalStateException("Failed to load retail NPC parties from " + file.getPath(), e);
-		}
+		});
 	}
 
 	private static Map<Integer, List<GroupController>> loadGroupControllers(File file) {
 		Map<Integer, List<GroupController>> controllers = new HashMap<>();
-		XMLInputFactory factory = xmlFactory();
-		try (FileInputStream stream = new FileInputStream(file)) {
-			XMLStreamReader reader = factory.createXMLStreamReader(stream);
+		return readXml(file, "Failed to load retail group controllers from ", reader -> {
 			Set<Integer> ids = new HashSet<>();
 			while (reader.hasNext()) {
 				if (reader.next() == XMLStreamConstants.START_ELEMENT && reader.getLocalName().equals("controller")) {
@@ -284,18 +272,13 @@ final class RetailAiDefinitionLoader {
 						attribute(reader, "exit_alias", "")));
 				}
 			}
-			reader.close();
 			return controllers;
-		} catch (Exception e) {
-			throw new IllegalStateException("Failed to load retail group controllers from " + file.getPath(), e);
-		}
+		});
 	}
 
 	private static Map<Integer, NpcScore> loadNpcScores(File file) {
 		Map<Integer, NpcScore> scores = new HashMap<>();
-		XMLInputFactory factory = xmlFactory();
-		try (FileInputStream stream = new FileInputStream(file)) {
-			XMLStreamReader reader = factory.createXMLStreamReader(stream);
+		return readXml(file, "Failed to load retail NPC scores from ", reader -> {
 			while (reader.hasNext()) {
 				if (reader.next() == XMLStreamConstants.START_ELEMENT && reader.getLocalName().equals("npc_score")) {
 					int npcId = Integer.parseInt(attribute(reader, "npc_id"));
@@ -309,18 +292,13 @@ final class RetailAiDefinitionLoader {
 					}
 				}
 			}
-			reader.close();
 			return scores;
-		} catch (Exception e) {
-			throw new IllegalStateException("Failed to load retail NPC scores from " + file.getPath(), e);
-		}
+		});
 	}
 
 	private static Map<Integer, DirectPortal> loadDirectPortals(File file) {
 		Map<Integer, DirectPortal> portals = new HashMap<>();
-		XMLInputFactory factory = xmlFactory();
-		try (FileInputStream stream = new FileInputStream(file)) {
-			XMLStreamReader reader = factory.createXMLStreamReader(stream);
+		return readXml(file, "Failed to load retail direct portals from ", reader -> {
 			int id = 0;
 			String name = null;
 			int time = 0, count = 0, minLevel = 0, maxLevel = 0, groupId = 0, invadeType = 0;
@@ -379,18 +357,13 @@ final class RetailAiDefinitionLoader {
 					}
 				}
 			}
-			reader.close();
 			return portals;
-		} catch (Exception e) {
-			throw new IllegalStateException("Failed to load retail direct portals from " + file.getPath(), e);
-		}
+		});
 	}
 
 	private static Map<Integer, Map<String, List<LocationAliasPoint>>> loadLocationAliases(File file) {
 		Map<Integer, Map<String, List<LocationAliasPoint>>> aliases = new HashMap<>();
-		XMLInputFactory factory = xmlFactory();
-		try (FileInputStream stream = new FileInputStream(file)) {
-			XMLStreamReader reader = factory.createXMLStreamReader(stream);
+		return readXml(file, "Failed to load retail AI location aliases from ", reader -> {
 			int worldId = 0;
 			String name = null;
 			List<LocationAliasPoint> points = null;
@@ -412,18 +385,13 @@ final class RetailAiDefinitionLoader {
 					}
 				}
 			}
-			reader.close();
 			return aliases;
-		} catch (Exception e) {
-			throw new IllegalStateException("Failed to load retail AI location aliases from " + file.getPath(), e);
-		}
+		});
 	}
 
 	private static Map<Integer, String> loadSkillCategories(File file) {
 		Map<Integer, String> categories = new HashMap<>();
-		XMLInputFactory factory = xmlFactory();
-		try (FileInputStream stream = new FileInputStream(file)) {
-			XMLStreamReader reader = factory.createXMLStreamReader(stream);
+		return readXml(file, "Failed to load retail skill categories from ", reader -> {
 			while (reader.hasNext()) {
 				if (reader.next() == XMLStreamConstants.START_ELEMENT && reader.getLocalName().equals("skill")) {
 					int id = Integer.parseInt(attribute(reader, "id"));
@@ -432,20 +400,15 @@ final class RetailAiDefinitionLoader {
 					}
 				}
 			}
-			reader.close();
 			return categories;
-		} catch (Exception e) {
-			throw new IllegalStateException("Failed to load retail skill categories from " + file.getPath(), e);
-		}
+		});
 	}
 
 	private static ConditionSpawns loadConditionSpawns(File file) {
 		Map<Integer, List<ConditionSpawn>> spawns = new HashMap<>();
 		Map<Integer, Set<String>> variables = new HashMap<>();
 		Map<String, Integer> worldIdsByName = new HashMap<>();
-		XMLInputFactory factory = xmlFactory();
-		try (FileInputStream stream = new FileInputStream(file)) {
-			XMLStreamReader reader = factory.createXMLStreamReader(stream);
+		return readXml(file, "Failed to load retail condition spawns from ", reader -> {
 			int worldId = 0;
 			int conditionId = 0;
 			String expression = null;
@@ -562,13 +525,10 @@ final class RetailAiDefinitionLoader {
 					}
 				}
 			}
-			reader.close();
 			Map<Integer, Set<String>> immutableVariables = new HashMap<>();
 			variables.forEach((id, names) -> immutableVariables.put(id, Set.copyOf(names)));
 			return new ConditionSpawns(spawns, immutableVariables, worldIdsByName);
-		} catch (Exception e) {
-			throw new IllegalStateException("Failed to load retail condition spawns from " + file.getPath(), e);
-		}
+		});
 	}
 
 	private static Map<String, Pattern> loadPatterns(File directory) {
@@ -602,8 +562,7 @@ final class RetailAiDefinitionLoader {
 	}
 
 	private static void loadPatterns(File file, XMLInputFactory factory, Map<String, Pattern> patterns) {
-		try (FileInputStream stream = new FileInputStream(file)) {
-			XMLStreamReader reader = factory.createXMLStreamReader(stream);
+		readXml(file, factory, "Failed to load retail AI patterns from ", reader -> {
 			ArrayDeque<Node> stack = new ArrayDeque<>();
 			while (reader.hasNext()) {
 				int event = reader.next();
@@ -626,10 +585,8 @@ final class RetailAiDefinitionLoader {
 					}
 				}
 			}
-			reader.close();
-		} catch (Exception e) {
-			throw new IllegalStateException("Failed to load retail AI patterns from " + file.getPath(), e);
-		}
+			return null;
+		});
 	}
 
 	/**
@@ -709,9 +666,7 @@ final class RetailAiDefinitionLoader {
 		Map<Integer, Npc> npcs = new HashMap<>();
 		Map<Integer, com.aionemu.gameserver.dataholders.NpcPathBehaviorData.Behavior> pathBehaviors =
 			new HashMap<>();
-		XMLInputFactory factory = xmlFactory();
-		try (FileInputStream stream = new FileInputStream(file)) {
-			XMLStreamReader reader = factory.createXMLStreamReader(stream);
+		return readXml(file, "Failed to load retail NPC AI mappings from ", reader -> {
 			while (reader.hasNext()) {
 				if (reader.next() == XMLStreamConstants.START_ELEMENT && reader.getLocalName().equals("npc")) {
 					int id = Integer.parseInt(attribute(reader, "id"));
@@ -737,29 +692,21 @@ final class RetailAiDefinitionLoader {
 					}
 				}
 			}
-			reader.close();
 			return new NpcMappings(npcs, pathBehaviors);
-		} catch (Exception e) {
-			throw new IllegalStateException("Failed to load retail NPC AI mappings from " + file.getPath(), e);
-		}
+		});
 	}
 
 	private static Map<String, Integer> loadStrings(File file) {
 		Map<String, Integer> strings = new HashMap<>();
-		XMLInputFactory factory = xmlFactory();
-		try (FileInputStream stream = new FileInputStream(file)) {
-			XMLStreamReader reader = factory.createXMLStreamReader(stream);
+		return readXml(file, "Failed to load retail AI strings from ", reader -> {
 			while (reader.hasNext()) {
 				if (reader.next() == XMLStreamConstants.START_ELEMENT && reader.getLocalName().equals("string")) {
 					strings.put(attribute(reader, "name").toLowerCase(Locale.ROOT),
 						Integer.parseInt(attribute(reader, "id")));
 				}
 			}
-			reader.close();
 			return strings;
-		} catch (Exception e) {
-			throw new IllegalStateException("Failed to load retail AI strings from " + file.getPath(), e);
-		}
+		});
 	}
 
 	private static Areas loadAreas(File file) {
@@ -769,9 +716,7 @@ final class RetailAiDefinitionLoader {
 		Map<Integer, List<LimitArea>> limitAreas = new HashMap<>();
 		Map<Integer, List<GroupControlArea>> groupControlAreas = new HashMap<>();
 		Map<Integer, Map<Integer, List<Area>>> skillAreas = new HashMap<>();
-		XMLInputFactory factory = xmlFactory();
-		try (FileInputStream stream = new FileInputStream(file)) {
-			XMLStreamReader reader = factory.createXMLStreamReader(stream);
+		return readXml(file, "Failed to load retail AI areas from ", reader -> {
 			int worldId = 0;
 			String name = null;
 			int id = 0;
@@ -862,10 +807,49 @@ final class RetailAiDefinitionLoader {
 					}
 				}
 			}
-			reader.close();
 			return new Areas(areas, resurrectAreas, questAreas, limitAreas, groupControlAreas, skillAreas);
+		});
+	}
+
+	@FunctionalInterface
+	private interface XmlBody<T> {
+
+		T read(XMLStreamReader reader) throws Exception;
+	}
+
+	/**
+	 * 打开单个 XML 文件并执行 StAX 解析体，统一关闭流与异常包装。
+	 * Opens one XML file, runs the StAX body, and centralizes stream closing and exception wrapping.
+	 *
+	 * @param <T>            解析结果类型 / parsed result type
+	 * @param file           XML 文件 / XML file
+	 * @param failurePrefix  失败日志前缀 / failure message prefix
+	 * @param body           解析体 / parsing body
+	 * @return 解析结果 / parsed result
+	 */
+	private static <T> T readXml(File file, String failurePrefix, XmlBody<T> body) {
+		return readXml(file, xmlFactory(), failurePrefix, body);
+	}
+
+	/**
+	 * 使用调用方提供的 StAX 工厂打开单个 XML 文件并执行解析体。
+	 * Opens one XML file with the caller-provided StAX factory and runs the parsing body.
+	 *
+	 * @param <T>            解析结果类型 / parsed result type
+	 * @param file           XML 文件 / XML file
+	 * @param factory        StAX 工厂 / StAX factory
+	 * @param failurePrefix  失败日志前缀 / failure message prefix
+	 * @param body           解析体 / parsing body
+	 * @return 解析结果 / parsed result
+	 */
+	private static <T> T readXml(File file, XMLInputFactory factory, String failurePrefix, XmlBody<T> body) {
+		try (FileInputStream stream = new FileInputStream(file)) {
+			XMLStreamReader reader = factory.createXMLStreamReader(stream);
+			T result = body.read(reader);
+			reader.close();
+			return result;
 		} catch (Exception e) {
-			throw new IllegalStateException("Failed to load retail AI areas from " + file.getPath(), e);
+			throw new IllegalStateException(failurePrefix + file.getPath(), e);
 		}
 	}
 
