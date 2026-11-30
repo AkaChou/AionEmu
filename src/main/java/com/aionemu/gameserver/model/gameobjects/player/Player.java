@@ -150,7 +150,7 @@ public class Player extends Creature {
 	private LegionMember legionMember;
 	private MacroList macroList;
 	private PlayerSkillList skillList;
-	private PlayerEquippedStigmaList equipped_stigma;
+	private PlayerEquippedStigmaList equipedStigmaList;
 	/**
 	 * 获取 playersfriend 列表。
 	 * Gets this players Friend List
@@ -158,7 +158,7 @@ public class Player extends Creature {
 	 */
 	private FriendList friendList;
 	private BlockList blockList;
-	private PetList toyPetList;
+	private PetList petList;
 	private MinionList minionList;
 	private Mailbox mailbox;
 	private PrivateStore store;
@@ -184,7 +184,7 @@ public class Player extends Creature {
 	private volatile boolean questTraceEnabled = false;
 	private RecipeList recipeList;
 	private List<House> houses;
-	private ResponseRequester requester;
+	private ResponseRequester responseRequester;
 	private boolean lookingForGroup = false;
 	private Storage inventory;
 	private final Storage[] petBag = new Storage[StorageType.PET_BAG_MAX - StorageType.PET_BAG_MIN + 1];
@@ -197,7 +197,7 @@ public class Player extends Creature {
 	private PlayerStatsTemplate playerStatsTemplate;
 	private PlayerSettings playerSettings;
 	private com.aionemu.gameserver.model.team2.group.PlayerGroup playerGroup2;
-	private PlayerAllianceGroup playerAllianceGroup;
+	private PlayerAllianceGroup playerAllianceGroup2;
 	private AbyssRank abyssRank;
 	private NpcFactions npcFactions;
 	private Rates rates;
@@ -217,7 +217,7 @@ public class Player extends Creature {
 	private int flightDistance;
 	private Summon summon;
 	private SummonedObject<?> summonedObj;
-	private Pet toyPet;
+	private Pet pet;
 	private Minion minion;
 	private Kisk kisk;
 	private boolean isResByPlayer = false;
@@ -233,8 +233,8 @@ public class Player extends Creature {
 	private float resPosZ = 0;
 	private boolean underNoFPConsum = false;
 	private boolean isAdminTeleportation = false;
-	private boolean cooldownZero = false;
-	private boolean isUnderInvulnerableWing = false;
+	private boolean coolDownZero = false;
+	private boolean invulnerableWing = false;
 	private boolean isWispable = true;
 	private int abyssRankListUpdateMask = 0;
 	private BindPointPosition bindPoint;
@@ -250,7 +250,7 @@ public class Player extends Creature {
 	private ChainSkills chainSkills;
 	private final Map<AttackStatus, Long> lastCounterSkill = new HashMap<>();
 	private int dualEffectValue = 0;
-	private int rawKillcount = 0;
+	private int rawKillCount = 0;
 	private int spreeLevel = 0;
 	private boolean hasBonus;
 	private int bonusId = 0;
@@ -275,7 +275,7 @@ public class Player extends Creature {
 	 * Set connection of this player
 	 */
 	private AionConnection clientConnection;
-	private FlyPathEntry flyLocationId;
+	private FlyPathEntry currentFlyPath;
 	private long flyStartTime;
 	private EmotionList emotions;
 	private MotionList motions;
@@ -292,8 +292,8 @@ public class Player extends Creature {
 	private ItemUseObserver craftObserver;
 	private List<ActionObserver> rideObservers;
 	private List<ActionObserver> hotTeleObservers;
-	private Protector protectorList;
-	private Conqueror conquerorList;
+	private Protector protectorInfo;
+	private Conqueror conquerorInfo;
 	byte buildingOwnerStates = PlayerHouseOwnerFlags.BUY_STUDIO_ALLOWED.getId();
 	private int battleReturnMap;
 	private float[] battleReturnCoords;
@@ -304,31 +304,31 @@ public class Player extends Creature {
 	public byte prevMoveType;
 	private final PlayerVarDao daoVars = PlayerService.daos().playerVarsDAO();
 	private Map<String, Object> vars = new LinkedHashMap<>();
-	private boolean robot = false;
+	private boolean useRobot = false;
 	private int robotId = 0;
 	public int A_STATION_TYPE = 0;
 	private boolean isOnAStation = false;
 	private int playersBonusId = 0;
-	private int transformModelId;
-	private int transformItemId;
+	private int transformedModelId;
+	private int transformedItemId;
 	private int transformPanelId;
 	private boolean isInWindstream = false;
 	private int silenceReportCount = 0;
 	private boolean isInCrazy;
-	private int rndPoint = 0;
-	private int crazyKillcount = 0;
+	private int rndCrazy = 0;
+	private int crazyKillCount = 0;
 	private int crazyLevel = 0;
 	private F2p f2p;
-	private PlayerCPList cp;
-	private PlayerABList ab;
+	private PlayerCPList CP;
+	private PlayerABList atreianBestiary;
 	private PlayerWardrobeList wardrobe;
-	private PlayerLunaShop lunaShop;
-	private PlayerSweep shugoSweep;
+	private PlayerLunaShop playerLunaShop;
+	private PlayerSweep playerShugoSweep;
 	private int linkedSkill;
 	private int stigmaSet;
 	private int goldenStarOfLodi;
 	private int unkPoint1;
-	private int cp_slot1 = 0, cp_slot2 = 0, cp_slot3 = 0, cp_slot4 = 0, cp_slot5 = 0, cp_slot6 = 0;
+	private int CPSlot1 = 0, CPSlot2 = 0, CPSlot3 = 0, CPSlot4 = 0, CPSlot5 = 0, CPSlot6 = 0;
 	private boolean enchantBoost;
 	private boolean authorizeBoost;
 	/**
@@ -374,7 +374,7 @@ public class Player extends Creature {
 	 * 设置 total kills / Sets the total kills
 	 */
 	private int totalKills = 0;
-	private int arenaKillStreak = 0;
+	private int killStreak = 0;
 	/**
 	 * 返回 bandit kill streak / Returns the bandit kill streak
 	 */
@@ -384,9 +384,9 @@ public class Player extends Creature {
 	 * 是否处于自由混战 / Whether ffa
 	 */
 	private boolean isFFA = false;
-	private int hallOfTenacityCoupleId = 0;
-	private int hallOfTenacityVSId = 0;
-	private int hallOfTenacityOpponentId = 0;
+	private int HOTCoupleId = 0;
+	private int HOTVSId = 0;
+	private int HOTMyOpponentObjId = 0;
 
 	/**
 	 * 是否决斗 / Whether in duel
@@ -446,14 +446,14 @@ public class Player extends Creature {
 		this.playerCommonData = plCommonData;
 		this.playerAppearance = appereance;
 		this.playerAccount = account;
-		this.requester = new ResponseRequester(this);
+		this.responseRequester = new ResponseRequester(this);
 		this.questStateList = new QuestStateList();
 		this.titleList = new TitleList();
 		this.equipmentSettingList = new EquipmentSettingList(this);
 		this.portalCooldownList = new PortalCooldownList(this);
 		this.craftCooldownList = new CraftCooldownList(this);
 		houseObjectCooldownList = new HouseObjectCooldownList(this);
-		this.toyPetList = new PetList(this);
+		this.petList = new PetList(this);
 		this.minionList = new MinionList(this);
 		controller.setOwner(this);
 		moveController = new PlayerMoveController(this);
@@ -462,8 +462,8 @@ public class Player extends Creature {
 		setGameStats(new PlayerGameStats(this));
 		setLifeStats(new PlayerLifeStats(this));
 		inGameShop = new InGameShop();
-		protectorList = new Protector(this);
-		conquerorList = new Conqueror(this);
+		protectorInfo = new Protector(this);
+		conquerorInfo = new Conqueror(this);
 	}
 
 	public boolean isInPlayerMode(PlayerMode mode) {
@@ -497,21 +497,6 @@ public class Player extends Creature {
 		return playerCommonData.getName();
 	}
 
-	public PlayerEquippedStigmaList getEquipedStigmaList() {
-		return equipped_stigma;
-	}
-
-	public void setEquipedStigmaList(PlayerEquippedStigmaList list) {
-		this.equipped_stigma = list;
-	}
-
-	/**
-	 * @return the toyPet
-	 */
-	public Pet getPet() {
-		return toyPet;
-	}
-
 	public boolean isNotGatherable() {
 		return gatherableTimer != 0;
 	}
@@ -523,14 +508,6 @@ public class Player extends Creature {
 		this.gatherableTimer = gatherableTimer;
 	}
 
-	public final PetList getPetList() {
-		return toyPetList;
-	}
-
-	public final MinionList getMinionList() {
-		return minionList;
-	}
-
 	@Override
 	public PlayerLifeStats getLifeStats() {
 		return (PlayerLifeStats) super.getLifeStats();
@@ -539,16 +516,6 @@ public class Player extends Creature {
 	@Override
 	public PlayerGameStats getGameStats() {
 		return (PlayerGameStats) super.getGameStats();
-	}
-
-	/**
-	 * 获取该玩家的 ResponseRequester。
-	 * Gets the ResponseRequester for this player
-	 *
-	 * @return ResponseRequester / response requester
-	 */
-	public ResponseRequester getResponseRequester() {
-		return requester;
 	}
 
 	public boolean isOnline() {
@@ -768,7 +735,7 @@ public class Player extends Creature {
 	}
 
 	public void onLoggedOut() {
-		requester.denyAll();
+		responseRequester.denyAll();
 		friendList.setStatus(FriendList.Status.OFFLINE, getCommonData());
 	}
 
@@ -868,10 +835,6 @@ public class Player extends Creature {
 		return regularWarehouse;
 	}
 
-	public void setFlyState(int flyState) {
-		this.flyState = flyState;
-	}
-
 	/**
 	 * @return the isInPrison
 	 */
@@ -902,7 +865,7 @@ public class Player extends Creature {
 	}
 
 	public void setCurrentFlypath(FlyPathEntry path) {
-		this.flyLocationId = path;
+		this.currentFlyPath = path;
 		if (path != null) {
 			this.flyStartTime = System.currentTimeMillis();
 		} else {
@@ -1142,14 +1105,6 @@ public class Player extends Creature {
 		return isAdminTeleportation;
 	}
 
-	public final boolean isCoolDownZero() {
-		return cooldownZero;
-	}
-
-	public final void setCoolDownZero(boolean cooldownZero) {
-		this.cooldownZero = cooldownZero;
-	}
-
 	public void setPlayerResActivate(boolean isActivated) {
 		this.isResByPlayer = isActivated;
 	}
@@ -1167,19 +1122,11 @@ public class Player extends Creature {
 	}
 
 	public com.aionemu.gameserver.model.team2.alliance.PlayerAlliance getPlayerAlliance2() {
-		return playerAllianceGroup != null ? playerAllianceGroup.getAlliance() : null;
-	}
-
-	public PlayerAllianceGroup getPlayerAllianceGroup2() {
-		return playerAllianceGroup;
+		return playerAllianceGroup2 != null ? playerAllianceGroup2.getAlliance() : null;
 	}
 
 	public boolean isInAlliance2() {
-		return playerAllianceGroup != null;
-	}
-
-	public void setPlayerAllianceGroup2(PlayerAllianceGroup playerAllianceGroup) {
-		this.playerAllianceGroup = playerAllianceGroup;
+		return playerAllianceGroup2 != null;
 	}
 
 	public final boolean isInLeague() {
@@ -1209,22 +1156,6 @@ public class Player extends Creature {
 	 */
 	public final int getCurrentTeamId() {
 		return isInTeam() ? getCurrentTeam().getTeamId() : 0;
-	}
-
-	public Protector getProtectorInfo() {
-		return protectorList;
-	}
-
-	public void setProtectorInfo(Protector protector) {
-		protectorList = protector;
-	}
-
-	public Conqueror getConquerorInfo() {
-		return conquerorList;
-	}
-
-	public void setConquerorInfo(Conqueror conqueror) {
-		conquerorList = conqueror;
 	}
 
 	public void setEditMode(boolean edit_mode) {
@@ -1338,24 +1269,12 @@ public class Player extends Creature {
 		return ItemAttackType.PHYSICAL;
 	}
 
-	public FlyPathEntry getCurrentFlyPath() {
-		return flyLocationId;
-	}
-
 	public void setUnWispable() {
 		this.isWispable = false;
 	}
 
 	public void setWispable() {
 		this.isWispable = true;
-	}
-
-	public boolean isInvulnerableWing() {
-		return this.isUnderInvulnerableWing;
-	}
-
-	public void setInvulnerableWing(boolean value) {
-		this.isUnderInvulnerableWing = value;
 	}
 
 	public void resetAbyssRankListUpdated() {
@@ -1475,14 +1394,6 @@ public class Player extends Creature {
 
 	public boolean isLooting() {
 		return lootingNpcOid != 0;
-	}
-
-	public final boolean isMentor() {
-		return isMentor;
-	}
-
-	public final void setMentor(boolean isMentor) {
-		this.isMentor = isMentor;
 	}
 
 	@Override
@@ -1615,14 +1526,6 @@ public class Player extends Creature {
 		return PlayerTags.getCustomTag(this, isForChatCommands);
 	}
 
-	public int getRawKillCount() {
-		return rawKillcount;
-	}
-
-	public void setRawKillCount(int count) {
-		rawKillcount = count;
-	}
-
 	/**
 	 * 标记玩家处于服务加成（Service Buff）状态；由 ServiceBuff 启停调用。
 	 * Marks the player as under a service buff; toggled by ServiceBuff.
@@ -1631,62 +1534,6 @@ public class Player extends Creature {
 	 */
 	public void setBonus(boolean hasBonus) {
 		this.hasBonus = hasBonus;
-	}
-
-	public boolean isUseRobot() {
-		return robot;
-	}
-
-	public void setUseRobot(boolean robot) {
-		this.robot = robot;
-	}
-
-	public int getTransformedModelId() {
-		return transformModelId;
-	}
-
-	public void setTransformedModelId(int id) {
-		transformModelId = id;
-	}
-
-	public int getTransformedItemId() {
-		return transformItemId;
-	}
-
-	public void setTransformedItemId(int id) {
-		transformItemId = id;
-	}
-
-	public int getRndCrazy() {
-		return rndPoint;
-	}
-
-	public void setRndCrazy(int rnd) {
-		rndPoint = rnd;
-	}
-
-	public int getCrazyKillCount() {
-		return crazyKillcount;
-	}
-
-	public void setCrazyKillCount(int count) {
-		crazyKillcount = count;
-	}
-
-	public PlayerCPList getCP() {
-		return cp;
-	}
-
-	public void setCP(PlayerCPList cp) {
-		this.cp = cp;
-	}
-
-	public PlayerABList getAtreianBestiary() {
-		return ab;
-	}
-
-	public void setAtreianBestiary(PlayerABList ab) {
-		this.ab = ab;
 	}
 
 	public void setHotTeleObservers(ActionObserver observer) {
@@ -1698,22 +1545,6 @@ public class Player extends Creature {
 
 	public PlayerUpgradeArcade getUpgradeArcade() {
 		return playerCommonData.getUpgradeArcade();
-	}
-
-	public void setPlayerLunaShop(PlayerLunaShop pls) {
-		this.lunaShop = pls;
-	}
-
-	public PlayerLunaShop getPlayerLunaShop() {
-		return lunaShop;
-	}
-
-	public PlayerSweep getPlayerShugoSweep() {
-		return shugoSweep;
-	}
-
-	public void setPlayerShugoSweep(PlayerSweep ps) {
-		this.shugoSweep = ps;
 	}
 
 	public boolean isArchDaeva() {
@@ -1734,54 +1565,6 @@ public class Player extends Creature {
 
 	public void setCPStep(int step) {
 		getCommonData().setCPStep(step);
-	}
-
-	public int getCPSlot1() {
-		return cp_slot1;
-	}
-
-	public void setCPSlot1(int point) {
-		this.cp_slot1 = point;
-	}
-
-	public int getCPSlot2() {
-		return cp_slot2;
-	}
-
-	public void setCPSlot2(int point) {
-		this.cp_slot2 = point;
-	}
-
-	public int getCPSlot3() {
-		return cp_slot3;
-	}
-
-	public void setCPSlot3(int point) {
-		this.cp_slot3 = point;
-	}
-
-	public int getCPSlot4() {
-		return cp_slot4;
-	}
-
-	public void setCPSlot4(int point) {
-		this.cp_slot4 = point;
-	}
-
-	public int getCPSlot5() {
-		return cp_slot5;
-	}
-
-	public void setCPSlot5(int point) {
-		this.cp_slot5 = point;
-	}
-
-	public int getCPSlot6() {
-		return cp_slot6;
-	}
-
-	public void setCPSlot6(int point) {
-		this.cp_slot6 = point;
 	}
 
 	public void clearJoinRequest() {
@@ -1949,24 +1732,10 @@ public class Player extends Creature {
 	}
 
 	/**
-	 * 返回 kill streak / Returns the kill streak
-	 */
-	public int getKillStreak() {
-		return arenaKillStreak;
-	}
-
-	/**
-	 * 设置 kill streak / Sets the kill streak
-	 */
-	public void setKillStreak(int killStreak) {
-		arenaKillStreak = killStreak;
-	}
-
-	/**
 	 * 设置强盗连杀 / setbandit Kill Streak.
 	 */
-	public void setbanditKillStreak(int killStreak) {
-		banditKillStreak = killStreak;
+	public void setbanditKillStreak(int value) {
+		banditKillStreak = value;
 	}
 
 	/**
@@ -1997,50 +1766,8 @@ public class Player extends Creature {
 		return getCommonData().getFloor();
 	}
 
-	/**
-	 * 设置 hot couple id / Sets the hot couple id
-	 */
-	public void setHOTCoupleId(int id) {
-		hallOfTenacityCoupleId = id;
-	}
-
-	/**
-	 * 返回 hot couple id / Returns the hot couple id
-	 */
-	public int getHOTCoupleId() {
-		return hallOfTenacityCoupleId;
-	}
-
-	/**
-	 * 设置 hotvs id / Sets the hotvs id
-	 */
-	public void setHOTVSId(int id) {
-		hallOfTenacityVSId = id;
-	}
-
-	/**
-	 * 返回 hotvs id / Returns the hotvs id
-	 */
-	public int getHOTVSId() {
-		return hallOfTenacityVSId;
-	}
-
-	/**
-	 * 设置 hot my opponent obj id / Sets the hot my opponent obj id
-	 */
-	public void setHOTMyOpponentObjId(int id) {
-		hallOfTenacityOpponentId = id;
-	}
-
-	/**
-	 * 返回 hot my opponent obj id / Returns the hot my opponent obj id
-	 */
-	public int getHOTMyOpponentObjId() {
-		return hallOfTenacityOpponentId;
-	}
-
 	// 竞赛活动部分 / competiton event part
-	private GoldArenaRank arenaGoldrank;
+	private GoldArenaRank arenaGoldRank;
 	/**
 	 * 获取高塔军阶。 / Returns the tower rank.
 	 */
@@ -2050,20 +1777,6 @@ public class Player extends Creature {
 	 * 返回 tenacity rank / Returns the tenacity rank
 	 */
 	private ArenaOfTenacityRank tenacityRank;
-
-	/**
-	 * 返回 arena gold rank / Returns the arena gold rank
-	 */
-	public GoldArenaRank getArenaGoldRank() {
-		return arenaGoldrank;
-	}
-
-	/**
-	 * 设置 arena gold rank / Sets the arena gold rank
-	 */
-	public void setArenaGoldRank(GoldArenaRank gar) {
-		this.arenaGoldrank = gar;
-	}
 
 	/**
 	 * 获取6v6排名 / Get 6 v 6 Rank

@@ -573,19 +573,21 @@ protected List<Npc> getNpcs(int npcId) {
 | 聚焦测试 | `InstanceHandler*`、`*Instance*Test`、`GeneralInstanceHandler*` 全绿 |
 | 全量测试 | 相对 B0 的 4,392/0/0 无新增 failure/error |
 
-### 8.5 B1b/B1c/B1d 执行与 B15 预告
+### 8.5 B1b/B1c/B1d/B2 执行与 B15 预告
 
 **B1b 已完成并提交（2026-11-30，`744866439`）**：`NpcAI2` 新增 `protected void despawnNpc(int)` 与 `protected void despawnNpc(Npc)`；删除 AI 侧 63 个 `despawnNpc(int)` 与 3 个 `despawnNpc(Npc)`，清理 106 个未使用 import。3 个 `AI2Actions.killSilently(this, npc)` 变体保留并改名为 `despawnNpcSilently`，2 个无参硬编码 ID 方法保留。共 72 个文件、+63/−758 行；IDEA build 通过，`PriestAI2Test` 1/1、`RetailWindstreamEngineTest` 1/1 通过。
 
 **B1c 已完成并提交（2026-11-30，`3b2e47f2e`）**：`GeneralInstanceHandler` 新增 4 个 `sp(...)` 重载（6/8/9 参与 walker）、`sendMsgByRace(int,Race,int)`、`trackScheduledTask(Future<?>)` 钩子；删除 113 个 `sp` 与 82 个占位方法（共 195 个），29 个任务列表类覆写钩子，52 个文件清理未使用 import。`ShugoImperialTombInstance` 保留自定义生命周期但改为 `@Override` 返回 `Future<?>`；`CrucibleChallengeInstance`/`EmpyreanCrucibleInstance` 的 3 个 private `sp` 改名 `scheduleSpawn`（73+281 个调用点同步）。共 86 个文件、+806/−4,984 行；IDEA build 通过，`ArenaOfTenacityInstanceTest` 1/1、`BeshmundirTempleInstanceTest` 1/1、`FissureOfOblivionInstanceTest` 4/4、`TalocsHollowInstanceTest` 3/3、`ShugoImperialTombInstanceTest` 6/6 通过；全量测试 4,392/0 failures/0 errors/9 skipped，与 B0 基线一致。
 
-**B1d 已完成（待提交，2026-11-30）**：`GeneralInstanceHandler` 新增 `sendMsg(String)` 与 `sendMessage(int,long)`；删除 28 个 `sendMsg(String)` 与 14 个 `sendMessage(int,long)`，共 42 个方法、30 个文件、+70/−556 行。`LinkgateFoundryInstance` 的 lambda 版与匿名 `Visitor` 版语义一致，一并收敛。IDEA build 通过，`TalocsHollowInstanceTest` 3/3 通过。
+**B1d 已完成并提交（2026-11-30，`5d6eb47c2`）**：`GeneralInstanceHandler` 新增 `sendMsg(String)` 与 `sendMessage(int,long)`；删除 28 个 `sendMsg(String)` 与 14 个 `sendMessage(int,long)`，共 42 个方法、30 个文件、+70/−556 行。`LinkgateFoundryInstance` 的 lambda 版与匿名 `Visitor` 版语义一致，一并收敛。IDEA build 通过，`TalocsHollowInstanceTest` 3/3 通过；提交共 32 个文件、+86/−568 行（含 2 个 docs）。
+
+**B2 已完成（待提交，2026-11-30）**：Player 的 202 个访问器样式方法中识别 78 个纯直读/直写；采用“字段改名使 Lombok 生成名与现有公共方法同名”的 API 归一化路线，删除 62 个手写访问器、重命名 26 行字段声明，并同步 `VisibleObjectSpawner.java:957`、`PetSpawnService.java:137` 的 `setToyPet` 调用。为保护反射/测试契约，`playerCommonData`/`regularWarehouse` 及其 `getCommonData()`/`getWarehouse()` 保留；`getAdminTeleportation`、`getResStatus`/`setPlayerResActivate`、`getIsFlyingBeforeDeath`/`setIsFlyingBeforeDeath`、`isInEditMode`/`setEditMode`、`isInResPostState`/`setResPosState`、`setUnWispable`/`setWispable`、`setIsThieves`、`setSprintMode`、`setBonus` 保留为非标准 API。共 3 个文件、+38/−325 行；IDEA build 通过；全量测试 4,392/0 failures/0 errors/9 skipped，与 B0 基线一致。
 
 - **B15**：302 处 `doOnAllPlayers(new Visitor<>(){...})` 只做局部 lambda 化，不跨类抽基类；Hall/Arena 两个无调用的 `sendMsg(int,Race,int)` 与其余死代码一起评估删除。
 
 ### 8.6 回滚
 
-B1a 单独一个提交；若全量测试出现任何新增 failure/error，`git revert` 该提交即可回到 B0 基线。B1b/B1c/B1d 各自独立提交，不混合字段上移与调度语义改动。
+B1a 单独一个提交；若全量测试出现任何新增 failure/error，`git revert` 该提交即可回到 B0 基线。B1b/B1c/B1d 各自独立提交，不混合字段上移与调度语义改动。B2 单独提交；若全量测试出现新增 failure/error，`git revert` B2 提交即可回到 B1d 的 Player API。
 
 ## 九、待确认与风险
 
@@ -608,4 +610,4 @@ B0 已完成，可作为 B1 的干净起点：
 - B1a 的范围、字段/方法上移位置、4 个继承引用点、82 个销毁覆写与 1 个 `super` 调用均已核对；B1a 不改 `InstanceHandler` 接口、不改消息通道、不改调度语义。
 - 未修改任何生产代码（B0 时）；B1a/B1b/B1c 已随后执行，执行结果见方案文档 B1 状态。
 
-**下一步**：B1a 已完成（`GeneralInstanceHandler` 加字段/两个方法 → 删 67 个字段声明与 73 个 `despawnNpc(Npc)` → 保留 `CrucibleSpireInstance.getNpcs`），B1b 已完成并提交（AI 的 `despawnNpc(int)`/`despawnNpc(Npc)` → `NpcAI2`，3 个 killSilently 变体改名保留），B1c 已完成（`sp` 4 个重载/占位方法 → `GeneralInstanceHandler`，29 个任务钩子，195 个方法删除，build + 5 个聚焦测试 + 全量 4,392/0/0/9 通过，已提交 `3b2e47f2e`）；B1d 已完成（`sendMsg(String)`/`sendMessage(int,long)` → 基类，42 个方法删除，build + `TalocsHollowInstanceTest` 3/3 通过，待提交）；四者均通过 build 与聚焦测试。下一步 B2。
+**下一步**：B1a 已完成（`GeneralInstanceHandler` 加字段/两个方法 → 删 67 个字段声明与 73 个 `despawnNpc(Npc)` → 保留 `CrucibleSpireInstance.getNpcs`），B1b 已完成并提交（AI 的 `despawnNpc(int)`/`despawnNpc(Npc)` → `NpcAI2`，3 个 killSilently 变体改名保留），B1c 已完成并提交（`sp` 4 个重载/占位方法 → `GeneralInstanceHandler`，29 个任务钩子，195 个方法删除，build + 5 个聚焦测试 + 全量 4,392/0/0/9 通过，`3b2e47f2e`）；B1d 已完成并提交（`sendMsg(String)`/`sendMessage(int,long)` → 基类，42 个方法删除，build + `TalocsHollowInstanceTest` 3/3 通过，`5d6eb47c2`）；B2 已完成（Player 62 个访问器删除、26 行字段重命名，build + 全量 4,392/0/0/9 通过，待提交）。下一步 B3。

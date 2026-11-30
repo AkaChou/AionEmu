@@ -134,7 +134,7 @@ public class PetSpawnService {
 			}
 			toyPet.getCommonData().savePetMoodData();
 
-			player.setToyPet(null);
+			player.setPet(null);
 			toyPet.getController().delete();
 		}
 	}

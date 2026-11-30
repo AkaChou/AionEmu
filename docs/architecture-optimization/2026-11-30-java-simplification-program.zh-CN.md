@@ -279,7 +279,9 @@
 
 > **B1c 执行状态（2026-11-30）**：已完成并提交 `3b2e47f2e refactor(instance): hoist shared delayed-spawn helpers`。`GeneralInstanceHandler` 新增 6 个 `protected` 成员：4 个 `sp(...)` 重载（6/8/9 参 + walker）、`sendMsgByRace(int,Race,int)` 与 `trackScheduledTask(Future<?>)` 钩子；4 个 `sp` 与占位方法均返回 `Future<?>`，默认钩子原样返回，任务列表子类覆写钩子完成 `xxxTask.add(task); return task;`。删除 113 个 `sp` 与 82 个占位方法（共 195 个），29 个任务列表类新增钩子，52 个文件清理未使用 import；`ShugoImperialTombInstance` 保留自定义生命周期但改为 `@Override` 返回 `Future<?>`，`CrucibleChallengeInstance`/`EmpyreanCrucibleInstance` 的 3 个 private `sp` 改名 `scheduleSpawn`（73+281 个调用点同步）。共 86 个文件、+806/−4,984 行。IDEA build 通过；`ArenaOfTenacityInstanceTest` 1/1、`BeshmundirTempleInstanceTest` 1/1、`FissureOfOblivionInstanceTest` 4/4、`TalocsHollowInstanceTest` 3/3、`ShugoImperialTombInstanceTest` 6/6 通过；全量测试 4,392/0 failures/0 errors/9 skipped，与 B0 基线一致。
 
-> **B1d 执行状态（2026-11-30）**：已完成（待提交）。`GeneralInstanceHandler` 新增 `protected void sendMsg(String)`（副本内居中白色文本）与 `protected void sendMessage(int,long)`（延迟系统消息，0 延迟立即发送）；删除 28 个 `sendMsg(String)` 与 14 个 `sendMessage(int,long)`，共 42 个方法、30 个文件、+70/−556 行。`LinkgateFoundryInstance` 的 lambda 版与其余类的匿名 `Visitor` 版语义一致，一并收敛。IDEA build 通过；`TalocsHollowInstanceTest` 3/3 通过。302 处 `doOnAllPlayers(new Visitor<>(){...})` 与 Hall/Arena 两个无调用的 `sendMsg(int,Race,int)` 不在本批硬做，留到 B15 局部 lambda/死代码清理。B1d 未提交。
+> **B1d 执行状态（2026-11-30）**：已完成并提交 `5d6eb47c2 refactor(instance): hoist shared instance message helpers`。`GeneralInstanceHandler` 新增 `protected void sendMsg(String)`（副本内居中白色文本）与 `protected void sendMessage(int,long)`（延迟系统消息，0 延迟立即发送）；删除 28 个 `sendMsg(String)` 与 14 个 `sendMessage(int,long)`，共 42 个方法、30 个文件、+70/−556 行。`LinkgateFoundryInstance` 的 lambda 版与其余类的匿名 `Visitor` 版语义一致，一并收敛。IDEA build 通过；`TalocsHollowInstanceTest` 3/3 通过。302 处 `doOnAllPlayers(new Visitor<>(){...})` 与 Hall/Arena 两个无调用的 `sendMsg(int,Race,int)` 不在本批硬做，留到 B15 局部 lambda/死代码清理。提交共 32 个文件、+86/−568 行（含 2 个 docs）。
+
+> **B2 执行状态（2026-11-30）**：已完成（待提交）。Player 的 202 个访问器样式方法中识别 78 个纯直读/直写；采用“字段改名使 Lombok 生成名与现有公共方法同名”的 API 归一化路线，删除 62 个手写访问器、重命名 26 行字段声明，并同步 `VisibleObjectSpawner.java:957`、`PetSpawnService.java:137` 的 `setToyPet` 调用。为保护反射/测试契约，`playerCommonData`/`regularWarehouse` 及其 `getCommonData()`/`getWarehouse()` 保留；`getAdminTeleportation`、`getResStatus`/`setPlayerResActivate`、`getIsFlyingBeforeDeath`/`setIsFlyingBeforeDeath`、`isInEditMode`/`setEditMode`、`isInResPostState`/`setResPosState`、`setUnWispable`/`setWispable`、`setIsThieves`、`setSprintMode`、`setBonus` 保留为非标准 API。共 3 个文件、+38/−325 行；IDEA build 通过；全量测试 4,392/0 failures/0 errors/9 skipped，与 B0 基线一致。
 
 **横切 L 轨（不单独计批，随所有批次执行）**：
 
@@ -355,7 +357,7 @@
 - 最长方法（非数据表）：**7,259 / 1,384 / 1,201 / 1,155 / 993 行 → 全部 ≤60 行**；数据表类（`SM_SYSTEM_MESSAGE`、外置后的 `AggressiveNpcAI2`）不受方法长度目标约束，但必须外置为资源/注册表。
 - 副本重复辅助方法：83/76/119/21 个定义（副本内同体 67/76/56/16）→ **基类 1 份 + 差异版本显式命名**（`sendMsg` 通道不混用）。
 - 三对同构副本：→ **3 个基类 + 3 个薄变体**。
-- `Player` 手写访问器：73 getter/66 setter；其中 **81 个纯直读/直写 → 0**（命名不匹配/委派/有逻辑的访问器保留）。
+- `Player` 手写访问器：73 getter/66 setter；其中 **81 个纯直读/直写 → 实际删除 62 个**（其余因命名不匹配、非标准 API、反射契约或委派语义保留）。
 - 公共 API 演进必须有严格测试/golden 兜底；没有兜底的保持旧签名或桥接。
 - Spring 强制依赖：本轮触及的 Bean 中 `private final` + `@RequiredArgsConstructor` 覆盖率 **100%**；新增/修改代码字段注入 **0**；可选/生命周期依赖例外逐条记录。
 - Lombok：不新增 `@Data`；现有 `@Data` 文件若被批次触及，按 5 项排查决定是否收窄为 `@Getter/@Setter`。
@@ -426,8 +428,8 @@
 ### 12.3 首批（Wave 1）建议顺序
 
 1. **B0 基线**：已完成（2026-11-30，1,089 测试类/4,392 测试/0 failure/0 error/9 skipped；静态/重复/golden/Lombok 均已入库）。
-2. **B1 副本辅助方法**：B1a 已完成（`isInstanceDestroyed`、`despawnNpc(Npc)`、`getNpcs(int)`，build + 聚焦测试通过）；B1b 已完成并提交（AI 的 `despawnNpc(int)`/`despawnNpc(Npc)` 上移 `NpcAI2`）；B1c 已完成（`sp` 4 个重载与 `sendMsgByRace` 上移，195 个方法删除、29 个任务钩子、build + 5 个聚焦测试 + 全量 4,392/0/0/9 通过，已提交 `3b2e47f2e`）；B1d 已完成（`sendMsg(String)`/`sendMessage(int,long)` 上移，42 个方法删除、build + `TalocsHollowInstanceTest` 3/3 通过，待提交）；B15 再处理 302 处 `doOnAllPlayers` 匿名类与 Hall/Arena 两个无调用方法。
-3. **B2 Player 访问器**：按“无逻辑/有逻辑/反射语义”三类逐方法核对；只删 81 个纯直读/直写。
+2. **B1 副本辅助方法**：B1a 已完成（`isInstanceDestroyed`、`despawnNpc(Npc)`、`getNpcs(int)`，build + 聚焦测试通过）；B1b 已完成并提交（AI 的 `despawnNpc(int)`/`despawnNpc(Npc)` 上移 `NpcAI2`）；B1c 已完成并提交（`sp` 4 个重载与 `sendMsgByRace` 上移，195 个方法删除、29 个任务钩子、build + 5 个聚焦测试 + 全量 4,392/0/0/9 通过，`3b2e47f2e`）；B1d 已完成并提交（`sendMsg(String)`/`sendMessage(int,long)` 上移，42 个方法删除、build + `TalocsHollowInstanceTest` 3/3 通过，`5d6eb47c2`）；B15 再处理 302 处 `doOnAllPlayers` 匿名类与 Hall/Arena 两个无调用方法。
+3. **B2 Player 访问器**：按“无逻辑/有逻辑/反射语义”三类逐方法核对；实际删除 62 个可被 Lombok 完全替代者（78 个纯访问器中其余因命名不匹配/非标准 API 保留），并重命名 26 行字段声明。
 4. **B3 XML 工具**：先 `QuestXmlBlockExpander` 的 16 个 helper/3 文件，再 6 个 SAX override；异常文本/fail code 参数化。
 5. **B4 DAO/commons**：只做 `intValue(Integer)`/`toInt(Object)` 与 LS 精确 catch；`writeS` 三种 null 契约、`CompetitionRanking`/`AbyssRank` 语义不同，保持现状。
 

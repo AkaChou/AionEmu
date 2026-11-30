@@ -954,7 +954,7 @@ public class VisibleObjectSpawner {
 		PetController controller = new PetController();
 		Pet pet = new Pet(petTemplate, controller, petCommonData, player);
 		pet.setKnownlist(new PlayerAwareKnownList(pet));
-		player.setToyPet(pet);
+		player.setPet(pet);
 		float x = player.getX();
 		float y = player.getY();
 		float z = player.getZ();
