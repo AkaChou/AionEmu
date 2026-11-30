@@ -155,7 +155,7 @@ public class LegionService {
 		}
 	}
 
-	private World getWorld() {
+	World getWorld() {
 		return world != null ? world : World.getInstance();
 	}
 
@@ -513,101 +513,15 @@ public class LegionService {
 	}
 
 	/**
-	 * 处理自我介绍变更。
-	 * This method will handle the changement of a self intro
-	 * active player
-	 *
-	 * @param newSelfIntro 新自我介绍 / new self intro
-	 */
-	private void changeSelfIntro(Player activePlayer, String newSelfIntro) {
-		if (restrictions().canChangeSelfIntro(activePlayer, newSelfIntro)) {
-			LegionMember legionMember = activePlayer.getLegionMember();
-			legionMember.setSelfIntro(newSelfIntro);
-			PacketSendUtility.broadcastPacketToLegion(legionMember.getLegion(),
-				new SM_LEGION_UPDATE_SELF_INTRO(activePlayer.getObjectId(), newSelfIntro));
-			PacketSendUtility.sendPacket(activePlayer, SM_SYSTEM_MESSAGE.STR_GUILD_WRITE_INTRO_DONE);
-		}
-	}
-
-	/**
-	 * 更新军团各职级权限掩码并广播给在线成员。
-	 * Updates rank permission masks for the legion and broadcasts to online members.
-	 * Target legion
-	 *
-	 * @param deputyPermission    副团长权限 / Deputy permissions
-	 * @param centurionPermission 百夫长权限 / Centurion permissions
-	 * @param legionarPermission  军团兵权限 / Legionary permissions
-	 * @param volunteerPermission 志愿兵权限 / Volunteer permissions
-	 */
-	public void changePermissions(Legion legion, short deputyPermission, short centurionPermission,
-								  short legionarPermission, short volunteerPermission) {
-		if (legion.setLegionPermissions(deputyPermission, centurionPermission, legionarPermission,
-			volunteerPermission)) {
-			PacketSendUtility.broadcastPacketToLegion(legion, new SM_LEGION_EDIT(0x02, legion));
-		}
-	}
-
-	/**
-	 * 处理军团升级。
-	 * This method will handle the leveling up of a legion
-	 * active player
-	 */
-	private void requestChangeLevel(Player activePlayer) {
-		if (restrictions().canChangeLevel(activePlayer)) {
-			Legion legion = activePlayer.getLegion();
-			activePlayer.getInventory().decreaseKinah(legion.getKinahPrice());
-			changeLevel(legion, legion.getLegionLevel() + 1, false);
-			addHistory(legion, legion.getLegionLevel() + "", LegionHistoryType.LEVEL_UP);
-		}
-	}
-
-	/**
 	 * 变更军团等级并通知在线成员；可选立即落库。
-	 * Changes the legion level, notifies online members, and optionally persists.
-	 * Target legion
-	 * New level
+	 * Changes the legion level, notifies online members and optionally persists.
 	 *
-	 * @param save 是否立即保存 / Whether to store immediately
+	 * @param legion 军团 / legion
+	 * @param newLevel 新等级 / new level
+	 * @param save 是否立即保存 / whether to persist immediately
 	 */
 	public void changeLevel(Legion legion, int newLevel, boolean save) {
-		legion.setLegionLevel(newLevel);
-		PacketSendUtility.broadcastPacketToLegion(legion, new SM_LEGION_EDIT(0x00, legion));
-		PacketSendUtility.broadcastPacketToLegion(legion, SM_SYSTEM_MESSAGE.STR_GUILD_EVENT_LEVELUP(newLevel));
-		if (save) {
-			storeLegion(legion);
-		}
-	}
-
-	/**
-	 * 处理昵称变更。
-	 * This method will handle the changement of a nickname
-	 * active player
-	 * character name
-	 */
-	private void changeNickname(Player activePlayer, String charName, String newNickname) {
-		Legion legion = activePlayer.getLegion();
-		LegionMember legionMember;
-		Player targetPlayer = getWorld().findPlayer(charName);
-		if (targetPlayer != null) {
-			legionMember = targetPlayer.getLegionMember();
-			if (targetPlayer.getLegion() != legion) {
-				return;
-			}
-		} else {
-			LegionMemberEx memberEx = legionMembers().getLegionMemberEx(charName);
-			if (memberEx == null || memberEx.getLegion() != legion) {
-				return;
-			}
-			legionMember = getLegionMember(memberEx.getObjectId());
-		}
-		if (restrictions().canChangeNickname(legion, legionMember.getObjectId(), newNickname)) {
-			legionMember.setNickname(newNickname);
-			PacketSendUtility.broadcastPacketToLegion(legion,
-				new SM_LEGION_UPDATE_NICKNAME(legionMember.getObjectId(), newNickname));
-			if (targetPlayer == null) {
-				this.legionMemberDAO.storeLegionMember(legionMember.getObjectId(), legionMember);
-			}
-		}
+		settings().changeLevel(legion, newLevel, save);
 	}
 
 	/**
@@ -994,7 +908,7 @@ public class LegionService {
 					legionMembers().appointRank(activePlayer, charName, rank);
 				}
 			}
-			case 0x0F -> changeNickname(activePlayer, charName, newNickname);
+			case 0x0F -> settings().changeNickname(activePlayer, charName, newNickname);
 			default -> {
 			}
 		}
@@ -1011,7 +925,7 @@ public class LegionService {
 	public void handleLegionRequest(int exOpcode, Player activePlayer, String text) {
 		switch (exOpcode) {
 			case 0x09 -> announcements().changeAnnouncement(activePlayer, text);
-			case 0x0A -> changeSelfIntro(activePlayer, text);
+			case 0x0A -> settings().changeSelfIntro(activePlayer, text);
 			default -> {
 			}
 		}
@@ -1038,11 +952,31 @@ public class LegionService {
 					}
 				}
 			}
-			case 0x0E -> requestChangeLevel(activePlayer);
+			case 0x0E -> settings().requestChangeLevel(activePlayer);
 			default -> {
 			}
 		}
 	}
+
+	/**
+	 * 惰性获取设置域实现。
+	 * Lazily resolves the settings-domain implementation.
+	 *
+	 * @return 设置域 / settings domain
+	 */
+	LegionSettings settings() {
+		LegionSettings current = settings;
+		if (current == null) {
+			current = new LegionSettings(this);
+			settings = current;
+		}
+		return current;
+	}
+
+	/**
+	 * 设置域实现，按需构造 / settings-domain implementation, built on demand.
+	 */
+	private LegionSettings settings;
 
 	/**
 	 * 惰性获取公告域实现。
