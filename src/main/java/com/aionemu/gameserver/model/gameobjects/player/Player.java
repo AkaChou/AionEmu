@@ -1,8 +1,6 @@
 package com.aionemu.gameserver.model.gameobjects.player;
 
 import com.aionemu.gameserver.network.loginserver.LoginServer;
-import com.aionemu.gameserver.services.events.FFAService;
-
 
 import java.sql.Timestamp;
 import java.util.ArrayList;
@@ -29,7 +27,6 @@ import com.aionemu.gameserver.persistence.dao.PlayerVarDao;
 import com.aionemu.gameserver.dataholders.DataManager;
 import com.aionemu.gameserver.dataholders.RepeatedAbnormalStatusImmuneData;
 import com.aionemu.gameserver.model.Gender;
-import com.aionemu.gameserver.model.NpcType;
 import com.aionemu.gameserver.model.PlayerClass;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.TribeClass;
@@ -893,41 +890,11 @@ public class Player extends Creature {
 
 	@Override
 	public boolean isEnemyFrom(Player enemy) {
-		if ((this.getAdminEnmity() > 1 || enemy.getAdminEnmity() > 1)) {
-			return false;
-		}
-		if (enemy.isInPvEMode() || this.isInPvEMode()) {
-			return false;
-		}
-		if (sameObjectId(enemy.getObjectId())) {
-			return false;
-		}
-		if (enemy.getBattleground() != null && this.getBattleground() != null) {
-			return true;
-		}
-		if (FFAService.getInstance().isInArena(enemy) && enemy.isFFA()) {
-			return true;
-		}
-		if (!enemy.getRace().equals(getRace()) || getController().isDueling(enemy) || enemy.isBandit()) {
-			return true;
-		}
-		if (enemy.isInPkMode() || this.isInPkMode()) {
-			return !this.isInSameTeam(enemy);
-		}
-		if (this.isBandit()) {
-			return true;
-		}
-		return PlayerPvpRules.canPvP(this, enemy) || this.getController().isDueling(enemy);
+		return PlayerPvpRules.isEnemyFrom(this, enemy);
 	}
 
 	public boolean isAggroIconTo(Player player) {
-		if (getAdminEnmity() > 1 || player.getAdminEnmity() > 1) {
-			return true;
-		}
-		if (player.isBandit() || this.isBandit()) {
-			return true;
-		}
-		return !player.getRace().equals(getRace()) || player.getBattleground() != null || FFAService.getInstance().isInArena(player) && player.isFFA() || player.isBandit();
+		return PlayerPvpRules.isAggroIconTo(this, player);
 	}
 
 	public boolean isInSameTeam(Player player) {
@@ -986,94 +953,14 @@ public class Player extends Creature {
 	 * @return 应显示仇恨图标时为 true / true if the aggro icon should be shown
 	 */
 	public boolean isAggroIconTo(Npc npc) {
-		Race race = npc.getRace();
-		TribeClass tribe = npc.getTribe();
-		if (getAdminEnmity() == 1 || getAdminEnmity() == 3) {
-			return true;
-		}
-		// 按部落例外 / Exception by Tribe
-		if (tribe == TribeClass.USEALL) {
-			return false;
-		}
-		// AbyssType != NONE -> SiegeNpc。
-		if (npc.getObjectTemplate().getAbyssNpcType() != AbyssNpcType.NONE) {
-			return checkSiegeRelations(npc);
-		}
-		if (npc.getObjectTemplate().getNpcType().equals(NpcType.PEACE)) {
-			return false;
-		}
-		if (npc.getObjectTemplate().getNpcType().equals(NpcType.INVULNERABLE)) {
-			return false;
-		}
-		if (npc.getObjectTemplate().getNpcType() == NpcType.NON_ATTACKABLE && (npc.getWorldId() == 310010000 || npc.getWorldId() == 320010000)) {
-			return false;
-		}
-		return switch (getTribe()) {
-			case PC -> {
-				if (race == Race.ASMODIANS || tribe == null || tribe.isDarkGuard()) {
-					yield true;
-				}
-				yield DataManager.TRIBE_RELATIONS_DATA.isAggressiveRelation(tribe, TribeClass.PC);
-			}
-			case PC_DARK -> {
-				if (race == Race.ELYOS || tribe == null || tribe.isLightGuard()) {
-					yield true;
-				}
-				yield DataManager.TRIBE_RELATIONS_DATA.isAggressiveRelation(tribe, TribeClass.PC_DARK);
-			}
-			default -> false;
-		};
+		return PlayerPvpRules.isAggroIconTo(this, npc);
 	}
 
 	/*
 	 * Siege npc relations to player
 	 */
 	public boolean checkSiegeRelations(Npc npc) {
-		Race race = npc.getRace();
-		NpcType npcType = npc.getNpcType();
-		TribeClass tribe = npc.getTribe();
-		// 神器不能是敌人 / Artifact can't be Enemy
-		if (npc.getObjectTemplate().getAbyssNpcType().equals(AbyssNpcType.ARTIFACT)) {
-			return false;
-		}
-		// 例外友方龙族 / Exception friendly Balaur's
-		if (race == Race.DRAKAN && npcType == NpcType.NON_ATTACKABLE) {
-			return false;
-		}
-		switch (getRace()) {
-			case ELYOS:
-				// 天族之门 / Elyos Gate
-				if (race == Race.PC_LIGHT_CASTLE_DOOR)
-					return false;
-				// 天族将军 / Elyos General
-				if (race == Race.GCHIEF_LIGHT)
-					return false;
-				// 天族传送者 / Elyos Teleporter
-				if (race == Race.TELEPORTER && tribe == TribeClass.GENERAL)
-					return false;
-				// 天族护盾发生器 / Elyos Shield generators
-				if ((race == Race.CONSTRUCT || race == Race.BARRIER) && (tribe == TribeClass.GENERAL || tribe == TribeClass.F4GUARD_LIGHT))
-					return false;
-				break;
-			case ASMODIANS:
-				// 魔族之门 / Asmo Gate
-				if (race == Race.PC_DARK_CASTLE_DOOR)
-					return false;
-				// 魔族将军 / Asmo General
-				if (race == Race.GCHIEF_DARK)
-					return false;
-				// 魔族传送者 / Asmo Teleporter
-				if (race == Race.TELEPORTER && tribe == TribeClass.GENERAL_DARK)
-					return false;
-				// 天族护盾发生器 / Elyos Shield generators
-				if ((race == Race.CONSTRUCT || race == Race.BARRIER) && (tribe == TribeClass.GENERAL_DARK || tribe == TribeClass.F4GUARD_DARK)) {
-					return false;
-				}
-				break;
-			default:
-				break;
-		}
-		return getRace() != race;
+		return PlayerPvpRules.checkSiegeRelations(this, npc);
 	}
 
 	public boolean isItemUseDisabled(ItemUseLimits limits) {

@@ -3,181 +3,121 @@ package com.aionemu.gameserver.model.gameobjects.player;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Field;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.TreeSet;
-
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.objenesis.ObjenesisStd;
 
-import com.aionemu.gameserver.lifecycle.WorldBootstrapServiceBindings;
+import com.aionemu.gameserver.model.NpcType;
 import com.aionemu.gameserver.model.Race;
-import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.templates.zone.ZoneType;
-import com.aionemu.gameserver.world.MapRegion;
-import com.aionemu.gameserver.world.World;
-import com.aionemu.gameserver.world.WorldMap;
-import com.aionemu.gameserver.world.WorldPosition;
-import com.aionemu.gameserver.world.zone.ZoneInstance;
+import com.aionemu.gameserver.model.TribeClass;
+import com.aionemu.gameserver.model.gameobjects.Npc;
+import com.aionemu.gameserver.model.templates.npc.AbyssNpcType;
+import com.aionemu.gameserver.model.templates.npc.NpcTemplate;
 
-/**
- * 固化 {@link PlayerPvpRules} 的世界开关、禁区与同族区域语义。
- * Pins down {@link PlayerPvpRules} world-flag, disabled-zone and same-race zone semantics.
- */
 class PlayerPvpRulesTest {
 
-	private World originalWorld;
+	private final ObjenesisStd objenesis = new ObjenesisStd();
 
-	@BeforeEach
-	void setUp() throws Exception {
-		originalWorld = resolvedWorld();
-	}
+	@Test
+	void adminEnmitySuppressesEnemyRelationButKeepsAggroIcon() {
+		TestPlayer player = player(Race.ELYOS, 2, false, 1);
+		TestPlayer enemy = player(Race.ASMODIANS, 2, false, 2);
 
-	@AfterEach
-	void tearDown() throws Exception {
-		setResolvedWorld(originalWorld);
+		assertFalse(PlayerPvpRules.isEnemyFrom(player, enemy));
+		assertTrue(PlayerPvpRules.isAggroIconTo(player, enemy));
 	}
 
 	@Test
-	void differentRaceWithWorldPvpAllowedRequiresNoDisableZone() throws Exception {
-		setResolvedWorld(world(true));
+	void banditKeepsAggroIcon() {
+		TestPlayer player = player(Race.ELYOS, 0, true, 1);
+		TestPlayer enemy = player(Race.ELYOS, 0, false, 2);
 
-		TestPlayer elyos = player(Race.ELYOS, 1, false, false, true);
-		TestPlayer asmodian = player(Race.ASMODIANS, 2, false, false, true);
-		assertTrue(PlayerPvpRules.canPvP(elyos, asmodian));
-
-		asmodian = player(Race.ASMODIANS, 2, false, false, false);
-		assertFalse(PlayerPvpRules.canPvP(elyos, asmodian));
+		assertTrue(PlayerPvpRules.isAggroIconTo(player, enemy));
 	}
 
 	@Test
-	void differentRaceWithWorldPvpDisabledUsesPvpZoneFlag() throws Exception {
-		setResolvedWorld(world(false));
+	void differentRaceShowsAggroIcon() {
+		TestPlayer player = player(Race.ELYOS, 0, false, 1);
+		TestPlayer enemy = player(Race.ASMODIANS, 0, false, 2);
 
-		TestPlayer elyos = player(Race.ELYOS, 1, false, false, false);
-		TestPlayer asmodian = player(Race.ASMODIANS, 2, false, false, false);
-		assertTrue(PlayerPvpRules.canPvP(elyos, asmodian));
-
-		asmodian = player(Race.ASMODIANS, 2, false, false, true);
-		assertFalse(PlayerPvpRules.canPvP(elyos, asmodian));
+		assertTrue(PlayerPvpRules.isAggroIconTo(player, enemy));
 	}
 
 	@Test
-	void sameRaceOutsideExclusionWorldRequiresPvpZoneAndDifferentTeam() throws Exception {
-		setResolvedWorld(world(true));
+	void friendlyCastleDoorIsNotHostile() {
+		TestNpc door = npc(Race.PC_LIGHT_CASTLE_DOOR, TribeClass.GENERAL, NpcType.ATTACKABLE, AbyssNpcType.NONE);
 
-		TestPlayer elyos = player(Race.ELYOS, 999999, true, false, true);
-		TestPlayer other = player(Race.ELYOS, 999999, true, false, true);
-		assertTrue(PlayerPvpRules.canPvP(elyos, other));
-
-		TestPlayer sameTeam = player(Race.ELYOS, 999999, true, true, true);
-		assertFalse(PlayerPvpRules.canPvP(sameTeam, other));
-
-		other = player(Race.ELYOS, 999999, false, false, true);
-		assertFalse(PlayerPvpRules.canPvP(elyos, other));
+		assertFalse(PlayerPvpRules.checkSiegeRelations(player(Race.ELYOS, 0, false, 1), door));
 	}
 
 	@Test
-	void sameRaceInsideExclusionWorldNeverPvP() throws Exception {
-		setResolvedWorld(world(true));
+	void enemyGeneralIsHostile() {
+		TestNpc general = npc(Race.GCHIEF_DARK, TribeClass.GENERAL_DARK, NpcType.ATTACKABLE, AbyssNpcType.NONE);
 
-		TestPlayer elyos = player(Race.ELYOS, 210020000, true, false, true);
-		TestPlayer other = player(Race.ELYOS, 210020000, true, false, true);
-		assertFalse(PlayerPvpRules.canPvP(elyos, other));
+		assertTrue(PlayerPvpRules.checkSiegeRelations(player(Race.ELYOS, 0, false, 1), general));
 	}
 
-	private static TestWorld world(boolean pvpAllowed) throws Exception {
-		TestWorld world = new ObjenesisStd().newInstance(TestWorld.class);
-		TestWorldMap worldMap = new ObjenesisStd().newInstance(TestWorldMap.class);
-		setField(TestWorldMap.class, worldMap, "pvpAllowed", pvpAllowed);
-		setField(TestWorld.class, world, "worldMap", worldMap);
-		return world;
+	@Test
+	void artifactIsNeverHostile() {
+		TestNpc artifact = npc(Race.ASMODIANS, TribeClass.GENERAL, NpcType.ATTACKABLE, AbyssNpcType.ARTIFACT);
+
+		assertFalse(PlayerPvpRules.checkSiegeRelations(player(Race.ELYOS, 0, false, 1), artifact));
 	}
 
-	private static TestPlayer player(Race race, int worldId, boolean insidePvpZoneType, boolean sameTeam,
-			boolean zonePvpAllowed) throws Exception {
-		TestPlayer player = new ObjenesisStd().newInstance(TestPlayer.class);
-		setField(TestPlayer.class, player, "race", race);
-		setField(TestPlayer.class, player, "worldId", worldId);
-		setField(TestPlayer.class, player, "insidePvpZoneType", insidePvpZoneType);
-		setField(TestPlayer.class, player, "sameTeam", sameTeam);
+	@Test
+	void friendlyDragonNonAttackableIsNotHostile() {
+		TestNpc dragon = npc(Race.DRAKAN, TribeClass.GENERAL, NpcType.NON_ATTACKABLE, AbyssNpcType.NONE);
 
-		TestZone zone = new ObjenesisStd().newInstance(TestZone.class);
-		setField(TestZone.class, zone, "pvpAllowed", zonePvpAllowed);
+		assertFalse(PlayerPvpRules.checkSiegeRelations(player(Race.ELYOS, 0, false, 1), dragon));
+	}
 
-		Map<Integer, TreeSet<ZoneInstance>> zoneMap = new HashMap<>();
-		TreeSet<ZoneInstance> zoneSet = new TreeSet<>(Comparator.comparingInt(System::identityHashCode));
-		zoneSet.add(zone);
-		zoneMap.put(0, zoneSet);
+	@Test
+	void useAllTribeIsNotAggroTarget() {
+		TestNpc npc = npc(Race.ASMODIANS, TribeClass.USEALL, NpcType.ATTACKABLE, AbyssNpcType.NONE);
 
-		MapRegion region = new ObjenesisStd().newInstance(MapRegion.class);
-		setField(MapRegion.class, region, "zoneMap", zoneMap);
+		assertFalse(PlayerPvpRules.isAggroIconTo(player(Race.ELYOS, 0, false, 1), npc));
+	}
 
-		WorldPosition position = new ObjenesisStd().newInstance(WorldPosition.class);
-		setField(WorldPosition.class, position, "mapRegion", region);
-		setField(WorldPosition.class, position, "isSpawned", true);
+	@Test
+	void peaceAndInvulnerableNpcsAreNotAggroTargets() {
+		TestPlayer player = player(Race.ELYOS, 0, false, 1);
+		TestNpc peace = npc(Race.ASMODIANS, TribeClass.GENERAL, NpcType.PEACE, AbyssNpcType.NONE);
+		TestNpc invulnerable = npc(Race.ASMODIANS, TribeClass.GENERAL, NpcType.INVULNERABLE, AbyssNpcType.NONE);
 
-		setField(TestPlayer.class, player, "position", position);
+		assertFalse(PlayerPvpRules.isAggroIconTo(player, peace));
+		assertFalse(PlayerPvpRules.isAggroIconTo(player, invulnerable));
+	}
+
+	@Test
+	void adminEnmityOneForcesAggroIcon() {
+		TestPlayer player = player(Race.ELYOS, 1, false, 1);
+		TestNpc npc = npc(Race.ELYOS, TribeClass.USEALL, NpcType.ATTACKABLE, AbyssNpcType.NONE);
+
+		assertTrue(PlayerPvpRules.isAggroIconTo(player, npc));
+	}
+
+	private TestPlayer player(Race race, int adminEnmity, boolean bandit, int objectId) {
+		TestPlayer player = objenesis.newInstance(TestPlayer.class);
+		player.race = race;
+		player.adminEnmity = adminEnmity;
+		player.bandit = bandit;
+		player.objectId = objectId;
 		return player;
 	}
 
-	private static World resolvedWorld() throws Exception {
-		Field field = World.class.getDeclaredField("resolvedInstance");
-		field.setAccessible(true);
-		return (World) field.get(null);
-	}
-
-	private static void setResolvedWorld(World world) throws Exception {
-		Field field = World.class.getDeclaredField("resolvedInstance");
-		field.setAccessible(true);
-		field.set(null, world);
-	}
-
-	private static void setField(Class<?> declaringClass, Object target, String name, Object value) throws Exception {
-		Field field = declaringClass.getDeclaredField(name);
-		field.setAccessible(true);
-		field.set(target, value);
-	}
-
-	private static final class TestWorld extends World {
-
-		private WorldMap worldMap;
-
-		private TestWorld() {
-			super();
-		}
-
-		@Override
-		public WorldMap getWorldMap(int id) {
-			return worldMap;
-		}
-	}
-
-	private static final class TestWorldMap extends WorldMap {
-
-		private boolean pvpAllowed;
-
-		private TestWorldMap() {
-			super(null, null);
-		}
-
-		@Override
-		public boolean isPvpAllowed() {
-			return pvpAllowed;
-		}
+	private TestNpc npc(Race race, TribeClass tribe, NpcType npcType, AbyssNpcType abyssNpcType) {
+		TestNpc npc = objenesis.newInstance(TestNpc.class);
+		npc.race = race;
+		npc.tribe = tribe;
+		npc.npcType = npcType;
+		npc.template = new TestNpcTemplate(npcType, abyssNpcType);
+		return npc;
 	}
 
 	private static final class TestPlayer extends Player {
-
 		private Race race;
-		private int worldId;
-		private boolean insidePvpZoneType;
-		private boolean sameTeam;
-		private WorldPosition position;
+		private int adminEnmity;
+		private boolean bandit;
+		private Integer objectId;
 
 		private TestPlayer() {
 			super(null, null, null, null);
@@ -189,42 +129,69 @@ class PlayerPvpRulesTest {
 		}
 
 		@Override
-		public int getWorldId() {
-			return worldId;
+		public int getAdminEnmity() {
+			return adminEnmity;
 		}
 
 		@Override
-		public boolean isInsideZoneType(ZoneType zoneType) {
-			return zoneType == ZoneType.PVP && insidePvpZoneType;
+		public boolean isBandit() {
+			return bandit;
 		}
 
 		@Override
-		public boolean isInSameTeam(Player player) {
-			return sameTeam;
-		}
-
-		@Override
-		public WorldPosition getPosition() {
-			return position;
+		public Integer getObjectId() {
+			return objectId;
 		}
 	}
 
-	private static final class TestZone extends ZoneInstance {
+	private static final class TestNpc extends Npc {
+		private Race race;
+		private TribeClass tribe;
+		private NpcType npcType;
+		private TestNpcTemplate template;
 
-		private boolean pvpAllowed;
-
-		private TestZone() {
-			super(0, null);
+		private TestNpc() {
+			super(0, null, null, null);
 		}
 
 		@Override
-		public boolean isPvpAllowed() {
-			return pvpAllowed;
+		public Race getRace() {
+			return race;
 		}
 
 		@Override
-		public boolean isInsideCreature(Creature creature) {
-			return true;
+		public TribeClass getTribe() {
+			return tribe;
+		}
+
+		@Override
+		public NpcType getNpcType() {
+			return npcType;
+		}
+
+		@Override
+		public NpcTemplate getObjectTemplate() {
+			return template;
+		}
+	}
+
+	private static final class TestNpcTemplate extends NpcTemplate {
+		private final NpcType npcType;
+		private final AbyssNpcType abyssNpcType;
+
+		private TestNpcTemplate(NpcType npcType, AbyssNpcType abyssNpcType) {
+			this.npcType = npcType;
+			this.abyssNpcType = abyssNpcType;
+		}
+
+		@Override
+		public NpcType getNpcType() {
+			return npcType;
+		}
+
+		@Override
+		public AbyssNpcType getAbyssNpcType() {
+			return abyssNpcType;
 		}
 	}
 }

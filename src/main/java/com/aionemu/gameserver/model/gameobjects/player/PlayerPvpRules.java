@@ -2,7 +2,14 @@ package com.aionemu.gameserver.model.gameobjects.player;
 
 import java.util.List;
 
+import com.aionemu.gameserver.dataholders.DataManager;
+import com.aionemu.gameserver.model.NpcType;
+import com.aionemu.gameserver.model.Race;
+import com.aionemu.gameserver.model.TribeClass;
+import com.aionemu.gameserver.model.gameobjects.Npc;
+import com.aionemu.gameserver.model.templates.npc.AbyssNpcType;
 import com.aionemu.gameserver.model.templates.zone.ZoneType;
+import com.aionemu.gameserver.services.events.FFAService;
 import com.aionemu.gameserver.world.World;
 import com.aionemu.gameserver.world.zone.ZoneInstance;
 
@@ -70,6 +77,163 @@ final class PlayerPvpRules {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * 判断玩家是否将另一玩家视为敌人。
+	 * Decides whether a player treats another player as an enemy.
+	 * @param player 当前玩家 / current player
+	 * @param enemy 目标玩家 / target player
+	 * @return 目标为敌人时为 true / true when the target is an enemy
+	 */
+	static boolean isEnemyFrom(Player player, Player enemy) {
+		if (player.getAdminEnmity() > 1 || enemy.getAdminEnmity() > 1) {
+			return false;
+		}
+		if (enemy.isInPvEMode() || player.isInPvEMode()) {
+			return false;
+		}
+		if (player.sameObjectId(enemy.getObjectId())) {
+			return false;
+		}
+		if (enemy.getBattleground() != null && player.getBattleground() != null) {
+			return true;
+		}
+		if (FFAService.getInstance().isInArena(enemy) && enemy.isFFA()) {
+			return true;
+		}
+		if (!enemy.getRace().equals(player.getRace()) || player.getController().isDueling(enemy) || enemy.isBandit()) {
+			return true;
+		}
+		if (enemy.isInPkMode() || player.isInPkMode()) {
+			return !player.isInSameTeam(enemy);
+		}
+		if (player.isBandit()) {
+			return true;
+		}
+		return canPvP(player, enemy) || player.getController().isDueling(enemy);
+	}
+
+	/**
+	 * 判断是否应在玩家头顶显示仇恨图标。
+	 * Decides whether the aggro icon should be shown for another player.
+	 * @param player 当前玩家 / current player
+	 * @param other 目标玩家 / target player
+	 * @return 应显示仇恨图标时为 true / true when the aggro icon should be shown
+	 */
+	static boolean isAggroIconTo(Player player, Player other) {
+		if (player.getAdminEnmity() > 1 || other.getAdminEnmity() > 1) {
+			return true;
+		}
+		if (other.isBandit() || player.isBandit()) {
+			return true;
+		}
+		return !other.getRace().equals(player.getRace()) || other.getBattleground() != null
+				|| FFAService.getInstance().isInArena(other) && other.isFFA() || other.isBandit();
+	}
+
+	/**
+	 * 判断是否应将 NPC 视为仇恨目标。
+	 * Decides whether an NPC should be treated as an aggro target.
+	 * @param player 当前玩家 / current player
+	 * @param npc 目标 NPC / target NPC
+	 * @return 应显示仇恨图标时为 true / true when the aggro icon should be shown
+	 */
+	static boolean isAggroIconTo(Player player, Npc npc) {
+		Race race = npc.getRace();
+		TribeClass tribe = npc.getTribe();
+		if (player.getAdminEnmity() == 1 || player.getAdminEnmity() == 3) {
+			return true;
+		}
+		// 按部落例外 / Exception by Tribe
+		if (tribe == TribeClass.USEALL) {
+			return false;
+		}
+		// AbyssType != NONE -> SiegeNpc。
+		if (npc.getObjectTemplate().getAbyssNpcType() != AbyssNpcType.NONE) {
+			return checkSiegeRelations(player, npc);
+		}
+		if (npc.getObjectTemplate().getNpcType().equals(NpcType.PEACE)) {
+			return false;
+		}
+		if (npc.getObjectTemplate().getNpcType().equals(NpcType.INVULNERABLE)) {
+			return false;
+		}
+		if (npc.getObjectTemplate().getNpcType() == NpcType.NON_ATTACKABLE
+				&& (npc.getWorldId() == 310010000 || npc.getWorldId() == 320010000)) {
+			return false;
+		}
+		return switch (player.getTribe()) {
+			case PC -> {
+				if (race == Race.ASMODIANS || tribe == null || tribe.isDarkGuard()) {
+					yield true;
+				}
+				yield DataManager.TRIBE_RELATIONS_DATA.isAggressiveRelation(tribe, TribeClass.PC);
+			}
+			case PC_DARK -> {
+				if (race == Race.ELYOS || tribe == null || tribe.isLightGuard()) {
+					yield true;
+				}
+				yield DataManager.TRIBE_RELATIONS_DATA.isAggressiveRelation(tribe, TribeClass.PC_DARK);
+			}
+			default -> false;
+		};
+	}
+
+	/**
+	 * 判断攻城 NPC 与玩家的敌对关系。
+	 * Resolves the hostile relation between a siege NPC and a player.
+	 * @param player 当前玩家 / current player
+	 * @param npc 攻城 NPC / siege NPC
+	 * @return 敌对时为 true / true when hostile
+	 */
+	static boolean checkSiegeRelations(Player player, Npc npc) {
+		Race race = npc.getRace();
+		NpcType npcType = npc.getNpcType();
+		TribeClass tribe = npc.getTribe();
+		// 神器不能是敌人 / Artifact can't be Enemy
+		if (npc.getObjectTemplate().getAbyssNpcType().equals(AbyssNpcType.ARTIFACT)) {
+			return false;
+		}
+		// 例外友方龙族 / Exception friendly Balaur's
+		if (race == Race.DRAKAN && npcType == NpcType.NON_ATTACKABLE) {
+			return false;
+		}
+		switch (player.getRace()) {
+			case ELYOS:
+				// 天族之门 / Elyos Gate
+				if (race == Race.PC_LIGHT_CASTLE_DOOR)
+					return false;
+				// 天族将军 / Elyos General
+				if (race == Race.GCHIEF_LIGHT)
+					return false;
+				// 天族传送者 / Elyos Teleporter
+				if (race == Race.TELEPORTER && tribe == TribeClass.GENERAL)
+					return false;
+				// 天族护盾发生器 / Elyos Shield generators
+				if ((race == Race.CONSTRUCT || race == Race.BARRIER)
+						&& (tribe == TribeClass.GENERAL || tribe == TribeClass.F4GUARD_LIGHT))
+					return false;
+				break;
+			case ASMODIANS:
+				// 魔族之门 / Asmo Gate
+				if (race == Race.PC_DARK_CASTLE_DOOR)
+					return false;
+				// 魔族将军 / Asmo General
+				if (race == Race.GCHIEF_DARK)
+					return false;
+				// 魔族传送者 / Asmo Teleporter
+				if (race == Race.TELEPORTER && tribe == TribeClass.GENERAL_DARK)
+					return false;
+				// 天族护盾发生器 / Elyos Shield generators
+				if ((race == Race.CONSTRUCT || race == Race.BARRIER)
+						&& (tribe == TribeClass.GENERAL_DARK || tribe == TribeClass.F4GUARD_DARK))
+					return false;
+				break;
+			default:
+				break;
+		}
+		return player.getRace() != race;
 	}
 
 	private static boolean isInDisablePvPZone(Player player) {
