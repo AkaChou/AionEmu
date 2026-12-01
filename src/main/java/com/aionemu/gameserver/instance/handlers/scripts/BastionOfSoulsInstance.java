@@ -331,17 +331,9 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 	@Override
     public boolean onPassFlyingRing(Player player, String flyingRing) {
         if (flyingRing.equals("BASTION_OF_SOULS")) {
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.isOnline()) {
-						bastionToStartRoom(player);
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					bastionToStartRoom(member);
 				}
 			});
 		}
@@ -364,17 +356,9 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 			 */
 			@Override
 			public void run() {
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.isOnline()) {
-							sendMovie(player, 957);
-						}
+				instance.doOnAllPlayers(member -> {
+					if (member.isOnline()) {
+						sendMovie(member, 957);
 					}
 				});
 			}
@@ -615,17 +599,9 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 	}
 
 	private void sendPacket(Player player, final String variable, final int value) {
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				if (player.isOnline()) {
-					PacketSendUtility.sendPacket(player, new SM_CONDITION_VARIABLE(player, variable, value));
-				}
+		instance.doOnAllPlayers(member -> {
+			if (member.isOnline()) {
+				PacketSendUtility.sendPacket(member, new SM_CONDITION_VARIABLE(member, variable, value));
 			}
 		});
 	}
@@ -892,17 +868,9 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
 				sendMsgByRace(1402833, Race.PC_ALL, 30000);
 				spawn(246519, 233.40959f, 745.22186f, 421.30054f, (byte) 81);
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.isOnline()) {
-							sendPacket(player, "UI_Gauge_03", 2 + 1);
-						}
+				instance.doOnAllPlayers(member -> {
+					if (member.isOnline()) {
+						sendPacket(member, "UI_Gauge_03", 2 + 1);
 					}
 				});
             }
@@ -921,17 +889,9 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
 				sendMsgByRace(1402833, Race.PC_ALL, 30000);
 				spawn(246519, 233.40959f, 745.22186f, 421.30054f, (byte) 81);
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.isOnline()) {
-							sendPacket(player, "UI_Gauge_03", 3 + 1);
-						}
+				instance.doOnAllPlayers(member -> {
+					if (member.isOnline()) {
+						sendPacket(member, "UI_Gauge_03", 3 + 1);
 					}
 				});
             }
@@ -950,17 +910,9 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
 				sendMsgByRace(1402833, Race.PC_ALL, 30000);
 				spawn(246519, 233.40959f, 745.22186f, 421.30054f, (byte) 81);
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.isOnline()) {
-							sendPacket(player, "UI_Gauge_03", 4 + 1);
-						}
+				instance.doOnAllPlayers(member -> {
+					if (member.isOnline()) {
+						sendPacket(member, "UI_Gauge_03", 4 + 1);
 					}
 				});
             }
@@ -979,17 +931,9 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
 				sendMsgByRace(1402833, Race.PC_ALL, 30000);
 				spawn(246519, 233.40959f, 745.22186f, 421.30054f, (byte) 81);
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.isOnline()) {
-							sendPacket(player, "UI_Gauge_03", 5 + 1);
-						}
+				instance.doOnAllPlayers(member -> {
+					if (member.isOnline()) {
+						sendPacket(member, "UI_Gauge_03", 5 + 1);
 					}
 				});
             }
@@ -1008,17 +952,9 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
 				sendMsgByRace(1402833, Race.PC_ALL, 30000);
 				spawn(246519, 233.40959f, 745.22186f, 421.30054f, (byte) 81);
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.isOnline()) {
-							sendPacket(player, "UI_Gauge_03", 6 + 1);
-						}
+				instance.doOnAllPlayers(member -> {
+					if (member.isOnline()) {
+						sendPacket(member, "UI_Gauge_03", 6 + 1);
 					}
 				});
             }
@@ -1037,17 +973,9 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
 				sendMsgByRace(1402833, Race.PC_ALL, 30000);
 				spawn(246519, 233.40959f, 745.22186f, 421.30054f, (byte) 81);
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.isOnline()) {
-							sendPacket(player, "UI_Gauge_03", 7 + 1);
-						}
+				instance.doOnAllPlayers(member -> {
+					if (member.isOnline()) {
+						sendPacket(member, "UI_Gauge_03", 7 + 1);
 					}
 				});
             }
@@ -1066,17 +994,9 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
 				sendMsgByRace(1402833, Race.PC_ALL, 30000);
 				spawn(246519, 233.40959f, 745.22186f, 421.30054f, (byte) 81);
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.isOnline()) {
-							sendPacket(player, "UI_Gauge_03", 8 + 1);
-						}
+				instance.doOnAllPlayers(member -> {
+					if (member.isOnline()) {
+						sendPacket(member, "UI_Gauge_03", 8 + 1);
 					}
 				});
             }
@@ -1095,17 +1015,9 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
 				sendMsgByRace(1402833, Race.PC_ALL, 30000);
 				spawn(246519, 233.40959f, 745.22186f, 421.30054f, (byte) 81);
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.isOnline()) {
-							sendPacket(player, "UI_Gauge_03", 9 + 1);
-						}
+				instance.doOnAllPlayers(member -> {
+					if (member.isOnline()) {
+						sendPacket(member, "UI_Gauge_03", 9 + 1);
 					}
 				});
             }
@@ -1124,17 +1036,9 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
 				sendMsgByRace(1402833, Race.PC_ALL, 30000);
 				spawn(246519, 233.40959f, 745.22186f, 421.30054f, (byte) 81);
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.isOnline()) {
-							sendPacket(player, "UI_Gauge_03", 10 + 1);
-						}
+				instance.doOnAllPlayers(member -> {
+					if (member.isOnline()) {
+						sendPacket(member, "UI_Gauge_03", 10 + 1);
 					}
 				});
             }
@@ -1153,17 +1057,9 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
 				sendMsgByRace(1402833, Race.PC_ALL, 30000);
 				spawn(246519, 233.40959f, 745.22186f, 421.30054f, (byte) 81);
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.isOnline()) {
-							sendPacket(player, "UI_Gauge_03", 11 + 1);
-						}
+				instance.doOnAllPlayers(member -> {
+					if (member.isOnline()) {
+						sendPacket(member, "UI_Gauge_03", 11 + 1);
 					}
 				});
             }
@@ -1182,17 +1078,9 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
 				sendMsgByRace(1402833, Race.PC_ALL, 30000);
 				spawn(246519, 233.40959f, 745.22186f, 421.30054f, (byte) 81);
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.isOnline()) {
-							sendPacket(player, "UI_Gauge_03", 12 + 1);
-						}
+				instance.doOnAllPlayers(member -> {
+					if (member.isOnline()) {
+						sendPacket(member, "UI_Gauge_03", 12 + 1);
 					}
 				});
             }
@@ -1208,20 +1096,12 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 				sendMsgByRace(1404222, Race.PC_ALL, 0);
 				final int Bastiel_Batiskan07 = spawnRace == Race.ASMODIANS ? 806597 : 806588;
 				spawn(Bastiel_Batiskan07, 229.58844f, 729.6629f, 422.73956f, (byte) 80);
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						deleteNpc(806702);
-						deleteNpc(806703);
-						stopInstance(player);
-						killNpc(getNpcs(731804));
-						bastionTaskA12.cancel(true);
-					}
+				instance.doOnAllPlayers(member -> {
+					deleteNpc(806702);
+					deleteNpc(806703);
+					stopInstance(member);
+					killNpc(getNpcs(731804));
+					bastionTaskA12.cancel(true);
 				});
             }
         }, 720000)); //...12Min
