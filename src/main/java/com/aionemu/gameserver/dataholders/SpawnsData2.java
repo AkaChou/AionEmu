@@ -940,7 +940,7 @@ public class SpawnsData2 {
 			try {
 				data = StreamingXmlBinder.unmarshal(xml, SpawnsData2.class);
 			} catch (Exception e) {
-				log.error(e.getMessage());
+				log.error(e.getMessage(), e);
 				PacketSendUtility.sendMessage(admin, "Could not load old XML file!");
 				return;
 			}
@@ -1034,7 +1034,7 @@ public class SpawnsData2 {
 			DataManager.SPAWNS_DATA2.clearTemplates();
 			data.clearTemplates();
 		} catch (Exception e) {
-			log.error(e.getMessage());
+			log.error(e.getMessage(), e);
 			PacketSendUtility.sendMessage(admin, "Could not save XML file!");
 		} finally {
 			if (fos != null) {
