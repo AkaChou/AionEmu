@@ -2,50 +2,39 @@ package com.aionemu.gameserver.services;
 
 import lombok.extern.slf4j.Slf4j;
 
-import com.aionemu.gameserver.services.drop.DropRegistrationService;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
-import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.configs.main.GroupConfig;
 import com.aionemu.gameserver.dataholders.DataManager;
 import com.aionemu.gameserver.dataholders.QuestsData;
 import com.aionemu.gameserver.model.DescriptionId;
-import com.aionemu.gameserver.model.drop.Drop;
 import com.aionemu.gameserver.model.drop.DropItem;
-import com.aionemu.gameserver.model.gameobjects.DropNpc;
 import com.aionemu.gameserver.model.gameobjects.Item;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.VisibleObject;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.items.ItemId;
 import com.aionemu.gameserver.model.team2.alliance.PlayerAlliance;
-import com.aionemu.gameserver.model.team2.common.legacy.LootRuleType;
 import com.aionemu.gameserver.model.team2.group.PlayerGroup;
 import com.aionemu.gameserver.model.templates.QuestTemplate;
 import com.aionemu.gameserver.model.templates.quest.CollectItem;
 import com.aionemu.gameserver.model.templates.quest.CollectItems;
 import com.aionemu.gameserver.model.templates.quest.InventoryItem;
 import com.aionemu.gameserver.model.templates.quest.InventoryItems;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_LOOT_STATUS;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_LOOT_STATUS.Status;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_QUEST_ACTION;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.questEngine.QuestEngine;
 import com.aionemu.gameserver.questEngine.definition.QuestCatalogDrop;
-import com.aionemu.gameserver.questEngine.definition.QuestItemRequirement;
 import com.aionemu.gameserver.questEngine.definition.QuestMetadata;
 import com.aionemu.gameserver.questEngine.definition.QuestTimerPolicy;
 import com.aionemu.gameserver.questEngine.model.QuestEnv;
 import com.aionemu.gameserver.questEngine.model.QuestState;
 import com.aionemu.gameserver.questEngine.model.QuestStatus;
 import com.aionemu.gameserver.spawnengine.SpawnEngine;
-import com.aionemu.gameserver.utils.MathUtil;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 
@@ -348,171 +337,28 @@ public final class QuestService {
 	/**
 	 * 计算 NPC 对玩家/队伍的任务掉落并写入 dropItems。
 	 * Computes quest drops from an NPC for player/group and appends them to dropItems.
-	 * drop item set
 	 *
-	 * @param index   起始索引 / start index
-	 *                killed NPC
-	 * @param players 参与玩家集合 / participating players
-	 * @param player  主要拾取者 / primary looter
-	 *                next index
+	 * @param dropItems 掉落集合 / drop item set
+	 * @param index     起始索引 / start index
+	 * @param npc       被击杀 NPC / killed NPC
+	 * @param players   参与玩家集合 / participating players
+	 * @param player    主要拾取者 / primary looter
+	 * @return 下一个索引 / next index
 	 */
 	public static int getQuestDrop(Set<DropItem> dropItems, int index, Npc npc, Collection<Player> players, Player player) {
-		Collection<QuestCatalogDrop> drops = getQuestDrop(npc.getNpcId());
-		if (drops.isEmpty()) {
-			return index;
-		}
-		DropNpc dropNpc = DropRegistrationService.getInstance().getDropRegistrationMap().get(npc.getObjectId());
-		for (QuestCatalogDrop drop : drops) {
-			if (Rnd.get() * 100 > drop.chance()) {
-				continue;
-			}
-			if (players != null && player.isInGroup2()) {
-				index = processTeamQuestDrop(dropItems, index, npc, dropNpc, drop, players,
-					drop.dropEachGroupMember(),
-					player.getPlayerGroup2().getLootGroupRules().getLootRule());
-			} else if (players != null && player.isInAlliance2()) {
-				index = processTeamQuestDrop(dropItems, index, npc, dropNpc, drop, players,
-					drop.dropEachAllianceMember(),
-					player.getPlayerAlliance2().getLootGroupRules().getLootRule());
-			} else {
-				if (isQuestDrop(player, drop)) {
-					dropItems.add(regQuestDropItem(drop, index++, player.getObjectId()));
-				}
-			}
-		}
-		return index;
-	}
-
-	private static int processTeamQuestDrop(Set<DropItem> dropItems, int index, Npc npc, DropNpc dropNpc,
-											QuestCatalogDrop drop, Collection<Player> players, boolean dropEachMember, LootRuleType lootRule) {
-		List<Player> eligibleMembers = new ArrayList<>();
-		if (dropEachMember) {
-			for (Player member : players) {
-				if (isQuestDrop(member, drop)) {
-					eligibleMembers.add(member);
-					dropItems.add(regQuestDropItem(drop, index++, member.getObjectId()));
-				}
-			}
-		} else {
-			for (Player member : players) {
-				if (isQuestDrop(member, drop)) {
-					eligibleMembers.add(member);
-					break;
-				}
-			}
-		}
-		if (!eligibleMembers.isEmpty()) {
-			if (!dropEachMember) {
-				dropItems.add(regQuestDropItem(drop, index++, 0));
-			}
-			for (Player p : eligibleMembers) {
-				dropNpc.setAllowedLooter(p);
-				if (lootRule != LootRuleType.FREEFORALL) {
-					PacketSendUtility.sendPacket(p, new SM_LOOT_STATUS(npc.getObjectId(), Status.LOOT_ENABLE));
-				}
-			}
-		}
-		return index;
-	}
-
-	private static DropItem regQuestDropItem(QuestCatalogDrop drop, int index, Integer winner) {
-		DropItem item = new DropItem(new Drop(drop.itemId(), 1, 1, drop.chance(), false, false));
-		item.setPlayerObjId(winner);
-		item.setIndex(index);
-		item.setCount(1);
-		return item;
+		return QuestDrops.getQuestDrop(dropItems, index, npc, players, player);
 	}
 
 	/**
-	 * 检查任务物品是否应该掉落
-	 * Check if quest item should drop
-	 * Player object
+	 * 检查任务物品是否应该掉落。
+	 * Checks whether a quest item should drop.
 	 *
-	 * @param drop 掉落物品信息 / Drop item information
-	 * @return 是否允许掉落 / Whether dropping is allowed
+	 * @param player 玩家 / player
+	 * @param drop   掉落物品信息 / drop item information
+	 * @return 是否允许掉落 / whether dropping is allowed
 	 */
 	static boolean isQuestDrop(Player player, QuestCatalogDrop drop) {
-		// 获取任务 ID / Get quest ID
-		int questId = drop.questId();
-		// 获取玩家的任务状态 / Get player's quest state
-		QuestState qs = player.getQuestStateList().getQuestState(questId);
-		// 检查任务是否处于进行状态 / Check if quest is in progress
-		if (qs == null || qs.getStatus() != QuestStatus.START) {
-			return false;
-		}
-
-		// 检查收集步骤是否匹配 / Check if collecting step matches
-		if (drop.collectingStep() != 0) {
-			if (drop.collectingStep() != qs.getQuestVarById(0)) {
-				return false;
-			}
-		}
-
-		QuestMetadata metadata = drop.metadata().orElse(null);
-		if (metadata == null) {
-			return false;
-		}
-
-		// 检查联盟任务限制 / Check alliance quest restrictions
-		if (player.isInAlliance2() && !"UNION".equals(metadata.targetType())) {
-			return false;
-		}
-
-		// 检查导师任务限制 / Check mentor quest restrictions
-		if ("MENTE".equals(metadata.mentorType())) {
-			if (!player.isInGroup2()) {
-				return false;
-			}
-			PlayerGroup group = player.getPlayerGroup2();
-			boolean found = false;
-			// 检查组内是否有导师在有效距离内 / Check if there's a mentor within valid distance in group
-			for (Player member : group.getMembers()) {
-				if (member.isMentor() && MathUtil.getDistance(player, member) < GroupConfig.GROUP_MAX_DISTANCE) {
-					found = true;
-					break;
-				}
-			}
-			if (!found) {
-				return false;
-			}
-		}
-
-		// 处理特殊掉落物品 / Handle special drop items
-		if (drop.neededAmount() > 0) {
-			return drop.neededAmount() > player.getInventory().getItemCountByItemId(drop.itemId());
-		}
-
-		// 获取当前掉落物品的 ID / Get current drop item ID
-		int dropItemId = drop.itemId();
-
-		// 检查是否是任务工作物品 / Check if it's a quest work item
-		if (metadata.questWorkItems().stream().anyMatch(workItem -> workItem.itemId() == dropItemId)) {
-			// 检查玩家背包中是否已有该工作物品 / Check if player already has this work item
-			long count = player.getInventory().getItemCountByItemId(dropItemId);
-			// 如果已有工作物品则不再掉落 / Don't drop if player already has the work item
-			if (count > 0) {
-				return false;
-			}
-
-		}
-
-		// 检查是否是任务收集物品 / Check if it's a quest collect item
-		if (metadata.itemRequirements().isEmpty()) {
-			return true;
-		}
-
-		// 检查当前掉落物品是否达到收集上限 / Check if current drop item has reached collection limit
-		for (QuestItemRequirement collectItem : metadata.itemRequirements()) {
-			if (collectItem.itemId() == dropItemId) {
-				// 获取玩家当前收集的数量 / Get current collected amount
-				long count = player.getInventory().getItemCountByItemId(dropItemId);
-				// 如果未达到所需数量则允许掉落 / Allow drop if required amount not reached
-				return collectItem.count() > count;
-			}
-		}
-
-		// 如果不是收集物品则允许掉落 / Allow drop if not a collect item
-		return true;
+		return QuestDrops.isQuestDrop(player, drop);
 	}
 
 	/**
@@ -715,58 +561,37 @@ public final class QuestService {
 	/**
 	 * 获取 NPC 关联的任务掉落配置。
 	 * Returns quest drop entries associated with an NPC.
-	 * NPC 模板 ID / NPC template id
-	 * drop collection
+	 *
+	 * @param npcId NPC 模板 ID / NPC template id
+	 * @return 掉落集合 / drop collection
 	 */
 	public static Collection<QuestCatalogDrop> getQuestDrop(int npcId) {
-		return QuestEngine.getInstance().questDrops(npcId);
+		return QuestDrops.getQuestDrop(npcId);
 	}
 
 	/**
 	 * 返回小队中各自需要该任务掉落的成员列表。
 	 * Returns group members who each need the quest drop.
-	 * player group
-	 * NPC 模板 ID / NPC template id
-	 * quest id
-	 * member list
+	 *
+	 * @param group   小队 / player group
+	 * @param npcId   NPC 模板 ID / NPC template id
+	 * @param questId 任务 ID / quest id
+	 * @return 成员列表 / member list
 	 */
 	public static List<Player> getEachDropMembersGroup(PlayerGroup group, int npcId, int questId) {
-		List<Player> players = new ArrayList<>();
-		for (QuestCatalogDrop qd : getQuestDrop(npcId)) {
-			if (qd.questId() == questId && qd.dropEachGroupMember()) {
-				for (Player player : group.getMembers()) {
-					QuestState qstel = player.getQuestStateList().getQuestState(questId);
-					if (qstel != null && qstel.getStatus() == QuestStatus.START) {
-						players.add(player);
-					}
-				}
-				break;
-			}
-		}
-		return players;
+		return QuestDrops.getEachDropMembersGroup(group, npcId, questId);
 	}
 
 	/**
 	 * 返回联盟中各自需要该任务掉落的成员列表。
 	 * Returns alliance members who each need the quest drop.
-	 * player alliance
-	 * NPC 模板 ID / NPC template id
-	 * quest id
-	 * member list
+	 *
+	 * @param alliance 联盟 / player alliance
+	 * @param npcId    NPC 模板 ID / NPC template id
+	 * @param questId  任务 ID / quest id
+	 * @return 成员列表 / member list
 	 */
 	public static List<Player> getEachDropMembersAlliance(PlayerAlliance alliance, int npcId, int questId) {
-		List<Player> players = new ArrayList<>();
-		for (QuestCatalogDrop qd : getQuestDrop(npcId)) {
-			if (qd.questId() == questId && qd.dropEachAllianceMember()) {
-				for (Player player : alliance.getMembers()) {
-					QuestState qstel = player.getQuestStateList().getQuestState(questId);
-					if (qstel != null && qstel.getStatus() == QuestStatus.START) {
-						players.add(player);
-					}
-				}
-				break;
-			}
-		}
-		return players;
+		return QuestDrops.getEachDropMembersAlliance(alliance, npcId, questId);
 	}
 }
