@@ -30,12 +30,9 @@ import com.aionemu.gameserver.model.team.legion.LegionMember;
 import com.aionemu.gameserver.model.team.legion.LegionMemberEx;
 import com.aionemu.gameserver.model.team.legion.LegionRank;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_EDIT;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_INFO;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_TABS;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_UPDATE_MEMBER;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_UPDATE_NICKNAME;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_UPDATE_SELF_INTRO;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_UPDATE_TITLE;
 import com.aionemu.gameserver.persistence.dao.InventoryDao;
 import com.aionemu.gameserver.persistence.dao.ItemStoneDao;
 import com.aionemu.gameserver.persistence.dao.LegionDao;
@@ -43,7 +40,6 @@ import com.aionemu.gameserver.persistence.dao.LegionMemberDao;
 import com.aionemu.gameserver.persistence.dao.PlayerDao;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.world.World;
-import com.aionemu.gameserver.world.container.LegionContainer;
 import com.aionemu.gameserver.world.container.LegionMemberContainer;
 
 import java.util.ArrayList;
@@ -66,8 +62,6 @@ public class LegionService {
 	 */
 	@Setter
 	private static volatile ObjectProvider<LegionService> instanceProvider;
-	private final LegionContainer allCachedLegions = new LegionContainer();
-	private final LegionMemberContainer allCachedLegionMembers = new LegionMemberContainer();
 	private final World world;
 	/**
 	 * 踢出成员的军团动作操作码 / Legion action opcode for kicking a member.
@@ -192,6 +186,15 @@ public class LegionService {
 	}
 
 	/**
+	 * 当前军团排行表。 / current legion ranking map.
+	 *
+	 * @return 军团 ID 到名次 / legion id to rank
+	 */
+	Map<Integer, Integer> legionRanking() {
+		return legionRanking;
+	}
+
+	/**
 	 * 将军团数据存入数据库。
 	 * Stores legion data into db
 	 * legion
@@ -200,7 +203,7 @@ public class LegionService {
 	 */
 	void storeLegion(Legion legion, boolean newLegion) {
 		if (newLegion) {
-			addCachedLegion(legion);
+			cache().add(legion);
 			this.legionDAO.saveNewLegion(legion);
 		} else {
 			this.legionDAO.storeLegion(legion);
@@ -225,29 +228,8 @@ public class LegionService {
 	 * @return 缓存军团迭代器 / Cached legion iterator
 	 */
 	public Iterator<Legion> getCachedLegionIterator() {
-		return allCachedLegions.iterator();
+		return cache().iterator();
 	}
-
-	/**
-	 * 将新军团加入缓存。
-	 * This method will add a new legion to the cache
-	 * legion
-	 */
-	private void addCachedLegion(Legion legion) {
-		this.allCachedLegions.add(legion);
-	}
-
-
-	/**
-	 * 从数据库与缓存彻底移除军团。
-	 * Completely removes legion from database and cache
-	 * legion
-	 */
-	private void deleteLegionFromDB(Legion legion) {
-		this.allCachedLegions.remove(legion);
-		this.legionDAO.deleteLegion(legion.getLegionId());
-	}
-
 
 	/**
 	 * 按名称获取军团（先查缓存，未命中则从数据库加载并缓存）。
@@ -257,16 +239,7 @@ public class LegionService {
 	 * @return 军团实例；不存在时可能为 null / Legion instance, or null if missing
 	 */
 	public Legion getLegion(String legionName) {
-		Legion cached = allCachedLegions.get(legionName);
-		if (cached != null) {
-			return cached;
-		}
-		Legion legion = this.legionDAO.loadLegion(legionName);
-		if (legion != null) {
-			loadLegionInfo(legion);
-			addCachedLegion(legion);
-		}
-		return legion;
+		return cache().get(legionName);
 	}
 
 	/**
@@ -276,40 +249,7 @@ public class LegionService {
 	 * Legion instance
 	 */
 	public Legion getLegion(int legionId) {
-		Legion cached = allCachedLegions.get(legionId);
-		if (cached != null) {
-			return cached;
-		}
-		Legion legion = this.legionDAO.loadLegion(legionId);
-		if (legion != null) {
-			loadLegionInfo(legion);
-			addCachedLegion(legion);
-		}
-		return legion;
-	}
-
-	/**
-	 * 加载军团信息。
-	 * This method will load the legion information
-	 * legion
-	 */
-	private void loadLegionInfo(Legion legion) {
-		if (legion == null) {
-			return;
-		}
-		int legionId = legion.getLegionId();
-		legion.setLegionMembers(this.legionMemberDAO.loadLegionMembers(legionId));
-		legion.setAnnouncementList(this.legionDAO.loadAnnouncementList(legionId));
-		legion.setLegionEmblem(this.legionDAO.loadLegionEmblem(legionId));
-		legion.setLegionWarehouse(this.legionDAO.loadLegionStorage(legion));
-
-		if (legionRanking != null) {
-			Integer rank = legionRanking.get(legionId);
-			if (rank != null) {
-				legion.setLegionRank(rank);
-			}
-		}
-		this.legionDAO.loadLegionHistory(legion);
+		return cache().get(legionId);
 	}
 
 	/**
@@ -341,11 +281,11 @@ public class LegionService {
 	 * @return 军团成员，或 null / Legion member, or null
 	 */
 	public LegionMember getLegionMember(int playerObjId) {
-		LegionMember legionMember = this.allCachedLegionMembers.getMember(playerObjId);
+		LegionMember legionMember = cache().member(playerObjId);
 		if (legionMember == null) {
 			legionMember = this.legionMemberDAO.loadLegionMember(playerObjId);
 			if (legionMember != null) {
-				legionMembers().addCachedLegionMember(legionMember);
+				cache().addMember(legionMember);
 			}
 		}
 
@@ -379,11 +319,11 @@ public class LegionService {
 	 */
 	public void disbandLegion(Legion legion) {
 		for (int memberObjId : legion.getLegionMembers()) {
-			this.allCachedLegionMembers.remove(legionMembers().getLegionMemberEx(memberObjId));
+			cache().removeMemberEx(legionMembers().getLegionMemberEx(memberObjId));
 		}
 		SiegeService.getInstance().cleanLegionId(legion.getLegionId());
 		lifecycle().updateAfterDisbandLegion(legion);
-		deleteLegionFromDB(legion);
+		cache().delete(legion);
 	}
 
 
@@ -501,12 +441,7 @@ public class LegionService {
 	 * Brigade general name
 	 */
 	public String getBrigadeGeneralName(Legion legion) {
-		for (LegionMemberEx member : legionMembers().loadLegionMemberExList(legion, null)) {
-			if (member.isBrigadeGeneral()) {
-				return member.getName();
-			}
-		}
-		return "ERROR Name !!!";
+		return profile().brigadeGeneralName(legion);
 	}
 
 	/**
@@ -517,12 +452,7 @@ public class LegionService {
 	 * @return 在线旅长，或 null / Online brigade general, or null
 	 */
 	public Player getBrigadeGeneral(Legion legion) {
-		for (LegionMemberEx member : legionMembers().loadLegionMemberExList(legion, null)) {
-			if (member.isBrigadeGeneral()) {
-				return getWorld().findPlayer(member.getObjectId());
-			}
-		}
-		return null;
+		return profile().brigadeGeneral(legion);
 	}
 
 	/**
@@ -560,7 +490,7 @@ public class LegionService {
 		int legionsUpdated = 0;
 		this.legionRanking = legionRanking;
 
-		for (Legion legion : allCachedLegions) {
+		for (Legion legion : cache().legions()) {
 			Integer rank = legionRanking.get(legion.getLegionId());
 			if (rank != null) {
 				legion.setLegionRank(rank);
@@ -589,7 +519,7 @@ public class LegionService {
 	 * @param player 发生变化的成员 / Changed member
 	 */
 	public void updateMemberInfo(Player player) {
-		PacketSendUtility.broadcastPacketToLegion(player.getLegion(), new SM_LEGION_UPDATE_MEMBER(player, 0, ""));
+		profile().updateMemberInfo(player);
 	}
 
 	/**
@@ -601,11 +531,7 @@ public class LegionService {
 	 * @param save 是否立即保存 / Whether to store immediately
 	 */
 	public void setContributionPoints(Legion legion, long newPoints, boolean save) {
-		legion.setContributionPoints(newPoints);
-		PacketSendUtility.broadcastPacketToLegion(legion, new SM_LEGION_EDIT(0x03, legion));
-		if (save) {
-			storeLegion(legion);
-		}
+		profile().setContributionPoints(legion, newPoints, save);
 	}
 
 	/**
@@ -657,19 +583,7 @@ public class LegionService {
 	 * @param save 是否立即保存 / Whether to store immediately
 	 */
 	public void setLegionName(Legion legion, String newLegionName, boolean save) {
-		legion.setLegionName(newLegionName);
-		PacketSendUtility.broadcastPacketToLegion(legion, new SM_LEGION_INFO(legion));
-
-		for (Player legionMember : legion.getOnlineLegionMembers()) {
-			PacketSendUtility
-				.broadcastPacket(legionMember,
-					new SM_LEGION_UPDATE_TITLE(legionMember.getObjectId(), legion.getLegionId(),
-						legion.getLegionName(), legionMember.getLegionMember().getRank().getRankId()),
-					true);
-		}
-		if (save) {
-			storeLegion(legion);
-		}
+		profile().rename(legion, newLegionName, save);
 	}
 
 	/**
@@ -748,6 +662,26 @@ public class LegionService {
 	}
 
 	/**
+	 * 惰性获取资料域实现。
+	 * Lazily resolves the profile-domain implementation.
+	 *
+	 * @return 资料域 / profile domain
+	 */
+	LegionProfile profile() {
+		LegionProfile current = profile;
+		if (current == null) {
+			current = new LegionProfile(this);
+			profile = current;
+		}
+		return current;
+	}
+
+	/**
+	 * 资料域实现，按需构造。 / profile-domain implementation, built on demand.
+	 */
+	private LegionProfile profile;
+
+	/**
 	 * 惰性获取请求分发域实现。
 	 * Lazily resolves the request-dispatch domain implementation.
 	 *
@@ -766,6 +700,26 @@ public class LegionService {
 	 * 请求分发域实现，按需构造。 / request-dispatch implementation, built on demand.
 	 */
 	private LegionRequests requests;
+
+	/**
+	 * 惰性获取缓存域实现。
+	 * Lazily resolves the cache-domain implementation.
+	 *
+	 * @return 缓存域 / cache domain
+	 */
+	LegionCache cache() {
+		LegionCache current = cache;
+		if (current == null) {
+			current = new LegionCache(this);
+			cache = current;
+		}
+		return current;
+	}
+
+	/**
+	 * 缓存域实现，按需构造。 / cache-domain implementation, built on demand.
+	 */
+	private LegionCache cache;
 
 	/**
 	 * 惰性获取设置域实现。
@@ -936,7 +890,7 @@ public class LegionService {
 	 * 供成员域读写成员缓存 / exposes the member cache to the member domain.
 	 */
 	LegionMemberContainer allCachedLegionMembers() {
-		return allCachedLegionMembers;
+		return cache().members();
 	}
 
 
@@ -947,7 +901,7 @@ public class LegionService {
 	 * @return 缓存军团列表 / cached legions
 	 */
 	public List<Legion> getAllCachedLegions() {
-		return allCachedLegions.getAllLegions();
+		return cache().snapshot();
 	}
 
 	LegionRestrictions restrictions() {
