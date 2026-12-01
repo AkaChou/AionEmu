@@ -19,7 +19,6 @@ import org.springframework.beans.factory.ObjectProvider;
 
 import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.Npc;
-import com.aionemu.gameserver.model.gameobjects.player.DeniedStatus;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.items.storage.IStorage;
 import com.aionemu.gameserver.model.team.legion.Legion;
@@ -30,23 +29,19 @@ import com.aionemu.gameserver.model.team.legion.LegionHistoryType;
 import com.aionemu.gameserver.model.team.legion.LegionMember;
 import com.aionemu.gameserver.model.team.legion.LegionMemberEx;
 import com.aionemu.gameserver.model.team.legion.LegionRank;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_ICON_INFO;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_EDIT;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_INFO;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_LEAVE_MEMBER;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_TABS;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_UPDATE_MEMBER;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_UPDATE_NICKNAME;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_UPDATE_SELF_INTRO;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_UPDATE_TITLE;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.persistence.dao.InventoryDao;
 import com.aionemu.gameserver.persistence.dao.ItemStoneDao;
 import com.aionemu.gameserver.persistence.dao.LegionDao;
 import com.aionemu.gameserver.persistence.dao.LegionMemberDao;
 import com.aionemu.gameserver.persistence.dao.PlayerDao;
 import com.aionemu.gameserver.utils.PacketSendUtility;
-import com.aionemu.gameserver.utils.Util;
 import com.aionemu.gameserver.world.World;
 import com.aionemu.gameserver.world.container.LegionContainer;
 import com.aionemu.gameserver.world.container.LegionMemberContainer;
@@ -718,108 +713,59 @@ public class LegionService {
 	 * 处理与角色名相关的军团请求（邀请、踢人、任命旅长/职级、改昵称）。
 	 * Handles character-name based legion requests (invite, kick, appoint ranks, nickname).
 	 *
-	 * @param exOpcode    扩展操作码 / Extended opcode
-	 *                    Acting player
-	 * @param charName    目标角色名 / Target character name
-	 * @param newNickname 新昵称（改昵称时） / New nickname (when renaming)
-	 * @param rank        新职级（任命时） / New rank (when appointing)
+	 * @param exOpcode     扩展操作码 / extended opcode
+	 * @param activePlayer 操作玩家 / acting player
+	 * @param charName     目标角色名 / target character name
+	 * @param newNickname  新昵称 / new nickname
+	 * @param rank         新职级 / new rank
 	 */
 	public void handleCharNameRequest(int exOpcode, Player activePlayer, String charName, String newNickname,
-									  int rank) {
-		Legion legion = activePlayer.getLegion();
-
-		charName = Util.convertName(charName);
-		Player targetPlayer = getWorld().findPlayer(charName);
-
-		switch (exOpcode) {
-			case 0x01 -> {
-				if (targetPlayer != null) {
-					if (targetPlayer.getPlayerSettings().isInDeniedStatus(DeniedStatus.GUILD)) {
-						PacketSendUtility.sendPacket(activePlayer,
-							SM_SYSTEM_MESSAGE.STR_MSG_REJECTED_INVITE_GUILD(charName));
-						return;
-					}
-					legionMembers().invitePlayerToLegion(activePlayer, targetPlayer);
-				} else {
-					PacketSendUtility.sendPacket(activePlayer, SM_SYSTEM_MESSAGE.STR_GUILD_INVITE_NO_USER_TO_INVITE);
-				}
-			}
-			case LEGION_ACTION_KICK -> {
-				if (restrictions().canKickPlayer(activePlayer, charName)
-					&& legionMembers().removeLegionMember(charName, true, activePlayer.getName())) {
-					if (targetPlayer != null) {
-						PacketSendUtility.sendPacket(targetPlayer,
-							new SM_LEGION_LEAVE_MEMBER(1300246, 0, legion.getLegionName()));
-						targetPlayer.resetLegionMember();
-					}
-				}
-				if (legion.hasBonus()) {
-					PacketSendUtility.sendPacket(activePlayer, new SM_ICON_INFO(1, false));
-				}
-			}
-			case 0x05 -> {
-				if (targetPlayer != null) {
-					legionMembers().appointBrigadeGeneral(activePlayer, targetPlayer);
-				} else {
-					PacketSendUtility.sendPacket(activePlayer, SM_SYSTEM_MESSAGE.STR_GUILD_CHANGE_MASTER_NO_SUCH_USER);
-				}
-			}
-			case 0x06 -> {
-				if (targetPlayer != null) {
-					legionMembers().appointRank(activePlayer, targetPlayer, rank);
-				} else {
-					legionMembers().appointRank(activePlayer, charName, rank);
-				}
-			}
-			case 0x0F -> settings().changeNickname(activePlayer, charName, newNickname);
-			default -> {
-			}
-		}
+					  int rank) {
+		requests().handleCharNameRequest(exOpcode, activePlayer, charName, newNickname, rank);
 	}
 
 	/**
 	 * 处理带文本的军团请求（公告、自我介绍）。
 	 * Handles text-bearing legion requests (announcement, self intro).
 	 *
-	 * @param exOpcode 扩展操作码 / Extended opcode
-	 *                 Acting player
-	 * @param text     文本内容 / Text payload
+	 * @param exOpcode     扩展操作码 / extended opcode
+	 * @param activePlayer 操作玩家 / acting player
+	 * @param text         文本内容 / text payload
 	 */
 	public void handleLegionRequest(int exOpcode, Player activePlayer, String text) {
-		switch (exOpcode) {
-			case 0x09 -> announcements().changeAnnouncement(activePlayer, text);
-			case 0x0A -> settings().changeSelfIntro(activePlayer, text);
-			default -> {
-			}
-		}
+		requests().handleLegionRequest(exOpcode, activePlayer, text);
 	}
 
 	/**
 	 * 处理无文本的军团请求（退团、升级）。
 	 * Handles textless legion requests (leave, level up).
 	 *
-	 * @param exOpcode 扩展操作码 / Extended opcode
-	 *                 Acting player
+	 * @param exOpcode     扩展操作码 / extended opcode
+	 * @param activePlayer 操作玩家 / acting player
 	 */
 	public void handleLegionRequest(int exOpcode, Player activePlayer) {
-		switch (exOpcode) {
-			case 0x02 -> {
-				if (restrictions().canLeave(activePlayer)
-					&& legionMembers().removeLegionMember(activePlayer.getName(), false, "")) {
-					Legion legion = activePlayer.getLegion();
-					PacketSendUtility.sendPacket(activePlayer,
-						new SM_LEGION_LEAVE_MEMBER(1300241, 0, legion.getLegionName()));
-					activePlayer.resetLegionMember();
-					if (legion.hasBonus()) {
-						PacketSendUtility.sendPacket(activePlayer, new SM_ICON_INFO(1, false));
-					}
-				}
-			}
-			case 0x0E -> settings().requestChangeLevel(activePlayer);
-			default -> {
-			}
-		}
+		requests().handleLegionRequest(exOpcode, activePlayer);
 	}
+
+	/**
+	 * 惰性获取请求分发域实现。
+	 * Lazily resolves the request-dispatch domain implementation.
+	 *
+	 * @return 请求分发域 / request-dispatch domain
+	 */
+	LegionRequests requests() {
+		LegionRequests current = requests;
+		if (current == null) {
+			current = new LegionRequests(this);
+			requests = current;
+		}
+		return current;
+	}
+
+	/**
+	 * 请求分发域实现，按需构造。 / request-dispatch implementation, built on demand.
+	 */
+	private LegionRequests requests;
 
 	/**
 	 * 惰性获取设置域实现。
