@@ -308,17 +308,9 @@ public class IDEvent_Def_HInstance extends GeneralInstanceHandler {
 					 */
 					@Override
 					public void run() {
-						instance.doOnAllPlayers(new Visitor<>() {
-							/**
-							 * 处理 visit。
-							 * Handle visit.
-							 * @param player 玩家 / player
-							 */
-							@Override
-							public void visit(Player player) {
-								stopInstance(player);
-								underpathTaskA4.cancel(true);
-							}
+						instance.doOnAllPlayers(member -> {
+							stopInstance(member);
+							underpathTaskA4.cancel(true);
 						});
 					}
 				}, 5000);
@@ -589,19 +581,11 @@ public class IDEvent_Def_HInstance extends GeneralInstanceHandler {
 	}
 
 	private void sendPacket(final int nameId, final int point) {
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				if (nameId != 0) {
-					PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(nameId * 2 + 1), point));
-				}
-				PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(getTime(), instanceReward, null));
+		instance.doOnAllPlayers(member -> {
+			if (nameId != 0) {
+				PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(nameId * 2 + 1), point));
 			}
+			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(getTime(), instanceReward, null));
 		});
 	}
 
@@ -652,17 +636,9 @@ public class IDEvent_Def_HInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						deleteNpc(248525);
-						stopInstance(player);
-					}
+				instance.doOnAllPlayers(member -> {
+					deleteNpc(248525);
+					stopInstance(member);
 				});
 			}
 		}, 1200000)); //...20Min
@@ -730,16 +706,8 @@ public class IDEvent_Def_HInstance extends GeneralInstanceHandler {
 				}
 			}, prepareTimerSeconds);
 		}
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(prepareTimerSeconds, instanceReward, null));
-			}
+		instance.doOnAllPlayers(member -> {
+			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(prepareTimerSeconds, instanceReward, null));
 		});
 	}
 

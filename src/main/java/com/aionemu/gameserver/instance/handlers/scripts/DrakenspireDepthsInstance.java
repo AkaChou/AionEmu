@@ -1107,18 +1107,10 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 						killNpc(getNpcs(702699));
 						beritra1.getEffectController().removeEffect(21612); //Everlasting Life.
 						spawn(236247, 127.77517f, 508.3428f, 1749.8322f, (byte) 8); //Beritra [Dragon Form]
-						instance.doOnAllPlayers(new Visitor<>() {
-							/**
-							 * 处理 visit。
-							 * Handle visit.
-							 * @param player 玩家 / player
-							 */
-							@Override
-							public void visit(Player player) {
-								if (player.isOnline()) {
-									startDrakenspireTimer();
-									PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 420)); //7 Minutes.
-								}
+						instance.doOnAllPlayers(member -> {
+							if (member.isOnline()) {
+								startDrakenspireTimer();
+								PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 420)); //7 Minutes.
 							}
 						});
 					}
@@ -1134,18 +1126,10 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 						killNpc(getNpcs(702699));
 						beritra2.getEffectController().removeEffect(21612); //Everlasting Life.
 						spawn(236247, 127.77517f, 508.3428f, 1749.8322f, (byte) 8); //Beritra [Dragon Form]
-						instance.doOnAllPlayers(new Visitor<>() {
-							/**
-							 * 处理 visit。
-							 * Handle visit.
-							 * @param player 玩家 / player
-							 */
-							@Override
-							public void visit(Player player) {
-								if (player.isOnline()) {
-									startDrakenspireTimer();
-									PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 420)); //7 Minutes.
-								}
+						instance.doOnAllPlayers(member -> {
+							if (member.isOnline()) {
+								startDrakenspireTimer();
+								PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 420)); //7 Minutes.
 							}
 						});
 					}
@@ -1161,18 +1145,10 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 						killNpc(getNpcs(702699));
 						beritra3.getEffectController().removeEffect(21612); //Everlasting Life.
 						spawn(236247, 127.77517f, 508.3428f, 1749.8322f, (byte) 8); //Beritra [Dragon Form]
-						instance.doOnAllPlayers(new Visitor<>() {
-							/**
-							 * 处理 visit。
-							 * Handle visit.
-							 * @param player 玩家 / player
-							 */
-							@Override
-							public void visit(Player player) {
-								if (player.isOnline()) {
-									startDrakenspireTimer();
-									PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 420)); //7 Minutes.
-								}
+						instance.doOnAllPlayers(member -> {
+							if (member.isOnline()) {
+								startDrakenspireTimer();
+								PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 420)); //7 Minutes.
 							}
 						});
 					}
@@ -1232,17 +1208,9 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 									NpcShoutsService.getInstance().sendMsg(Masionel, 1501326, Masionel.getObjectId(), 0, 12000);
 									// 贝里特拉逃走了！他或许逃脱，但我们给他留下了深刻印象！ / Beritra has fled! He may have escaped, but we gave him something to remember us by!
 									NpcShoutsService.getInstance().sendMsg(Masionel, 1501327, Masionel.getObjectId(), 0, 22000);
-									instance.doOnAllPlayers(new Visitor<>() {
-										/**
-										 * 处理 visit。
-										 * Handle visit.
-										 * @param player 玩家 / player
-										 */
-										@Override
-										public void visit(Player player) {
-											if (player.isOnline()) {
-												PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 0));
-											}
+									instance.doOnAllPlayers(member -> {
+										if (member.isOnline()) {
+											PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 0));
 										}
 									});
 								}
@@ -1274,17 +1242,9 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 									NpcShoutsService.getInstance().sendMsg(Parsia, 1501326, Parsia.getObjectId(), 0, 12000);
 									// 贝里特拉逃走了！他或许逃脱，但我们给他留下了深刻印象！ / Beritra has fled! He may have escaped, but we gave him something to remember us by!
 									NpcShoutsService.getInstance().sendMsg(Parsia, 1501327, Parsia.getObjectId(), 0, 22000);
-									instance.doOnAllPlayers(new Visitor<>() {
-										/**
-										 * 处理 visit。
-										 * Handle visit.
-										 * @param player 玩家 / player
-										 */
-										@Override
-										public void visit(Player player) {
-											if (player.isOnline()) {
-												PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 0));
-											}
+									instance.doOnAllPlayers(member -> {
+										if (member.isOnline()) {
+											PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 0));
 										}
 									});
 								}

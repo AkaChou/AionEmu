@@ -163,11 +163,8 @@ public class SecretMunitionsFactoryInstance extends GeneralInstanceHandler {
 				// Retail npc_scores.xml scores only 244147 at 878600; 243664 (the Boss_Figure decoy) has no score
 				// and must not end the instance.
 				points = 878600;
-				ThreadPoolManager.getInstance().schedule(() -> instance.doOnAllPlayers(new Visitor<>() {
-					@Override
-					public void visit(Player player) {
-						stopInstance(player);
-					}
+				ThreadPoolManager.getInstance().schedule(() -> instance.doOnAllPlayers(member -> {
+					stopInstance(member);
 				}), 5000);
 				break;
 			case 243968: // 雷米鲁内克 / Remirunerk (IDLUNA_SIEGE_S1_Shulack_Ri_SN_Ae_02).
@@ -221,14 +218,11 @@ public class SecretMunitionsFactoryInstance extends GeneralInstanceHandler {
 	}
 
 	private void sendPacket(final int nameId, final int point) {
-		instance.doOnAllPlayers(new Visitor<>() {
-			@Override
-			public void visit(Player player) {
-				if (nameId != 0) {
-					PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(nameId * 2 + 1), point));
-				}
-				PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(getTime(), instanceReward, null));
+		instance.doOnAllPlayers(member -> {
+			if (nameId != 0) {
+				PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(nameId * 2 + 1), point));
 			}
+			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(getTime(), instanceReward, null));
 		});
 	}
 
@@ -255,11 +249,8 @@ public class SecretMunitionsFactoryInstance extends GeneralInstanceHandler {
 	 * Instance timer: one hour total duration.
 	 */
 	protected void startFactoryTask2() {
-		factoryTask2.add(ThreadPoolManager.getInstance().schedule(() -> instance.doOnAllPlayers(new Visitor<>() {
-			@Override
-			public void visit(Player player) {
-				stopInstance(player);
-			}
+		factoryTask2.add(ThreadPoolManager.getInstance().schedule(() -> instance.doOnAllPlayers(member -> {
+			stopInstance(member);
 		}), 3600000)); // 1 小时 / 1 Hour.
 	}
 
@@ -306,11 +297,8 @@ public class SecretMunitionsFactoryInstance extends GeneralInstanceHandler {
 		if (timerPrepare == null) {
 			timerPrepare = ThreadPoolManager.getInstance().schedule(this::startMainInstanceTimer, prepareTimerSeconds);
 		}
-		instance.doOnAllPlayers(new Visitor<>() {
-			@Override
-			public void visit(Player player) {
-				PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(prepareTimerSeconds, instanceReward, null));
-			}
+		instance.doOnAllPlayers(member -> {
+			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(prepareTimerSeconds, instanceReward, null));
 		});
 	}
 

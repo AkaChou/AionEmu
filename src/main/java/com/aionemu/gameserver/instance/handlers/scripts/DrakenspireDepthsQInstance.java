@@ -1069,23 +1069,15 @@ public class DrakenspireDepthsQInstance extends GeneralInstanceHandler {
 			case 237237: //Beritra.
 			    despawnNpc(npc);
 			    spawn(237238, 127.77517f, 508.3428f, 1749.8322f, (byte) 8); //Beritra [Dragon Form]
-			    instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.isOnline()) {
-							startDrakenspireTimer();
-							killNpc(getNpcs(702695));
-							killNpc(getNpcs(702697));
-							killNpc(getNpcs(702699));
-							PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 420)); //7 Minutes.
-						}
+			    instance.doOnAllPlayers(member -> {
+					if (member.isOnline()) {
+						startDrakenspireTimer();
+						killNpc(getNpcs(702695));
+						killNpc(getNpcs(702697));
+						killNpc(getNpcs(702699));
+						PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 420)); //7 Minutes.
 					}
-				});
+			    });
 			break;
 			case 237238: //Beritra [Dragon Form]
 				despawnNpc(npc);
@@ -1113,17 +1105,9 @@ public class DrakenspireDepthsQInstance extends GeneralInstanceHandler {
 									NpcShoutsService.getInstance().sendMsg(Masionel, 1501326, Masionel.getObjectId(), 0, 12000);
 									// 贝里特拉逃走了！他或许逃脱，但我们给他留下了深刻印象！ / Beritra has fled! He may have escaped, but we gave him something to remember us by!
 									NpcShoutsService.getInstance().sendMsg(Masionel, 1501327, Masionel.getObjectId(), 0, 22000);
-									instance.doOnAllPlayers(new Visitor<>() {
-										/**
-										 * 处理 visit。
-										 * Handle visit.
-										 * @param player 玩家 / player
-										 */
-										@Override
-										public void visit(Player player) {
-											if (player.isOnline()) {
-												PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 0));
-											}
+									instance.doOnAllPlayers(member -> {
+										if (member.isOnline()) {
+											PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 0));
 										}
 									});
 								}
@@ -1151,17 +1135,9 @@ public class DrakenspireDepthsQInstance extends GeneralInstanceHandler {
 									NpcShoutsService.getInstance().sendMsg(Parsia, 1501326, Parsia.getObjectId(), 0, 12000);
 									// 贝里特拉逃走了！他或许逃脱，但我们给他留下了深刻印象！ / Beritra has fled! He may have escaped, but we gave him something to remember us by!
 									NpcShoutsService.getInstance().sendMsg(Parsia, 1501327, Parsia.getObjectId(), 0, 22000);
-									instance.doOnAllPlayers(new Visitor<>() {
-										/**
-										 * 处理 visit。
-										 * Handle visit.
-										 * @param player 玩家 / player
-										 */
-										@Override
-										public void visit(Player player) {
-											if (player.isOnline()) {
-												PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 0));
-											}
+									instance.doOnAllPlayers(member -> {
+										if (member.isOnline()) {
+											PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 0));
 										}
 									});
 								}

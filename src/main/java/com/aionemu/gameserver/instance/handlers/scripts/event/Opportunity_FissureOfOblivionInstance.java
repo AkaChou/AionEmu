@@ -869,16 +869,8 @@ public class Opportunity_FissureOfOblivionInstance extends GeneralInstanceHandle
 				 */
 				@Override
 				public void run() {
-					instance.doOnAllPlayers(new Visitor<>() {
-						/**
-						 * 处理 visit。
-						 * Handle visit.
-						 * @param player 玩家 / player
-						 */
-						@Override
-						public void visit(Player player) {
-							stopInstance(player);
-						}
+					instance.doOnAllPlayers(member -> {
+						stopInstance(member);
 					});
 				}
 			}, 3000);
@@ -897,19 +889,11 @@ public class Opportunity_FissureOfOblivionInstance extends GeneralInstanceHandle
 	}
 
 	private void sendPacket(final int nameId, final int point) {
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				if (nameId != 0) {
-					PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(nameId * 2 + 1), point));
-				}
-				PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(getTime(), instanceReward, null));
+		instance.doOnAllPlayers(member -> {
+			if (nameId != 0) {
+				PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(nameId * 2 + 1), point));
 			}
+			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(getTime(), instanceReward, null));
 		});
 	}
 
@@ -930,16 +914,8 @@ public class Opportunity_FissureOfOblivionInstance extends GeneralInstanceHandle
 			 */
 			@Override
 			public void run() {
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						stopInstance(player);
-					}
+				instance.doOnAllPlayers(member -> {
+					stopInstance(member);
 				});
 			}
 		}, 1800000));
@@ -1000,16 +976,8 @@ public class Opportunity_FissureOfOblivionInstance extends GeneralInstanceHandle
 				}
 			}, prepareTimerSeconds);
 		}
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(prepareTimerSeconds, instanceReward, null));
-			}
+		instance.doOnAllPlayers(member -> {
+			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(prepareTimerSeconds, instanceReward, null));
 		});
 	}
 
