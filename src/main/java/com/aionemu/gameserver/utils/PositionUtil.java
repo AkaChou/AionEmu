@@ -6,9 +6,31 @@ import com.aionemu.gameserver.model.gameobjects.VisibleObject;
  * 可见对象相对方位与包围盒相关计算工具。
  * Utilities for relative facing and bounding calculations between visible objects.
  */
-public class PositionUtil {
+public final class PositionUtil {
 	/** 判定背后/正面时允许的最大角度差 / Max allowed angle difference for behind/front checks */
 	private static final float MAX_ANGLE_DIFF = 90f;
+
+	/**
+	 * 工具类禁止实例化。 / Utility class; not instantiable.
+	 */
+	private PositionUtil() {
+	}
+
+	/**
+	 * 将接近整圈的角度差折回并判断是否落在允许的正/背面角度内。
+	 * Folds near-full-circle angle differences back and checks the front/back tolerance.
+	 * @param angleDiff 原始角度差 / raw angle difference
+	 * @return 是否在允许角度内 / whether within the allowed angle
+	 */
+	private static boolean isWithinAngleTolerance(float angleDiff) {
+		if (angleDiff <= -360 + MAX_ANGLE_DIFF) {
+			angleDiff += 360;
+		}
+		if (angleDiff >= 360 - MAX_ANGLE_DIFF) {
+			angleDiff -= 360;
+		}
+		return Math.abs(angleDiff) <= MAX_ANGLE_DIFF;
+	}
 
 	/**
 	 * 判断 object1 是否位于 object2 的背后。
@@ -21,13 +43,7 @@ public class PositionUtil {
 		float angleObject1 = MathUtil.calculateAngleFrom(object1, object2);
 		float angleObject2 = MathUtil.convertHeadingToDegree(object2.getHeading());
 		float angleDiff = angleObject1 - angleObject2;
-		if (angleDiff <= -360 + MAX_ANGLE_DIFF) {
-			angleDiff += 360;
-		}
-		if (angleDiff >= 360 - MAX_ANGLE_DIFF) {
-			angleDiff -= 360;
-		}
-		return Math.abs(angleDiff) <= MAX_ANGLE_DIFF;
+		return isWithinAngleTolerance(angleDiff);
 	}
 
 	/**
@@ -41,13 +57,7 @@ public class PositionUtil {
 		float angleObject2 = MathUtil.calculateAngleFrom(object2, object1);
 		float angleObject1 = MathUtil.convertHeadingToDegree(object2.getHeading());
 		float angleDiff = angleObject1 - angleObject2;
-		if (angleDiff <= -360 + MAX_ANGLE_DIFF) {
-			angleDiff += 360;
-		}
-		if (angleDiff >= 360 - MAX_ANGLE_DIFF) {
-			angleDiff -= 360;
-		}
-		return Math.abs(angleDiff) <= MAX_ANGLE_DIFF;
+		return isWithinAngleTolerance(angleDiff);
 	}
 
 	/**
