@@ -18,12 +18,10 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.ObjectProvider;
 
 import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.gameobjects.Item;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.DeniedStatus;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.items.storage.IStorage;
-import com.aionemu.gameserver.model.items.storage.StorageType;
 import com.aionemu.gameserver.model.team.legion.Legion;
 import com.aionemu.gameserver.model.team.legion.LegionEmblem;
 import com.aionemu.gameserver.model.team.legion.LegionEmblemType;
@@ -32,7 +30,6 @@ import com.aionemu.gameserver.model.team.legion.LegionHistoryType;
 import com.aionemu.gameserver.model.team.legion.LegionMember;
 import com.aionemu.gameserver.model.team.legion.LegionMemberEx;
 import com.aionemu.gameserver.model.team.legion.LegionRank;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_DIALOG_WINDOW;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_ICON_INFO;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_EDIT;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_INFO;
@@ -43,7 +40,6 @@ import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_UPDATE_NICKNA
 import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_UPDATE_SELF_INTRO;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_LEGION_UPDATE_TITLE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_WAREHOUSE_INFO;
 import com.aionemu.gameserver.persistence.dao.InventoryDao;
 import com.aionemu.gameserver.persistence.dao.ItemStoneDao;
 import com.aionemu.gameserver.persistence.dao.LegionDao;
@@ -51,7 +47,6 @@ import com.aionemu.gameserver.persistence.dao.LegionMemberDao;
 import com.aionemu.gameserver.persistence.dao.PlayerDao;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.Util;
-import com.aionemu.gameserver.utils.collections.ListSplitter;
 import com.aionemu.gameserver.world.World;
 import com.aionemu.gameserver.world.container.LegionContainer;
 import com.aionemu.gameserver.world.container.LegionMemberContainer;
@@ -538,28 +533,12 @@ public class LegionService {
 	/**
 	 * 打开军团仓库：校验权限、同步仓库数据并发送物品/对话框包。
 	 * Opens the legion warehouse: validates access, syncs data, and sends item/dialog packets.
-	 * Acting player
-	 * Warehouse NPC
+	 *
+	 * @param player 操作玩家 / acting player
+	 * @param npc    仓库 NPC / warehouse NPC
 	 */
 	public void openLegionWarehouse(Player player, Npc npc) {
-		if (restrictions().canOpenWarehouse(player)) {
-			LegionWhUpdate(player);
-			Legion legion = player.getLegion();
-			PacketSendUtility.sendPacket(player, new SM_LEGION_EDIT(0x04, legion)); // 基纳 / kinah
-			int whLvl = legion.getWarehouseLevel();
-			List<Item> items = legion.getLegionWarehouse().getItems();
-			int storageId = StorageType.LEGION_WAREHOUSE.getId();
-			boolean isEmpty = items.isEmpty();
-			if (!isEmpty) {
-				ListSplitter<Item> splitter = new ListSplitter<>(items, 10);
-				while (!splitter.isLast()) {
-					PacketSendUtility.sendPacket(player,
-						new SM_WAREHOUSE_INFO(splitter.getNext(), storageId, whLvl, splitter.isFirst(), player));
-				}
-			}
-			PacketSendUtility.sendPacket(player, new SM_WAREHOUSE_INFO(null, storageId, whLvl, isEmpty, player));
-			PacketSendUtility.sendPacket(player, new SM_DIALOG_WINDOW(npc.getObjectId(), 25));
-		}
+		warehouse().open(player, npc);
 	}
 
 	/**
@@ -605,21 +584,7 @@ public class LegionService {
 	 * @param player 触发同步的玩家 / Player triggering the warehouse sync
 	 */
 	public void LegionWhUpdate(Player player) {
-		Legion legion = player.getLegion();
-
-		if (legion == null) {
-			return;
-		}
-		List<Item> allItems = legion.getLegionWarehouse().getItemsWithKinah();
-		allItems.addAll(legion.getLegionWarehouse().getDeletedItems());
-		try {
-			this.inventoryDAO.store(allItems, player.getObjectId(),
-				player.getPlayerAccount().getId(), legion.getLegionId());
-
-			this.itemStoneListDAO.save(allItems);
-		} catch (Exception ex) {
-			log.error(I18n.get("log.ea0f9e89569d"), ex);
-		}
+		warehouse().update(player);
 	}
 
 	/**
@@ -935,6 +900,44 @@ public class LegionService {
 	 * 成员域实现，按需构造 / member-domain implementation, built on demand.
 	 */
 	private LegionMembers legionMembers;
+
+	/**
+	 * 惰性获取仓库域实现。
+	 * Lazily resolves the warehouse-domain implementation.
+	 *
+	 * @return 仓库域 / warehouse domain
+	 */
+	LegionWarehouseOperations warehouse() {
+		LegionWarehouseOperations current = warehouse;
+		if (current == null) {
+			current = new LegionWarehouseOperations(this);
+			warehouse = current;
+		}
+		return current;
+	}
+
+	/**
+	 * 仓库域实现，按需构造 / warehouse-domain implementation, built on demand.
+	 */
+	private LegionWarehouseOperations warehouse;
+
+	/**
+	 * 道具仓库 DAO。 / inventory DAO.
+	 *
+	 * @return 道具仓库 DAO / inventory DAO
+	 */
+	InventoryDao inventoryDAO() {
+		return inventoryDAO;
+	}
+
+	/**
+	 * 道具魔石 DAO。 / item stone DAO.
+	 *
+	 * @return 道具魔石 DAO / item stone DAO
+	 */
+	ItemStoneDao itemStoneListDAO() {
+		return itemStoneListDAO;
+	}
 
 	/**
 	 * 按角色名获取军团成员扩展信息（缓存优先，缺失则读库）。
