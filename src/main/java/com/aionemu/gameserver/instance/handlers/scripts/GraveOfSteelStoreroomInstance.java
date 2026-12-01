@@ -235,17 +235,9 @@ public class GraveOfSteelStoreroomInstance extends GeneralInstanceHandler
 				doors.get(80).setOpen(true);
 				graveOfSteelStoreroomTask.cancel(true);
 				// 成功逃脱消息（注释掉的调试输出）。 / sendMsg("[SUCCES]: You have finished <Kysis Chamber>");
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.isOnline()) {
-							PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 0));
-						}
+				instance.doOnAllPlayers(member -> {
+					if (member.isOnline()) {
+						PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 0));
 					}
 				});
 			break;
@@ -263,17 +255,9 @@ public class GraveOfSteelStoreroomInstance extends GeneralInstanceHandler
 		if (!isStartTimer1) {
 			isStartTimer1 = true;
 			System.currentTimeMillis();
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.isOnline()) {
-						PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 300));
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 300));
 				}
 			});
 			graveOfSteelStoreroomChest.add((Npc) spawn(254574, 478.56662f, 815.6565f, 199.76048f, (byte) 70));
@@ -307,17 +291,9 @@ public class GraveOfSteelStoreroomInstance extends GeneralInstanceHandler
         if (!isStartTimer2) {
 			isStartTimer2 = true;
 			System.currentTimeMillis();
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.isOnline()) {
-						PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 300));
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 300));
 				}
 			});
 			graveOfSteelStoreroomTask = ThreadPoolManager.getInstance().schedule(new Runnable() {
@@ -339,17 +315,9 @@ public class GraveOfSteelStoreroomInstance extends GeneralInstanceHandler
 	    if (!isStartTimer3) {
 			isStartTimer3 = true;
 			System.currentTimeMillis();
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.isOnline()) {
-						PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 300));
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 300));
 				}
 			});
 			graveOfSteelStoreroomTask = ThreadPoolManager.getInstance().schedule(new Runnable() {
@@ -371,17 +339,9 @@ public class GraveOfSteelStoreroomInstance extends GeneralInstanceHandler
 	    if (!isStartTimer4) {
 			isStartTimer4 = true;
 			System.currentTimeMillis();
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.isOnline()) {
-						PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 300));
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 300));
 				}
 			});
 			graveOfSteelStoreroomTask = ThreadPoolManager.getInstance().schedule(new Runnable() {
@@ -403,17 +363,9 @@ public class GraveOfSteelStoreroomInstance extends GeneralInstanceHandler
 	    if (!isStartTimer5) {
 			isStartTimer5 = true;
 			System.currentTimeMillis();
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.isOnline()) {
-						PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 300));
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 300));
 				}
 			});
 			graveOfSteelStoreroomTask = ThreadPoolManager.getInstance().schedule(new Runnable() {
@@ -435,17 +387,9 @@ public class GraveOfSteelStoreroomInstance extends GeneralInstanceHandler
 	    if (!isStartTimer6) {
 			isStartTimer6 = true;
 			System.currentTimeMillis();
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.isOnline()) {
-						PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 300));
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 300));
 				}
 			});
 			graveOfSteelStoreroomTask = ThreadPoolManager.getInstance().schedule(new Runnable() {
@@ -467,17 +411,9 @@ public class GraveOfSteelStoreroomInstance extends GeneralInstanceHandler
 	    if (!isStartTimer7) {
 			isStartTimer7 = true;
 			System.currentTimeMillis();
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.isOnline()) {
-						PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 300));
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 300));
 				}
 			});
 			graveOfSteelStoreroomTask = ThreadPoolManager.getInstance().schedule(new Runnable() {
@@ -499,17 +435,9 @@ public class GraveOfSteelStoreroomInstance extends GeneralInstanceHandler
 	    if (!isStartTimer8) {
 			isStartTimer8 = true;
 			System.currentTimeMillis();
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.isOnline()) {
-						PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 300));
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 300));
 				}
 			});
 			graveOfSteelStoreroomTask = ThreadPoolManager.getInstance().schedule(new Runnable() {
@@ -531,17 +459,9 @@ public class GraveOfSteelStoreroomInstance extends GeneralInstanceHandler
 	    if (!isStartTimer9) {
 			isStartTimer9 = true;
 			System.currentTimeMillis();
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.isOnline()) {
-						PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 300));
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 300));
 				}
 			});
 			graveOfSteelStoreroomTask = ThreadPoolManager.getInstance().schedule(new Runnable() {
@@ -563,17 +483,9 @@ public class GraveOfSteelStoreroomInstance extends GeneralInstanceHandler
 	    if (!isStartTimer10) {
 			isStartTimer10 = true;
 			System.currentTimeMillis();
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.isOnline()) {
-						PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 300));
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 300));
 				}
 			});
 			graveOfSteelStoreroomTask = ThreadPoolManager.getInstance().schedule(new Runnable() {
@@ -595,17 +507,9 @@ public class GraveOfSteelStoreroomInstance extends GeneralInstanceHandler
 	    if (!isStartTimer11) {
 			isStartTimer11 = true;
 			System.currentTimeMillis();
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.isOnline()) {
-						PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 300));
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 300));
 				}
 			});
 			graveOfSteelStoreroomTask = ThreadPoolManager.getInstance().schedule(new Runnable() {
@@ -627,17 +531,9 @@ public class GraveOfSteelStoreroomInstance extends GeneralInstanceHandler
 	    if (!isStartTimer12) {
 			isStartTimer12 = true;
 			System.currentTimeMillis();
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.isOnline()) {
-						PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 300));
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 300));
 				}
 			});
 			graveOfSteelStoreroomTask = ThreadPoolManager.getInstance().schedule(new Runnable() {

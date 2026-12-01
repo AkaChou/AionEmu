@@ -107,19 +107,11 @@ public class LowerUdasTempleInstance extends GeneralInstanceHandler
 			case 215795: //Debilkarim The Maker.
 			    chestUdasTempleTask.cancel(true);
 				// 成功逃脱消息（注释掉的调试输出）。 / sendMsg("[SUCCES]: You have finished <Lower Udas Temple>");
-                instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.isOnline()) {
-							PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 0));
-						}
+                instance.doOnAllPlayers(member -> {
+					if (member.isOnline()) {
+						PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 0));
 					}
-				});
+                });
 			break;
 		}
 	}
@@ -135,17 +127,9 @@ public class LowerUdasTempleInstance extends GeneralInstanceHandler
 		if (!isStartTimer1) {
 			isStartTimer1 = true;
 			System.currentTimeMillis();
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.isOnline()) {
-						PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 300));
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 300));
 				}
 			});
 			udasTempleChest.add((Npc) spawn(216149, 445.99957f, 1178.3578f, 193.02937f, (byte) 21));
@@ -179,17 +163,9 @@ public class LowerUdasTempleInstance extends GeneralInstanceHandler
         if (!isStartTimer2) {
 			isStartTimer2 = true;
 			System.currentTimeMillis();
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.isOnline()) {
-						PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 300));
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 300));
 				}
 			});
 			chestUdasTempleTask = ThreadPoolManager.getInstance().schedule(new Runnable() {
@@ -211,17 +187,9 @@ public class LowerUdasTempleInstance extends GeneralInstanceHandler
 	    if (!isStartTimer3) {
 			isStartTimer3 = true;
 			System.currentTimeMillis();
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.isOnline()) {
-						PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 300));
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 300));
 				}
 			});
 			chestUdasTempleTask = ThreadPoolManager.getInstance().schedule(new Runnable() {
@@ -243,17 +211,9 @@ public class LowerUdasTempleInstance extends GeneralInstanceHandler
 	    if (!isStartTimer4) {
 			isStartTimer4 = true;
 			System.currentTimeMillis();
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.isOnline()) {
-						PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 300));
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 300));
 				}
 			});
 			chestUdasTempleTask = ThreadPoolManager.getInstance().schedule(new Runnable() {
@@ -275,17 +235,9 @@ public class LowerUdasTempleInstance extends GeneralInstanceHandler
 	    if (!isStartTimer5) {
 			isStartTimer5 = true;
 			System.currentTimeMillis();
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.isOnline()) {
-						PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 300));
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 300));
 				}
 			});
 			chestUdasTempleTask = ThreadPoolManager.getInstance().schedule(new Runnable() {
@@ -307,17 +259,9 @@ public class LowerUdasTempleInstance extends GeneralInstanceHandler
 	    if (!isStartTimer6) {
 			isStartTimer6 = true;
 			System.currentTimeMillis();
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.isOnline()) {
-						PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 300));
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 300));
 				}
 			});
 			chestUdasTempleTask = ThreadPoolManager.getInstance().schedule(new Runnable() {
@@ -339,17 +283,9 @@ public class LowerUdasTempleInstance extends GeneralInstanceHandler
 	    if (!isStartTimer7) {
 			isStartTimer7 = true;
 			System.currentTimeMillis();
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.isOnline()) {
-						PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 300));
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 300));
 				}
 			});
 			chestUdasTempleTask = ThreadPoolManager.getInstance().schedule(new Runnable() {
@@ -371,17 +307,9 @@ public class LowerUdasTempleInstance extends GeneralInstanceHandler
 	    if (!isStartTimer8) {
 			isStartTimer8 = true;
 			System.currentTimeMillis();
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.isOnline()) {
-						PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 300));
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 300));
 				}
 			});
 			chestUdasTempleTask = ThreadPoolManager.getInstance().schedule(new Runnable() {
@@ -403,17 +331,9 @@ public class LowerUdasTempleInstance extends GeneralInstanceHandler
 	    if (!isStartTimer9) {
 			isStartTimer9 = true;
 			System.currentTimeMillis();
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.isOnline()) {
-						PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 300));
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 300));
 				}
 			});
 			chestUdasTempleTask = ThreadPoolManager.getInstance().schedule(new Runnable() {
@@ -435,17 +355,9 @@ public class LowerUdasTempleInstance extends GeneralInstanceHandler
 	    if (!isStartTimer10) {
 			isStartTimer10 = true;
 			System.currentTimeMillis();
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.isOnline()) {
-						PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 300));
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 300));
 				}
 			});
 			chestUdasTempleTask = ThreadPoolManager.getInstance().schedule(new Runnable() {
@@ -467,17 +379,9 @@ public class LowerUdasTempleInstance extends GeneralInstanceHandler
 	    if (!isStartTimer11) {
 			isStartTimer11 = true;
 			System.currentTimeMillis();
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.isOnline()) {
-						PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 300));
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 300));
 				}
 			});
 			chestUdasTempleTask = ThreadPoolManager.getInstance().schedule(new Runnable() {
@@ -499,19 +403,11 @@ public class LowerUdasTempleInstance extends GeneralInstanceHandler
 	    if (!isStartTimer12) {
 			isStartTimer12 = true;
 			System.currentTimeMillis();
-			instance.doOnAllPlayers(new Visitor<>() {
-                /**
-                 * 处理 visit。
-                 * Handle visit.
-                 * @param player 玩家 / player
-                 */
-                @Override
-                public void visit(Player player) {
-                    if (player.isOnline()) {
-                        PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 300));
-                    }
+			instance.doOnAllPlayers(member -> {
+                if (member.isOnline()) {
+                    PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 300));
                 }
-            });
+			});
 			chestUdasTempleTask = ThreadPoolManager.getInstance().schedule(new Runnable() {
 				/**
 				 * 处理 run。
