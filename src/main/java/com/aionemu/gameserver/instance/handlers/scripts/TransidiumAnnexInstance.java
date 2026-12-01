@@ -172,17 +172,9 @@ public class TransidiumAnnexInstance extends GeneralInstanceHandler
 					 */
 					@Override
 					public void run() {
-						instance.doOnAllPlayers(new Visitor<>() {
-							/**
-							 * 处理 visit。
-							 * Handle visit.
-							 * @param player 玩家 / player
-							 */
-							@Override
-							public void visit(Player player) {
-								// 【阿卡迪亚要塞】 / [Arcadian Fortress]
-								TeleportService2.teleportTo(player, 400020000, 1023.73315f, 1023.5483f, 1530.4855f, (byte) 27);
-							}
+						instance.doOnAllPlayers(member -> {
+							// 【阿卡迪亚要塞】 / [Arcadian Fortress]
+							TeleportService2.teleportTo(member, 400020000, 1023.73315f, 1023.5483f, 1530.4855f, (byte) 27);
 						});
 						onInstanceDestroy();
 					}
@@ -204,17 +196,9 @@ public class TransidiumAnnexInstance extends GeneralInstanceHandler
 					 */
 					@Override
 					public void run() {
-						instance.doOnAllPlayers(new Visitor<>() {
-							/**
-							 * 处理 visit。
-							 * Handle visit.
-							 * @param player 玩家 / player
-							 */
-							@Override
-							public void visit(Player player) {
-								// 【暗影要塞】 / [Umbral Fortress]
-								TeleportService2.teleportTo(player, 400040000, 1023.73315f, 1023.5483f, 1530.4855f, (byte) 27);
-							}
+						instance.doOnAllPlayers(member -> {
+							// 【暗影要塞】 / [Umbral Fortress]
+							TeleportService2.teleportTo(member, 400040000, 1023.73315f, 1023.5483f, 1530.4855f, (byte) 27);
 						});
 						onInstanceDestroy();
 					}
@@ -236,17 +220,9 @@ public class TransidiumAnnexInstance extends GeneralInstanceHandler
 					 */
 					@Override
 					public void run() {
-						instance.doOnAllPlayers(new Visitor<>() {
-							/**
-							 * 处理 visit。
-							 * Handle visit.
-							 * @param player 玩家 / player
-							 */
-							@Override
-							public void visit(Player player) {
-								// 【永恒要塞】 / [Eternum Fortress]
-								TeleportService2.teleportTo(player, 400050000, 1023.73315f, 1023.5483f, 1530.4855f, (byte) 27);
-							}
+						instance.doOnAllPlayers(member -> {
+							// 【永恒要塞】 / [Eternum Fortress]
+							TeleportService2.teleportTo(member, 400050000, 1023.73315f, 1023.5483f, 1530.4855f, (byte) 27);
 						});
 						onInstanceDestroy();
 					}
@@ -268,17 +244,9 @@ public class TransidiumAnnexInstance extends GeneralInstanceHandler
 					 */
 					@Override
 					public void run() {
-						instance.doOnAllPlayers(new Visitor<>() {
-							/**
-							 * 处理 visit。
-							 * Handle visit.
-							 * @param player 玩家 / player
-							 */
-							@Override
-							public void visit(Player player) {
-								// 【天击要塞】 / [Skyclash Fortress]
-								TeleportService2.teleportTo(player, 400060000, 1023.73315f, 1023.5483f, 1530.4855f, (byte) 27);
-							}
+						instance.doOnAllPlayers(member -> {
+							// 【天击要塞】 / [Skyclash Fortress]
+							TeleportService2.teleportTo(member, 400060000, 1023.73315f, 1023.5483f, 1530.4855f, (byte) 27);
 						});
 						onInstanceDestroy();
 					}
@@ -367,16 +335,8 @@ public class TransidiumAnnexInstance extends GeneralInstanceHandler
 	}
 
 	private void sendQuestionWindow() {
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				PacketSendUtility.sendPacket(player, new SM_QUESTION_WINDOW(SM_QUESTION_WINDOW.STR_MSG_SVS_DIRECT_PORTAL_OPEN_NOTICE, 0, 0));
-			}
+		instance.doOnAllPlayers(member -> {
+			PacketSendUtility.sendPacket(member, new SM_QUESTION_WINDOW(SM_QUESTION_WINDOW.STR_MSG_SVS_DIRECT_PORTAL_OPEN_NOTICE, 0, 0));
 		});
 	}
 	/**

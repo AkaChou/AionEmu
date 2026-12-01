@@ -214,19 +214,11 @@ public class AnguishedDragonLordRefugeInstance extends GeneralInstanceHandler
 				        break;
 					}
 			    }
-			    instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						// 龙主提亚马特以死亡咆哮击败了主神。 / Dragon Lord Tiamat used its Death Roar to defeat the Empyrean Lord.
-						sendMsgByRace(1401542, Race.PC_ALL, 0);
-						SkillEngine.getInstance().applyEffectDirectly(20920, player, player, 30000); //Dragon Lord's Roar.
-					}
-				});
+			    instance.doOnAllPlayers(member -> {
+					// 龙主提亚马特以死亡咆哮击败了主神。 / Dragon Lord Tiamat used its Death Roar to defeat the Empyrean Lord.
+					sendMsgByRace(1401542, Race.PC_ALL, 0);
+					SkillEngine.getInstance().applyEffectDirectly(20920, member, member, 30000); //Dragon Lord's Roar.
+			    });
 			    ThreadPoolManager.getInstance().schedule(new Runnable() {
 				    /**
 				     * 处理 run。
@@ -234,17 +226,9 @@ public class AnguishedDragonLordRefugeInstance extends GeneralInstanceHandler
 				     */
 				    @Override
 				    public void run() {
-					    instance.doOnAllPlayers(new Visitor<>() {
-							/**
-							 * 处理 visit。
-							 * Handle visit.
-							 * @param player 玩家 / player
-							 */
-							@Override
-							public void visit(Player player) {
-								player.getEffectController().removeEffect(20920); //Dragon Lord's Roar.
-							}
-						});
+					    instance.doOnAllPlayers(member -> {
+							member.getEffectController().removeEffect(20920); //Dragon Lord's Roar.
+					    });
 				    }
 			    }, 10000);
 			break;
@@ -472,17 +456,9 @@ public class AnguishedDragonLordRefugeInstance extends GeneralInstanceHandler
 				    despawnNpc(getNpc(236280));
 			    if (!getNpcs(236281).isEmpty()) //Petriscale.
 				    despawnNpc(getNpc(236281));
-			    instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.IDTIAMAT_TIAMAT_COUNTDOWN_OVER);
-					}
-				});
+			    instance.doOnAllPlayers(member -> {
+					PacketSendUtility.sendPacket(member, SM_SYSTEM_MESSAGE.IDTIAMAT_TIAMAT_COUNTDOWN_OVER);
+			    });
 			    ThreadPoolManager.getInstance().schedule(new Runnable() {
 				    /**
 				     * 处理 run。
@@ -490,17 +466,9 @@ public class AnguishedDragonLordRefugeInstance extends GeneralInstanceHandler
 				     */
 				    @Override
 				    public void run() {
-					    instance.doOnAllPlayers(new Visitor<>() {
-							/**
-							 * 处理 visit。
-							 * Handle visit.
-							 * @param player 玩家 / player
-							 */
-							@Override
-							public void visit(Player player) {
-								onExitInstance(player);
-							}
-						});
+					    instance.doOnAllPlayers(member -> {
+							onExitInstance(member);
+					    });
 					    onInstanceDestroy();
 				    }
 			    }, 10000);
@@ -516,17 +484,9 @@ public class AnguishedDragonLordRefugeInstance extends GeneralInstanceHandler
 				    despawnNpc(getNpc(236280));
 			    if (!getNpcs(236281).isEmpty()) //Petriscale.
 				    despawnNpc(getNpc(236281));
-			    instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.IDTIAMAT_TIAMAT_COUNTDOWN_OVER);
-					}
-				});
+			    instance.doOnAllPlayers(member -> {
+					PacketSendUtility.sendPacket(member, SM_SYSTEM_MESSAGE.IDTIAMAT_TIAMAT_COUNTDOWN_OVER);
+			    });
 			    ThreadPoolManager.getInstance().schedule(new Runnable() {
 				    /**
 				     * 处理 run。
@@ -534,17 +494,9 @@ public class AnguishedDragonLordRefugeInstance extends GeneralInstanceHandler
 				     */
 				    @Override
 				    public void run() {
-					    instance.doOnAllPlayers(new Visitor<>() {
-							/**
-							 * 处理 visit。
-							 * Handle visit.
-							 * @param player 玩家 / player
-							 */
-							@Override
-							public void visit(Player player) {
-								onExitInstance(player);
-							}
-						});
+					    instance.doOnAllPlayers(member -> {
+							onExitInstance(member);
+					    });
 					    onInstanceDestroy();
 				    }
 			    }, 10000);

@@ -407,16 +407,8 @@ public class StonespearReachInstance extends GeneralInstanceHandler {
 					 */
 					@Override
 					public void run() {
-						instance.doOnAllPlayers(new Visitor<>() {
-							/**
-							 * 处理 visit。
-							 * Handle visit.
-							 * @param player 玩家 / player
-							 */
-							@Override
-							public void visit(Player player) {
-								stopInstance(player);
-							}
+						instance.doOnAllPlayers(member -> {
+							stopInstance(member);
 						});
 					}
 				}, 5000);
@@ -801,16 +793,8 @@ public class StonespearReachInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						stopInstance(player);
-					}
+				instance.doOnAllPlayers(member -> {
+					stopInstance(member);
 				});
 			}
 		}, 1800000));
@@ -843,19 +827,11 @@ public class StonespearReachInstance extends GeneralInstanceHandler {
 	}
 
 	private void sendPacket(final int nameId, final int point) {
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				if (nameId != 0) {
-					PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(nameId * 2 + 1), point));
-				}
-				PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(getTime(), instanceReward, null));
+		instance.doOnAllPlayers(member -> {
+			if (nameId != 0) {
+				PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(nameId * 2 + 1), point));
 			}
+			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(getTime(), instanceReward, null));
 		});
 	}
 
@@ -912,16 +888,8 @@ public class StonespearReachInstance extends GeneralInstanceHandler {
 				}
 			}, prepareTimerSeconds);
 		}
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(prepareTimerSeconds, instanceReward, null));
-			}
+		instance.doOnAllPlayers(member -> {
+			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(prepareTimerSeconds, instanceReward, null));
 		});
 	}
 
@@ -1090,21 +1058,13 @@ public class StonespearReachInstance extends GeneralInstanceHandler {
 		PlayerReviveService.revive(player, 100, 100, false, 0);
 		PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_REBIRTH_MASSAGE_ME);
 		PacketSendUtility.sendPacket(player, new SM_QUESTION_WINDOW(SM_QUESTION_WINDOW.STR_INSTANT_DUNGEON_RESURRECT, 0, 0));
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param p 玩家 / p
-			 */
-			@Override
-			public void visit(Player p) {
-				if (p.getObjectId() == player.getObjectId()) {
-					// 你在石矛围攻中被杀。将被移至等候区。 / You were killed during the Stonespear Seige. You will be moved to the waiting area.
-					PacketSendUtility.sendPacket(p, new SM_SYSTEM_MESSAGE(1402910));
-				} else {
-					// “玩家名”已被击杀，将被移至等候区。 / "Player Name" has been killed and will be moved to the waiting area.
-					PacketSendUtility.sendPacket(p, new SM_SYSTEM_MESSAGE(1402911, player.getName()));
-				}
+		instance.doOnAllPlayers(member -> {
+			if (member.getObjectId() == player.getObjectId()) {
+				// 你在石矛围攻中被杀。将被移至等候区。 / You were killed during the Stonespear Seige. You will be moved to the waiting area.
+				PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(1402910));
+			} else {
+				// “玩家名”已被击杀，将被移至等候区。 / "Player Name" has been killed and will be moved to the waiting area.
+				PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(1402911, player.getName()));
 			}
 		});
 		return TeleportService2.teleportTo(player, mapId, instanceId, 196.80058f, 264.41388f, 97.461075f, (byte) 0);
