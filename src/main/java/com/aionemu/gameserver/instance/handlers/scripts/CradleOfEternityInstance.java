@@ -129,18 +129,12 @@ public class CradleOfEternityInstance extends GeneralInstanceHandler
 		super.onInstanceCreate(instance);
 		if (instanceTimer == null) {
 			startTime = System.currentTimeMillis();
-		    instanceTimer = ThreadPoolManager.getInstance().schedule(new Runnable() {
-				/**
-				 * 处理 run。
-				 * Handle run.
-				 */
-				@Override
-				public void run() {
-					deleteNpc(834123);
-					// 敌人来了。全部消灭。 / The enemies are coming. Kill them all.
-				    sendMsgByRace(1403547, Race.PC_ALL, 0);
-				}
-			}, 60000);
+		    instanceTimer = ThreadPoolManager.getInstance().schedule(() -> {
+				deleteNpc(834123);
+				// 敌人来了。全部消灭。 / The enemies are coming. Kill them all.
+			    sendMsgByRace(1403547, Race.PC_ALL, 0);
+			
+		    }, 60000);
 		} if (spawnRace == null) {
 			spawnRace = player.getRace();
 			SpawnIDEternity02Race();
@@ -233,40 +227,28 @@ public class CradleOfEternityInstance extends GeneralInstanceHandler
 			case 703024: //Heavy Door Lever.
 			case 703025: //Heavy Door Lever.
 			    despawnNpc(npc);
-				ThreadPoolManager.getInstance().schedule(new Runnable() {
-					/**
-					 * 处理 run。
-					 * Handle run.
-					 */
-					@Override
-					public void run() {
-						deleteNpc(703026);
-						// 你已清除图书馆中的污染物。 / Youve removed the pollutants from the library.
-						sendMsgByRace(1403526, Race.PC_ALL, 0);
-						// 图书馆污染物已消失。 / The librarys pollutants have disappeared.
-						sendMsgByRace(1403527, Race.PC_ALL, 10000);
-					}
+				ThreadPoolManager.getInstance().schedule(() -> {
+					deleteNpc(703026);
+					// 你已清除图书馆中的污染物。 / Youve removed the pollutants from the library.
+					sendMsgByRace(1403526, Race.PC_ALL, 0);
+					// 图书馆污染物已消失。 / The librarys pollutants have disappeared.
+					sendMsgByRace(1403527, Race.PC_ALL, 10000);
+				
 				}, 10000);
 			break;
 			case 834007: //Altar Of Sun.
 			    if (player.getInventory().decreaseByItemId(185000267, 1)) { //Sun Quartz.
-					ThreadPoolManager.getInstance().schedule(new Runnable() {
-						/**
-						 * 处理 run。
-						 * Handle run.
-						 */
-						@Override
-						public void run() {
-							deleteNpc(834007);
-							deleteNpc(834018);
-							// 神秘瀑布已停止流动。 / The Mysterious Waterfall has stopped flowing.
-							// 你发现了隐藏入口。 / Youve discovered a hidden entrance.
-							sendMsgByRace(1403522, Race.PC_ALL, 0);
-							// 太阳玫瑰石英发出光芒并开始漂浮。 / The Rose Quarz of Sun emits a light and starts to float.
-							sendMsgByRace(1403590, Race.PC_ALL, 5000);
-							spawn(834007, 745.79639f, 728.73376f, 547.07489f, (byte) 0, 42);
-							spawn(834091, 794.84790f, 737.12927f, 542.71869f, (byte) 0, 633);
-						}
+					ThreadPoolManager.getInstance().schedule(() -> {
+						deleteNpc(834007);
+						deleteNpc(834018);
+						// 神秘瀑布已停止流动。 / The Mysterious Waterfall has stopped flowing.
+						// 你发现了隐藏入口。 / Youve discovered a hidden entrance.
+						sendMsgByRace(1403522, Race.PC_ALL, 0);
+						// 太阳玫瑰石英发出光芒并开始漂浮。 / The Rose Quarz of Sun emits a light and starts to float.
+						sendMsgByRace(1403590, Race.PC_ALL, 5000);
+						spawn(834007, 745.79639f, 728.73376f, 547.07489f, (byte) 0, 42);
+						spawn(834091, 794.84790f, 737.12927f, 542.71869f, (byte) 0, 633);
+					
 					}, 5000);
 				} else {
 					// 你没有可放在祭坛上的太阳玫瑰石英。 / You dont have a Rose Quarz of Sun to place on the altar.

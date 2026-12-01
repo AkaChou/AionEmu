@@ -137,107 +137,77 @@ public class KumukiCaveInstance extends GeneralInstanceHandler {
 	 */
 
 	protected void startInstanceTask() {
-		kumukiCaveTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				startKumukiCaveTimer();
-				sp(703425, 151.47499f, 39.568542f, 144.27765f, (byte) 90, 0, 0, null);
-				// 你进入了奇怪的库穆基洞穴。 / You entered a strange Kumuki Cave.
-				sendMsgByRace(1403995, Race.PC_ALL, 0);
-				// 准备开始营救波比的行动。 / Prepare to begin the operation to rescue Poppy.
-				sendMsgByRace(1403996, Race.PC_ALL, 10000);
-				// 在库穆基晚餐时间前找到全部 4 把钥匙并救出波古斯。 / Find all 4 keys before the Kumukis' dinner time and rescue the Porguses.
-				sendMsgByRace(1404020, Race.PC_ALL, 15000);
-				// 库穆基屠夫正在追波比！ / The Kumuki Butcher is going after Poppy!
-				sendMsgByRace(1403991, Race.PC_ALL, 220000);
-				// 你被发现了！敌人正在肆虐。 / You've been discovered! The enemy is wreaking havoc.
-				sendMsgByRace(1403990, Race.PC_ALL, 300000);
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.isOnline()) {
-							PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 900)); //15 Minutes.
-						}
+		kumukiCaveTask.add(ThreadPoolManager.getInstance().schedule(() -> {
+			startKumukiCaveTimer();
+			sp(703425, 151.47499f, 39.568542f, 144.27765f, (byte) 90, 0, 0, null);
+			// 你进入了奇怪的库穆基洞穴。 / You entered a strange Kumuki Cave.
+			sendMsgByRace(1403995, Race.PC_ALL, 0);
+			// 准备开始营救波比的行动。 / Prepare to begin the operation to rescue Poppy.
+			sendMsgByRace(1403996, Race.PC_ALL, 10000);
+			// 在库穆基晚餐时间前找到全部 4 把钥匙并救出波古斯。 / Find all 4 keys before the Kumukis' dinner time and rescue the Porguses.
+			sendMsgByRace(1404020, Race.PC_ALL, 15000);
+			// 库穆基屠夫正在追波比！ / The Kumuki Butcher is going after Poppy!
+			sendMsgByRace(1403991, Race.PC_ALL, 220000);
+			// 你被发现了！敌人正在肆虐。 / You've been discovered! The enemy is wreaking havoc.
+			sendMsgByRace(1403990, Race.PC_ALL, 300000);
+			instance.doOnAllPlayers(new Visitor<>() {
+				/**
+				 * 处理 visit。
+				 * Handle visit.
+				 * @param player 玩家 / player
+				 */
+				@Override
+				public void visit(Player player) {
+					if (player.isOnline()) {
+						PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 900)); //15 Minutes.
 					}
-				});
-			}
+				}
+			});
+		
 		}, 10000));
-		kumukiCaveTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 第一只波古斯烤得很成功！还剩 3 只波古斯。 / The first Porgus made for a fine barbecue! There are 3 Porguses left.
-				sendMsgByRace(1404016, Race.PC_ALL, 0);
-				// 库穆基们正在享用烤波比！ / The Kumukis are enjoying their barbecued Poppy!
-				sendMsgByRace(1403993, Race.PC_ALL, 3000);
-				Poppy.getFirst().getController().onDelete();
-			}
+		kumukiCaveTask.add(ThreadPoolManager.getInstance().schedule(() -> {
+			// 第一只波古斯烤得很成功！还剩 3 只波古斯。 / The first Porgus made for a fine barbecue! There are 3 Porguses left.
+			sendMsgByRace(1404016, Race.PC_ALL, 0);
+			// 库穆基们正在享用烤波比！ / The Kumukis are enjoying their barbecued Poppy!
+			sendMsgByRace(1403993, Race.PC_ALL, 3000);
+			Poppy.getFirst().getController().onDelete();
+		
 		}, 225000));
-		kumukiCaveTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 第二只波古斯闻起来很香！还剩 2 只波古斯。 / The second Porgus smells delicious! There are 2 Porguses left.
-				sendMsgByRace(1404017, Race.PC_ALL, 0);
-				// 库穆基们正在享用烤波比！ / The Kumukis are enjoying their barbecued Poppy!
-				sendMsgByRace(1403993, Race.PC_ALL, 3000);
-				Poppy.get(1).getController().onDelete();
-				// 格蕾特尔已出现。她能帮你更快到达库穆基基地。 / Gretel has appeared. She can help you get to the Kumuki base faster.
-				sendMsgByRace(1404023, Race.PC_ALL, 6000);
-				sp(835130, 142.37743f, 19.93851f, 144.2455f, (byte) 5, 0, 0, null);
-			}
+		kumukiCaveTask.add(ThreadPoolManager.getInstance().schedule(() -> {
+			// 第二只波古斯闻起来很香！还剩 2 只波古斯。 / The second Porgus smells delicious! There are 2 Porguses left.
+			sendMsgByRace(1404017, Race.PC_ALL, 0);
+			// 库穆基们正在享用烤波比！ / The Kumukis are enjoying their barbecued Poppy!
+			sendMsgByRace(1403993, Race.PC_ALL, 3000);
+			Poppy.get(1).getController().onDelete();
+			// 格蕾特尔已出现。她能帮你更快到达库穆基基地。 / Gretel has appeared. She can help you get to the Kumuki base faster.
+			sendMsgByRace(1404023, Race.PC_ALL, 6000);
+			sp(835130, 142.37743f, 19.93851f, 144.2455f, (byte) 5, 0, 0, null);
+		
 		}, 450000));
-		kumukiCaveTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 第三只波古斯涂满烧烤酱！还剩 1 只波古斯。 / The third Porgus is slathered in barbecue sauce! There is 1 Porgus left.
-				sendMsgByRace(1404018, Race.PC_ALL, 0);
-				// 库穆基们正在享用烤波比！ / The Kumukis are enjoying their barbecued Poppy!
-				sendMsgByRace(1403993, Race.PC_ALL, 3000);
-				Poppy.get(2).getController().onDelete();
-			}
+		kumukiCaveTask.add(ThreadPoolManager.getInstance().schedule(() -> {
+			// 第三只波古斯涂满烧烤酱！还剩 1 只波古斯。 / The third Porgus is slathered in barbecue sauce! There is 1 Porgus left.
+			sendMsgByRace(1404018, Race.PC_ALL, 0);
+			// 库穆基们正在享用烤波比！ / The Kumukis are enjoying their barbecued Poppy!
+			sendMsgByRace(1403993, Race.PC_ALL, 3000);
+			Poppy.get(2).getController().onDelete();
+		
 		}, 675000));
-		kumukiCaveTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						stopInstance1(player);
-						// 库穆基烤完了所有波古斯。 / The Kumukis barbecued all the Porguses.
-						sendMsgByRace(1404019, Race.PC_ALL, 0);
-						Poppy.get(3).getController().onDelete();
-					}
-				});
-			}
+		kumukiCaveTask.add(ThreadPoolManager.getInstance().schedule(() -> {
+			instance.doOnAllPlayers(new Visitor<>() {
+				/**
+				 * 处理 visit。
+				 * Handle visit.
+				 * @param player 玩家 / player
+				 */
+				@Override
+				public void visit(Player player) {
+					stopInstance1(player);
+					// 库穆基烤完了所有波古斯。 / The Kumukis barbecued all the Porguses.
+					sendMsgByRace(1404019, Race.PC_ALL, 0);
+					Poppy.get(3).getController().onDelete();
+				}
+			});
+		
 		}, 900000)); //15 Minutes.
 	}
 

@@ -139,56 +139,44 @@ public class HallOfTenacityInstance extends GeneralInstanceHandler {
 
     protected void startInstanceTask() {
 	instanceTime = System.currentTimeMillis();
-	hotTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-                if (!instanceReward.isRewarded()) {
-	instanceReward.setInstanceStartTime();
-	instanceReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
-	instanceReward.setCoupleSlotForBattle32();
-	instanceReward.sendLog("Hall Of Tenacity got "+instance.getPlayersInside().size()+" player(s)");
-                    instance.doOnAllPlayers(new Visitor<>() {
-		/**
-		 * 处理 visit。
-		 * Handle visit.
-		 * @param player 玩家 / player
-		 */
-		@Override
-		public void visit(Player player) {
-			PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(0, getTime(), instanceReward, instance.getPlayersInside(), true));
-			PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(9, getTime(), instanceReward, instance.getPlayersInside(), true));
-		}
-	});
-				}
-            }
-        }, 60000));//after enter 1 min will show versus board
-	hotTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-                if (!instanceReward.isRewarded()) {
-				    instance.doOnAllPlayers(new Visitor<>() {
+	hotTask.add(ThreadPoolManager.getInstance().schedule(() -> {
+            if (!instanceReward.isRewarded()) {
+instanceReward.setInstanceStartTime();
+instanceReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
+instanceReward.setCoupleSlotForBattle32();
+instanceReward.sendLog("Hall Of Tenacity got "+instance.getPlayersInside().size()+" player(s)");
+                instance.doOnAllPlayers(new Visitor<>() {
+	/**
+	 * 处理 visit。
+	 * Handle visit.
+	 * @param player 玩家 / player
+	 */
+	@Override
+	public void visit(Player player) {
+		PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(0, getTime(), instanceReward, instance.getPlayersInside(), true));
+		PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(9, getTime(), instanceReward, instance.getPlayersInside(), true));
+	}
+});
+			}
+        
+	}, 60000));//after enter 1 min will show versus board
+	hotTask.add(ThreadPoolManager.getInstance().schedule(() -> {
+            if (!instanceReward.isRewarded()) {
+			    instance.doOnAllPlayers(new Visitor<>() {
 
-						/**
-						 * 处理 visit。
-						 * Handle visit.
-						 * @param player 玩家 / player
-						 */
-						@Override
-						public void visit(Player player) {
-							sendRequest(player);
-						}
-					});
-				}
-            }
-        }, 150000));//after enter 1 min 30s will show enter battle window
+					/**
+					 * 处理 visit。
+					 * Handle visit.
+					 * @param player 玩家 / player
+					 */
+					@Override
+					public void visit(Player player) {
+						sendRequest(player);
+					}
+				});
+			}
+        
+	}, 150000));//after enter 1 min 30s will show enter battle window
     }
     /**
      * 处理 sendRequest。
@@ -259,27 +247,21 @@ public class HallOfTenacityInstance extends GeneralInstanceHandler {
      */
 
     protected void sendMsg(final int msg, final Race race, int time) {
-	hotTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-                instance.doOnAllPlayers(new Visitor<>() {
-                    /**
-                     * 处理 visit。
-                     * Handle visit.
-                     * @param player 玩家 / player
-                     */
-                    @Override
-                    public void visit(Player player) {
-                        if (player.getRace().equals(race) || race.equals(Race.PC_ALL)) {
-                            PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(msg));
-                        }
+	hotTask.add(ThreadPoolManager.getInstance().schedule(() -> {
+            instance.doOnAllPlayers(new Visitor<>() {
+                /**
+                 * 处理 visit。
+                 * Handle visit.
+                 * @param player 玩家 / player
+                 */
+                @Override
+                public void visit(Player player) {
+                    if (player.getRace().equals(race) || race.equals(Race.PC_ALL)) {
+                        PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(msg));
                     }
-                });
-            }
-        }, time));
+                }
+            });
+        
+	}, time));
     }
 }

@@ -77,15 +77,9 @@ public class TiamatStrongholdInstance extends GeneralInstanceHandler {
 				spawn(219364, 893.3504f, 1446.1143f, 495.64215f, (byte) 91);
 			break;
 		}
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				protectorateFirstWave();
-			}
+		ThreadPoolManager.getInstance().schedule(() -> {
+			protectorateFirstWave();
+		
 		}, 60000);
 	}
 	/**
@@ -211,20 +205,14 @@ public class TiamatStrongholdInstance extends GeneralInstanceHandler {
 				NpcShoutsService.getInstance().sendMsg(tiamatEye1, 1500681, tiamatEye1.getObjectId(), 0, 15000);
 				// 亲爱的龙主，请安息。让我为你复仇！ / Dear Dragon Lord, please rest in peace. Let me avenge you!
 				NpcShoutsService.getInstance().sendMsg(tiamatEye1, 1500682, tiamatEye1.getObjectId(), 0, 21000);
-				ThreadPoolManager.getInstance().schedule(new Runnable() {
-					/**
-					 * 处理 run。
-					 * Handle run.
-					 */
-					@Override
-					public void run() {
-						deleteNpc(283177);
-						doors.get(48).setOpen(true);
-						doors.get(369).setOpen(true);
-						doors.get(706).setOpen(true);
-						spawnStrongholdGatewaySecure();
-				    }
-			    }, 22000);
+				ThreadPoolManager.getInstance().schedule(() -> {
+					deleteNpc(283177);
+					doors.get(48).setOpen(true);
+					doors.get(369).setOpen(true);
+					doors.get(706).setOpen(true);
+					spawnStrongholdGatewaySecure();
+			    
+				}, 22000);
 		    break;
 		    case 219355: // 背叛者昆班达 / Traitor Kumbanda.
 				// 贵族花园中出现了龙族勋章箱。 / A Balaur Medal Chest appeared in the Noble's Garden.
@@ -242,17 +230,11 @@ public class TiamatStrongholdInstance extends GeneralInstanceHandler {
 				NpcShoutsService.getInstance().sendMsg(tiamatEye2, 1500681, tiamatEye2.getObjectId(), 0, 15000);
 				// 亲爱的龙主，请安息。让我为你复仇！ / Dear Dragon Lord, please rest in peace. Let me avenge you!
 				NpcShoutsService.getInstance().sendMsg(tiamatEye2, 1500682, tiamatEye2.getObjectId(), 0, 21000);
-				ThreadPoolManager.getInstance().schedule(new Runnable() {
-					/**
-					 * 处理 run。
-					 * Handle run.
-					 */
-					@Override
-					public void run() {
-						deleteNpc(283178);
-						spawn(730622, 644.15436f, 1319.6982f, 487.51764f, (byte) 0, 15); //Central Transport Passage.
-				    }
-			    }, 22000);
+				ThreadPoolManager.getInstance().schedule(() -> {
+					deleteNpc(283178);
+					spawn(730622, 644.15436f, 1319.6982f, 487.51764f, (byte) 0, 15); //Central Transport Passage.
+			    
+				}, 22000);
 			break;
 		    case 219357: //Adjudant Anuhart.
 				deleteNpc(283099); //Blade Storm.
@@ -276,17 +258,11 @@ public class TiamatStrongholdInstance extends GeneralInstanceHandler {
 				NpcShoutsService.getInstance().sendMsg(tiamatEye3, 1500681, tiamatEye3.getObjectId(), 0, 15000);
 				// 亲爱的龙主，请安息。让我为你复仇！ / Dear Dragon Lord, please rest in peace. Let me avenge you!
 				NpcShoutsService.getInstance().sendMsg(tiamatEye3, 1500682, tiamatEye3.getObjectId(), 0, 21000);
-				ThreadPoolManager.getInstance().schedule(new Runnable() {
-					/**
-					 * 处理 run。
-					 * Handle run.
-					 */
-					@Override
-					public void run() {
-						deleteNpc(283178);
-						spawn(730622, 652.39172f, 1068.9602f, 497.58624f, (byte) 0, 82); //Central Transport Passage.
-				    }
-			    }, 22000);
+				ThreadPoolManager.getInstance().schedule(() -> {
+					deleteNpc(283178);
+					spawn(730622, 652.39172f, 1068.9602f, 497.58624f, (byte) 0, 82); //Central Transport Passage.
+			    
+				}, 22000);
 		    break;
 		    case 219353: //Brigade General Chantra.
 			    doors.get(711).setOpen(true);
@@ -315,16 +291,10 @@ public class TiamatStrongholdInstance extends GeneralInstanceHandler {
 				NpcShoutsService.getInstance().sendMsg(tiamatEye4, 1500681, tiamatEye4.getObjectId(), 0, 15000);
 				// 亲爱的龙主，请安息。让我为你复仇！ / Dear Dragon Lord, please rest in peace. Let me avenge you!
 				NpcShoutsService.getInstance().sendMsg(tiamatEye4, 1500682, tiamatEye4.getObjectId(), 0, 21000);
-				ThreadPoolManager.getInstance().schedule(new Runnable() {
-					/**
-					 * 处理 run。
-					 * Handle run.
-					 */
-					@Override
-					public void run() {
-						deleteNpc(283180);
-						spawn(730622, 1029.7988f, 267.03915f, 408.98651f, (byte) 0, 83); //Central Passage Teleport.
-					}
+				ThreadPoolManager.getInstance().schedule(() -> {
+					deleteNpc(283180);
+					spawn(730622, 1029.7988f, 267.03915f, 408.98651f, (byte) 0, 83); //Central Passage Teleport.
+				
 				}, 22000);
 		    break;
 		}

@@ -195,29 +195,17 @@ public class RentusBaseInstance extends GeneralInstanceHandler
 			    final float y1 = npc.getY();
 			    final float z1 = npc.getZ();
 			    final byte h1 = npc.getHeading();
-			    ThreadPoolManager.getInstance().schedule(new Runnable() {
-				    /**
-				     * 处理 run。
-				     * Handle run.
-				     */
-				    @Override
-				    public void run() {
-					    if (!isInstanceDestroyed) {
-						    if (x1 > 0 && y1 > 0 && z1 > 0) {
-							   spawn(217293, x1, y1, z1, h1); //Exhausted Vasharti Combatant.
-						    }
+			    ThreadPoolManager.getInstance().schedule(() -> {
+				    if (!isInstanceDestroyed) {
+					    if (x1 > 0 && y1 > 0 && z1 > 0) {
+						   spawn(217293, x1, y1, z1, h1); //Exhausted Vasharti Combatant.
 					    }
 				    }
+			    
 			    }, 2000);
-			    ThreadPoolManager.getInstance().schedule(new Runnable() {
-				    /**
-				     * 处理 run。
-				     * Handle run.
-				     */
-				    @Override
-				    public void run() {
-					    despawnNpc(npc);
-				    }
+			    ThreadPoolManager.getInstance().schedule(() -> {
+				    despawnNpc(npc);
+			    
 			    }, 1000);
 			break;
 			case 217299: //Elite Vasharti Pagati Combatant.
@@ -225,29 +213,17 @@ public class RentusBaseInstance extends GeneralInstanceHandler
 			    final float y2 = npc.getY();
 			    final float z2 = npc.getZ();
 			    final byte h2 = npc.getHeading();
-			    ThreadPoolManager.getInstance().schedule(new Runnable() {
-				    /**
-				     * 处理 run。
-				     * Handle run.
-				     */
-				    @Override
-				    public void run() {
-					    if (!isInstanceDestroyed) {
-						    if (x2 > 0 && y2 > 0 && z2 > 0) {
-							   spawn(217300, x2, y2, z2, h2); //Vasharti Butcher.
-						    }
+			    ThreadPoolManager.getInstance().schedule(() -> {
+				    if (!isInstanceDestroyed) {
+					    if (x2 > 0 && y2 > 0 && z2 > 0) {
+						   spawn(217300, x2, y2, z2, h2); //Vasharti Butcher.
 					    }
 				    }
+			    
 			    }, 2000);
-			    ThreadPoolManager.getInstance().schedule(new Runnable() {
-				    /**
-				     * 处理 run。
-				     * Handle run.
-				     */
-				    @Override
-				    public void run() {
-					    despawnNpc(npc);
-				    }
+			    ThreadPoolManager.getInstance().schedule(() -> {
+				    despawnNpc(npc);
+			    
 			    }, 1000);
 			break;
 		}
