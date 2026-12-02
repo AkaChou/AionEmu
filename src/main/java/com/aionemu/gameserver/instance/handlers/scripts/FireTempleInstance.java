@@ -10,7 +10,6 @@ import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 
 import java.util.Set;
 
@@ -60,50 +59,24 @@ public class FireTempleInstance extends GeneralInstanceHandler
 	}
 
 	private void announceKromedeOrnate() {
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				if (player.isOnline()) {
-					// 需要克罗梅德的华丽钥匙才能打开。 / I need a Kromede's Ornate Key to open it.
-					PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(false, 1111313, player.getObjectId(), 2));
-				}
-			}
-		});
+		// 需要克罗梅德的华丽钥匙才能打开。 / I need a Kromede's Ornate Key to open it.
+		announceKromede(1111313);
 	}
+
 	private void announceKromedeBrilliant() {
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				if (player.isOnline()) {
-					// 需要克罗梅德的辉煌钥匙才能打开。 / I need a Kromede's Brilliant Key to open it.
-					PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(false, 1111314, player.getObjectId(), 2));
-				}
-			}
-		});
+		// 需要克罗梅德的辉煌钥匙才能打开。 / I need a Kromede's Brilliant Key to open it.
+		announceKromede(1111314);
 	}
+
 	private void announceKromedeDazzling() {
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				if (player.isOnline()) {
-					// 需要克罗梅德的炫目钥匙才能打开。 / I need a Kromede's Dazzling Key to open it.
-					PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(false, 1111315, player.getObjectId(), 2));
-				}
+		// 需要克罗梅德的炫目钥匙才能打开。 / I need a Kromede's Dazzling Key to open it.
+		announceKromede(1111315);
+	}
+
+	private void announceKromede(int messageId) {
+		instance.doOnAllPlayers(member -> {
+			if (member.isOnline()) {
+				PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(false, messageId, member.getObjectId(), 2));
 			}
 		});
 	}
