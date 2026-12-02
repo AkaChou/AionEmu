@@ -501,6 +501,7 @@
 > **B15 KumukiCave 访问者（2026-12-02）**：`KumukiCaveInstance` 3 处 `Visitor` 改 `member ->`（含在线过滤、停止+公告、退出公告）；`452→427` 行，净 −25；IDEA build 通过（无专属测试）。
 > **B15 DrakenseerLair 访问者与调度（2026-12-02）**：`DrakenseerLairInstance` 3 处 `Visitor` 改 lambda，600000ms 的匿名 `Runnable` 改 `schedule(() -> ...)`；`291→244` 行，净 −47；IDEA build 通过（无专属测试）。
 > **B15 HallOfTenacity 访问者（2026-12-02）**：`HallOfTenacityInstance` 3 处 `Visitor` 改 `member ->`（分数广播、请求、按阵营公告）；`267→239` 行，净 −28；IDEA build 通过（无专属测试）。
+> **B15 ContaminatedUnderpath 访问者（2026-12-02）**：`ContaminatedUnderpathInstance` 3 处 `Visitor` 改 lambda（`schedule` 内停止、击杀公告、计时分数）；`410→396` 行，净 −14；IDEA build 通过（无专属测试）。
 > **复杂条件优化规则（2026-12-02）**：凡条件特别复杂（多级 `&&`/`||`、重复取值、深层否定、同一条件跨多分支重复）的代码，必须在本批内提取为命名谓词/早返回/`switch`，并保持原短路顺序与副作用；不得只做 lambda 收敛而留下复杂条件。
 > **复杂条件样本：SM_PLAYER_INFO（2026-12-02）**：`src/main/java/com/aionemu/gameserver/network/aion/serverpackets/SM_PLAYER_INFO.java:149` 原 `isLegionMember() && !isBandit() || isLegionMember() && !isFFA() || isLegionMember() && getBattleground() == null` 三次重复取 `isLegionMember()`，提取为 `showsLegionInfo(Player)` 命名谓词；合并为 `isLegionMember() && (!isBandit() || !isFFA() || getBattleground() == null)`，短路顺序与副作用不变。build 通过；`PlayerInfoTimeTest` 2/2（该测试不覆盖此分支，仅作回归底线）。
 > **B12 方位工具同文件合并（2026-12-01）**：`src/main/java/com/aionemu/gameserver/utils/PositionUtil.java` 的 `isBehindTarget` 与 `isInFrontOfTarget` 共用同一段角度差折回逻辑，抽为 private `isWithinAngleTolerance(float)`；类改为 `final` 并加私有构造器，禁止无意义实例化。折回顺序、`MAX_ANGLE_DIFF=90f` 与浮点比较完全不变。验证：IDEA build 通过。`NpcMoveController` 的参数对象/移动策略仍属高风险，保持原样。

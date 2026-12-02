@@ -23,7 +23,6 @@ import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 
 import java.util.Map;
 import java.util.Set;
@@ -187,12 +186,7 @@ public class ContaminatedUnderpathInstance extends GeneralInstanceHandler {
 				points = 500000;
 				// 原版由 Phasenpc_05/IDLUNA_DEF_END 关闭副本；实例层只负责结算计时，不补刷任何实体。
 				// Retail closes the instance through Phasenpc_05 / IDLUNA_DEF_END; the instance only settles and stops the timer.
-				ThreadPoolManager.getInstance().schedule(() -> instance.doOnAllPlayers(new Visitor<>() {
-					@Override
-					public void visit(Player player) {
-						stopInstance(player);
-					}
-				}), 5000);
+				ThreadPoolManager.getInstance().schedule(() -> instance.doOnAllPlayers(member -> stopInstance(member)), 5000);
 				break;
 		}
 		if (instanceReward.getInstanceScoreType().isStartProgress()) {
@@ -220,14 +214,11 @@ public class ContaminatedUnderpathInstance extends GeneralInstanceHandler {
 	}
 
 	private void sendPacket(final int nameId, final int point) {
-		instance.doOnAllPlayers(new Visitor<>() {
-			@Override
-			public void visit(Player player) {
-				if (nameId != 0) {
-					PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(nameId * 2 + 1), point));
-				}
-				PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(getTime(), instanceReward, null));
+		instance.doOnAllPlayers(member -> {
+			if (nameId != 0) {
+				PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(nameId * 2 + 1), point));
 			}
+			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(getTime(), instanceReward, null));
 		});
 	}
 
@@ -284,12 +275,7 @@ public class ContaminatedUnderpathInstance extends GeneralInstanceHandler {
 		if (timerPrepare == null) {
 			timerPrepare = ThreadPoolManager.getInstance().schedule(this::startMainInstanceTimer, prepareTimerSeconds);
 		}
-		instance.doOnAllPlayers(new Visitor<>() {
-			@Override
-			public void visit(Player player) {
-				PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(prepareTimerSeconds, instanceReward, null));
-			}
-		});
+		instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(prepareTimerSeconds, instanceReward, null)));
 	}
 
 	private void startMainInstanceTimer() {
