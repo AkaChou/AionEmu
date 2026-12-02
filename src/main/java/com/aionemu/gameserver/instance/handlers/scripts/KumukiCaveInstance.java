@@ -18,7 +18,6 @@ import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -150,17 +149,9 @@ public class KumukiCaveInstance extends GeneralInstanceHandler {
 			sendMsgByRace(1403991, Race.PC_ALL, 220000);
 			// 你被发现了！敌人正在肆虐。 / You've been discovered! The enemy is wreaking havoc.
 			sendMsgByRace(1403990, Race.PC_ALL, 300000);
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.isOnline()) {
-						PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 900)); //15 Minutes.
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 900)); //15 Minutes.
 				}
 			});
 		
@@ -193,19 +184,11 @@ public class KumukiCaveInstance extends GeneralInstanceHandler {
 		
 		}, 675000));
 		kumukiCaveTask.add(ThreadPoolManager.getInstance().schedule(() -> {
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					stopInstance1(player);
-					// 库穆基烤完了所有波古斯。 / The Kumukis barbecued all the Porguses.
-					sendMsgByRace(1404019, Race.PC_ALL, 0);
-					Poppy.get(3).getController().onDelete();
-				}
+			instance.doOnAllPlayers(member -> {
+				stopInstance1(member);
+				// 库穆基烤完了所有波古斯。 / The Kumukis barbecued all the Porguses.
+				sendMsgByRace(1404019, Race.PC_ALL, 0);
+				Poppy.get(3).getController().onDelete();
 			});
 		
 		}, 900000)); //15 Minutes.
@@ -257,17 +240,9 @@ public class KumukiCaveInstance extends GeneralInstanceHandler {
 				despawnNpc(npc);
 				stopInstance2();
 				spawn(835057, 223.93062f, 337.54870f, 142.43079f, (byte) 90); //Kumuki Cave Exit.
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.isOnline()) {
-							PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 0));
-						}
+				instance.doOnAllPlayers(member -> {
+					if (member.isOnline()) {
+						PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 0));
 					}
 				});
 				break;
