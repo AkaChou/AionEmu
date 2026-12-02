@@ -146,7 +146,7 @@ public class SM_PLAYER_INFO extends AionServerPacket {
 		writeH(player.getCommonData().isHaveMentorFlag() ? 1 : 0);
 		writeH(player.getCastingSkillId());
 
-		if (showsLegionInfo(player)) {
+		if (shouldWriteLegionInfo(player)) {
 			writeD(player.getLegion().getLegionId());
 			writeC(player.getLegion().getLegionEmblem().getEmblemId());
 			writeC(player.getLegion().getLegionEmblem().getEmblemType().getValue());
@@ -334,9 +334,11 @@ public class SM_PLAYER_INFO extends AionServerPacket {
 	 * @param player 玩家 / player
 	 * @return 是否写入 / whether to write
 	 */
-	private static boolean showsLegionInfo(Player player) {
-		return player.isLegionMember()
-			&& (!player.isBandit() || !player.isFFA() || player.getBattleground() == null);
+	private static boolean shouldWriteLegionInfo(Player player) {
+		if (!player.isLegionMember()) {
+			return false;
+		}
+		return !player.isBandit() || !player.isFFA() || player.getBattleground() == null;
 	}
 
 	static int activeVipLevel(Account account) {
