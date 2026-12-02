@@ -21,7 +21,6 @@ import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
 import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
 import com.aionemu.gameserver.spawnengine.SpawnEngine;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 import com.aionemu.gameserver.world.zone.ZoneInstance;
 
 /**
@@ -299,12 +298,9 @@ public class GeneralInstanceHandler implements InstanceHandler {
 	 */
 	protected Future<?> sendMsgByRace(final int msg, final Race race, final int time) {
 		return trackScheduledTask(ThreadPoolManager.getInstance().schedule(
-			() -> instance.doOnAllPlayers(new Visitor<>() {
-				@Override
-				public void visit(final Player player) {
-					if (player.getRace().equals(race) || race.equals(Race.PC_ALL)) {
-						PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(msg));
-					}
+			() -> instance.doOnAllPlayers(player -> {
+				if (player.getRace().equals(race) || race.equals(Race.PC_ALL)) {
+					PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(msg));
 				}
 			}), time));
 	}
@@ -359,12 +355,7 @@ public class GeneralInstanceHandler implements InstanceHandler {
 	 * @param message 文本消息 / text message
 	 */
 	protected void sendMsg(final String message) {
-		instance.doOnAllPlayers(new Visitor<>() {
-			@Override
-			public void visit(final Player player) {
-				PacketSendUtility.sendWhiteMessageOnCenter(player, message);
-			}
-		});
+		instance.doOnAllPlayers(player -> PacketSendUtility.sendWhiteMessageOnCenter(player, message));
 	}
 
 	/**

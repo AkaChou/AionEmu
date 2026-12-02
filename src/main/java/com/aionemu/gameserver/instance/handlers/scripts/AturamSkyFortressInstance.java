@@ -27,7 +27,6 @@ import com.aionemu.gameserver.skillengine.effect.AbnormalState;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -390,32 +389,16 @@ public class AturamSkyFortressInstance extends GeneralInstanceHandler
 		switch (flyingRing) {
 			case "ATURAM_SKY_FORTRESS_1":
 			case "ATURAM_SKY_FORTRESS_2":
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.isOnline()) {
-							removeEffects(player);
-						}
+				instance.doOnAllPlayers(member -> {
+					if (member.isOnline()) {
+						removeEffects(member);
 					}
 				});
 				break;
 			case "ATURAM_SKY_FORTRESS_3":
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.isOnline()) {
-							doors.get(177).setOpen(true);
-						}
+				instance.doOnAllPlayers(member -> {
+					if (member.isOnline()) {
+						doors.get(177).setOpen(true);
 					}
 				});
 				break;

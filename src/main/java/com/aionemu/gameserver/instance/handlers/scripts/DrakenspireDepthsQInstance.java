@@ -27,7 +27,6 @@ import com.aionemu.gameserver.spawnengine.SpawnEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 import java.util.LinkedHashMap;
 
 import java.util.ArrayList;
@@ -1162,38 +1161,14 @@ public class DrakenspireDepthsQInstance extends GeneralInstanceHandler {
 		this.sendMessage(1402725, 6 * 60 * 1000);
 		// 龙主遗物提取完成，贝里特拉已消失。 / The extraction of the Balaur Lord's Relic is complete and Beritra has disappeared.
 		this.sendMessage(1402720, 7 * 60 * 1000);
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				if (player.isOnline()) {
-					drakenspireQTask = ThreadPoolManager.getInstance().schedule(new Runnable() {
-						/**
-						 * 处理 run。
-						 * Handle run.
-						 */
-						@Override
-						public void run() {
-							instance.doOnAllPlayers(new Visitor<>() {
-								/**
-								 * 处理 visit。
-								 * Handle visit.
-								 * @param player 玩家 / player
-								 */
-								@Override
-								public void visit(Player player) {
-									onExitInstance(player);
-								}
-							});
-							onInstanceDestroy();
-						}
-					}, 420000); //7 Min.
-				}
+		instance.doOnAllPlayers(member -> {
+			if (!member.isOnline()) {
+				return;
 			}
+			drakenspireQTask = ThreadPoolManager.getInstance().schedule(() -> {
+				instance.doOnAllPlayers(player -> onExitInstance(player));
+				onInstanceDestroy();
+			}, 420000); //7 Min.
 		});
     }
 

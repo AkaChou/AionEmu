@@ -18,7 +18,6 @@ import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 import com.aionemu.gameserver.world.zone.ZoneInstance;
 import com.aionemu.gameserver.world.zone.ZoneName;
 
@@ -579,18 +578,10 @@ public class SealedDanuarMysticariumInstance extends GeneralInstanceHandler {
 			if (!isStartTimer1) {
 				isStartTimer1 = true;
 				System.currentTimeMillis();
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.isOnline()) {
-							startAncientBoxTimer();
-							PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 300));
-						}
+				instance.doOnAllPlayers(member -> {
+					if (member.isOnline()) {
+						startAncientBoxTimer();
+						PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 300));
 					}
 				});
 			}
@@ -627,18 +618,10 @@ public class SealedDanuarMysticariumInstance extends GeneralInstanceHandler {
 			if (!isStartTimer2) {
 				isStartTimer2 = true;
 				System.currentTimeMillis();
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.isOnline()) {
-							startTestSubjectPrisonTimer();
-							PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 300));
-						}
+				instance.doOnAllPlayers(member -> {
+					if (member.isOnline()) {
+						startTestSubjectPrisonTimer();
+						PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 300));
 					}
 				});
 			}

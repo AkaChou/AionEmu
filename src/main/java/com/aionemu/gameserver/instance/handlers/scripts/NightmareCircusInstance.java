@@ -27,7 +27,6 @@ import com.aionemu.gameserver.spawnengine.SpawnEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -414,16 +413,8 @@ public class NightmareCircusInstance extends GeneralInstanceHandler {
 				break;
 			case 831572: //Solid Iron Chain.
 				startNightmareWave();
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						sendMovie(player, 981);
-					}
+				instance.doOnAllPlayers(member -> {
+					sendMovie(member, 981);
 				});
 				break;
 		}

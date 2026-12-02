@@ -29,7 +29,6 @@ import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 import com.aionemu.gameserver.world.zone.ZoneName;
 
 import java.util.Set;
@@ -87,38 +86,22 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 	}
 
 	private void sendPacket(final int nameId, final int points) {
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				if (player.isOnline()) {
-					PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(instanceReward));
-					if (nameId != 0) {
-						PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(nameId * 2 + 1), points));
-					}
+		instance.doOnAllPlayers(member -> {
+			if (member.isOnline()) {
+				PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(instanceReward));
+				if (nameId != 0) {
+					PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(nameId * 2 + 1), points));
 				}
 			}
 		});
 	}
 
 	private void sendEventPacket() {
-		instance.doOnAllPlayers(new Visitor<>() {
-            /**
-             * 处理 visit。
-             * Handle visit.
-             * @param player 玩家 / player
-             */
-            @Override
-            public void visit(Player player) {
-                if (player.isOnline()) {
-                    PacketSendUtility.sendPacket(player, new SM_INSTANCE_STAGE_INFO(2, stageType.getId(), stageType.getType()));
+		instance.doOnAllPlayers(member -> {
+                if (member.isOnline()) {
+                    PacketSendUtility.sendPacket(member, new SM_INSTANCE_STAGE_INFO(2, stageType.getId(), stageType.getType()));
                 }
-            }
-        });
+            });
 	}
 
 	/**

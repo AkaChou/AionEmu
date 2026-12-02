@@ -16,7 +16,6 @@ import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -134,20 +133,12 @@ public class HamateIsleStoreroomInstance extends GeneralInstanceHandler
 		    if (!isStartTimer) {
 			    isStartTimer = true;
 			    System.currentTimeMillis();
-			    instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.isOnline()) {
-							startHamateIsleStoreroomTimer();
-							PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 900));
-							// 龙族防护魔法结界已激活。 / The Balaur protective magic ward has been activated.
-							PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_MSG_INSTANCE_START_IDABRE);
-						}
+			    instance.doOnAllPlayers(member -> {
+					if (member.isOnline()) {
+						startHamateIsleStoreroomTimer();
+						PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 900));
+						// 龙族防护魔法结界已激活。 / The Balaur protective magic ward has been activated.
+						PacketSendUtility.sendPacket(member, SM_SYSTEM_MESSAGE.STR_MSG_INSTANCE_START_IDABRE);
 					}
 				});
 			}

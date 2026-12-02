@@ -16,7 +16,6 @@ import com.aionemu.gameserver.skillengine.effect.AbnormalState;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 import com.aionemu.gameserver.world.zone.ZoneInstance;
 import com.aionemu.gameserver.world.zone.ZoneName;
 
@@ -53,18 +52,10 @@ public class PadmarashkaCaveInstance extends GeneralInstanceHandler
 		super.onInstanceCreate(instance);
 		// 须在时限内击败守护者以唤醒处于防护沉眠的帕德玛拉什卡。 / You must defeat the protector within the time limit to wake Padmarashka from the Protective Slumber.
 		sendMsgByRace(1400711, Race.PC_ALL, 10000);
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				if (player.isOnline()) {
-					startPadmarashkaTimer();
-					PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 7200)); //2Hrs.
-				}
+		instance.doOnAllPlayers(member -> {
+			if (member.isOnline()) {
+				startPadmarashkaTimer();
+				PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 7200)); //2Hrs.
 			}
 		});
     }
@@ -169,17 +160,9 @@ public class PadmarashkaCaveInstance extends GeneralInstanceHandler
 				// 帕德玛拉什卡已死亡。30 分钟后将离开其洞穴。 / Padmarashka has died. You will be removed from Padmarashka's Cave in 30 minutes.
 				sendMsgByRace(1400675, Race.PC_ALL, 10000);
 				// 成功逃脱消息（注释掉的调试输出）。 / sendMsg("[SUCCES]: You have finished <Padmarashka Cave>");
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.isOnline()) {
-							PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 0));
-						}
+				instance.doOnAllPlayers(member -> {
+					if (member.isOnline()) {
+						PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 0));
 					}
 				});
 			break;

@@ -8,7 +8,6 @@ import com.aionemu.gameserver.network.aion.serverpackets.SM_BATTLEFIELD_UNION_RE
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.world.World;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 import lombok.Setter;
 import org.springframework.beans.factory.ObjectProvider;
 import lombok.Getter;
@@ -80,16 +79,9 @@ public class BattlefieldUnionService {
 	 * @param fortressId 要塞 ID / fortress id
 	 */
 	public void onSiegeStart(final int fortressId) {
-		World.getInstance().doOnAllPlayers(new Visitor<>() {
-			/**
-			 * visit 方法。
-			 * visit method.
-			 * @param player 玩家 / player
-			 */
-			public void visit(Player player) {
-				PacketSendUtility.sendPacket(player,
-					new SM_BATTLEFIELD_UNION(fortressId, true, getSize(), getMaxSize()));
-			}
+		World.getInstance().doOnAllPlayers(member -> {
+			PacketSendUtility.sendPacket(member,
+				new SM_BATTLEFIELD_UNION(fortressId, true, getSize(), getMaxSize()));
 		});
 	}
 
@@ -99,16 +91,9 @@ public class BattlefieldUnionService {
 	 * @param fortressId 要塞 ID / fortress id
 	 */
 	public void onSiegeFinish(final int fortressId) {
-		World.getInstance().doOnAllPlayers(new Visitor<>() {
-			/**
-			 * visit 方法。
-			 * visit method.
-			 * @param player 玩家 / player
-			 */
-			public void visit(Player player) {
-				PacketSendUtility.sendPacket(player,
-					new SM_BATTLEFIELD_UNION(fortressId, false, getSize(), getMaxSize()));
-			}
+		World.getInstance().doOnAllPlayers(member -> {
+			PacketSendUtility.sendPacket(member,
+				new SM_BATTLEFIELD_UNION(fortressId, false, getSize(), getMaxSize()));
 		});
 	}
 

@@ -25,7 +25,6 @@ import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.World;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -993,17 +992,9 @@ public class ShugoImperialTombInstance extends GeneralInstanceHandler {
 	@Override
 	protected Future<?> sendMsgByRace(final int msg, final Race race, int time) {
 		return scheduleTask(currentWaveTasks.get(), () -> {
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.getRace().equals(race) || race.equals(Race.PC_ALL)) {
-						PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(msg));
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.getRace().equals(race) || race.equals(Race.PC_ALL)) {
+					PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(msg));
 				}
 			});
 		}, time);

@@ -10,7 +10,6 @@ import com.aionemu.gameserver.network.aion.serverpackets.*;
 import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,16 +42,8 @@ public class RightWingChamberInstance extends GeneralInstanceHandler
 			 */
 			@Override
 			public void run() {
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						onExitInstance(player);
-					}
+				instance.doOnAllPlayers(member -> {
+					onExitInstance(member);
 				});
 				onInstanceDestroy();
 			}
@@ -70,17 +61,9 @@ public class RightWingChamberInstance extends GeneralInstanceHandler
 		if (!isStartTimer) {
 			isStartTimer = true;
 			startRightWingChamberTimer();
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.isOnline()) {
-						PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 900));
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 900));
 				}
 			});
 			// 古代宝箱。 / Ancien Treasure Box.

@@ -12,7 +12,6 @@ import com.aionemu.gameserver.network.aion.serverpackets.SM_INSTANCE_SCORE;
 import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 import lombok.Getter;
 
 /**
@@ -171,22 +170,16 @@ public class EngulfedOphidanBridgeReward extends InstanceReward<EngulfedOphidanB
 
 	/** 发送数据包。 / Send packet. */
 	public void sendPacket(final int type, final Integer object) {
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 访问 / visit.
-			 */
-			@Override
-			public void visit(Player player) {
-				switch (player.getWorldId()) {
-					case 301210000: // Engulfed Ophidan Bridge 4.7
-						PacketSendUtility.sendPacket(player,
-							new SM_INSTANCE_SCORE(type, getTime(), getInstanceReward(), object));
-						break;
-					case 301670000: // Ophidan Warpath 5.1
-						PacketSendUtility.sendPacket(player,
-							new SM_INSTANCE_SCORE(type, getTime2(), getInstanceReward(), object));
-						break;
-				}
+		instance.doOnAllPlayers(member -> {
+			switch (member.getWorldId()) {
+				case 301210000: // Engulfed Ophidan Bridge 4.7
+					PacketSendUtility.sendPacket(member,
+						new SM_INSTANCE_SCORE(type, getTime(), getInstanceReward(), object));
+					break;
+				case 301670000: // Ophidan Warpath 5.1
+					PacketSendUtility.sendPacket(member,
+						new SM_INSTANCE_SCORE(type, getTime2(), getInstanceReward(), object));
+					break;
 			}
 		});
 	}

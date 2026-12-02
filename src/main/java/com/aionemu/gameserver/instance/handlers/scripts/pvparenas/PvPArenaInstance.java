@@ -32,7 +32,6 @@ import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 
 /**
  * PvP 竞技场副本事件处理器。
@@ -162,16 +161,8 @@ public class PvPArenaInstance extends GeneralInstanceHandler
 	}
 
 	private void sendPacket(final AionServerPacket packet) {
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				PacketSendUtility.sendPacket(player, packet);
-			}
+		instance.doOnAllPlayers(member -> {
+			PacketSendUtility.sendPacket(member, packet);
 		});
 	}
 

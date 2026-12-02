@@ -17,7 +17,6 @@ import com.aionemu.gameserver.model.instance.playerreward.PvPArenaPlayerReward;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_INSTANCE_SCORE;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -236,14 +235,8 @@ public class PvPArenaReward extends InstanceReward<PvPArenaPlayerReward> {
 	/** 发送数据包。 / Send packet. */
 	public void sendPacket() {
 		final List<Player> players = instance.getPlayersInside();
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 访问 / visit.
-			 */
-			@Override
-			public void visit(Player player) {
-				PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(getTime(), getInstanceReward(), players));
-			}
+		instance.doOnAllPlayers(member -> {
+			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(getTime(), getInstanceReward(), players));
 		});
 	}
 

@@ -15,7 +15,6 @@ import com.aionemu.gameserver.network.aion.serverpackets.SM_KISK_UPDATE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.world.World;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 
 import java.util.HashSet;
 import lombok.Getter;
@@ -189,15 +188,9 @@ public class Kisk extends SummonedObject<Player> {
 			}
 		}
 		final Kisk kisk = this;
-		getKnownList().doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 访问 / Visit.
-			 */
-			@Override
-			public void visit(Player object) {
-				if (object.getRace() == ownerRace) {
-					PacketSendUtility.sendPacket(object, new SM_KISK_UPDATE(kisk));
-				}
+		getKnownList().doOnAllPlayers(object -> {
+			if (object.getRace() == ownerRace) {
+				PacketSendUtility.sendPacket(object, new SM_KISK_UPDATE(kisk));
 			}
 		});
 	}

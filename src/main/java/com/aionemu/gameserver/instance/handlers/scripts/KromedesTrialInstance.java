@@ -27,7 +27,6 @@ import com.aionemu.gameserver.skillengine.model.Effect;
 import com.aionemu.gameserver.skillengine.model.SkillTemplate;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 import com.aionemu.gameserver.world.zone.ZoneInstance;
 import com.aionemu.gameserver.world.zone.ZoneName;
 
@@ -591,18 +590,10 @@ public class KromedesTrialInstance extends GeneralInstanceHandler
 	}
 
 	private void announceKaligaTreasury() {
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				if (player.isOnline()) {
-					// 通往卡利加宝库的门应该就在附近…… / The door to the Kaliga Treasury should be around here somewhere....
-					PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(false, 1111370, player.getObjectId(), 2));
-				}
+		instance.doOnAllPlayers(member -> {
+			if (member.isOnline()) {
+				// 通往卡利加宝库的门应该就在附近…… / The door to the Kaliga Treasury should be around here somewhere....
+				PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(false, 1111370, member.getObjectId(), 2));
 			}
 		});
 	}

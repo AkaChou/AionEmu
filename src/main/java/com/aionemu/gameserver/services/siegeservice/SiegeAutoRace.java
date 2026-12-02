@@ -17,7 +17,6 @@ import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.World;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 /**
  * 攻城自动种族切换，按计划自动变更要塞归属。
  * Siege auto-race switch automatically changing fortress ownership on schedule.
@@ -57,23 +56,16 @@ public class SiegeAutoRace {
 				loc.setRace(SiegeRace.ASMODIANS);
 			}
 			loc.setLegionId(0);
-			World.getInstance().doOnAllPlayers(new Visitor<>() {
-                /**
-                 * visit 方法。
-                 * visit method.
-                 * @param player 玩家 / player
-                 */
-                public void visit(Player player) {
-                    if (legionId != 0 && player.getRace().getRaceId() == oldOwnerRaceId) {
+			World.getInstance().doOnAllPlayers(member -> {
+                    if (legionId != 0 && member.getRace().getRaceId() == oldOwnerRaceId) {
                         // %0 征服了 %1。 / %0 has conquered %1.
-                        PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1301038, legionName, NameId));
+                        PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(1301038, legionName, NameId));
                     }
                     // %0 成功征服了 %1。 / %0 succeeded in conquering %1.
-                    PacketSendUtility.sendPacket(player,
+                    PacketSendUtility.sendPacket(member,
                             new SM_SYSTEM_MESSAGE(1404542, loc.getRace().getDescriptionId(), NameId));
-                    PacketSendUtility.sendPacket(player, new SM_SIEGE_LOCATION_INFO(loc));
-                }
-            });
+                    PacketSendUtility.sendPacket(member, new SM_SIEGE_LOCATION_INFO(loc));
+                });
 			if (ElyosAutoSiege(locid)) {
 				SiegeService.getInstance().spawnNpcs(locid, SiegeRace.ELYOS, SiegeModType.PEACE);
 			} else if (AsmoAutoSiege(locid)) {
