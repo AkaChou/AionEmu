@@ -12,7 +12,6 @@ import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 
 import java.util.Set;
 import java.util.concurrent.Future;
@@ -72,38 +71,14 @@ public class DanuarReliquaryInstance extends GeneralInstanceHandler
 		sendMsgByRace(1401676, Race.PC_ALL, 5000);
 		this.sendMessage(1401677, 10 * 60 * 1000); //10 minutes elapsed.
 		this.sendMessage(1401678, 15 * 60 * 1000); //The bomb has detonated.
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				if (player.isOnline()) {
-					danuarReliquaryTask = ThreadPoolManager.getInstance().schedule(new Runnable() {
-						/**
-						 * 处理 run。
-						 * Handle run.
-						 */
-						@Override
-						public void run() {
-							instance.doOnAllPlayers(new Visitor<>() {
-								/**
-								 * 处理 visit。
-								 * Handle visit.
-								 * @param player 玩家 / player
-								 */
-								@Override
-								public void visit(Player player) {
-									onExitInstance(player);
-								}
-							});
-							onInstanceDestroy();
-						}
-					}, 900000); //15 Minutes.
-				}
+		instance.doOnAllPlayers(member -> {
+			if (!member.isOnline()) {
+				return;
 			}
+			danuarReliquaryTask = ThreadPoolManager.getInstance().schedule(() -> {
+				instance.doOnAllPlayers(player -> onExitInstance(player));
+				onInstanceDestroy();
+			}, 900000); //15 Minutes.
 		});
     }
 
@@ -132,18 +107,10 @@ public class DanuarReliquaryInstance extends GeneralInstanceHandler
 				ideanKilled ++;
 				if (ideanKilled == 3) {
 				    spawn(231304, 256.45197f, 257.91986f, 241.78688f, (byte) 90); //Cursed Queen's Modor.
-					instance.doOnAllPlayers(new Visitor<>() {
-						/**
-						 * 处理 visit。
-						 * Handle visit.
-						 * @param player 玩家 / player
-						 */
-						@Override
-						public void visit(Player player) {
-							if (player.isOnline()) {
-								startDanuarReliquaryTimer();
-								PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 900)); //15 Minutes.
-							}
+					instance.doOnAllPlayers(member -> {
+						if (member.isOnline()) {
+							startDanuarReliquaryTimer();
+							PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 900)); //15 Minutes.
 						}
 					});
 				}
@@ -163,17 +130,9 @@ public class DanuarReliquaryInstance extends GeneralInstanceHandler
 				spawn(730843, 256.45197f, 257.91986f, 241.78688f, (byte) 90); //Danuar Reliquary Exit.
 				spawn(701795, 256.39725f, 255.52034f, 241.78006f, (byte) 90); //Danuar Reliquary Box.
 				spawn(802183, 251.97578f, 256.2998f, 241.7948f, (byte) 68); //Danuar Reliquary Opportunity Bundle.
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.isOnline()) {
-							PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 0));
-						}
+				instance.doOnAllPlayers(member -> {
+					if (member.isOnline()) {
+						PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 0));
 					}
 				});
 			break;
