@@ -19,7 +19,6 @@ import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -486,17 +485,7 @@ public class DarkPoetaInstance extends GeneralInstanceHandler {
 					 */
 					@Override
 					public void run() {
-						instance.doOnAllPlayers(new Visitor<>() {
-							/**
-							 * 处理 visit。
-							 * Handle visit.
-							 * @param player 玩家 / player
-							 */
-							@Override
-							public void visit(Player player) {
-								stopInstance(player);
-							}
-						});
+						instance.doOnAllPlayers(member -> stopInstance(member));
 					}
 				}, 5000);
 				break;
@@ -509,19 +498,11 @@ public class DarkPoetaInstance extends GeneralInstanceHandler {
 	}
 
 	private void sendPacket(final int nameId, final int point) {
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				if (nameId != 0) {
-					PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(nameId * 2 + 1), point));
-				}
-				PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(getTime(), instanceReward, null));
+		instance.doOnAllPlayers(member -> {
+			if (nameId != 0) {
+				PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(nameId * 2 + 1), point));
 			}
+			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(getTime(), instanceReward, null));
 		});
 	}
 
@@ -572,17 +553,7 @@ public class DarkPoetaInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						stopInstance(player);
-					}
-				});
+				instance.doOnAllPlayers(member -> stopInstance(member));
 			}
 		}, 14400000));
 	}
@@ -641,17 +612,7 @@ public class DarkPoetaInstance extends GeneralInstanceHandler {
 				}
 			}, prepareTimerSeconds);
 		}
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(prepareTimerSeconds, instanceReward, null));
-			}
-		});
+		instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(prepareTimerSeconds, instanceReward, null)));
 	}
 
 	private void startMainInstanceTimer() {

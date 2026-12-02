@@ -495,5 +495,6 @@
 > **B15 封印银之庄园访问者（2026-12-02）**：`SealedArgentManorInstance` 5 处 `Visitor` 改为 `member ->` lambda（常规 4 处 + `startInstanceTask` 内 1 处）；`591→538` 行，净 −53；IDEA build 通过（无专属测试）。
 > **B15 欧菲丹/卡玛尔/铁壁/常青战场访问者（2026-12-02）**：`OphidanWarpathInstance`、`KamarBattlefieldInstance`、`IronWallWarfrontInstance`、`EvergaleCanyonInstance` 各 4 处 `Visitor` 改 lambda（对手比较访问者保留 `opponent` 参数，其余统一 `member`）；4 文件 64+/212−，净 −148；IDEA build 通过（无专属测试）。
 > **B15 EngulfedOphidanBridge / EmperorTrillirunerkSafe 访问者（2026-12-02）**：`EngulfedOphidanBridgeInstance`、`EmperorTrillirunerkSafeInstance` 各 4 处 `Visitor` 改 lambda（对手比较保留 `opponent`，其余 `member`）；2 文件 23+/99−，净 −76；IDEA build 通过（无专属测试）。
+> **B15 DarkPoeta 访问者（2026-12-02）**：`DarkPoetaInstance` 4 处 `Visitor` 改 `member ->`（两处 `stopInstance`、公告/分数广播、计时分数）；`873→834` 行，净 −39；IDEA build 通过（无专属测试）。
 > **复杂条件优化规则（2026-12-02）**：凡条件特别复杂（多级 `&&`/`||`、重复取值、深层否定、同一条件跨多分支重复）的代码，必须在本批内提取为命名谓词/早返回/`switch`，并保持原短路顺序与副作用；不得只做 lambda 收敛而留下复杂条件。
 > **B12 方位工具同文件合并（2026-12-01）**：`src/main/java/com/aionemu/gameserver/utils/PositionUtil.java` 的 `isBehindTarget` 与 `isInFrontOfTarget` 共用同一段角度差折回逻辑，抽为 private `isWithinAngleTolerance(float)`；类改为 `final` 并加私有构造器，禁止无意义实例化。折回顺序、`MAX_ANGLE_DIFF=90f` 与浮点比较完全不变。验证：IDEA build 通过。`NpcMoveController` 的参数对象/移动策略仍属高风险，保持原样。
