@@ -34,7 +34,6 @@ import com.aionemu.gameserver.utils.MathUtil;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 import com.aionemu.gameserver.world.zone.ZoneInstance;
 import com.aionemu.gameserver.world.zone.ZoneName;
 import org.apache.commons.lang3.mutable.MutableInt;
@@ -619,23 +618,15 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 	}
 
 	private void sendEnterPacket(final Player player) {
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param opponent 对手 / opponent
-			 */
-			@Override
-			public void visit(Player opponent) {
-				if (player.getRace() != opponent.getRace()) {
-					PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(11, getTime2(), getInstanceReward(), player.getObjectId()));
-					PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(11, getTime2(), getInstanceReward(), opponent.getObjectId()));
-					PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(3, getTime2(), getInstanceReward(), player.getObjectId()));
-				} else {
-					PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(11, getTime2(), getInstanceReward(), opponent.getObjectId()));
-					if (player.getObjectId() != opponent.getObjectId()) {
-						PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(3, getTime2(), getInstanceReward(), player.getObjectId(), 20, 0));
-					}
+		instance.doOnAllPlayers(opponent -> {
+			if (player.getRace() != opponent.getRace()) {
+				PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(11, getTime2(), getInstanceReward(), player.getObjectId()));
+				PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(11, getTime2(), getInstanceReward(), opponent.getObjectId()));
+				PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(3, getTime2(), getInstanceReward(), player.getObjectId()));
+			} else {
+				PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(11, getTime2(), getInstanceReward(), opponent.getObjectId()));
+				if (player.getObjectId() != opponent.getObjectId()) {
+					PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(3, getTime2(), getInstanceReward(), player.getObjectId(), 20, 0));
 				}
 			}
 		});
@@ -645,47 +636,19 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 	}
 
 	private void startInstancePacket() {
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(7, getTime2(), engulfedOphidanBridgeReward, instance.getPlayersInside(), true));
-				PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(3, getTime2(), engulfedOphidanBridgeReward, player.getObjectId(), 0, 0));
-				PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(7, getTime2(), engulfedOphidanBridgeReward, instance.getPlayersInside(), true));
-				PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(11, getTime2(), getInstanceReward(), player.getObjectId()));
-			}
+		instance.doOnAllPlayers(member -> {
+			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(7, getTime2(), engulfedOphidanBridgeReward, instance.getPlayersInside(), true));
+			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(3, getTime2(), engulfedOphidanBridgeReward, member.getObjectId(), 0, 0));
+			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(7, getTime2(), engulfedOphidanBridgeReward, instance.getPlayersInside(), true));
+			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(11, getTime2(), getInstanceReward(), member.getObjectId()));
 		});
 	}
 
 	private void sendPacket(boolean isObjects) {
 		if (isObjects) {
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(6, getTime2(), engulfedOphidanBridgeReward, instance.getPlayersInside(), true));
-				}
-			});
+			instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(6, getTime2(), engulfedOphidanBridgeReward, instance.getPlayersInside(), true)));
 		} else {
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(7, getTime2(), engulfedOphidanBridgeReward, instance.getPlayersInside(), true));
-				}
-			});
+			instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(7, getTime2(), engulfedOphidanBridgeReward, instance.getPlayersInside(), true)));
 		}
 	}
 
