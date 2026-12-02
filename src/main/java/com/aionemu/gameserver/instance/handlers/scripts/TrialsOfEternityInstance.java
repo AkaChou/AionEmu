@@ -35,7 +35,6 @@ import com.aionemu.gameserver.spawnengine.SpawnEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 
 /**
  * 永恒试炼副本事件处理器。
@@ -194,18 +193,10 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 	@Override
     public boolean onPassFlyingRing(Player player, String flyingRing) {
         if (flyingRing.equals("TRIALS_OF_ETERNITY")) {
-			instance.doOnAllPlayers(new Visitor<>() {
-				/**
-				 * 处理 visit。
-				 * Handle visit.
-				 * @param player 玩家 / player
-				 */
-				@Override
-				public void visit(Player player) {
-					if (player.isOnline()) {
-						startTrialsOfEternityTimer();
-						PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 600)); //10 Minutes.
-					}
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					startTrialsOfEternityTimer();
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 600)); //10 Minutes.
 				}
 			});
 		}
@@ -221,17 +212,9 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
     }
 
 	private void sendPacket(Player player, final String variable, final int value) {
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				if (player.isOnline()) {
-					PacketSendUtility.sendPacket(player, new SM_CONDITION_VARIABLE(player, variable, value));
-				}
+		instance.doOnAllPlayers(member -> {
+			if (member.isOnline()) {
+				PacketSendUtility.sendPacket(member, new SM_CONDITION_VARIABLE(member, variable, value));
 			}
 		});
 	}
@@ -472,17 +455,9 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
 				sendMsgByRace(1402833, Race.PC_ALL, 30000);
 				sendMsg("[START]: Wave <1/8>");
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.isOnline()) {
-							PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 1020)); //17 Minutes.
-						}
+				instance.doOnAllPlayers(member -> {
+					if (member.isOnline()) {
+						PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 1020)); //17 Minutes.
 					}
 				});
             }
@@ -606,20 +581,12 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
              */
             @Override
             public void run() {
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						stopInstance(player);
-						dimensionBoss01(player);
-						trialsOfEternityTaskA8.cancel(true);
-						if (player.isOnline()) {
-							PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 0));
-						}
+				instance.doOnAllPlayers(member -> {
+					stopInstance(member);
+					dimensionBoss01(member);
+					trialsOfEternityTaskA8.cancel(true);
+					if (member.isOnline()) {
+						PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 0));
 					}
 				});
             }
