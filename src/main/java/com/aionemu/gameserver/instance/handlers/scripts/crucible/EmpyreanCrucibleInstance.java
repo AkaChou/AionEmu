@@ -24,7 +24,6 @@ import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -118,50 +117,25 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance
 	}
 
 	private void sendPacket(final int points, final int nameId) {
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				if (player.isOnline()) {
-					CruciblePlayerReward playerReward = getPlayerReward(player.getObjectId());
-					if (nameId != 0) {
-						PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(nameId * 2 + 1), points));
-					}
-					if (!playerReward.isRewarded()) {
-						playerReward.addPoints(points);
-					}
-					PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(instanceReward));
+		instance.doOnAllPlayers(member -> {
+			if (member.isOnline()) {
+				CruciblePlayerReward playerReward = getPlayerReward(member.getObjectId());
+				if (nameId != 0) {
+					PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(nameId * 2 + 1), points));
 				}
+				if (!playerReward.isRewarded()) {
+					playerReward.addPoints(points);
+				}
+				PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(instanceReward));
 			}
 		});
 	}
 
 	private void sendEventPacket(final StageType type, final int time) {
 		this.stageType = type;
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						PacketSendUtility.sendPacket(player, new SM_INSTANCE_STAGE_INFO(2, type.getId(), type.getType()));
-					}
-				});
-			}
-		}, time);
+		ThreadPoolManager.getInstance().schedule(
+			() -> instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member, new SM_INSTANCE_STAGE_INFO(2, type.getId(), type.getType()))),
+			time);
 	}
 
 	/**
@@ -1798,21 +1772,13 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance
 	public boolean onReviveEvent(final Player player) {
 		super.onReviveEvent(player);
 		moveToReadyRoom(player);
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param p 玩家 / p
-			 */
-			@Override
-			public void visit(Player p) {
-				if (player.getObjectId() == p.getObjectId()) {
-					// 你训练失败，已被送往准备室。 / You failed the training and have been sent to the Ready Room.
-					PacketSendUtility.sendPacket(p, new SM_SYSTEM_MESSAGE(1400932));
-				} else {
-					// “玩家名”训练失败，已被送往准备室。 / "Player Name" failed the training and has been sent to the Ready Room.
-					PacketSendUtility.sendPacket(p, new SM_SYSTEM_MESSAGE(1400933, player.getName()));
-				}
+		instance.doOnAllPlayers(member -> {
+			if (player.getObjectId() == member.getObjectId()) {
+				// 你训练失败，已被送往准备室。 / You failed the training and have been sent to the Ready Room.
+				PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(1400932));
+			} else {
+				// “玩家名”训练失败，已被送往准备室。 / "Player Name" failed the training and has been sent to the Ready Room.
+				PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(1400933, player.getName()));
 			}
 		});
 		return true;
