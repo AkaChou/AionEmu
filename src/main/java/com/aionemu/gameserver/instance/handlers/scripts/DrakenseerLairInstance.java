@@ -20,7 +20,6 @@ import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 
 import java.util.Set;
 import java.util.ArrayList;
@@ -117,20 +116,12 @@ public class DrakenseerLairInstance extends GeneralInstanceHandler
 		    if (!isStartTimer) {
 			    isStartTimer = true;
 			    System.currentTimeMillis();
-			    instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						if (player.isOnline()) {
-							startDrakenseerLairTimer();
-							PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 600));
-							// 10 分钟内摧毁护盾导管并击败阿卡哈尔。 / Destroy the Shielding Conduits within 10 minutes and defeat Akhal.
-							PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1403377));
-						}
+			    instance.doOnAllPlayers(member -> {
+					if (member.isOnline()) {
+						startDrakenseerLairTimer();
+						PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 600));
+						// 10 分钟内摧毁护盾导管并击败阿卡哈尔。 / Destroy the Shielding Conduits within 10 minutes and defeat Akhal.
+						PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(1403377));
 					}
 				});
 			}
@@ -155,27 +146,10 @@ public class DrakenseerLairInstance extends GeneralInstanceHandler
 		this.sendMessage(1403375, 60 * 1000);
 		// 你还剩 1 分钟摧毁剩余护盾导管。 / You have one minute left to destroy the remaining Shielding Conduits.
 		this.sendMessage(1403382, 9 * 60 * 1000);
-		drakenseerLairTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-				instance.doOnAllPlayers(new Visitor<>() {
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						onExitInstance(player);
-					}
-				});
-				onInstanceDestroy();
-            }
-        }, 600000)); //10 Minutes.
+		drakenseerLairTask.add(ThreadPoolManager.getInstance().schedule(() -> {
+			instance.doOnAllPlayers(participant -> onExitInstance(participant));
+			onInstanceDestroy();
+		}, 600000)); //10 Minutes.
     }
 
 	/**
@@ -202,17 +176,9 @@ public class DrakenseerLairInstance extends GeneralInstanceHandler
 				    sendMsgByRace(1403381, Race.PC_ALL, 2000);
 					Npc akhalTheOracle = instance.getNpc(220450); //Akhal The Oracle.
 					akhalTheOracle.getEffectController().removeEffect(21791); //Turning Tide.
-					instance.doOnAllPlayers(new Visitor<>() {
-						/**
-						 * 处理 visit。
-						 * Handle visit.
-						 * @param player 玩家 / player
-						 */
-						@Override
-						public void visit(Player player) {
-							if (player.isOnline()) {
-								PacketSendUtility.sendPacket(player, new SM_QUEST_ACTION(0, 0));
-							}
+					instance.doOnAllPlayers(member -> {
+						if (member.isOnline()) {
+							PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 0));
 						}
 					});
 				}
