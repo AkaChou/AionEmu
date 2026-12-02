@@ -31,7 +31,6 @@ import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 
 /**
  * 合作竞技场副本事件处理器。
@@ -82,28 +81,18 @@ public class HarmonyArenaInstance extends GeneralInstanceHandler
 		if (group == null) {
 			return;
 		}
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * <p>
-			 * opponent
-			 */
-			@Override
-			public void visit(Player opponent) {
-				if (!group.containPlayer(opponent.getObjectId())) {
-					PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(10, getTime(), getInstanceReward(), object));
-					PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(10, getTime(), getInstanceReward(), opponent.getObjectId()));
+		instance.doOnAllPlayers(opponent -> {
+			if (!group.containPlayer(opponent.getObjectId())) {
+				PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(10, getTime(), getInstanceReward(), object));
+				PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(10, getTime(), getInstanceReward(), opponent.getObjectId()));
+				PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(3, getTime(), getInstanceReward(), object));
+			} else {
+				PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(10, getTime(), getInstanceReward(), opponent.getObjectId()));
+				if (object != opponent.getObjectId()) {
 					PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(3, getTime(), getInstanceReward(), object));
-				} else {
-					PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(10, getTime(), getInstanceReward(), opponent.getObjectId()));
-					if (object != opponent.getObjectId()) {
-						PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(3, getTime(), getInstanceReward(), object));
-					}
 				}
 			}
 		});
-		Integer NullObject = null;
 		PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(6, getTime(), getInstanceReward(), null));
 		instanceReward.sendPacket(4, object);
 	}
@@ -316,17 +305,7 @@ public class HarmonyArenaInstance extends GeneralInstanceHandler
 	}
 
 	private void sendPacket(final AionServerPacket packet) {
-		instance.doOnAllPlayers(new Visitor<>() {
-			/**
-			 * 处理 visit。
-			 * Handle visit.
-			 * @param player 玩家 / player
-			 */
-			@Override
-			public void visit(Player player) {
-				PacketSendUtility.sendPacket(player, packet);
-			}
-		});
+		instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member, packet));
 	}
 
 	/**

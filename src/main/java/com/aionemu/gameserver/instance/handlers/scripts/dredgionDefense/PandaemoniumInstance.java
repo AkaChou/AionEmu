@@ -23,7 +23,6 @@ import com.aionemu.gameserver.skillengine.model.SkillTemplate;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -225,17 +224,9 @@ public class PandaemoniumInstance extends GeneralInstanceHandler
 					 */
 					@Override
 					public void run() {
-						instance.doOnAllPlayers(new Visitor<>() {
-							/**
-							 * 处理 visit。
-							 * Handle visit.
-							 * @param player 玩家 / player
-							 */
-							@Override
-							public void visit(Player player) {
-								if (player.isOnline()) {
-									stopInstance(player);
-								}
+						instance.doOnAllPlayers(member -> {
+							if (member.isOnline()) {
+								stopInstance(member);
 							}
 						});
 					}
@@ -277,17 +268,9 @@ public class PandaemoniumInstance extends GeneralInstanceHandler
 						 */
 						@Override
 						public void run() {
-							instance.doOnAllPlayers(new Visitor<>() {
-								/**
-								 * 处理 visit。
-								 * Handle visit.
-								 * @param player 玩家 / player
-								 */
-								@Override
-								public void visit(Player player) {
-									if (player.isOnline()) {
-										stopInstance(player);
-									}
+							instance.doOnAllPlayers(member -> {
+								if (member.isOnline()) {
+									stopInstance(member);
 								}
 							});
 						}
