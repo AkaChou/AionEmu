@@ -24,7 +24,6 @@ import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 
 /**
  * 坚韧大厅副本事件处理器。
@@ -145,35 +144,16 @@ instanceReward.setInstanceStartTime();
 instanceReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
 instanceReward.setCoupleSlotForBattle32();
 instanceReward.sendLog("Hall Of Tenacity got "+instance.getPlayersInside().size()+" player(s)");
-                instance.doOnAllPlayers(new Visitor<>() {
-	/**
-	 * 处理 visit。
-	 * Handle visit.
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void visit(Player player) {
-		PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(0, getTime(), instanceReward, instance.getPlayersInside(), true));
-		PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(9, getTime(), instanceReward, instance.getPlayersInside(), true));
-	}
-});
+                instance.doOnAllPlayers(member -> {
+		PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(0, getTime(), instanceReward, instance.getPlayersInside(), true));
+		PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(9, getTime(), instanceReward, instance.getPlayersInside(), true));
+	});
 			}
         
 	}, 60000));//after enter 1 min will show versus board
 	hotTask.add(ThreadPoolManager.getInstance().schedule(() -> {
             if (!instanceReward.isRewarded()) {
-			    instance.doOnAllPlayers(new Visitor<>() {
-
-					/**
-					 * 处理 visit。
-					 * Handle visit.
-					 * @param player 玩家 / player
-					 */
-					@Override
-					public void visit(Player player) {
-						sendRequest(player);
-					}
-				});
+			    instance.doOnAllPlayers(member -> sendRequest(member));
 			}
         
 	}, 150000));//after enter 1 min 30s will show enter battle window
@@ -248,17 +228,9 @@ instanceReward.sendLog("Hall Of Tenacity got "+instance.getPlayersInside().size(
 
     protected void sendMsg(final int msg, final Race race, int time) {
 	hotTask.add(ThreadPoolManager.getInstance().schedule(() -> {
-            instance.doOnAllPlayers(new Visitor<>() {
-                /**
-                 * 处理 visit。
-                 * Handle visit.
-                 * @param player 玩家 / player
-                 */
-                @Override
-                public void visit(Player player) {
-                    if (player.getRace().equals(race) || race.equals(Race.PC_ALL)) {
-                        PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(msg));
-                    }
+            instance.doOnAllPlayers(member -> {
+                if (member.getRace().equals(race) || race.equals(Race.PC_ALL)) {
+                    PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(msg));
                 }
             });
         
