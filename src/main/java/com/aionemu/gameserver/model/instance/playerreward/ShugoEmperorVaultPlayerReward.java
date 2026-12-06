@@ -10,19 +10,11 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class ShugoEmperorVaultPlayerReward extends InstancePlayerReward {
-	/** 返回 score ap / Returns the score ap */
-	private int scoreAP;
+public class ShugoEmperorVaultPlayerReward extends AbyssPointPlayerReward {
 	/** 返回 rusted vault key / Returns the rusted vault key */
 	private int rustedVaultKey;
-	private boolean isRewarded = false;
 
 	public ShugoEmperorVaultPlayerReward(Integer object) {
 		super(object);
-	}
-
-	/** 设置 rewarded / Sets the rewarded */
-	public void setRewarded() {
-		isRewarded = true;
 	}
 }

@@ -50,24 +50,36 @@ public class HallOfTenacityReward extends InstanceReward<HallOfTenacityPlayerRew
 	}
 
 	/** 欧比斯奖励。 / Abyss Reward. */
-	public int AbyssReward(boolean isWin) {
-		int Win = 3163;
-		int Loss = 1031;
-		return isWin ? Win : Loss;
+	public int abyssPointReward(boolean won) {
+		return BattlefieldPointRate.ABYSS_POINTS.amount(won, false);
+	}
+
+	/** @deprecated 请使用 / Use {@link #abyssPointReward(boolean)}. */
+	@Deprecated
+	public int AbyssReward(boolean won) {
+		return abyssPointReward(won);
 	}
 
 	/** 荣耀奖励 / Glory Reward */
-	public int GloryReward(boolean isWin) {
-		int Win = 150;
-		int Loss = 30;
-		return isWin ? Win : Loss;
+	public int gloryPointReward(boolean won) {
+		return BattlefieldPointRate.GLORY_POINTS.amount(won, false);
+	}
+
+	/** @deprecated 请使用 / Use {@link #gloryPointReward(boolean)}. */
+	@Deprecated
+	public int GloryReward(boolean won) {
+		return gloryPointReward(won);
 	}
 
 	/** 经验奖励。 / Exp Reward. */
-	public int ExpReward(boolean isWin) {
-		int Win = 10000;
-		int Loss = 5000;
-		return isWin ? Win : Loss;
+	public int experienceReward(boolean won) {
+		return BattlefieldPointRate.EXPERIENCE.amount(won, false);
+	}
+
+	/** @deprecated 请使用 / Use {@link #experienceReward(boolean)}. */
+	@Deprecated
+	public int ExpReward(boolean won) {
+		return experienceReward(won);
 	}
 
 	/** 设置 start positions / Sets the start positions */
@@ -134,18 +146,14 @@ public class HallOfTenacityReward extends InstanceReward<HallOfTenacityPlayerRew
 
 	/** 发送数据包。 / Send packet. */
 	public void sendPacket(final int type, final Integer object) {
-		instance.doOnAllPlayers(member -> {
-			PacketSendUtility.sendPacket(member,
-				new SM_INSTANCE_SCORE(type, getTime(), getInstanceReward(), object));
-		});
+		instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member,
+				new SM_INSTANCE_SCORE(type, getTime(), getInstanceReward(), object)));
 	}
 
 	/** 发送数据包。 / Send packet. */
 	public void sendPacket() {
 		final List<Player> players = instance.getPlayersInside();
-		instance.doOnAllPlayers(member -> {
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(getTime(), getInstanceReward(), players));
-		});
+		instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(getTime(), getInstanceReward(), players)));
 	}
 
 	/** 返回时间 / Returns the time*/
@@ -197,44 +205,22 @@ public class HallOfTenacityReward extends InstanceReward<HallOfTenacityPlayerRew
 			containRandomPlayerCoupleSlots.add(totalCoupleSlots.remove(index));
 		}
 
-		// 左侧匹配 / left matching
-		Iterator<Player> iterLeft = matchLeft.iterator();
-		while (iterLeft.hasNext()) {
-			Player player1 = iterLeft.next();
-			Player player2 = iterLeft.hasNext() ? iterLeft.next() : player1;
+		assignOpponents(matchLeft.iterator(), containRandomPlayerCoupleSlots, rand, "log.ddc33948ded3");
+		assignOpponents(matchRight.iterator(), containRandomPlayerCoupleSlots, rand, "log.b19f194fecb8");
+	}
 
-			int rnds = rand.nextInt(containRandomPlayerCoupleSlots.size());
-			int coupleId = containRandomPlayerCoupleSlots.remove(rnds);
-
-			player1.setHOTCoupleId(coupleId);
-			player2.setHOTCoupleId(coupleId);
-
-			player1.setHOTVSId(0);
-			player2.setHOTVSId(1);
-
-			player1.setHOTMyOpponentObjId(player2.getObjectId());
-			player2.setHOTMyOpponentObjId(player1.getObjectId());
-			log.info(I18n.get("log.ddc33948ded3", player1.getName(), player2.getName()));
-		}
-
-		// 右侧匹配 / right matching
-		Iterator<Player> iterRight = matchRight.iterator();
-		while (iterRight.hasNext()) {
-			Player player1 = iterRight.next();
-			Player player2 = iterRight.hasNext() ? iterRight.next() : player1;
-
-			int rnds = rand.nextInt(containRandomPlayerCoupleSlots.size());
-			int coupleId = containRandomPlayerCoupleSlots.remove(rnds);
-
-			player1.setHOTCoupleId(coupleId);
-			player2.setHOTCoupleId(coupleId);
-
-			player1.setHOTVSId(0);
-			player2.setHOTVSId(1);
-
-			player1.setHOTMyOpponentObjId(player2.getObjectId());
-			player2.setHOTMyOpponentObjId(player1.getObjectId());
-			log.info(I18n.get("log.b19f194fecb8", player1.getName(), player2.getName()));
+	private static void assignOpponents(Iterator<Player> players, List<Integer> slots, Random random, String logKey) {
+		while (players.hasNext()) {
+			Player first = players.next();
+			Player second = players.hasNext() ? players.next() : first;
+			int slot = slots.remove(random.nextInt(slots.size()));
+			first.setHOTCoupleId(slot);
+			second.setHOTCoupleId(slot);
+			first.setHOTVSId(0);
+			second.setHOTVSId(1);
+			first.setHOTMyOpponentObjId(second.getObjectId());
+			second.setHOTMyOpponentObjId(first.getObjectId());
+			log.info(I18n.get(logKey, first.getName(), second.getName()));
 		}
 	}
 }

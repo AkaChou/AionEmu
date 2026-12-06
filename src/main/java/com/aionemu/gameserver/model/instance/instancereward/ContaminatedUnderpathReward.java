@@ -1,35 +1,16 @@
 package com.aionemu.gameserver.model.instance.instancereward;
 
 import com.aionemu.gameserver.model.instance.playerreward.ContaminatedUnderpathPlayerReward;
-import lombok.Getter;
-import lombok.Setter;
 
 /**
  * ContaminatedUnderpath 奖励，用于副本相关逻辑。
  * Contaminated Underpath Reward for instance logic.
  */
-
-@Getter
-@Setter
-public class ContaminatedUnderpathReward extends InstanceReward<ContaminatedUnderpathPlayerReward> {
-	/** 获取点。 / Returns the points. */
-	private int points;
-	/** 返回 npc kills / Returns the npc kills */
-	private int npcKills;
-	/** 设置军阶。 / Sets the rank. */
-	private int rank = 7;
+public class ContaminatedUnderpathReward extends RankedInstanceReward<ContaminatedUnderpathPlayerReward> {
+	public static final int MIN_REWARD_POINTS = 50;
+	public static final int RANK_S_POINTS = 549_000;
 
 	public ContaminatedUnderpathReward(Integer mapId, int instanceId) {
 		super(mapId, instanceId);
-	}
-
-	/** 添加点。 / Adds points. */
-	public void addPoints(int points) {
-		this.points += points;
-	}
-
-	/** 添加 npc kill / Adds npc kill */
-	public void addNpcKill() {
-		npcKills++;
 	}
 }

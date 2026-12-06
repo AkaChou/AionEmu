@@ -10,10 +10,7 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class IDEventDefPlayerReward extends InstancePlayerReward {
-	/** 返回 score ap / Returns the score ap */
-	private int scoreAP;
-	private boolean isRewarded = false;
+public class IDEventDefPlayerReward extends AbyssPointPlayerReward {
 	/**
 	 * 获取 WrapCashID 活动 DefLiveS 军阶。
 	 * Returns the wrap cash id event def live s rank.
@@ -32,10 +29,5 @@ public class IDEventDefPlayerReward extends InstancePlayerReward {
 
 	public IDEventDefPlayerReward(Integer object) {
 		super(object);
-	}
-
-	/** 设置 rewarded / Sets the rewarded */
-	public void setRewarded() {
-		isRewarded = true;
 	}
 }

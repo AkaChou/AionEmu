@@ -10,9 +10,7 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class SecretMunitionsFactoryPlayerReward extends InstancePlayerReward {
-	/** 返回 score ap / Returns the score ap */
-	private int scoreAP;
+public class SecretMunitionsFactoryPlayerReward extends AbyssPointPlayerReward {
 	/** 返回 mechaturerk secret box / Returns the mechaturerk secret box */
 	private int mechaturerkSecretBox;
 	/**
@@ -25,14 +23,8 @@ public class SecretMunitionsFactoryPlayerReward extends InstancePlayerReward {
 	 * Returns the mechaturerk normal treasure chest.
 	 */
 	private int mechaturerkNormalTreasureChest;
-	private boolean isRewarded = false;
 
 	public SecretMunitionsFactoryPlayerReward(Integer object) {
 		super(object);
-	}
-
-	/** 设置 rewarded / Sets the rewarded */
-	public void setRewarded() {
-		isRewarded = true;
 	}
 }

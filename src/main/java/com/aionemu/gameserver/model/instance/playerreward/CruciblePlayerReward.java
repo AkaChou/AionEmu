@@ -10,12 +10,11 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class CruciblePlayerReward extends InstancePlayerReward {
+public class CruciblePlayerReward extends ClaimableInstancePlayerReward {
 	/** 设置 insignia / Sets the insignia */
 	private int insignia;
 	/** 设置刷新点坐标。 / Sets the spawn position. */
 	private int spawnPosition;
-	private boolean isRewarded = false;
 	/** 是否玩家离开 / Whether player leave*/
 	private boolean isPlayerLeave = false;
 	/** 设置 player defeated / Sets the player defeated */
@@ -23,11 +22,6 @@ public class CruciblePlayerReward extends InstancePlayerReward {
 
 	public CruciblePlayerReward(Integer object) {
 		super(object);
-	}
-
-	/** 设置 rewarded / Sets the rewarded */
-	public void setRewarded() {
-		isRewarded = true;
 	}
 
 	/** 设置玩家离开 / Sets the player leave*/

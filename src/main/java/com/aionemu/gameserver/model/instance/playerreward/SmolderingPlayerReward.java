@@ -10,17 +10,11 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class SmolderingPlayerReward extends InstancePlayerReward {
+public class SmolderingPlayerReward extends ClaimableInstancePlayerReward {
 	/** 返回 smoldering key / Returns the smoldering key */
 	private int smolderingKey;
-	private boolean isRewarded = false;
 
 	public SmolderingPlayerReward(Integer object) {
 		super(object);
-	}
-
-	/** 设置 rewarded / Sets the rewarded */
-	public void setRewarded() {
-		isRewarded = true;
 	}
 }

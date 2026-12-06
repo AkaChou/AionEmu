@@ -10,23 +10,15 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class SealedArgentManorPlayerReward extends InstancePlayerReward {
-	/** 返回 score ap / Returns the score ap */
-	private int scoreAP;
+public class SealedArgentManorPlayerReward extends AbyssPointPlayerReward {
 	/** 返回 argent manor box / Returns the argent manor box */
 	private int argentManorBox;
 	/** 返回 lesser argent manor box / Returns the lesser argent manor box */
 	private int lesserArgentManorBox;
 	/** 返回 greater argent manor box / Returns the greater argent manor box */
 	private int greaterArgentManorBox;
-	private boolean isRewarded = false;
 
 	public SealedArgentManorPlayerReward(Integer object) {
 		super(object);
-	}
-
-	/** 设置 rewarded / Sets the rewarded */
-	public void setRewarded() {
-		isRewarded = true;
 	}
 }

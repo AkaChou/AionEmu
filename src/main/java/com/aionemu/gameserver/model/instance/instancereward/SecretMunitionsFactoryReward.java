@@ -1,35 +1,15 @@
 package com.aionemu.gameserver.model.instance.instancereward;
 
 import com.aionemu.gameserver.model.instance.playerreward.SecretMunitionsFactoryPlayerReward;
-import lombok.Getter;
-import lombok.Setter;
 
 /**
  * SecretMunitions 工厂奖励，用于副本相关逻辑。
  * Secret Munitions Factory Reward for instance logic.
  */
-
-@Getter
-@Setter
-public class SecretMunitionsFactoryReward extends InstanceReward<SecretMunitionsFactoryPlayerReward> {
-	/** 获取点。 / Returns the points. */
-	private int points;
-	/** 返回 npc kills / Returns the npc kills */
-	private int npcKills;
-	/** 设置军阶。 / Sets the rank. */
-	private int rank = 7;
+public class SecretMunitionsFactoryReward extends RankedInstanceReward<SecretMunitionsFactoryPlayerReward> {
+	public static final int MIN_REWARD_POINTS = 878_600;
 
 	public SecretMunitionsFactoryReward(Integer mapId, int instanceId) {
 		super(mapId, instanceId);
-	}
-
-	/** 添加点。 / Adds points. */
-	public void addPoints(int points) {
-		this.points += points;
-	}
-
-	/** 添加 npc kill / Adds npc kill */
-	public void addNpcKill() {
-		npcKills++;
 	}
 }

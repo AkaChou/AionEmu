@@ -10,9 +10,7 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class ContaminatedUnderpathPlayerReward extends InstancePlayerReward {
-	/** 返回 score ap / Returns the score ap */
-	private int scoreAP;
+public class ContaminatedUnderpathPlayerReward extends AbyssPointPlayerReward {
 	/**
 	 * 获取 ContaminatedPremium 奖励 Bundle。
 	 * Returns the contaminated premium reward bundle.
@@ -28,14 +26,8 @@ public class ContaminatedUnderpathPlayerReward extends InstancePlayerReward {
 	 * Returns the contaminated underpath special pouch.
 	 */
 	private int contaminatedUnderpathSpecialPouch;
-	private boolean isRewarded = false;
 
 	public ContaminatedUnderpathPlayerReward(Integer object) {
 		super(object);
-	}
-
-	/** 设置 rewarded / Sets the rewarded */
-	public void setRewarded() {
-		isRewarded = true;
 	}
 }

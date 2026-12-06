@@ -1,13 +1,9 @@
 package com.aionemu.gameserver.model.instance.instancereward;
 
-import org.apache.commons.lang3.mutable.MutableInt;
-
-import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.geometry.Point3D;
 import com.aionemu.gameserver.model.instance.playerreward.KamarBattlefieldPlayerReward;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_INSTANCE_SCORE;
-import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.world.WorldMapInstance;
 import lombok.Getter;
@@ -18,16 +14,7 @@ import lombok.Getter;
  */
 
 @Getter
-public class KamarBattlefieldReward extends InstanceReward<KamarBattlefieldPlayerReward> {
-	/** 返回 cap points / Returns the cap points */
-	private final int capPoints;
-	private final MutableInt asmodiansPoints = new MutableInt(3800);
-	private final MutableInt elyosPoins = new MutableInt(3800);
-	private final MutableInt asmodiansPvpKills = new MutableInt(0);
-	private final MutableInt elyosPvpKills = new MutableInt(0);
-	private Race race;
-	private Point3D asmodiansStartPosition;
-	private Point3D elyosStartPosition;
+public class KamarBattlefieldReward extends BattlefieldReward<KamarBattlefieldPlayerReward> {
 	protected WorldMapInstance instance;
 	private long instanceTime;
 	private final int bonusTime;
@@ -35,109 +22,16 @@ public class KamarBattlefieldReward extends InstanceReward<KamarBattlefieldPlaye
 	private final byte buffId;
 
 	public KamarBattlefieldReward(Integer mapId, int instanceId, WorldMapInstance instance) {
-		super(mapId, instanceId);
+		super(mapId, instanceId, 3800, 30_000);
 		this.instance = instance;
-		capPoints = 30000;
 		bonusTime = 12000;
 		buffId = 10;
 		setStartPositions();
 	}
 
-	/** 欧比斯奖励。 / Abyss Reward. */
-	public int AbyssReward(boolean isWin, boolean isVargaKilled) {
-		int VargaKilled = 1993;
-		int Win = 3163;
-		int Loss = 1031;
-		if (isVargaKilled) {
-			return isWin ? (Win + VargaKilled) : (Loss + VargaKilled);
-		} else {
-			return isWin ? Win : Loss;
-		}
-	}
-
-	/** 荣耀奖励 / Glory Reward */
-	public int GloryReward(boolean isWin, boolean isVargaKilled) {
-		int VargaKilled = 50;
-		int Win = 150;
-		int Loss = 30;
-		if (isVargaKilled) {
-			return isWin ? (Win + VargaKilled) : (Loss + VargaKilled);
-		} else {
-			return isWin ? Win : Loss;
-		}
-	}
-
-	/** 经验奖励。 / Exp Reward. */
-	public int ExpReward(boolean isWin, boolean isVargaKilled) {
-		int VargaKilled = 20000;
-		int Win = 10000;
-		int Loss = 5000;
-		if (isVargaKilled) {
-			return isWin ? (Win + VargaKilled) : (Loss + VargaKilled);
-		} else {
-			return isWin ? Win : Loss;
-		}
-	}
-
 	private void setStartPositions() {
-		Point3D a = new Point3D(1535.671f, 1573.9156f, 612.4217f); // Habrok Boarding Site.
-		Point3D b = new Point3D(1205.2655f, 1350.9125f, 612.91205f); // Griffoen Boarding Site.
-		asmodiansStartPosition = a;
-		elyosStartPosition = b;
-	}
-
-	/** 传送至坐标 / Port To Position */
-	public void portToPosition(Player player) {
-		if (player.getRace() == Race.ASMODIANS) {
-			TeleportService2.teleportTo(player, mapId, instanceId, asmodiansStartPosition.getX(),
-					asmodiansStartPosition.getY(), asmodiansStartPosition.getZ());
-		} else {
-			TeleportService2.teleportTo(player, mapId, instanceId, elyosStartPosition.getX(), elyosStartPosition.getY(),
-					elyosStartPosition.getZ());
-		}
-	}
-
-	/** 返回点种族 / Returns the points by race*/
-	public MutableInt getPointsByRace(Race race) {
-		return (race == Race.ELYOS) ? elyosPoins : (race == Race.ASMODIANS) ? asmodiansPoints : null;
-	}
-
-	/** 添加 points by race / Adds points by race */
-	public void addPointsByRace(Race race, int points) {
-		MutableInt racePoints = getPointsByRace(race);
-		racePoints.add(points);
-		if (racePoints.intValue() < 0) {
-			racePoints.setValue(0);
-		}
-	}
-
-	/** 按 race 返回 pvp kills / Returns the pvp kills by race */
-	public MutableInt getPvpKillsByRace(Race race) {
-		return (race == Race.ELYOS) ? elyosPvpKills : (race == Race.ASMODIANS) ? asmodiansPvpKills : null;
-	}
-
-	/** 添加 pvp kills by race / Adds pvp kills by race */
-	public void addPvpKillsByRace(Race race, int points) {
-		MutableInt racePoints = getPvpKillsByRace(race);
-		racePoints.add(points);
-		if (racePoints.intValue() < 0) {
-			racePoints.setValue(0);
-		}
-	}
-
-	/** 设置 winner race / Sets the winner race */
-	public void setWinnerRace(Race race) {
-		this.race = race;
-	}
-
-	/** 返回 winner race / Returns the winner race */
-	public Race getWinnerRace() {
-		return race;
-	}
-
-	/** 按 score 返回 winner race / Returns the winner race by score */
-	public Race getWinnerRaceByScore() {
-		return asmodiansPoints.compareTo(elyosPoins) > 0 ? Race.ASMODIANS : Race.ELYOS;
+		asmodiansStartPosition = new Point3D(1535.671f, 1573.9156f, 612.4217f); // Habrok Boarding Site.
+		elyosStartPosition = new Point3D(1205.2655f, 1350.9125f, 612.91205f); // Griffoen Boarding Site.
 	}
 
 	/** Reg 玩家 Reward / Reg Player Reward */
@@ -157,15 +51,14 @@ public class KamarBattlefieldReward extends InstanceReward<KamarBattlefieldPlaye
 	/** 获取玩家奖励。 / Returns the player reward. */
 	@Override
 	public KamarBattlefieldPlayerReward getPlayerReward(Integer object) {
-		return (KamarBattlefieldPlayerReward) super.getPlayerReward(object);
+		return super.getPlayerReward(object);
 	}
 
 	/** 发送数据包。 / Send packet. */
+	@Override
 	public void sendPacket(final int type, final Integer object) {
-		instance.doOnAllPlayers(member -> {
-			PacketSendUtility.sendPacket(member,
-				new SM_INSTANCE_SCORE(type, getTime(), getInstanceReward(), object));
-		});
+		instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member,
+			new SM_INSTANCE_SCORE(type, getTime(), getInstanceReward(), object)));
 	}
 
 	/** 返回时间 / Returns the time*/
@@ -184,10 +77,4 @@ public class KamarBattlefieldReward extends InstanceReward<KamarBattlefieldPlaye
 		this.instanceTime = System.currentTimeMillis();
 	}
 
-	/**
-	 * @return 是否达到上限分 / Whether cap points reached
-	 */
-	public boolean hasCapPoints() {
-		return RewardCollections.maxPoints(getInstanceRewards()) >= capPoints;
-	}
 }

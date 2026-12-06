@@ -10,22 +10,14 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class StonespearReachPlayerReward extends InstancePlayerReward {
-	/** 返回 score ap / Returns the score ap */
-	private int scoreAP;
+public class StonespearReachPlayerReward extends AbyssPointPlayerReward {
 	/** 返回 ceramium / Returns the ceramium */
 	private int ceramium;
-	private boolean isRewarded = false;
 	/** 是否玩家离开 / Whether player leave*/
 	private boolean isPlayerLeave = false;
 
 	public StonespearReachPlayerReward(Integer object) {
 		super(object);
-	}
-
-	/** 设置 rewarded / Sets the rewarded */
-	public void setRewarded() {
-		isRewarded = true;
 	}
 
 	/** 设置玩家离开 / Sets the player leave*/

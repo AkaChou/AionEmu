@@ -18,7 +18,7 @@ import java.util.List;
  * Dredgion Reward for instance logic.
  */
 
-public class DredgionReward extends InstanceReward<DredgionPlayerReward> {
+public class DredgionReward extends FactionScoreReward<DredgionPlayerReward> {
 	/**
 	 * -- GETTER --
 	 * 返回 winner points / Returns the winner points
@@ -33,8 +33,6 @@ public class DredgionReward extends InstanceReward<DredgionPlayerReward> {
 	private final int looserPoints;
 	@SuppressWarnings("unused")
 	private final int drawPoins;
-	private final MutableInt asmodiansPoints = new MutableInt(0);
-	private final MutableInt elyosPoins = new MutableInt(0);
 	private Race race;
 	/**
 	 * -- GETTER --
@@ -46,7 +44,7 @@ public class DredgionReward extends InstanceReward<DredgionPlayerReward> {
 	private Point3D elyosStartPosition;
 
 	public DredgionReward(Integer mapId, int instanceId) {
-		super(mapId, instanceId);
+		super(mapId, instanceId, 0);
 		winnerPoints = mapId == 300110000 ? 3000 : 4500;
 		looserPoints = mapId == 300110000 ? 1500 : 2500;
 		drawPoins = mapId == 300110000 ? 2250 : 3750;
@@ -114,21 +112,9 @@ public class DredgionReward extends InstanceReward<DredgionPlayerReward> {
 	}
 
 	/** 返回点种族 / Returns the points by race*/
+	@Override
 	public MutableInt getPointsByRace(Race race) {
-		return switch (race) {
-			case ELYOS -> elyosPoins;
-			case ASMODIANS -> asmodiansPoints;
-			default -> null;
-		};
-	}
-
-	/** 添加 points by race / Adds points by race */
-	public void addPointsByRace(Race race, int points) {
-		MutableInt racePoints = getPointsByRace(race);
-		racePoints.add(points);
-		if (racePoints.intValue() < 0) {
-			racePoints.setValue(0);
-		}
+		return super.getPointsByRace(java.util.Objects.requireNonNull(race));
 	}
 
 	/** 设置 winning race / Sets the winning race */
@@ -143,7 +129,7 @@ public class DredgionReward extends InstanceReward<DredgionPlayerReward> {
 
 	/** 按 score 返回 winning race / Returns the winning race by score */
 	public Race getWinningRaceByScore() {
-		return asmodiansPoints.compareTo(elyosPoins) > 0 ? Race.ASMODIANS : Race.ELYOS;
+		return leadingFaction();
 	}
 
 	/** 清空。 / Clear. */

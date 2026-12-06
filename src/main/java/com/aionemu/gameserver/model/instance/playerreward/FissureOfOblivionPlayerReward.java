@@ -10,17 +10,11 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class FissureOfOblivionPlayerReward extends InstancePlayerReward {
+public class FissureOfOblivionPlayerReward extends ClaimableInstancePlayerReward {
 	/** 返回 frozen marble of memory / Returns the frozen marble of memory */
 	private int frozenMarbleOfMemory;
-	private boolean isRewarded = false;
 
 	public FissureOfOblivionPlayerReward(Integer object) {
 		super(object);
-	}
-
-	/** 设置 rewarded / Sets the rewarded */
-	public void setRewarded() {
-		isRewarded = true;
 	}
 }

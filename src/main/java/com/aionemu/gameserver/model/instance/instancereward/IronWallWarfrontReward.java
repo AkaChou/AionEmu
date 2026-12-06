@@ -1,13 +1,9 @@
 package com.aionemu.gameserver.model.instance.instancereward;
 
-import org.apache.commons.lang3.mutable.MutableInt;
-
-import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.geometry.Point3D;
 import com.aionemu.gameserver.model.instance.playerreward.IronWallWarfrontPlayerReward;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_INSTANCE_SCORE;
-import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.world.WorldMapInstance;
 import lombok.Getter;
@@ -18,16 +14,7 @@ import lombok.Getter;
  */
 
 @Getter
-public class IronWallWarfrontReward extends InstanceReward<IronWallWarfrontPlayerReward> {
-	/** 返回 cap points / Returns the cap points */
-	private final int capPoints;
-	private final MutableInt asmodiansPoints = new MutableInt(0);
-	private final MutableInt elyosPoins = new MutableInt(0);
-	private final MutableInt asmodiansPvpKills = new MutableInt(0);
-	private final MutableInt elyosPvpKills = new MutableInt(0);
-	private Race race;
-	private Point3D asmodiansStartPosition;
-	private Point3D elyosStartPosition;
+public class IronWallWarfrontReward extends BattlefieldReward<IronWallWarfrontPlayerReward> {
 	protected WorldMapInstance instance;
 	private long instanceTime;
 	private final int bonusTime;
@@ -35,110 +22,18 @@ public class IronWallWarfrontReward extends InstanceReward<IronWallWarfrontPlaye
 	private final byte buffId;
 
 	public IronWallWarfrontReward(Integer mapId, int instanceId, WorldMapInstance instance) {
-		super(mapId, instanceId);
+		super(mapId, instanceId, 0, 500_000,
+			BattlefieldPointRate.IRON_WALL_GLORY_POINTS, BattlefieldPointRate.EXPERIENCE);
 		this.instance = instance;
 		// 帕希德指挥官给予 200000 点 / Commander Pashid give 200.000 Pts
-		capPoints = 500000;
 		bonusTime = 12000;
 		buffId = 12;
 		setStartPositions();
 	}
 
-	/** 欧比斯奖励。 / Abyss Reward. */
-	public int AbyssReward(boolean isWin, boolean isCommanderKilled) {
-		int CommanderKilled = 1993;
-		int Win = 3163;
-		int Loss = 1031;
-		if (isCommanderKilled) {
-			return isWin ? (Win + CommanderKilled) : (Loss + CommanderKilled);
-		} else {
-			return isWin ? Win : Loss;
-		}
-	}
-
-	/** 荣耀奖励 / Glory Reward */
-	public int GloryReward(boolean isWin, boolean isCommanderKilled) {
-		int CommanderKilled = 50;
-		int Win = 300;
-		int Loss = 60;
-		if (isCommanderKilled) {
-			return isWin ? (Win + CommanderKilled) : (Loss + CommanderKilled);
-		} else {
-			return isWin ? Win : Loss;
-		}
-	}
-
-	/** 经验奖励。 / Exp Reward. */
-	public int ExpReward(boolean isWin, boolean isCommanderKilled) {
-		int CommanderKilled = 20000;
-		int Win = 10000;
-		int Loss = 5000;
-		if (isCommanderKilled) {
-			return isWin ? (Win + CommanderKilled) : (Loss + CommanderKilled);
-		} else {
-			return isWin ? Win : Loss;
-		}
-	}
-
 	private void setStartPositions() {
-		Point3D a = new Point3D(282.16364f, 390.80576f, 238.60538f);
-		Point3D e = new Point3D(711.2616f, 630.29364f, 211.9369f);
-		asmodiansStartPosition = a;
-		elyosStartPosition = e;
-	}
-
-	/** 传送至坐标 / Port To Position */
-	public void portToPosition(Player player) {
-		if (player.getRace() == Race.ASMODIANS) {
-			TeleportService2.teleportTo(player, mapId, instanceId, asmodiansStartPosition.getX(),
-					asmodiansStartPosition.getY(), asmodiansStartPosition.getZ());
-		} else {
-			TeleportService2.teleportTo(player, mapId, instanceId, elyosStartPosition.getX(), elyosStartPosition.getY(),
-					elyosStartPosition.getZ());
-		}
-	}
-
-	/** 返回点种族 / Returns the points by race*/
-	public MutableInt getPointsByRace(Race race) {
-		return (race == Race.ELYOS) ? elyosPoins : (race == Race.ASMODIANS) ? asmodiansPoints : null;
-	}
-
-	/** 添加 points by race / Adds points by race */
-	public void addPointsByRace(Race race, int points) {
-		MutableInt racePoints = getPointsByRace(race);
-		racePoints.add(points);
-		if (racePoints.intValue() < 0) {
-			racePoints.setValue(0);
-		}
-	}
-
-	/** 按 race 返回 pvp kills / Returns the pvp kills by race */
-	public MutableInt getPvpKillsByRace(Race race) {
-		return (race == Race.ELYOS) ? elyosPvpKills : (race == Race.ASMODIANS) ? asmodiansPvpKills : null;
-	}
-
-	/** 添加 pvp kills by race / Adds pvp kills by race */
-	public void addPvpKillsByRace(Race race, int points) {
-		MutableInt racePoints = getPvpKillsByRace(race);
-		racePoints.add(points);
-		if (racePoints.intValue() < 0) {
-			racePoints.setValue(0);
-		}
-	}
-
-	/** 设置 winner race / Sets the winner race */
-	public void setWinnerRace(Race race) {
-		this.race = race;
-	}
-
-	/** 返回 winner race / Returns the winner race */
-	public Race getWinnerRace() {
-		return race;
-	}
-
-	/** 按 score 返回 winner race / Returns the winner race by score */
-	public Race getWinnerRaceByScore() {
-		return asmodiansPoints.compareTo(elyosPoins) > 0 ? Race.ASMODIANS : Race.ELYOS;
+		asmodiansStartPosition = new Point3D(282.16364f, 390.80576f, 238.60538f);
+		elyosStartPosition = new Point3D(711.2616f, 630.29364f, 211.9369f);
 	}
 
 	/** Reg 玩家 Reward / Reg Player Reward */
@@ -158,15 +53,14 @@ public class IronWallWarfrontReward extends InstanceReward<IronWallWarfrontPlaye
 	/** 获取玩家奖励。 / Returns the player reward. */
 	@Override
 	public IronWallWarfrontPlayerReward getPlayerReward(Integer object) {
-		return (IronWallWarfrontPlayerReward) super.getPlayerReward(object);
+		return super.getPlayerReward(object);
 	}
 
 	/** 发送数据包。 / Send packet. */
+	@Override
 	public void sendPacket(final int type, final Integer object) {
-		instance.doOnAllPlayers(member -> {
-			PacketSendUtility.sendPacket(member,
-				new SM_INSTANCE_SCORE(type, getTime(), getInstanceReward(), object));
-		});
+		instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member,
+			new SM_INSTANCE_SCORE(type, getTime(), getInstanceReward(), object)));
 	}
 
 	/** 返回时间 / Returns the time*/
@@ -185,10 +79,4 @@ public class IronWallWarfrontReward extends InstanceReward<IronWallWarfrontPlaye
 		this.instanceTime = System.currentTimeMillis();
 	}
 
-	/**
-	 * @return 是否达到上限分 / Whether cap points reached
-	 */
-	public boolean hasCapPoints() {
-		return RewardCollections.maxPoints(getInstanceRewards()) >= capPoints;
-	}
 }

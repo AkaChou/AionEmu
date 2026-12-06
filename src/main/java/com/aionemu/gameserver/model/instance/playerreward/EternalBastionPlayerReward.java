@@ -10,9 +10,7 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class EternalBastionPlayerReward extends InstancePlayerReward {
-	/** 返回 score ap / Returns the score ap */
-	private int scoreAP;
+public class EternalBastionPlayerReward extends AbyssPointPlayerReward {
 	/** 返回 ceramium / Returns the ceramium */
 	private int ceramium;
 	/** 返回 high grade material box / Returns the high grade material box */
@@ -34,14 +32,8 @@ public class EternalBastionPlayerReward extends InstancePlayerReward {
 	 * Returns the highest grade material support bundle.
 	 */
 	private int highestGradeMaterialSupportBundle;
-	private boolean isRewarded = false;
 
 	public EternalBastionPlayerReward(Integer object) {
 		super(object);
-	}
-
-	/** 设置 rewarded / Sets the rewarded */
-	public void setRewarded() {
-		isRewarded = true;
 	}
 }

@@ -12,7 +12,7 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class PvPArenaPlayerReward extends InstancePlayerReward {
+public class PvPArenaPlayerReward extends AbyssPointPlayerReward {
 	/** 获取坐标。 / Returns the position. */
 	private int position;
 	private int timeBonus;
@@ -22,8 +22,6 @@ public class PvPArenaPlayerReward extends InstancePlayerReward {
 	private int basicAP;
 	/** 获取排行欧比斯点数。 / Returns the ranking ap. */
 	private int rankingAP;
-	/** 返回 score ap / Returns the score ap */
-	private int scoreAP;
 	// <荣耀点数> / <Glory Points>
 	/** 返回基础荣耀点 / Returns the basic gp */
 	private int basicGP;
@@ -62,7 +60,6 @@ public class PvPArenaPlayerReward extends InstancePlayerReward {
 	/** 返回 life serum / Returns the life serum */
 	private int lifeSerum;
 	private long logoutTime;
-	private boolean isRewarded = false;
 	private final InstanceBuff boostMorale;
 
 	public PvPArenaPlayerReward(Integer object, int timeBonus, byte buffId) {
@@ -87,11 +84,6 @@ public class PvPArenaPlayerReward extends InstancePlayerReward {
 	public void updateBonusTime() {
 		int offlineTime = (int) (System.currentTimeMillis() - logoutTime);
 		timeBonus -= offlineTime * timeBonusModifier;
-	}
-
-	/** 设置 rewarded / Sets the rewarded */
-	public void setRewarded() {
-		isRewarded = true;
 	}
 
 	/** 返回 participation / Returns the participation */
