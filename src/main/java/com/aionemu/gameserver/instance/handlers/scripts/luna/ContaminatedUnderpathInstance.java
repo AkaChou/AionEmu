@@ -2,7 +2,7 @@ package com.aionemu.gameserver.instance.handlers.scripts.luna;
 
 import com.aionemu.gameserver.ai.RetailConditionSpawnEngine;
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
-import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
+import com.aionemu.gameserver.instance.handlers.TimedScoreInstance;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.Race;
@@ -40,7 +40,7 @@ import java.util.concurrent.Future;
  */
 
 @InstanceID(301630000)
-public class ContaminatedUnderpathInstance extends GeneralInstanceHandler {
+public class ContaminatedUnderpathInstance extends TimedScoreInstance<ContaminatedUnderpathReward> {
 	/**
 	 * 排名 / rank
 	 */
@@ -50,21 +50,10 @@ public class ContaminatedUnderpathInstance extends GeneralInstanceHandler {
 	 */
 	private long startTime;
 	/**
-	 * 准备计时器 / prepare timer
-	 */
-	private Future<?> timerPrepare;
-	/**
 	 * 门映射 / door map
 	 */
 	private Map<Integer, StaticDoor> doors;
-	/**
-	 * 准备计时秒数 / prepare timer seconds
-	 */
-	private final int prepareTimerSeconds = 180000; // 红色时间：等待副本开始 3 分钟。 / Red time: waiting 3 minutes for dungeon start.
-	/**
-	 * 副本奖励对象 / instance reward object
-	 */
-	private ContaminatedUnderpathReward instanceReward;
+	private static final int PREPARATION_DELAY_MS = 180_000;
 
 	protected ContaminatedUnderpathPlayerReward getPlayerReward(Integer object) {
 		return (ContaminatedUnderpathPlayerReward) instanceReward.getPlayerReward(object);
@@ -223,11 +212,11 @@ public class ContaminatedUnderpathInstance extends GeneralInstanceHandler {
 	}
 
 	private int checkRank(int totalPoints) {
-		if (totalPoints >= 549000) { // S 级 / Rank S.
+		if (totalPoints >= ContaminatedUnderpathReward.RANK_S_POINTS) { // S 级 / Rank S.
 			rank = 1;
 		} else if (totalPoints >= 544000) { // A 级 / Rank A.
 			rank = 2;
-		} else if (totalPoints >= 50) { // B / C / D 级 / Rank B/C/D.
+		} else if (totalPoints >= ContaminatedUnderpathReward.MIN_REWARD_POINTS) { // B / C / D 级 / Rank B/C/D.
 			rank = 3;
 		} else {
 			rank = 6;
@@ -266,21 +255,15 @@ public class ContaminatedUnderpathInstance extends GeneralInstanceHandler {
 		if (playerReward.isRewarded()) {
 			doReward(player);
 		}
-		startPrepareTimer();
+		startPreparationTimer(PREPARATION_DELAY_MS, this::startMainInstanceTimer);
 		final int lunaDetachment = player.getRace() == Race.ASMODIANS ? 21346 : 21345;
 		SkillEngine.getInstance().applyEffectDirectly(lunaDetachment, player, player, 3000000);
 	}
 
-	private void startPrepareTimer() {
-		if (timerPrepare == null) {
-			timerPrepare = ThreadPoolManager.getInstance().schedule(this::startMainInstanceTimer, prepareTimerSeconds);
-		}
-		instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(prepareTimerSeconds, instanceReward, null)));
-	}
 
 	private void startMainInstanceTimer() {
-		if (timerPrepare != null && !timerPrepare.isDone()) {
-			timerPrepare.cancel(false);
+		if (preparationTask != null) {
+			cancelRunningPreparation();
 		}
 		if (startTime != 0) {
 			return;
@@ -355,9 +338,7 @@ public class ContaminatedUnderpathInstance extends GeneralInstanceHandler {
 	 */
 	@Override
 	public void onInstanceDestroy() {
-		if (timerPrepare != null) {
-			timerPrepare.cancel(false);
-		}
+		cancelPreparationOnDestroy();
 		instanceReward.clear();
 		doors.clear();
 	}

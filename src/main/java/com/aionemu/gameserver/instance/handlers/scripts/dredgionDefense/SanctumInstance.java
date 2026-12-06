@@ -761,7 +761,7 @@ public class SanctumInstance extends GeneralInstanceHandler
     }
 
 	protected void stopInstance(Player player) {
-        stopInstanceTask();
+        cancelScheduledTasks(sanctumTask);
 		doReward(player);
 	}
 
@@ -841,18 +841,11 @@ public class SanctumInstance extends GeneralInstanceHandler
 	 */
 	@Override
 	public void onInstanceDestroy() {
-		stopInstanceTask();
+		cancelScheduledTasks(sanctumTask);
 		isInstanceDestroyed = true;
 		movies.clear();
 	}
 
-	private void stopInstanceTask() {
-        for (Future<?> task : sanctumTask) {
-			if (task != null) {
-				task.cancel(true);
-			}
-        }
-    }
 
 
 

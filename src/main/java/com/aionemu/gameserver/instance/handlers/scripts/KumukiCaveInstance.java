@@ -318,7 +318,7 @@ public class KumukiCaveInstance extends GeneralInstanceHandler {
 	 */
 
 	protected void stopInstance1(Player player) {
-		stopInstanceTask();
+		cancelScheduledTasks(kumukiCaveTask);
 		onInstanceDestroy();
 		sendMsg("[EPIC FAIL]: You have not been able to save all <Poppy> :( ");
 		onExitInstance(player);
@@ -330,18 +330,11 @@ public class KumukiCaveInstance extends GeneralInstanceHandler {
 	 */
 
 	protected void stopInstance2() {
-		stopInstanceTask();
+		cancelScheduledTasks(kumukiCaveTask);
 		onInstanceDestroy();
 		// 成功逃脱消息（注释掉的调试输出）。 / sendMsg("[SUCCES]: You managed to save all <Poppy> :) ");
 	}
 
-	private void stopInstanceTask() {
-		for (Future<?> task : kumukiCaveTask) {
-			if (task != null) {
-				task.cancel(true);
-			}
-		}
-	}
 
 
 
@@ -420,7 +413,7 @@ public class KumukiCaveInstance extends GeneralInstanceHandler {
 	@Override
 	public void onInstanceDestroy() {
 		isInstanceDestroyed = true;
-		stopInstanceTask();
+		cancelScheduledTasks(kumukiCaveTask);
 		movies.clear();
 		doors.clear();
 	}

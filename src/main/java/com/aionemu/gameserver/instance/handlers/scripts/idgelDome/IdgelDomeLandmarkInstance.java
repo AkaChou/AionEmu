@@ -1,40 +1,26 @@
 package com.aionemu.gameserver.instance.handlers.scripts.idgelDome;
 
-
-
-import com.aionemu.gameserver.configs.main.GroupConfig;
-import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
+import com.aionemu.gameserver.instance.handlers.FactionBattlefieldInstance;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
-import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.Race;
-import com.aionemu.gameserver.model.actions.PlayerActions;
 import com.aionemu.gameserver.model.drop.DropItem;
-import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.model.gameobjects.player.RewardType;
 import com.aionemu.gameserver.model.instance.InstanceScoreType;
-import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
 import com.aionemu.gameserver.model.instance.instancereward.LandMarkReward;
-import com.aionemu.gameserver.model.instance.playerreward.InstancePlayerReward;
 import com.aionemu.gameserver.model.instance.playerreward.LandMarkPlayerReward;
 import com.aionemu.gameserver.model.items.storage.Storage;
 import com.aionemu.gameserver.network.aion.serverpackets.*;
-import com.aionemu.gameserver.services.AutoGroupService;
-import com.aionemu.gameserver.services.abyss.AbyssPointsService;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.services.item.ItemService;
-import com.aionemu.gameserver.services.player.PlayerReviveService;
 import com.aionemu.gameserver.services.teleport.TeleportService2;
-import com.aionemu.gameserver.utils.MathUtil;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
-import org.apache.commons.lang3.mutable.MutableInt;
 
 import java.util.ArrayList;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -49,11 +35,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 
 @InstanceID(301680000)
-public class IdgelDomeLandmarkInstance extends GeneralInstanceHandler {
-	/**
-	 * 副本时间戳 / instance timestamp
-	 */
-	private long instanceTime;
+public class IdgelDomeLandmarkInstance extends FactionBattlefieldInstance {
 	/**
 	 * 门映射 / door map
 	 */
@@ -63,10 +45,6 @@ public class IdgelDomeLandmarkInstance extends GeneralInstanceHandler {
 	 */
 	protected LandMarkReward landMarkReward;
 	/**
-	 * 败方倍率 / losing-group multiplier
-	 */
-	private float loosingGroupMultiplier = 1;
-	/**
 	 * 副本是否已开始 / whether the instance started
 	 */
 	protected AtomicBoolean isInstanceStarted = new AtomicBoolean(false);
@@ -74,6 +52,11 @@ public class IdgelDomeLandmarkInstance extends GeneralInstanceHandler {
 	 * 地标任务 / landmark task
 	 */
 	private final List<Future<?>> landMarkTask = new ArrayList<>();
+
+	public IdgelDomeLandmarkInstance() {
+		super(Duration.ofMinutes(20), STANDARD_PLAYER_KILL_POINTS, false);
+	}
+
 	/**
 	 * 登记延迟任务，供实例销毁时统一取消。
 	 * Registers delayed tasks so instance teardown can cancel them.
@@ -138,8 +121,15 @@ public class IdgelDomeLandmarkInstance extends GeneralInstanceHandler {
 	 */
 
 	protected void startInstanceTask() {
-		instanceTime = System.currentTimeMillis();
-		landMarkReward.setInstanceStartTime();
+		scheduleBattleStart(() -> {
+			openBattlefield();
+			spawn(833898, 264.65891f, 259.27396f, 88.502739f, (byte) 0, 60); //Sealed Reian Relic.
+			spawn(806303, 249.47313f, 172.33987f, 79.688995f, (byte) 0, 198); //Central Square Teleport.
+			spawn(806304, 279.98080f, 346.39691f, 79.695137f, (byte) 0, 197); //Central Square Teleport.
+			// 你需要激活奥德供应装置。 / You need to activate the Aether Supply Device.
+			sendMsgByRace(1403564, Race.PC_ALL, 10000);
+			beginBattle();
+		});
 		landMarkTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
 			/**
 			 * 处理 run。
@@ -147,30 +137,7 @@ public class IdgelDomeLandmarkInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				if (!landMarkReward.isRewarded()) {
-					openFirstDoors();
-					spawn(833898, 264.65891f, 259.27396f, 88.502739f, (byte) 0, 60); //Sealed Reian Relic.
-					spawn(806303, 249.47313f, 172.33987f, 79.688995f, (byte) 0, 198); //Central Square Teleport.
-					spawn(806304, 279.98080f, 346.39691f, 79.695137f, (byte) 0, 197); //Central Square Teleport.
-					// 成员招募窗口已过，无法再招募成员。 / The member recruitment window has passed. You cannot recruit any more members.
-					sendMsgByRace(1401181, Race.PC_ALL, 5000);
-					// 你需要激活奥德供应装置。 / You need to activate the Aether Supply Device.
-					sendMsgByRace(1403564, Race.PC_ALL, 10000);
-					landMarkReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
-					startInstancePacket();
-					landMarkReward.sendPacket(4, null);
-				}
-			}
-		}, 90000));
-		landMarkTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				sendPacket(false);
-				landMarkReward.sendPacket(4, null);
+					refreshScores();
 				// 血战室出现了轰炸支援箱。 / A bomb support chest has appeared at the Blood War Room.
 				sendMsgByRace(1403625, Race.ELYOS, 0);
 				// 血战室出现了轰炸支援箱。 / A bomb support chest has appeared at the Blood War Room.
@@ -201,8 +168,9 @@ public class IdgelDomeLandmarkInstance extends GeneralInstanceHandler {
 	 * @param race 阵营 / race
 	 */
 
+	@Override
 	protected void stopInstance(Race race) {
-		stopInstanceTask();
+		cancelScheduledTasks(landMarkTask);
 		landMarkReward.setWinnerRace(race);
 		landMarkReward.setInstanceScoreType(InstanceScoreType.END_PROGRESS);
 		reward();
@@ -220,46 +188,7 @@ public class IdgelDomeLandmarkInstance extends GeneralInstanceHandler {
 		if (!containPlayer(player.getObjectId())) {
 			landMarkReward.regPlayerReward(player);
 		}
-		sendEnterPacket(player);
-	}
-
-	private void sendEnterPacket(final Player player) {
-		instance.doOnAllPlayers(member -> {
-			if (player.getRace() != member.getRace()) {
-				PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(11, getTime(), getInstanceReward(), player.getObjectId()));
-				PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(11, getTime(), getInstanceReward(), member.getObjectId()));
-				PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(3, getTime(), getInstanceReward(), player.getObjectId()));
-			} else {
-				PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(11, getTime(), getInstanceReward(), member.getObjectId()));
-				if (player.getObjectId() != member.getObjectId()) {
-					PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(3, getTime(), getInstanceReward(), player.getObjectId(), 20, 0));
-				}
-			}
-		});
-		sendPacket(true);
-		sendPacket(false);
-		PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(4, getTime(), getInstanceReward(), player.getObjectId(), 20, 0));
-	}
-
-	private void startInstancePacket() {
-		instance.doOnAllPlayers(member -> {
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(7, getTime(), landMarkReward, instance.getPlayersInside(), true));
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(3, getTime(), landMarkReward, member.getObjectId(), 0, 0));
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(7, getTime(), landMarkReward, instance.getPlayersInside(), true));
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(11, getTime(), getInstanceReward(), member.getObjectId()));
-		});
-	}
-
-	private void sendPacket(boolean isObjects) {
-		if (isObjects) {
-			instance.doOnAllPlayers(member -> {
-				PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(6, getTime(), landMarkReward, instance.getPlayersInside(), true));
-			});
-		} else {
-			instance.doOnAllPlayers(member -> {
-				PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(7, getTime(), landMarkReward, instance.getPlayersInside(), true));
-			});
-		}
+		sendBattlefieldEntry(player);
 	}
 
 	/**
@@ -283,201 +212,24 @@ public class IdgelDomeLandmarkInstance extends GeneralInstanceHandler {
 	 */
 
 	protected void reward() {
-		int ElyosPvPKills = getPvpKillsByRace(Race.ELYOS).intValue();
-		int ElyosPoints = getPointsByRace(Race.ELYOS).intValue();
-		int AsmoPvPKills = getPvpKillsByRace(Race.ASMODIANS).intValue();
-		int AsmoPoints = getPointsByRace(Race.ASMODIANS).intValue();
-		for (Player player : instance.getPlayersInside()) {
-			if (PlayerActions.isAlreadyDead(player)) {
-				PlayerReviveService.duelRevive(player);
-			}
-			LandMarkPlayerReward playerReward = landMarkReward.getPlayerReward(player.getObjectId());
-			int abyssPoint = 3163;
-			int gloryPoint = 150;
-			int expPoint = 10000;
-			playerReward.setRewardAp(abyssPoint);
-			playerReward.setRewardGp(gloryPoint);
-			playerReward.setRewardExp(expPoint);
-			if (player.getRace().equals(landMarkReward.getWinnerRace())) {
-				abyssPoint += landMarkReward.AbyssReward(true, true);
-				gloryPoint += landMarkReward.GloryReward(true, true);
-				expPoint += landMarkReward.ExpReward(true, true);
-				playerReward.setBonusAp(landMarkReward.AbyssReward(true, true));
-				playerReward.setBonusGp(landMarkReward.GloryReward(true, true));
-				playerReward.setBonusExp(landMarkReward.ExpReward(true, true));
-				playerReward.setBrokenSpinel(188100391);
-				playerReward.setBonusReward(186000243);
-				playerReward.setLandMarkBox(188053030);
-				playerReward.setAdditionalReward(188055396); //? ? ? ??.
-			} else {
-				abyssPoint += landMarkReward.AbyssReward(false, false);
-				gloryPoint += landMarkReward.GloryReward(false, false);
-				expPoint += landMarkReward.ExpReward(false, false);
-				playerReward.setRewardAp(landMarkReward.AbyssReward(false, false));
-				playerReward.setRewardGp(landMarkReward.GloryReward(false, false));
-				playerReward.setRewardExp(landMarkReward.ExpReward(false, false));
-				playerReward.setBrokenSpinel(188100391);
-				playerReward.setBonusReward(186000243);
-			}
-			ItemService.addItem(player, 188055396, 1); //? ? ? ??.
-			ItemService.addItem(player, 188053030, 1);
-			ItemService.addItem(player, 188100391, 750); //5.5
-			ItemService.addItem(player, 186000243, 1);
-			AbyssPointsService.addAp(player, abyssPoint);
-			AbyssPointsService.addGp(player, gloryPoint);
-			player.getCommonData().addExp(expPoint, RewardType.HUNTING);
-		}
-		for (Npc npc : instance.getNpcs()) {
-			npc.getController().onDelete();
-		}
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				if (!isInstanceDestroyed) {
-					for (Player player : instance.getPlayersInside()) {
-						onExitInstance(player);
-					}
-					AutoGroupService.getInstance().unRegisterInstance(instanceId);
-				}
-			}
-		}, 60000);
+		settleRewards(this::awardLandMark);
 	}
 
-	private int getTime() {
-		long result = System.currentTimeMillis() - instanceTime;
-		if (result < 90000) {
-			return (int) (90000 - result);
-		} else if (result < 1200000) { //20-Mins
-			return (int) (1200000 - (result - 90000));
+	private void awardLandMark(Player player) {
+		LandMarkPlayerReward playerReward = landMarkReward.getPlayerReward(player.getObjectId());
+		boolean won = player.getRace().equals(landMarkReward.getWinnerRace());
+		var payout = landMarkReward.recordPointRewards(playerReward, won, won);
+		playerReward.setBrokenSpinel(188100391);
+		playerReward.setBonusReward(186000243);
+		if (won) {
+			playerReward.setLandMarkBox(188053030);
+			playerReward.setAdditionalReward(188055396); //? ? ? ??.
 		}
-		return 0;
-	}
-
-	/**
-	 * 处理玩家复活事件。
-	 * Handle a player revive event.
-	 *
-	 * @param player 玩家 / player
-	 * @return 结果 / result
-	 */
-	@Override
-	public boolean onReviveEvent(Player player) {
-		PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_REBIRTH_MASSAGE_ME);
-		PlayerReviveService.revive(player, 100, 100, false, 0);
-		player.getGameStats().updateStatsAndSpeedVisually();
-		landMarkReward.portToPosition(player);
-		return true;
-	}
-
-	/**
-	 * 处理死亡事件。
-	 * Handle a death event.
-	 *
-	 * @param player       玩家 / player
-	 * @param lastAttacker 最后攻击者 / last attacker
-	 * @return 结果 / result
-	 */
-	@Override
-	public boolean onDie(Player player, Creature lastAttacker) {
-		LandMarkPlayerReward ownerReward = landMarkReward.getPlayerReward(player.getObjectId());
-		ownerReward.endBoostMoraleEffect(player);
-		ownerReward.applyBoostMoraleEffect(player);
-		int points = 60;
-		if (lastAttacker instanceof Player) {
-			if (lastAttacker.getRace() != player.getRace()) {
-				InstancePlayerReward playerReward = landMarkReward.getPlayerReward(player.getObjectId());
-				if (getPointsByRace(lastAttacker.getRace()).compareTo(getPointsByRace(player.getRace())) < 0) {
-					points = (int) (points * loosingGroupMultiplier);
-				} else if (loosingGroupMultiplier == 10 || playerReward.getPoints() == 0) {
-					points = 0;
-				}
-				updateScore((Player) lastAttacker, player, points, true);
-			}
-		}
-		updateScore(player, player, -points, false);
-		return true;
-	}
-
-	private MutableInt getPvpKillsByRace(Race race) {
-		return landMarkReward.getPvpKillsByRace(race);
-	}
-
-	private MutableInt getPointsByRace(Race race) {
-		return landMarkReward.getPointsByRace(race);
-	}
-
-	private void addPointsByRace(Race race, int points) {
-		landMarkReward.addPointsByRace(race, points);
-	}
-
-	private void addPvpKillsByRace(Race race, int points) {
-		landMarkReward.addPvpKillsByRace(race, points);
-	}
-
-	private void addPointToPlayer(Player player, int points) {
-		landMarkReward.getPlayerReward(player.getObjectId()).addPoints(points);
-	}
-
-	private void addPvPKillToPlayer(Player player) {
-		landMarkReward.getPlayerReward(player.getObjectId()).addPvPKillToPlayer();
-	}
-
-	/**
-	 * 处理 updateScore。
-	 * Handle updateScore.
-	 *
-	 * @param player  玩家 / player
-	 * @param target  目标 / target
-	 * @param points  分数 / points
-	 * @param pvpKill PVP 击杀 / pvpKill
-	 */
-
-	protected void updateScore(Player player, Creature target, int points, boolean pvpKill) {
-		if (points == 0) {
-			return;
-		}
-		addPointsByRace(player.getRace(), points);
-		List<Player> playersToGainScore = new ArrayList<>();
-		if (target != null && player.isInGroup2()) {
-			for (Player member : player.getPlayerGroup2().getOnlineMembers()) {
-				if (member.getLifeStats().isAlreadyDead()) {
-					continue;
-				}
-				if (MathUtil.isIn3dRange(member, target, GroupConfig.GROUP_MAX_DISTANCE)) {
-					playersToGainScore.add(member);
-				}
-			}
-		} else {
-			playersToGainScore.add(player);
-		}
-		for (Player playerToGainScore : playersToGainScore) {
-			addPointToPlayer(playerToGainScore, points / playersToGainScore.size());
-			if (target instanceof Npc) {
-				PacketSendUtility.sendPacket(playerToGainScore, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(((Npc) target).getObjectTemplate().getNameId() * 2 + 1), points));
-			} else if (target instanceof Player) {
-				PacketSendUtility.sendPacket(playerToGainScore, new SM_SYSTEM_MESSAGE(1400237, target.getName(), points));
-			}
-		}
-		int pointDifference = getPointsByRace(Race.ASMODIANS).intValue() - (getPointsByRace(Race.ELYOS)).intValue();
-		if (pointDifference < 0) {
-			pointDifference *= -1;
-		}
-		if (pointDifference >= 3000) {
-			loosingGroupMultiplier = 10;
-		} else if (pointDifference >= 1000) {
-			loosingGroupMultiplier = 1.5f;
-		} else {
-			loosingGroupMultiplier = 1;
-		}
-		if (pvpKill && points > 0) {
-			addPvpKillsByRace(player.getRace(), 1);
-			addPvPKillToPlayer(player);
-		}
-		landMarkReward.sendPacket(11, player.getObjectId());
+		ItemService.addItem(player, 188055396, 1); //? ? ? ??.
+		ItemService.addItem(player, 188053030, 1);
+		ItemService.addItem(player, 188100391, 750); //5.5
+		ItemService.addItem(player, 186000243, 1);
+		payout.grantTo(player);
 	}
 
 	/**
@@ -600,7 +352,7 @@ public class IdgelDomeLandmarkInstance extends GeneralInstanceHandler {
 	public void onInstanceDestroy() {
 		isInstanceDestroyed = true;
 		landMarkReward.clear();
-		stopInstanceTask();
+		cancelScheduledTasks(landMarkTask);
 		doors.clear();
 	}
 
@@ -628,19 +380,6 @@ public class IdgelDomeLandmarkInstance extends GeneralInstanceHandler {
 		}
 	}
 
-
-
-
-
-
-	private void stopInstanceTask() {
-		for (Future<?> task : landMarkTask) {
-			if (task != null) {
-				task.cancel(true);
-			}
-		}
-	}
-
 	/**
 	 * 返回本副本奖励对象。
 	 * Return this instance's reward object.
@@ -648,7 +387,7 @@ public class IdgelDomeLandmarkInstance extends GeneralInstanceHandler {
 	 * @return 结果 / result
 	 */
 	@Override
-	public InstanceReward<?> getInstanceReward() {
+	public LandMarkReward getInstanceReward() {
 		return landMarkReward;
 	}
 

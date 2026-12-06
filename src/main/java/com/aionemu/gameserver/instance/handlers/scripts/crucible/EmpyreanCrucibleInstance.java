@@ -1,7 +1,6 @@
 package com.aionemu.gameserver.instance.handlers.scripts.crucible;
 
 
-
 import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.DescriptionId;
@@ -25,9 +24,7 @@ import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 /**
  * 天界熔炉副本事件处理器。
@@ -36,8 +33,13 @@ import java.util.Set;
  */
 
 @InstanceID(300300000)
-public class EmpyreanCrucibleInstance extends CrucibleInstance
-{
+public class EmpyreanCrucibleInstance extends CrucibleInstance {
+	private static final int ROUND_STARTED_MESSAGE = 1400928;
+	private static final int ROUND_CLEARED_MESSAGE = 1400929;
+	private static final int STAGE_PASSED_MESSAGE = 1400930;
+
+	private static final Map<Integer, DeathHandler> DEATH_HANDLERS = deathHandlers();
+
 	/** 阶段 / stage */
 	private byte stage;
 	/**
@@ -54,23 +56,24 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance
 	private boolean isDoneStage6Round1 = false;
 	/** NPC 列表 / NPC list */
 	private final List<Npc> npcs = new ArrayList<>();
-	/** 天界阶段列表 / empyrean stage list */
-	private final List<EmpyreanStage> empyreanStage = new ArrayList<>();
+	/** 已刷出的 NPC 波次 / Spawned NPC waves */
+	private final List<SpawnedWave> spawnedWaves = new ArrayList<>();
 
-	private class EmpyreanStage {
-		private List<Npc> npcs = new ArrayList<>();
+	/** 当前刷怪组及其清场判断。 / Tracks the spawned group until its last NPC leaves the world. */
+	private final class SpawnedWave {
+		private final List<Npc> npcs;
 
-		public EmpyreanStage(List<Npc> npcs) {
+		private SpawnedWave(List<Npc> npcs) {
 			this.npcs = npcs;
 		}
 
-		private boolean containNpc() {
+		private boolean isCleared() {
 			for (Npc npc : npcs) {
 				if (instance.getNpcs().contains(npc)) {
-					return true;
+					return false;
 				}
 			}
-			return false;
+			return true;
 		}
 	}
 
@@ -146,1387 +149,824 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance
 	@Override
 	public void onDie(Npc npc) {
 		npcs.remove(npc);
-		EmpyreanStage es = getEmpyreanStage(npc);
-		int point = 0;
-		switch (npc.getNpcId()) {
-			// 第 1 阶段【凯希内尔版本 - 阶段结束：约 10000 分】 / STAGE 1 [Kaisinel Version - End Of Stage: ~10,000 Points]
-			case 205395: //Kaisinel Gladiator Apprentice.
-			case 205396: //Kaisinel Templar Apprentice.
-			case 205397: //Kaisinel Assassin Apprentice.
-			case 205398: //Kaisinel Ranger Apprentice.
-			case 205399: //Kaisinel Sorcerer Apprentice.
-			case 205400: //Kaisinel Spiritmaster Apprentice.
-			case 205401: //Kaisinel Cleric Apprentice.
-			case 205402: //Kaisinel Chanter Apprentice.
-			case 217476: //Kaisinel Gladiator Apprentice.
-			case 217477: //Kaisinel Templar Apprentice.
-			case 217478: //Kaisinel Assassin Apprentice.
-			case 217479: //Kaisinel Ranger Apprentice.
-			case 217480: //Kaisinel Sorcerer Apprentice.
-			case 217481: //Kaisinel Spiritmaster Apprentice.
-			case 217482: //Kaisinel Cleric Apprentice.
-			case 217483: //Kaisinel Chanter Apprentice.
-			// 第 1 阶段【玛尔库坦版本 - 阶段结束：约 10000 分】 / STAGE 1 [Marchutan Version - End Of Stage: ~10,000 Points]
-			case 205404: //Marchutan Gladiator Apprentice.
-			case 205405: //Marchutan Templar Apprentice.
-			case 205406: //Marchutan Assassin Apprentice.
-			case 205407: //Marchutan Ranger Apprentice.
-			case 205408: //Marchutan Sorcerer Apprentice.
-			case 205409: //Marchutan Spiritmaster Apprentice.
-			case 205410: //Marchutan Cleric Apprentice.
-			case 205411: //Marchutan Chanter Apprentice.
-			case 217485: //Marchutan Gladiator Apprentice.
-			case 217486: //Marchutan Templar Apprentice.
-			case 217487: //Marchutan Assassin Apprentice.
-			case 217488: //Marchutan Ranger Apprentice.
-			case 217489: //Marchutan Sorcerer Apprentice.
-			case 217490: //Marchutan Spiritmaster Apprentice.
-			case 217491: //Marchutan Cleric Apprentice.
-			case 217492: //Marchutan Chanter Apprentice.
-			    point += 500;
-			break;
-			case 217484: //Instructor Munus.
-			case 217493: //Instructor Geor.
-			    point += 2000;
-			break;
-			// 第 2 阶段【阶段结束：约 21000 分】 / STAGE 2 [End Of Stage: ~21,000 Points]
-			case 217502: //Veteran Nunu Rake Warrior.
-			case 217503: //Veteran Nunu Gatherer.
-			case 217504: //Seasoned Nunu Lookout.
-			case 217505: //Mist Mane Secret Shaman.
-			case 217506: //Mist Mane Secret Healer.
-			case 217507: //Brutal Mist Mane Watcher.
-			case 217508: //Brutal Mist Mane Scratcher.
-			    point += 500;
-			break;
-			case 217500: //Chieftain Kurka.
-			case 217501: //Grand Chieftain Saendukal.
-			case 217509: //Chieftain Nuaka.
-			case 217510: //Grand Chieftain Kasika.
-			    point += 2500;
-			break;
-			// 第 3 阶段【阶段结束：约 34000 分】 / STAGE 3 [End Of Stage: ~34,000 Points]
-			case 217511: //Dust Spirit.
-            case 217512: //Blaze Spirit.
-            case 217513: //Waterdrop Spirit.
-            case 217514: //Zephyr Spirit.
-			    point += 130;
-            break;
-			case 217515: //Soil Spirit.
-			case 217516: //Fire Spirit.
-			case 217517: //Water Spirit.
-			case 217518: //Wind Spirit.
-			    point += 150;
-            break;
-            case 217520: //Flame Spirit.
-			case 217522: //Cyclone Spirit.
-			    point += 250;
-            break;
-			case 217519: //Earth Spirit.
-            case 217521: //Lake Spirit.
-			case 217523: //Terra Spirit.
-			case 217524: //Magma Spirit.
-			case 217525: //Sea Spirit.
-			case 217526: //Storm Spirit.
-                point += 500;
-            break;
-			case 217527: //Tran Of Fire.
-			case 217528: //Tran Of Wind.
-                point += 2040;
-            break;
-			// 第 4 阶段【阶段结束：约 48000 分】 / STAGE 4 [End Of Stage: ~48,000 Points]
-			case 217557: //Assailant.
-            case 217558: //Trooper.
-			    point += 500;
-            break;
-            case 217559: //Bloodbinder.
-			case 217563: //Drakan Destroyer.
-			    point += 750;
-            break;
-            case 217560: //Scourge.
-			case 217561: //Snakepriest.
-			case 217562: // 魔道星 / Sorcerer.
-			case 217564: //Elite Drakan Outrider.
-			case 217565: //Elite Drakan Mage.
-			case 217566: //Elite Drakan Healer.
-			    point += 800;
-            break;
-			case 217652: //Elite Drakan Outrider.
-			case 217653: //Elite Drakan Mage.
-                point += 250;
-            break;
-			case 217567: //Commander Bakarma.
-			    point += 1200;
-            break;
-			// 第 5 阶段【阿佐图兰版本 - 阶段结束：约 63000 分】 / STAGE 5 [Azoturan Version - [End Of Stage: ~63,000 Points]
-			case 217529: //Enhanced Pretor.
-			    point += 500;
-			break;
-			case 217530: //Trained Tipolid.
-			    point += 1000;
-			break;
-			case 217531: //Azoturan Zealfighter.
-			case 217532: //Azoturan Zealdefender.
-			case 217533: //Azoturan Zealambusher.
-			case 217534: //Azoturan Zealmage.
-			case 217535: //Azoturan Zealsniper.
-			case 217536: //Azoturan Zealmedic.
-			    point += 1500;
-			break;
-			case 217543: //Lepharist Captain.
-			case 217544: //Supervisor Magnis.
-			    point += 2500;
-			break;
-			// 第 5 阶段【钢耙版本 - 阶段结束：约 63000 分】 / STAGE 5 [Steel Rake Version - [End Of Stage: ~63,000 Points]
-			case 217545: //Steel Rake Sailor.
-			case 217547: //Steel Rake Elite Vaegir.
-			case 217548: //Steel Rake Archer.
-			case 217549: //Steel Rake Shaman.
-			case 217550: //Steel Rake Healer.
-			    point += 1000;
-			break;
-			case 217551: //Freed Genie.
-			case 217552: //Madame Bovariki.
-			case 217553: //Golden Eye Mantutu.
-			case 217554: //Engineer Lahulahu.
-			case 217555: //Chief Gunner Koakoa.
-			case 217556: //Brass-Eye Grogget.
-			    point += 2500;
-			break;
-			// 第 6 阶段【阶段结束：约 81000 分】 / STAGE 6 [End Of Stage: ~81,000 Points]
-			case 217568: //Elite Graveknight Warrior.
-			    point += 1000;
-			break;
-			case 217569: //Lich Necromancer.
-                point += 500;
-			break;
-			case 217570: //Stinking Zombie.
-            case 217572: //Equitatus Warrior.
-			case 217573: //Spectral Warrior.
-                point += 2000;
-			break;
-			// 第 7 阶段【魔族版本 - 阶段结束：约 105000 分】 / STAGE 7 [Asmodians Version - [End Of Stage: ~105,000 Points]
-			case 217578: // 布雷亚斯 / Boreas.
-			case 217579: // 尤贝恩图斯 / Jumentis.
-			case 217580: // 黑卡泰 / Charna.
-			case 217581: // 特拉希梅德斯 / Thrasymedes.
-			case 217586: // 奥尔佩 / Miriya.
-			    point += 4800;
-			break;
-			// 第 7 阶段【天族版本 - 阶段结束：约 105000 分】 / STAGE 7 [Elyos Version - [End Of Stage: ~105,000 Points]
-			case 217582: // 特拉乌普尼尔 / Traufnir.
-			case 217583: // 锡金 / Sigyn.
-			case 217584: // 锡普 / Sif.
-			case 217585: // 普莱尔 / Freyr.
-			case 217587: // 阿乌德 / Aud.
-                point += 4800;
-			break;
-            // 第 8 阶段【阶段结束：约 141000 分】 / STAGE 8 [End Of Stage: ~141,000 Points]
-            case 217588: //Kromede The Corrupt.
-			case 217589: //Vile Judge Kromede.
-			case 217590: //Queen Alukina.
-			case 217591: //Bollvig Blackheart.
-			case 217592: //RM-138C.
-			case 217593: //RM-1337C.
-			    point += 7200;
-			break;
-			// 第 9 阶段【阶段结束：约 199000 分】 / STAGE 9 [End Of Stage: ~199,000 Points]
-            case 217594: //Crab Norris.
-			case 217595: //King Consierd.
-			case 217596: //Takun The Terrible.
-			case 217597: //Gojira.
-			case 217598: //Andre.
-			case 217599: //Kamara.
-                point += 9666;
-			break;
-			// 第 10 阶段【阶段结束：约 498000 分】 / STAGE 10 [End Of Stage: ~498,000 Points]
-			// （击杀塔哈巴塔炎主约可得 193000 点） / (players will earn about 193,000 Points by slaying Tahabata Pyrelord)
-			case 217600: //Anuhart Scourge.
-			case 217601: //Anuhart Willwarper.
-			case 217602: //Anuhart Priest.
-			case 217603: //Anuhart Vindicator.
-			case 217604: //Anuhart Shadow.
-			case 217605: //Anuhart Aionbane.
-			case 217606: //Anuhart Dark Healer.
-			    point += 2000;
-			break;
-			case 217607: //Marabata Of Strength.
-			    point += 10000;
-			break;
-            case 217608: //Tahabata Pyrelord.
-			    point += 193000;
-			break;
-			case 217609: //Vanktrist.
-                point += 82000;
-			break;
-			// 阶段奖励 2 / STAGE BONUS 2//
-			case 217737: //King Saam.
-			    point += 3500;
-			break;
-			// 阶段奖励 3 / STAGE BONUS 3//
-			case 217740: //Seismik.
-			case 217741: //Splashdown.
-			case 217742: //Crematorux.
-			case 217743: //Windlash.
-                point += 500;
-			break;
-			// 阶段奖励 4 / STAGE BONUS 4//
-			case 217745: //Wind Drakie.
-			case 217746: //Water Drakie.
-			case 217747: //Earth Drakie.
-			case 217748: //Thunder Drakie.
-                point += 50;
-			break;
-			// 阶段奖励 6 / STAGE BONUS 6//
-			case 217750: //Administrator Arminos.
-                point += 4000;
-			break;
-		} if (point != 0) {
-			sendPacket(point, npc.getObjectTemplate().getNameId());
-		} switch (npc.getNpcId()) {
-			case 217476:
-			case 217477:
-			case 217478:
-			case 217479:
-				despawnNpc(npc);
-				if (getNpcs(217476).isEmpty() &&
-				    getNpcs(217477).isEmpty() &&
-					getNpcs(217478).isEmpty() &&
-				    getNpcs(217479).isEmpty()) {
-					sendEventPacket(StageType.START_STAGE_1_ROUND_2, 2000);
-					//第 %0 轮开始！ / Round %0 begins!
-					sendMsgByRace(1400928, Race.PC_ALL, 4000);
-					//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-					sendMsgByRace(1400929, Race.PC_ALL, 0);
-					scheduleSpawn(217480, 336.585f, 341.21777f, 96.090935f, (byte) 11, 2000);
-				    scheduleSpawn(217481, 333.94592f, 349.2856f, 96.090935f, (byte) 119, 3000);
-				    scheduleSpawn(217482, 335.89075f, 356.3005f, 96.090935f, (byte) 109, 4000);
-				    scheduleSpawn(217483, 346.5103f, 336.82236f, 96.090935f, (byte) 29, 5000);
+		SpawnedWave wave = findSpawnedWave(npc);
+		int points = EmpyreanCruciblePoints.forNpc(npc.getNpcId());
+		if (points != 0) {
+			sendPacket(points, npc.getObjectTemplate().getNameId());
+		}
+		DeathHandler handler = DEATH_HANDLERS.get(npc.getNpcId());
+		if (handler != null) {
+			handler.handle(this, npc, wave);
+		}
+	}
+
+	/** 根据死亡 NPC 推进所属回合。 / Advances the round for a registered NPC death. */
+	@FunctionalInterface
+	private interface DeathHandler {
+		void handle(EmpyreanCrucibleInstance arena, Npc npc, SpawnedWave wave);
+	}
+
+	private static Map<Integer, DeathHandler> deathHandlers() {
+		Map<Integer, DeathHandler> handlers = new HashMap<>();
+		register(handlers, (arena, npc, _) -> arena.onKaisinelFirstWaveDeath(npc), 217476, 217477, 217478, 217479);
+		register(handlers, (arena, npc, _) -> arena.onKaisinelSecondWaveDeath(npc), 217480, 217481, 217482, 217483);
+		register(handlers, (arena, npc, _) -> arena.onKaisinelThirdWaveDeath(npc), 205395, 205396, 205397, 205398);
+		register(handlers, (arena, npc, _) -> arena.onKaisinelFourthWaveDeath(npc), 205399, 205400, 205401, 205402);
+		register(handlers, (arena, npc, _) -> arena.onMarchutanFirstWaveDeath(npc), 217485, 217486, 217487, 217488);
+		register(handlers, (arena, npc, _) -> arena.onMarchutanSecondWaveDeath(npc), 217489, 217490, 217491, 217492);
+		register(handlers, (arena, npc, _) -> arena.onMarchutanThirdWaveDeath(npc), 205404, 205405, 205406, 205407);
+		register(handlers, (arena, npc, _) -> arena.onMarchutanFourthWaveDeath(npc), 205408, 205409, 205410, 205411);
+		register(handlers, (arena, npc, _) -> arena.onInstructorDeath(npc), 217484, 217493);
+		register(handlers, (arena, npc, _) -> arena.onNunuWarriorDeath(npc), 217502);
+		register(handlers, (arena, npc, _) -> arena.onNunuGathererDeath(npc), 217503);
+		register(handlers, (arena, npc, _) -> arena.onNunuLookoutDeath(npc), 217504);
+		register(handlers, EmpyreanCrucibleInstance::onMistManeWatcherDeath, 217507);
+		register(handlers, EmpyreanCrucibleInstance::onMistManeScratcherDeath, 217508);
+		register(handlers, (arena, npc, _) -> arena.onKurkaDeath(npc), 217500, 217509);
+		register(handlers, (arena, npc, _) -> arena.onMistManeShamanDeath(npc), 217505);
+		register(handlers, EmpyreanCrucibleInstance::onMistManeHealerDeath, 217506);
+		register(handlers, (arena, npc, _) -> arena.onChieftainDeath(npc), 217510, 217501);
+		register(handlers, (arena, _, _) -> arena.onKingSaamDeath(), 217737);
+		register(handlers, (arena, npc, _) -> arena.onDustSpiritsDeath(npc), 217511, 217512, 217513, 217514);
+		register(handlers, (arena, npc, _) -> arena.onSoilSpiritsDeath(npc), 217515, 217516, 217517, 217518);
+		register(handlers, (arena, npc, _) -> arena.onEarthSpiritsDeath(npc), 217519, 217520, 217521, 217522);
+		register(handlers, (arena, npc, _) -> arena.onTerraSpiritsDeath(npc), 217523, 217524, 217525, 217526);
+		register(handlers, (arena, npc, _) -> arena.onSpiritBossDeath(npc), 217527, 217528);
+		register(handlers, EmpyreanCrucibleInstance::onAssailantWaveDeath, 217557, 217559, 217562);
+		register(handlers, EmpyreanCrucibleInstance::onTrooperWaveDeath, 217558, 217561);
+		register(handlers, EmpyreanCrucibleInstance::onDrakanDestroyersDeath, 217563, 217565, 217566);
+		register(handlers, (arena, npc, _) -> arena.despawnNpc(npc),
+			217564, 217560, 217745, 217746, 217747, 217748, 217576, 217577);
+		register(handlers, (arena, npc, _) -> arena.onBakarmaDeath(npc), 217567);
+		register(handlers, (arena, npc, _) -> arena.onDredgionReinforcementsDeath(npc), 217651, 217652, 217653);
+		register(handlers, (arena, npc, _) -> arena.onEnhancedPretorDeath(npc), 217529);
+		register(handlers, (arena, npc, _) -> arena.onTrainedTipolidsDeath(npc), 217530, 217531);
+		register(handlers, (arena, npc, _) -> arena.onLepharistCaptainDeath(npc), 217543);
+		register(handlers, (arena, npc, _) -> arena.onAzoturanWaveDeath(npc), 217532, 217533, 217534, 217535, 217536);
+		register(handlers, (arena, npc, _) -> arena.onStageFiveBossDeath(npc), 217544, 217556);
+		register(handlers, (arena, npc, _) -> arena.onSteelRakeWaveDeath(npc), 217547, 217548, 217549);
+		register(handlers, (arena, npc, _) -> arena.onSteelRakeHealersDeath(npc), 217550, 217545);
+		register(handlers, (arena, npc, _) -> arena.onFreedGeniesDeath(npc), 217551, 217552);
+		register(handlers, (arena, npc, _) -> arena.onGoldenEyeMantutuDeath(npc), 217553);
+		register(handlers, (arena, npc, _) -> arena.onEngineerLahulahuDeath(npc), 217554);
+		register(handlers, (arena, npc, _) -> arena.onChiefGunnerKoakoaDeath(npc), 217555);
+		register(handlers, (arena, npc, _) -> arena.onGraveknightDeath(npc), 217568);
+		register(handlers, (arena, npc, _) -> arena.onLichWaveDeath(npc), 217569, 217570);
+		register(handlers, (arena, npc, _) -> arena.onEquitatusWarriorDeath(npc), 217572);
+		register(handlers, (arena, npc, _) -> arena.onSpectralWarriorDeath(npc), 217573);
+		register(handlers, (arena, _, _) -> arena.onArminosDeath(), 217750);
+		register(handlers, nextInstructor(StageType.START_STAGE_7_ROUND_2, 217579, false), 217578);
+		register(handlers, nextInstructor(StageType.START_STAGE_7_ROUND_3, 217580, true), 217579);
+		register(handlers, nextInstructor(StageType.START_STAGE_7_ROUND_4, 217581, true), 217580);
+		register(handlers, nextInstructor(StageType.START_STAGE_7_ROUND_5, 217586, true), 217581);
+		register(handlers, (arena, npc, _) -> arena.onStageSevenInstructorDeath(npc), 217586, 217587);
+		register(handlers, nextInstructor(StageType.START_STAGE_7_ROUND_2, 217583, false), 217582);
+		register(handlers, nextInstructor(StageType.START_STAGE_7_ROUND_3, 217584, false), 217583);
+		register(handlers, nextInstructor(StageType.START_STAGE_7_ROUND_4, 217585, false), 217584);
+		register(handlers, nextInstructor(StageType.START_STAGE_7_ROUND_5, 217587, false), 217585);
+		register(handlers, (arena, npc, _) -> arena.onKromedeDeath(npc), 217588, 217589);
+		register(handlers, (arena, npc, _) -> arena.onQueenAlukinaDeath(npc), 217590);
+		register(handlers, (arena, npc, _) -> arena.onBollvigDeath(npc), 217591);
+		register(handlers, (arena, npc, _) -> arena.onRM138CDeath(npc), 217592);
+		register(handlers, (arena, npc, _) -> arena.onRM1337CDeath(npc), 217593);
+		register(handlers, (arena, npc, _) -> arena.onCrabNorrisDeath(npc), 217594);
+		register(handlers, (arena, npc, _) -> arena.onKingConsierdDeath(npc), 217595);
+		register(handlers, (arena, npc, _) -> arena.onTakunPairDeath(npc), 217596, 217597);
+		register(handlers, (arena, npc, _) -> arena.onAndreDeath(npc), 217598);
+		register(handlers, (arena, npc, _) -> arena.onKamaraDeath(npc), 217599);
+		register(handlers, (arena, npc, _) -> arena.onAnuhartScourgesDeath(npc), 217600, 217601, 217602);
+		register(handlers, (arena, npc, _) -> arena.onAnuhartVindicatorsDeath(npc), 217603, 217604, 217605, 217606);
+		register(handlers, (arena, npc, _) -> arena.onMarabataDeath(npc), 217607);
+		register(handlers, (arena, npc, _) -> arena.onTahabataDeath(npc), 217608);
+		register(handlers, (arena, npc, _) -> arena.onVanktristDeath(npc), 217609);
+		return Map.copyOf(handlers);
+	}
+
+	private static void register(Map<Integer, DeathHandler> handlers, DeathHandler handler, int... npcIds) {
+		for (int id : npcIds) {
+			if (handlers.putIfAbsent(id, handler) != null) {
+				throw new IllegalStateException("Duplicate Empyrean Crucible death handler for " + id);
+			}
+		}
+	}
+
+	private static DeathHandler nextInstructor(StageType nextRound, int instructorId, boolean announceClear) {
+		return (arena, npc, _) -> {
+			arena.despawnNpc(npc);
+			if (announceClear) {
+				arena.sendMsg(ROUND_CLEARED_MESSAGE);
+			}
+			arena.advanceRound(nextRound);
+			arena.scheduleSpawn(instructorId, 1783.0873f, 796.8426f, 469.35013f, (byte) 0, 2000);
+		};
+	}
+
+	private void advanceRound(StageType nextRound) {
+		sendEventPacket(nextRound, 2000);
+		sendMsgByRace(ROUND_STARTED_MESSAGE, Race.PC_ALL, 4000);
+		sendMsgByRace(ROUND_CLEARED_MESSAGE, Race.PC_ALL, 0);
+	}
+
+	private void passStage(StageType completedStage) {
+		sendEventPacket(completedStage, 0);
+		sendMsgByRace(ROUND_CLEARED_MESSAGE, Race.PC_ALL, 2000);
+		sendMsgByRace(STAGE_PASSED_MESSAGE, Race.PC_ALL, 4000);
+	}
+
+	private boolean waveCleared(int... npcIds) {
+		for (int npcId : npcIds) {
+			if (!getNpcs(npcId).isEmpty()) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private boolean allNpcsAbsent(int... npcIds) {
+		for (int npcId : npcIds) {
+			if (getNpc(npcId) != null) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private void onKaisinelFirstWaveDeath(Npc npc) {
+		despawnNpc(npc);
+		if (waveCleared(217476, 217477, 217478, 217479)) {
+			advanceRound(StageType.START_STAGE_1_ROUND_2);
+			scheduleSpawn(217480, 336.585f, 341.21777f, 96.090935f, (byte) 11, 2000);
+			scheduleSpawn(217481, 333.94592f, 349.2856f, 96.090935f, (byte) 119, 3000);
+			scheduleSpawn(217482, 335.89075f, 356.3005f, 96.090935f, (byte) 109, 4000);
+			scheduleSpawn(217483, 346.5103f, 336.82236f, 96.090935f, (byte) 29, 5000);
+		}
+	}
+
+	private void onKaisinelSecondWaveDeath(Npc npc) {
+		despawnNpc(npc);
+		if (waveCleared(217480, 217481, 217482, 217483)) {
+			advanceRound(StageType.START_STAGE_1_ROUND_3);
+			scheduleSpawn(205395, 336.585f, 341.21777f, 96.090935f, (byte) 11, 2000);
+			scheduleSpawn(205396, 333.94592f, 349.2856f, 96.090935f, (byte) 119, 3000);
+			scheduleSpawn(205397, 335.89075f, 356.3005f, 96.090935f, (byte) 109, 4000);
+			scheduleSpawn(205398, 346.5103f, 336.82236f, 96.090935f, (byte) 29, 5000);
+		}
+	}
+
+	private void onKaisinelThirdWaveDeath(Npc npc) {
+		despawnNpc(npc);
+		if (waveCleared(205395, 205396, 205397, 205398)) {
+			advanceRound(StageType.START_STAGE_1_ROUND_4);
+			scheduleSpawn(205399, 336.585f, 341.21777f, 96.090935f, (byte) 11, 2000);
+			scheduleSpawn(205400, 333.94592f, 349.2856f, 96.090935f, (byte) 119, 3000);
+			scheduleSpawn(205401, 335.89075f, 356.3005f, 96.090935f, (byte) 109, 4000);
+			scheduleSpawn(205402, 346.5103f, 336.82236f, 96.090935f, (byte) 29, 5000);
+		}
+	}
+
+	private void onKaisinelFourthWaveDeath(Npc npc) {
+		despawnNpc(npc);
+		if (waveCleared(205399, 205400, 205401, 205402)) {
+			advanceRound(StageType.START_STAGE_1_ROUND_5);
+			scheduleSpawn(217484, 345.3899f, 349.10034f, 96.09097f, (byte) 0, 2000); //Instructor Munus.
+		}
+	}
+
+	private void onMarchutanFirstWaveDeath(Npc npc) {
+		despawnNpc(npc);
+		if (waveCleared(217485, 217486, 217487, 217488)) {
+			advanceRound(StageType.START_STAGE_1_ROUND_2);
+			scheduleSpawn(217489, 336.585f, 341.21777f, 96.090935f, (byte) 11, 2000);
+			scheduleSpawn(217490, 333.94592f, 349.2856f, 96.090935f, (byte) 119, 3000);
+			scheduleSpawn(217491, 335.89075f, 356.3005f, 96.090935f, (byte) 109, 4000);
+			scheduleSpawn(217492, 346.5103f, 336.82236f, 96.090935f, (byte) 29, 5000);
+		}
+	}
+
+	private void onMarchutanSecondWaveDeath(Npc npc) {
+		despawnNpc(npc);
+		if (waveCleared(217489, 217490, 217491, 217492)) {
+			advanceRound(StageType.START_STAGE_1_ROUND_3);
+			scheduleSpawn(205404, 336.585f, 341.21777f, 96.090935f, (byte) 11, 2000);
+			scheduleSpawn(205405, 333.94592f, 349.2856f, 96.090935f, (byte) 119, 3000);
+			scheduleSpawn(205406, 335.89075f, 356.3005f, 96.090935f, (byte) 109, 4000);
+			scheduleSpawn(205407, 346.5103f, 336.82236f, 96.090935f, (byte) 29, 5000);
+		}
+	}
+
+	private void onMarchutanThirdWaveDeath(Npc npc) {
+		despawnNpc(npc);
+		if (waveCleared(205404, 205405, 205406, 205407)) {
+			advanceRound(StageType.START_STAGE_1_ROUND_4);
+			scheduleSpawn(205408, 336.585f, 341.21777f, 96.090935f, (byte) 11, 2000);
+			scheduleSpawn(205409, 333.94592f, 349.2856f, 96.090935f, (byte) 119, 3000);
+			scheduleSpawn(205410, 335.89075f, 356.3005f, 96.090935f, (byte) 109, 4000);
+			scheduleSpawn(205411, 346.5103f, 336.82236f, 96.090935f, (byte) 29, 5000);
+		}
+	}
+
+	private void onMarchutanFourthWaveDeath(Npc npc) {
+		despawnNpc(npc);
+		if (waveCleared(205408, 205409, 205410, 205411)) {
+			advanceRound(StageType.START_STAGE_1_ROUND_5);
+			scheduleSpawn(217493, 345.3899f, 349.10034f, 96.09097f, (byte) 0, 2000); //Instructor Geor.
+		}
+	}
+
+	private void onInstructorDeath(Npc npc) {
+		despawnNpc(npc);
+		passStage(StageType.PASS_GROUP_STAGE_1);
+		// 准备室出现了资格票箱。 / A Worthiness Ticket Box has appeared in the Illusion Stadium.
+		sendMsgByRace(1400975, Race.PC_ALL, 6000);
+		spawn(217756, 345.66763f, 355.47922f, 96.154961f, (byte) 0, 79); //Worthiness Ticket Box.
+		spawn(217756, 349.04822f, 357.50226f, 96.154961f, (byte) 0, 280); //Worthiness Ticket Box.
+		spawn(217756, 345.66718f, 359.32202f, 96.154961f, (byte) 0, 282); //Worthiness Ticket Box.
+		spawn(217756, 342.62552f, 357.31348f, 96.154961f, (byte) 0, 283); //Worthiness Ticket Box.
+		spawn(217756, 342.56638f, 353.64630f, 96.154961f, (byte) 0, 289); //Worthiness Ticket Box.
+		spawn(217756, 342.57877f, 360.80563f, 96.154961f, (byte) 0, 290); //Worthiness Ticket Box.
+		spawn(799568, 345.25f, 349.24f, 96.09097f, (byte) 0); //Empyrean RecordKeeper.
+	}
+
+	private void onNunuWarriorDeath(Npc npc) {
+		despawnNpc(npc);
+		switch (stageType) {
+			case START_STAGE_2_ROUND_1:
+				if (allNpcsAbsent(217503, 217504)) {
+					startStage2Round2();
+					sendMsgByRace(ROUND_CLEARED_MESSAGE, Race.PC_ALL, 0);
 				}
-			break;
-			case 217480:
-			case 217481:
-			case 217482:
-			case 217483:
-                despawnNpc(npc);
-				if (getNpcs(217480).isEmpty() &&
-				    getNpcs(217481).isEmpty() &&
-					getNpcs(217482).isEmpty() &&
-				    getNpcs(217483).isEmpty()) {
-				    sendEventPacket(StageType.START_STAGE_1_ROUND_3, 2000);
-				    //第 %0 轮开始！ / Round %0 begins!
-					sendMsgByRace(1400928, Race.PC_ALL, 4000);
-					//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-					sendMsgByRace(1400929, Race.PC_ALL, 0);
-                    scheduleSpawn(205395, 336.585f, 341.21777f, 96.090935f, (byte) 11, 2000);
-				    scheduleSpawn(205396, 333.94592f, 349.2856f, 96.090935f, (byte) 119, 3000);
-				    scheduleSpawn(205397, 335.89075f, 356.3005f, 96.090935f, (byte) 109, 4000);
-				    scheduleSpawn(205398, 346.5103f, 336.82236f, 96.090935f, (byte) 29, 5000);
+				break;
+			case START_STAGE_2_ROUND_2:
+				if (allNpcsAbsent(217508, 217507, 217504)) {
+					startStage2Round3();
+					sendMsgByRace(ROUND_CLEARED_MESSAGE, Race.PC_ALL, 0);
 				}
-            break;
-			case 205395:
-			case 205396:
-			case 205397:
-			case 205398:
-                despawnNpc(npc);
-				if (getNpcs(205395).isEmpty() &&
-				    getNpcs(205396).isEmpty() &&
-					getNpcs(205397).isEmpty() &&
-				    getNpcs(205398).isEmpty()) {
-				    sendEventPacket(StageType.START_STAGE_1_ROUND_4, 2000);
-				    //第 %0 轮开始！ / Round %0 begins!
-					sendMsgByRace(1400928, Race.PC_ALL, 4000);
-					//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-					sendMsgByRace(1400929, Race.PC_ALL, 0);
-                    scheduleSpawn(205399, 336.585f, 341.21777f, 96.090935f, (byte) 11, 2000);
-				    scheduleSpawn(205400, 333.94592f, 349.2856f, 96.090935f, (byte) 119, 3000);
-				    scheduleSpawn(205401, 335.89075f, 356.3005f, 96.090935f, (byte) 109, 4000);
-				    scheduleSpawn(205402, 346.5103f, 336.82236f, 96.090935f, (byte) 29, 5000);
+				break;
+		}
+	}
+
+	private void onNunuGathererDeath(Npc npc) {
+		despawnNpc(npc);
+		if (stageType == StageType.START_STAGE_2_ROUND_1 &&
+		allNpcsAbsent(217502, 217504)) {
+			startStage2Round2();
+			sendMsgByRace(ROUND_CLEARED_MESSAGE, Race.PC_ALL, 0);
+		}
+	}
+
+	private void onNunuLookoutDeath(Npc npc) {
+		despawnNpc(npc);
+		switch (stageType) {
+			case START_STAGE_2_ROUND_1:
+				if (allNpcsAbsent(217502, 217503)) {
+					startStage2Round2();
+					sendMsgByRace(ROUND_CLEARED_MESSAGE, Race.PC_ALL, 0);
 				}
-            break;
-			case 205399:
-			case 205400:
-			case 205401:
-			case 205402:
-                despawnNpc(npc);
-				if (getNpcs(205399).isEmpty() &&
-				    getNpcs(205400).isEmpty() &&
-					getNpcs(205401).isEmpty() &&
-				    getNpcs(205402).isEmpty()) {
-				    sendEventPacket(StageType.START_STAGE_1_ROUND_5, 2000);
-				    //第 %0 轮开始！ / Round %0 begins!
-					sendMsgByRace(1400928, Race.PC_ALL, 4000);
-					//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-					sendMsgByRace(1400929, Race.PC_ALL, 0);
-				    scheduleSpawn(217484, 345.3899f, 349.10034f, 96.09097f, (byte) 0, 2000); //Instructor Munus.
+				break;
+			case START_STAGE_2_ROUND_2:
+				if (allNpcsAbsent(217502, 217507, 217508)) {
+					startStage2Round3();
+					sendMsgByRace(ROUND_CLEARED_MESSAGE, Race.PC_ALL, 0);
 				}
-            break;
-			case 217485:
-			case 217486:
-			case 217487:
-			case 217488:
-				despawnNpc(npc);
-				if (getNpcs(217485).isEmpty() &&
-				    getNpcs(217486).isEmpty() &&
-					getNpcs(217487).isEmpty() &&
-				    getNpcs(217488).isEmpty()) {
-					sendEventPacket(StageType.START_STAGE_1_ROUND_2, 2000);
-					//第 %0 轮开始！ / Round %0 begins!
-					sendMsgByRace(1400928, Race.PC_ALL, 4000);
-					//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-					sendMsgByRace(1400929, Race.PC_ALL, 0);
-					scheduleSpawn(217489, 336.585f, 341.21777f, 96.090935f, (byte) 11, 2000);
-				    scheduleSpawn(217490, 333.94592f, 349.2856f, 96.090935f, (byte) 119, 3000);
-				    scheduleSpawn(217491, 335.89075f, 356.3005f, 96.090935f, (byte) 109, 4000);
-				    scheduleSpawn(217492, 346.5103f, 336.82236f, 96.090935f, (byte) 29, 5000);
+				break;
+		}
+	}
+
+	private void onMistManeWatcherDeath(Npc npc, SpawnedWave wave) {
+		despawnNpc(npc);
+		if (stageType.equals(StageType.START_STAGE_2_ROUND_2) && allNpcsAbsent(217502, 217504, 217508)) {
+			startStage2Round3();
+			sendMsgByRace(ROUND_CLEARED_MESSAGE, Race.PC_ALL, 0);
+		}
+		if (wave != null && wave.isCleared()) {
+			startStage2Round5();
+			sendMsgByRace(ROUND_CLEARED_MESSAGE, Race.PC_ALL, 0);
+		}
+	}
+
+	private void onMistManeScratcherDeath(Npc npc, SpawnedWave wave) {
+		despawnNpc(npc);
+		if (wave != null) {
+			return;
+		}
+		switch (stageType) {
+			case START_STAGE_2_ROUND_2:
+				if (allNpcsAbsent(217502, 217504, 217507)) {
+					startStage2Round3();
+					sendMsgByRace(ROUND_CLEARED_MESSAGE, Race.PC_ALL, 0);
 				}
-			break;
-			case 217489:
-			case 217490:
-			case 217491:
-			case 217492:
-                despawnNpc(npc);
-				if (getNpcs(217489).isEmpty() &&
-				    getNpcs(217490).isEmpty() &&
-					getNpcs(217491).isEmpty() &&
-				    getNpcs(217492).isEmpty()) {
-				    sendEventPacket(StageType.START_STAGE_1_ROUND_3, 2000);
-				    //第 %0 轮开始！ / Round %0 begins!
-					sendMsgByRace(1400928, Race.PC_ALL, 4000);
-					//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-					sendMsgByRace(1400929, Race.PC_ALL, 0);
-                    scheduleSpawn(205404, 336.585f, 341.21777f, 96.090935f, (byte) 11, 2000);
-				    scheduleSpawn(205405, 333.94592f, 349.2856f, 96.090935f, (byte) 119, 3000);
-				    scheduleSpawn(205406, 335.89075f, 356.3005f, 96.090935f, (byte) 109, 4000);
-				    scheduleSpawn(205407, 346.5103f, 336.82236f, 96.090935f, (byte) 29, 5000);
+				break;
+			case START_STAGE_2_ROUND_4:
+				if (getNpc(217505) == null) {
+					startStage4Round4_1();
+					sendMsgByRace(ROUND_CLEARED_MESSAGE, Race.PC_ALL, 0);
 				}
-            break;
-			case 205404:
-			case 205405:
-			case 205406:
-			case 205407:
-                despawnNpc(npc);
-				if (getNpcs(205404).isEmpty() &&
-				    getNpcs(205405).isEmpty() &&
-					getNpcs(205406).isEmpty() &&
-				    getNpcs(205407).isEmpty()) {
-				    sendEventPacket(StageType.START_STAGE_1_ROUND_4, 2000);
-				    //第 %0 轮开始！ / Round %0 begins!
-					sendMsgByRace(1400928, Race.PC_ALL, 4000);
-					//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-					sendMsgByRace(1400929, Race.PC_ALL, 0);
-                    scheduleSpawn(205408, 336.585f, 341.21777f, 96.090935f, (byte) 11, 2000);
-				    scheduleSpawn(205409, 333.94592f, 349.2856f, 96.090935f, (byte) 119, 3000);
-				    scheduleSpawn(205410, 335.89075f, 356.3005f, 96.090935f, (byte) 109, 4000);
-				    scheduleSpawn(205411, 346.5103f, 336.82236f, 96.090935f, (byte) 29, 5000);
-				}
-            break;
-			case 205408:
-			case 205409:
-			case 205410:
-			case 205411:
-                despawnNpc(npc);
-				if (getNpcs(205408).isEmpty() &&
-				    getNpcs(205409).isEmpty() &&
-					getNpcs(205410).isEmpty() &&
-				    getNpcs(205411).isEmpty()) {
-				    sendEventPacket(StageType.START_STAGE_1_ROUND_5, 2000);
-				    //第 %0 轮开始！ / Round %0 begins!
-					sendMsgByRace(1400928, Race.PC_ALL, 4000);
-					//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-					sendMsgByRace(1400929, Race.PC_ALL, 0);
-					scheduleSpawn(217493, 345.3899f, 349.10034f, 96.09097f, (byte) 0, 2000); //Instructor Geor.
-				}
-            break;
-			case 217484: //Instructor Munus.
-			case 217493: //Instructor Geor.
-				despawnNpc(npc);
-				sendEventPacket(StageType.PASS_GROUP_STAGE_1, 0);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 2000);
-				//你已通过第 %0 阶段！ / You have passed Stage %0!
-				sendMsgByRace(1400930, Race.PC_ALL, 4000);
-				// 准备室出现了资格票箱。 / A Worthiness Ticket Box has appeared in the Illusion Stadium.
-				sendMsgByRace(1400975, Race.PC_ALL, 6000);
-                spawn(217756, 345.66763f, 355.47922f, 96.154961f, (byte) 0, 79); //Worthiness Ticket Box.
-				spawn(217756, 349.04822f, 357.50226f, 96.154961f, (byte) 0, 280); //Worthiness Ticket Box.
-				spawn(217756, 345.66718f, 359.32202f, 96.154961f, (byte) 0, 282); //Worthiness Ticket Box.
-                spawn(217756, 342.62552f, 357.31348f, 96.154961f, (byte) 0, 283); //Worthiness Ticket Box.
-				spawn(217756, 342.56638f, 353.64630f, 96.154961f, (byte) 0, 289); //Worthiness Ticket Box.
-				spawn(217756, 342.57877f, 360.80563f, 96.154961f, (byte) 0, 290); //Worthiness Ticket Box.
-				spawn(799568, 345.25f, 349.24f, 96.09097f, (byte) 0); //Empyrean RecordKeeper.
-			break;
-			case 217502:
-			    despawnNpc(npc);
-			    switch (stageType) {
-				    case START_STAGE_2_ROUND_1:
-				    if (getNpc(217503) == null &&
-					    getNpc(217504) == null) {
-					    startStage2Round2();
-					    //你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-					    sendMsgByRace(1400929, Race.PC_ALL, 0);
-				    }
-				    break;
-				    case START_STAGE_2_ROUND_2 :
-				    if (getNpc(217508) == null &&
-					    getNpc(217507) == null &&
-					    getNpc(217504) == null) {
-					    startStage2Round3();
-					    //你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-					    sendMsgByRace(1400929, Race.PC_ALL, 0);
-				    }
-				    break;
-			    }
-			break;
-			case 217503:
-			    despawnNpc(npc);
-			    if (stageType == StageType.START_STAGE_2_ROUND_1 &&
-			        getNpc(217502) == null &&
-				    getNpc(217504) == null) {
-				    startStage2Round2();
-				    //你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				    sendMsgByRace(1400929, Race.PC_ALL, 0);
-			    }
-			break;
-			case 217504:
-			    despawnNpc(npc);
-			    switch (stageType) {
-				    case START_STAGE_2_ROUND_1:
-				    if (getNpc(217502) == null &&
-				        getNpc(217503) == null) {
-				        startStage2Round2();
-					    //你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-					    sendMsgByRace(1400929, Race.PC_ALL, 0);
-				    }
-				    break;
-				    case START_STAGE_2_ROUND_2 :
-				    if (getNpc(217502) == null &&
-					    getNpc(217507) == null &&
-					    getNpc(217508) == null) {
-					    startStage2Round3();
-					    //你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-					    sendMsgByRace(1400929, Race.PC_ALL, 0);
-				    }
-				    break;
-				}
-			break;
-			case 217507:
-			    despawnNpc(npc);
-			    switch (stageType) {
-				    case START_STAGE_2_ROUND_2:
-				    if (getNpc(217502) == null &&
-				        getNpc(217504) == null &&
-				        getNpc(217508) == null) {
-				        startStage2Round3();
-					    //你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-					    sendMsgByRace(1400929, Race.PC_ALL, 0);
-				    }
-				    break;
-			    } if (es != null && !es.containNpc()) {
-				    startStage2Round5();
-				    //你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				    sendMsgByRace(1400929, Race.PC_ALL, 0);
-			    }
-			break;
-			case 217508:
-			    despawnNpc(npc);
-			    if (es != null) {
-				    return;
-			    } switch (stageType) {
-			        case START_STAGE_2_ROUND_2:
-			            if (getNpc(217502) == null &&
-				            getNpc(217504) == null &&
-					        getNpc(217507) == null) {
-					        startStage2Round3();
-					        //你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-					        sendMsgByRace(1400929, Race.PC_ALL, 0);
+				break;
+		}
+	}
+
+	private void onKurkaDeath(Npc npc) {
+		despawnNpc(npc);
+		sendMsgByRace(ROUND_CLEARED_MESSAGE, Race.PC_ALL, 0);
+		sendEventPacket(StageType.START_STAGE_2_ROUND_4, 2000);
+		sendMsgByRace(ROUND_STARTED_MESSAGE, Race.PC_ALL, 4000);
+		scheduleSpawn(217505, 341.95056f, 334.77692f, 96.09093f, (byte) 0, 2000);
+		scheduleSpawn(217508, 344.17813f, 334.42462f, 96.090935f, (byte) 0, 2000);
+	}
+
+	private void onMistManeShamanDeath(Npc npc) {
+		despawnNpc(npc);
+		sendMsgByRace(ROUND_CLEARED_MESSAGE, Race.PC_ALL, 0);
+		if (getNpc(217508) == null) {
+			startStage4Round4_1();
+		}
+	}
+
+	private void onMistManeHealerDeath(Npc npc, SpawnedWave wave) {
+		despawnNpc(npc);
+		sendMsgByRace(ROUND_CLEARED_MESSAGE, Race.PC_ALL, 0);
+		if (wave != null && wave.isCleared()) {
+			startStage2Round5();
+		}
+	}
+
+	private void onChieftainDeath(Npc npc) {
+		despawnNpc(npc);
+		ThreadPoolManager.getInstance().schedule(() -> {
+			scheduleSpawn(217737, 334.49496f, 349.2322f, 96.090935f, (byte) 0, 4000);
+			advanceRound(StageType.START_BONUS_STAGE_2);
+			// 若捕获萨阿姆王可获得额外奖励。 / You can earn an additional reward if you catch the Saam King.
+			sendMsgByRace(1400978, Race.PC_ALL, 6000);
+			// 萨阿姆王将在 30 秒后消失！ / King Saam will disappear in 30 seconds!
+			sendMsgByRace(1400979, Race.PC_ALL, 10000);
+			scheduleSpawn(799569, 345.25f, 349.24f, 96.09097f, (byte) 0, 60000);
+			ThreadPoolManager.getInstance().schedule(() -> {
+				if (getNpc(217737) != null) {
+					ThreadPoolManager.getInstance().schedule(() -> {
+						if (getNpc(217737) != null) {
+							despawnNpc(getNpc(217737));
+							passStage(StageType.PASS_GROUP_STAGE_2);
 						}
+					}, 30000);
+				}
+			}, 30000);
+		}, 8000);
+	}
+
+	private void onKingSaamDeath() {
+		passStage(StageType.PASS_GROUP_STAGE_2);
+	}
+
+	private void onDustSpiritsDeath(Npc npc) {
+		despawnNpc(npc);
+		if (waveCleared(217511, 217512, 217513, 217514)) {
+			advanceRound(StageType.START_STAGE_3_ROUND_2);
+			scheduleSpawn(217515, 336.32092f, 345.0251f, 96.090935f, (byte) 0, 6000);
+			scheduleSpawn(217516, 347.16144f, 361.89084f, 96.09093f, (byte) 0, 6000);
+			scheduleSpawn(217518, 352.77557f, 360.97845f, 96.09091f, (byte) 0, 6000);
+			scheduleSpawn(217518, 340.2231f, 351.10208f, 96.09098f, (byte) 0, 6000);
+			scheduleSpawn(217517, 354.132f, 337.14255f, 96.09089f, (byte) 0, 6000);
+			scheduleSpawn(217517, 353.7888f, 354.4324f, 96.091064f, (byte) 0, 6000);
+			scheduleSpawn(217516, 350.0108f, 342.09482f, 96.090935f, (byte) 0, 6000);
+			scheduleSpawn(217515, 349.16327f, 335.63864f, 96.09095f, (byte) 0, 6000);
+			scheduleSpawn(217517, 341.23633f, 344.55603f, 96.09096f, (byte) 0, 6000);
+			scheduleSpawn(217518, 354.66513f, 343.31537f, 96.091095f, (byte) 0, 6000);
+			scheduleSpawn(217516, 334.60898f, 352.01447f, 96.09095f, (byte) 0, 6000);
+			scheduleSpawn(217515, 348.87338f, 354.90146f, 96.09096f, (byte) 0, 6000);
+		}
+	}
+
+	private void onSoilSpiritsDeath(Npc npc) {
+		despawnNpc(npc);
+		if (waveCleared(217515, 217516, 217517, 217518)) {
+			advanceRound(StageType.START_STAGE_3_ROUND_3);
+			scheduleSpawn(217519, 351.08026f, 341.61298f, 96.090935f, (byte) 0, 2000);
+			scheduleSpawn(217521, 333.4532f, 354.7357f, 96.09094f, (byte) 0, 2000);
+			scheduleSpawn(217522, 342.1805f, 360.534f, 96.09092f, (byte) 0, 2000);
+			scheduleSpawn(217520, 334.2686f, 342.60797f, 96.09091f, (byte) 0, 2000);
+			scheduleSpawn(217522, 350.34537f, 356.18558f, 96.09094f, (byte) 0, 2000);
+			scheduleSpawn(217520, 343.7485f, 336.2869f, 96.09092f, (byte) 0, 2000);
+		}
+	}
+
+	private void onEarthSpiritsDeath(Npc npc) {
+		despawnNpc(npc);
+		if (waveCleared(217519, 217520, 217521, 217522)) {
+			advanceRound(StageType.START_STAGE_3_ROUND_4);
+			scheduleSpawn(217524, 349.66446f, 341.4752f, 96.090965f, (byte) 0, 2000);
+			scheduleSpawn(217525, 338.32742f, 356.29636f, 96.090935f, (byte) 0, 2000);
+			scheduleSpawn(217526, 349.31473f, 358.43762f, 96.09096f, (byte) 0, 2000);
+			scheduleSpawn(217523, 338.73138f, 342.35876f, 96.09094f, (byte) 0, 2000);
+		}
+	}
+
+	private void onTerraSpiritsDeath(Npc npc) {
+		despawnNpc(npc);
+		if (waveCleared(217523, 217524, 217525, 217526)) {
+			advanceRound(StageType.START_STAGE_3_ROUND_5);
+			scheduleSpawn(217527, 335.37524f, 346.34567f, 96.09094f, (byte) 0, 2000);
+			scheduleSpawn(217528, 335.36105f, 353.16922f, 96.09094f, (byte) 0, 2000);
+		}
+	}
+
+	private void onSpiritBossDeath(Npc npc) {
+		despawnNpc(npc);
+		if (waveCleared(217527, 217528)) {
+			advanceRound(StageType.START_BONUS_STAGE_3);
+			scheduleSpawn(217744, 342.45215f, 349.339f, 96.09096f, (byte) 0, 2000); //Administrator Arminos.
+			ThreadPoolManager.getInstance().schedule(() -> {
+				startBonusStage3();
+			}, 39000);
+		}
+	}
+
+	private void onAssailantWaveDeath(Npc npc, SpawnedWave wave) {
+		despawnNpc(npc);
+		switch (stageType) {
+			case START_STAGE_4_ROUND_1:
+				if (waveCleared(217557, 217559)) {
+					sendMsgByRace(ROUND_CLEARED_MESSAGE, Race.PC_ALL, 0);
+					scheduleSpawn(217558, 330.27792f, 339.2779f, 96.09093f, (byte) 6);
+					scheduleSpawn(217558, 328.08972f, 346.3553f, 96.090904f, (byte) 1);
+				}
+				break;
+			case START_STAGE_4_ROUND_2:
+				if (wave != null && wave.isCleared()) {
+					startStage4Round3();
+				}
+				break;
+		}
+	}
+
+	private void onTrooperWaveDeath(Npc npc, SpawnedWave wave) {
+		despawnNpc(npc);
+		switch (stageType) {
+			case START_STAGE_4_ROUND_1:
+				if (getNpcs(217558).isEmpty()) {
+					sendEventPacket(StageType.START_STAGE_4_ROUND_2, 2000);
+					sendMsgByRace(ROUND_STARTED_MESSAGE, Race.PC_ALL, 4000);
+					scheduleSpawn(217559, 330.53665f, 349.23523f, 96.09093f, (byte) 0, 6000);
+					scheduleSpawn(217562, 334.89508f, 363.78442f, 96.090904f, (byte) 105, 6000);
+					scheduleSpawn(217560, 334.61942f, 334.80353f, 96.090904f, (byte) 15, 6000);
+					ThreadPoolManager.getInstance().schedule(() -> {
+						List<Npc> round = new ArrayList<>();
+						round.add(scheduleSpawn(217557, 357.24625f, 338.30093f, 96.09104f, (byte) 65));
+						round.add(scheduleSpawn(217558, 357.20663f, 359.28714f, 96.091064f, (byte) 75));
+						round.add(scheduleSpawn(217561, 365.109f, 349.1218f, 96.09114f, (byte) 60));
+						spawnedWaves.add(new SpawnedWave(round));
+					}, 47000);
+				}
+				break;
+			case START_STAGE_4_ROUND_2:
+				if (wave != null && wave.isCleared()) {
+					startStage4Round3();
+				}
+				break;
+		}
+	}
+
+	private void onDrakanDestroyersDeath(Npc npc, SpawnedWave wave) {
+		despawnNpc(npc);
+		if (wave != null && wave.isCleared()) {
+			advanceRound(StageType.START_STAGE_4_ROUND_4);
+			scheduleSpawn(217567, 345.73895f, 349.49786f, 96.09097f, (byte) 0, 6000);
+		}
+	}
+
+	private void onBakarmaDeath(Npc npc) {
+		despawnNpc(npc);
+		sendEventPacket(StageType.START_STAGE_4_ROUND_5, 2000);
+		sendMsgByRace(ROUND_STARTED_MESSAGE, Race.PC_ALL, 3000);
+		sendMsgByRace(ROUND_CLEARED_MESSAGE, Race.PC_ALL, 0);
+		// 大批龙族士兵从战舰降下。 / A large number of Balaur Troopers descend from the Dredgion.
+		sendMsgByRace(1400999, Race.PC_ALL, 6000);
+		// 大批龙族士兵从战舰降下。 / A large number of Balaur Troopers descend from the Dredgion.
+		sendMsgByRace(1400999, Race.PC_ALL, 54000);
+		// 大批龙族士兵从战舰降下。 / A large number of Balaur Troopers descend from the Dredgion.
+		sendMsgByRace(1400999, Race.PC_ALL, 110000);
+		scheduleSpawn(217653, 327.76917f, 349.26215f, 96.09092f, (byte) 0, 6000);
+		scheduleSpawn(217651, 364.8972f, 349.25653f, 96.09114f, (byte) 60, 18000);
+		scheduleSpawn(217652, 361.1795f, 339.99252f, 96.09112f, (byte) 50, 35000);
+		scheduleSpawn(217653, 354.4119f, 333.6749f, 96.09091f, (byte) 40, 54000);
+		scheduleSpawn(217651, 331.61502f, 358.4374f, 96.09091f, (byte) 110, 69000);
+		scheduleSpawn(217652, 338.38858f, 364.91507f, 96.090904f, (byte) 100, 83000);
+		scheduleSpawn(217651, 346.39847f, 368.19427f, 96.090904f, (byte) 90, 99000);
+		scheduleSpawn(217652, 353.92606f, 364.92636f, 96.090904f, (byte) 80, 110000);
+		scheduleSpawn(217653, 361.13452f, 358.90424f, 96.091156f, (byte) 65, 130000);
+		scheduleSpawn(217652, 346.34402f, 329.9449f, 96.09091f, (byte) 30, 142000);
+		ThreadPoolManager.getInstance().schedule(() -> {
+			scheduleSpawn(217653, 331.53894f, 339.8832f, 96.09091f, (byte) 10);
+			isDoneStage4 = true;
+		}, 174000);
+	}
+
+	private void onDredgionReinforcementsDeath(Npc npc) {
+		despawnNpc(npc);
+		if (isDoneStage4 &&
+		waveCleared(217651, 217652, 217653)) {
+			scheduleSpawn(217749, 340.59f, 349.32166f, 96.09096f, (byte) 0, 2000); //Administrator Arminos.
+			advanceRound(StageType.START_BONUS_STAGE_4);
+			ThreadPoolManager.getInstance().schedule(() -> {
+				startBonusStage4();
+			}, 33000);
+		}
+	}
+
+	private void onEnhancedPretorDeath(Npc npc) {
+		despawnNpc(npc);
+		if (getNpcs(217529).isEmpty()) {
+			advanceRound(StageType.START_STAGE_5_ROUND_2);
+			scheduleSpawn(217530, 1263.1987f, 778.4129f, 358.6056f, (byte) 30, 4000);
+			scheduleSpawn(217531, 1260.1381f, 778.84644f, 358.60562f, (byte) 30, 4000);
+			scheduleSpawn(217530, 1257.3065f, 778.35016f, 358.60562f, (byte) 30, 4000);
+		}
+	}
+
+	private void onTrainedTipolidsDeath(Npc npc) {
+		despawnNpc(npc);
+		if (waveCleared(217530, 217531)) {
+			advanceRound(StageType.START_STAGE_5_ROUND_3);
+			scheduleSpawn(217543, 1260.0372f, 796.80334f, 358.60562f, (byte) 30, 4000);
+		}
+	}
+
+	private void onLepharistCaptainDeath(Npc npc) {
+		despawnNpc(npc);
+		advanceRound(StageType.START_STAGE_5_ROUND_4);
+		scheduleSpawn(217532, 1246.4855f, 796.90735f, 358.6056f, (byte) 2000);
+		scheduleSpawn(217533, 1259.5508f, 784.5548f, 358.60562f, (byte) 3000);
+		scheduleSpawn(217534, 1276.6561f, 812.5499f, 358.60565f, (byte) 4000);
+		scheduleSpawn(217535, 1243.2113f, 813.0927f, 358.60565f, (byte) 5000);
+		scheduleSpawn(217536, 1272.9266f, 797.1055f, 358.60562f, (byte) 6000);
+	}
+
+	private void onAzoturanWaveDeath(Npc npc) {
+		despawnNpc(npc);
+		if (waveCleared(217532, 217533, 217534, 217535, 217536)) {
+			advanceRound(StageType.START_STAGE_5_ROUND_5);
+			scheduleSpawn(217544, 1260.0372f, 796.80334f, 358.60562f, (byte) 30, 4000);
+		}
+	}
+
+	private void onStageFiveBossDeath(Npc npc) {
+		despawnNpc(npc);
+		passStage(StageType.PASS_GROUP_STAGE_5);
+		scheduleSpawn(205339, 1260.1465f, 795.07495f, 358.60562f, (byte) 30);
+	}
+
+	private void onSteelRakeWaveDeath(Npc npc) {
+		despawnNpc(npc);
+		if (waveCleared(217547, 217548, 217549)) {
+			scheduleSpawn(217550, 1266.293f, 778.3254f, 358.60574f, (byte) 30, 4000);
+			scheduleSpawn(217545, 1254.261f, 778.3817f, 358.6056f, (byte) 30, 4000);
+		}
+	}
+
+	private void onSteelRakeHealersDeath(Npc npc) {
+		despawnNpc(npc);
+		if (waveCleared(217550, 217545)) {
+			advanceRound(StageType.START_STAGE_5_ROUND_2);
+			switch (Rnd.get(1, 2)) {
+				case 1:
+					scheduleSpawn(217551, 1260.0372f, 796.80334f, 358.60562f, (byte) 30, 4000); //Freed Genie.
 					break;
-					case START_STAGE_2_ROUND_4:
-					    if (getNpc(217505) == null) {
-					        startStage4Round4_1();
-					        //你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-					        sendMsgByRace(1400929, Race.PC_ALL, 0);
-						}
+				case 2:
+					scheduleSpawn(217552, 1260.0372f, 796.80334f, 358.60562f, (byte) 30, 4000); //Madame Bovariki.
 					break;
-				}
-			break;
-			case 217500:
-			case 217509:
-				despawnNpc(npc);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 0);
-				sendEventPacket(StageType.START_STAGE_2_ROUND_4, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				scheduleSpawn(217505, 341.95056f, 334.77692f, 96.09093f, (byte) 0, 2000);
-                scheduleSpawn(217508, 344.17813f, 334.42462f, 96.090935f, (byte) 0, 2000);
-			break;
-			case 217505:
-			    despawnNpc(npc);
-			    //你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-			    sendMsgByRace(1400929, Race.PC_ALL, 0);
-			    if (getNpc(217508) == null) {
-				    startStage4Round4_1();
-			    }
-			break;
-			case 217506:
-			    despawnNpc(npc);
-			    //你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-			    sendMsgByRace(1400929, Race.PC_ALL, 0);
-			    if (es != null && !es.containNpc()) {
-				   startStage2Round5();
-			    }
-			break;
-			case 217510:
-			case 217501:
-				despawnNpc(npc);
-				ThreadPoolManager.getInstance().schedule(new Runnable() {
-					/**
-					 * 处理 run。
-					 * Handle run.
-					 */
-					@Override
-					public void run() {
-						scheduleSpawn(217737, 334.49496f, 349.2322f, 96.090935f, (byte) 0, 4000);
-						sendEventPacket(StageType.START_BONUS_STAGE_2, 2000);
-						//第 %0 轮开始！ / Round %0 begins!
-						sendMsgByRace(1400928, Race.PC_ALL, 4000);
-						//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-						sendMsgByRace(1400929, Race.PC_ALL, 0);
-						// 若捕获萨阿姆王可获得额外奖励。 / You can earn an additional reward if you catch the Saam King.
-						sendMsgByRace(1400978, Race.PC_ALL, 6000);
-						// 萨阿姆王将在 30 秒后消失！ / King Saam will disappear in 30 seconds!
-						sendMsgByRace(1400979, Race.PC_ALL, 10000);
-                        scheduleSpawn(799569, 345.25f, 349.24f, 96.09097f, (byte) 0, 60000);
-						ThreadPoolManager.getInstance().schedule(new Runnable() {
-							/**
-							 * 处理 run。
-							 * Handle run.
-							 */
-							@Override
-							public void run() {
-								if (getNpc(217737) != null) {
-									ThreadPoolManager.getInstance().schedule(new Runnable() {
-										/**
-										 * 处理 run。
-										 * Handle run.
-										 */
-										@Override
-										public void run() {
-											if (getNpc(217737) != null) {
-												despawnNpc(getNpc(217737));
-												sendEventPacket(StageType.PASS_GROUP_STAGE_2, 0);
-												//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-												sendMsgByRace(1400929, Race.PC_ALL, 2000);
-												//你已通过第 %0 阶段！ / You have passed Stage %0!
-												sendMsgByRace(1400930, Race.PC_ALL, 4000);
-											}
-										}
-									}, 30000);
-								}
-							}
-						}, 30000);
-					}
-				}, 8000);
-			break;
-			case 217737:
-				sendEventPacket(StageType.PASS_GROUP_STAGE_2, 0);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 2000);
-				//你已通过第 %0 阶段！ / You have passed Stage %0!
-				sendMsgByRace(1400930, Race.PC_ALL, 4000);
-			break;
-			case 217511:
-			case 217512:
-			case 217513:
-			case 217514:
-				despawnNpc(npc);
-				if (getNpcs(217511).isEmpty() &&
-				    getNpcs(217512).isEmpty() &&
-					getNpcs(217513).isEmpty() &&
-					getNpcs(217514).isEmpty()) {
-					sendEventPacket(StageType.START_STAGE_3_ROUND_2, 2000);
-					//第 %0 轮开始！ / Round %0 begins!
-					sendMsgByRace(1400928, Race.PC_ALL, 4000);
-					//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-					sendMsgByRace(1400929, Race.PC_ALL, 0);
-					scheduleSpawn(217515, 336.32092f, 345.0251f, 96.090935f, (byte) 0, 6000);
-					scheduleSpawn(217516, 347.16144f, 361.89084f, 96.09093f, (byte) 0, 6000);
-					scheduleSpawn(217518, 352.77557f, 360.97845f, 96.09091f, (byte) 0, 6000);
-					scheduleSpawn(217518, 340.2231f, 351.10208f, 96.09098f, (byte) 0, 6000);
-					scheduleSpawn(217517, 354.132f, 337.14255f, 96.09089f, (byte) 0, 6000);
-					scheduleSpawn(217517, 353.7888f, 354.4324f, 96.091064f, (byte) 0, 6000);
-					scheduleSpawn(217516, 350.0108f, 342.09482f, 96.090935f, (byte) 0, 6000);
-					scheduleSpawn(217515, 349.16327f, 335.63864f, 96.09095f, (byte) 0, 6000);
-					scheduleSpawn(217517, 341.23633f, 344.55603f, 96.09096f, (byte) 0, 6000);
-					scheduleSpawn(217518, 354.66513f, 343.31537f, 96.091095f, (byte) 0, 6000);
-					scheduleSpawn(217516, 334.60898f, 352.01447f, 96.09095f, (byte) 0, 6000);
-					scheduleSpawn(217515, 348.87338f, 354.90146f, 96.09096f, (byte) 0, 6000);
-				}
-			break;
-			case 217515:
-			case 217516:
-			case 217517:
-			case 217518:
-			    despawnNpc(npc);
-			    if (getNpcs(217515).isEmpty() &&
-			        getNpcs(217516).isEmpty() &&
-				    getNpcs(217517).isEmpty() &&
-				    getNpcs(217518).isEmpty()) {
-				    sendEventPacket(StageType.START_STAGE_3_ROUND_3, 2000);
-				    //第 %0 轮开始！ / Round %0 begins!
-				    sendMsgByRace(1400928, Race.PC_ALL, 4000);
-					//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-					sendMsgByRace(1400929, Race.PC_ALL, 0);
-				    scheduleSpawn(217519, 351.08026f, 341.61298f, 96.090935f, (byte) 0, 2000);
-				    scheduleSpawn(217521, 333.4532f, 354.7357f, 96.09094f, (byte) 0, 2000);
-				    scheduleSpawn(217522, 342.1805f, 360.534f, 96.09092f, (byte) 0, 2000);
-				    scheduleSpawn(217520, 334.2686f, 342.60797f, 96.09091f, (byte) 0, 2000);
-				    scheduleSpawn(217522, 350.34537f, 356.18558f, 96.09094f, (byte) 0, 2000);
-				    scheduleSpawn(217520, 343.7485f, 336.2869f, 96.09092f, (byte) 0, 2000);
-			    }
-			break;
-			case 217519:
-			case 217520:
-			case 217521:
-			case 217522:
-			    despawnNpc(npc);
-				if (getNpcs(217519).isEmpty() &&
-				    getNpcs(217520).isEmpty() &&
-					getNpcs(217521).isEmpty() &&
-					getNpcs(217522).isEmpty()) {
-					sendEventPacket(StageType.START_STAGE_3_ROUND_4, 2000);
-					//第 %0 轮开始！ / Round %0 begins!
-					sendMsgByRace(1400928, Race.PC_ALL, 4000);
-					//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-					sendMsgByRace(1400929, Race.PC_ALL, 0);
-					scheduleSpawn(217524, 349.66446f, 341.4752f, 96.090965f, (byte) 0, 2000);
-					scheduleSpawn(217525, 338.32742f, 356.29636f, 96.090935f, (byte) 0, 2000);
-					scheduleSpawn(217526, 349.31473f, 358.43762f, 96.09096f, (byte) 0, 2000);
-					scheduleSpawn(217523, 338.73138f, 342.35876f, 96.09094f, (byte) 0, 2000);
-				}
-			break;
-			case 217523:
-			case 217524:
-			case 217525:
-			case 217526:
-			    despawnNpc(npc);
-			    if (getNpcs(217523).isEmpty() &&
-			        getNpcs(217524).isEmpty() &&
-				    getNpcs(217525).isEmpty() &&
-				    getNpcs(217526).isEmpty()) {
-				    sendEventPacket(StageType.START_STAGE_3_ROUND_5, 2000);
-				    //第 %0 轮开始！ / Round %0 begins!
-				    sendMsgByRace(1400928, Race.PC_ALL, 4000);
-					//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-					sendMsgByRace(1400929, Race.PC_ALL, 0);
-				    scheduleSpawn(217527, 335.37524f, 346.34567f, 96.09094f, (byte) 0, 2000);
-				    scheduleSpawn(217528, 335.36105f, 353.16922f, 96.09094f, (byte) 0, 2000);
-			    }
-			break;
-			case 217527:
-			case 217528:
-			    despawnNpc(npc);
-			    if (getNpcs(217527).isEmpty() &&
-			        getNpcs(217528).isEmpty()) {
-				    sendEventPacket(StageType.START_BONUS_STAGE_3, 2000);
-				    //第 %0 轮开始！ / Round %0 begins!
-				    sendMsgByRace(1400928, Race.PC_ALL, 4000);
-					//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-					sendMsgByRace(1400929, Race.PC_ALL, 0);
-				    scheduleSpawn(217744, 342.45215f, 349.339f, 96.09096f, (byte) 0, 2000); //Administrator Arminos.
-				    ThreadPoolManager.getInstance().schedule(new Runnable() {
-					    /**
-					     * 处理 run。
-					     * Handle run.
-					     */
-					    @Override
-					    public void run() {
-						    startBonusStage3();
-					    }
-				    }, 39000);
-			    }
-			break;
-			case 217557:
-			case 217559:
-			case 217562:
-			    despawnNpc(npc);
-			    switch (stageType) {
-				    case START_STAGE_4_ROUND_1:
-				    if (getNpcs(217557).isEmpty() &&
-					    getNpcs(217559).isEmpty()) {
-						//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-						sendMsgByRace(1400929, Race.PC_ALL, 0);
-					    scheduleSpawn(217558, 330.27792f, 339.2779f, 96.09093f, (byte) 6);
-					    scheduleSpawn(217558, 328.08972f, 346.3553f, 96.090904f, (byte) 1);
-				    }
-				    break;
-				    case START_STAGE_4_ROUND_2:
-				        if (es!= null && !es.containNpc()) {
-					        startStage4Round3();
-				        }
-				    break;
-			    }
-			break;
-			case 217558:
-			case 217561:
-			    despawnNpc(npc);
-			    switch (stageType) {
-				    case START_STAGE_4_ROUND_1:
-					    if (getNpcs(217558).isEmpty()) {
-						    sendEventPacket(StageType.START_STAGE_4_ROUND_2, 2000);
-						    //第 %0 轮开始！ / Round %0 begins!
-						    sendMsgByRace(1400928, Race.PC_ALL, 4000);
-						    scheduleSpawn(217559, 330.53665f, 349.23523f, 96.09093f, (byte) 0, 6000);
-						    scheduleSpawn(217562, 334.89508f, 363.78442f, 96.090904f, (byte) 105, 6000);
-						    scheduleSpawn(217560, 334.61942f, 334.80353f, 96.090904f, (byte) 15, 6000);
-						    ThreadPoolManager.getInstance().schedule(new Runnable() {
-							    /**
-							     * 处理 run。
-							     * Handle run.
-							     */
-							    @Override
-							    public void run() {
-								    List<Npc> round = new ArrayList<>();
-								    round.add(scheduleSpawn(217557, 357.24625f, 338.30093f, 96.09104f, (byte) 65));
-								    round.add(scheduleSpawn(217558, 357.20663f, 359.28714f, 96.091064f, (byte) 75));
-								    round.add(scheduleSpawn(217561, 365.109f, 349.1218f, 96.09114f, (byte) 60));
-								    empyreanStage.add(new EmpyreanStage(round));
-							    }
-						    }, 47000);
-					    }
-				    break;
-				    case START_STAGE_4_ROUND_2:
-				        if (es!= null && !es.containNpc()) {
-					        startStage4Round3();
-				        }
-				    break;
-				}
-			break;
-			case 217563:
-			case 217565:
-			case 217566:
-				despawnNpc(npc);
-				if (es != null && !es.containNpc()) {
-					sendEventPacket(StageType.START_STAGE_4_ROUND_4, 2000);
-					//第 %0 轮开始！ / Round %0 begins!
-					sendMsgByRace(1400928, Race.PC_ALL, 4000);
-					//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-					sendMsgByRace(1400929, Race.PC_ALL, 0);
-					scheduleSpawn(217567, 345.73895f, 349.49786f, 96.09097f, (byte) 0, 6000);
-				}
-			break;
-			case 217564:
-			case 217560:
-			case 217745:
-			case 217746:
-			case 217747:
-			case 217748:
-			case 217576:
-			case 217577:
-				despawnNpc(npc);
-			break;
-			case 217567:
-				despawnNpc(npc);
-				sendEventPacket(StageType.START_STAGE_4_ROUND_5, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 3000);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 0);
-				// 大批龙族士兵从战舰降下。 / A large number of Balaur Troopers descend from the Dredgion.
-				sendMsgByRace(1400999, Race.PC_ALL, 6000);
-				// 大批龙族士兵从战舰降下。 / A large number of Balaur Troopers descend from the Dredgion.
-				sendMsgByRace(1400999, Race.PC_ALL, 54000);
-				// 大批龙族士兵从战舰降下。 / A large number of Balaur Troopers descend from the Dredgion.
-				sendMsgByRace(1400999, Race.PC_ALL, 110000);
-				scheduleSpawn(217653, 327.76917f, 349.26215f, 96.09092f, (byte) 0, 6000);
-				scheduleSpawn(217651, 364.8972f, 349.25653f, 96.09114f, (byte) 60, 18000);
-				scheduleSpawn(217652, 361.1795f, 339.99252f, 96.09112f, (byte) 50, 35000);
-				scheduleSpawn(217653, 354.4119f, 333.6749f, 96.09091f, (byte) 40, 54000);
-				scheduleSpawn(217651, 331.61502f, 358.4374f, 96.09091f, (byte) 110, 69000);
-				scheduleSpawn(217652, 338.38858f, 364.91507f, 96.090904f, (byte) 100, 83000);
-				scheduleSpawn(217651, 346.39847f, 368.19427f, 96.090904f, (byte) 90, 99000);
-				scheduleSpawn(217652, 353.92606f, 364.92636f, 96.090904f, (byte) 80, 110000);
-				scheduleSpawn(217653, 361.13452f, 358.90424f, 96.091156f, (byte) 65, 130000);
-				scheduleSpawn(217652, 346.34402f, 329.9449f, 96.09091f, (byte) 30, 142000);
-				ThreadPoolManager.getInstance().schedule(new Runnable() {
-					/**
-					 * 处理 run。
-					 * Handle run.
-					 */
-					@Override
-					public void run() {
-						scheduleSpawn(217653, 331.53894f, 339.8832f, 96.09091f, (byte) 10);
-						isDoneStage4 = true;
-					}
-				}, 174000);
-			break;
-			case 217651:
-			case 217652:
-			case 217653:
-				despawnNpc(npc);
-				if (isDoneStage4 &&
-				    getNpcs(217651).isEmpty() &&
-				    getNpcs(217652).isEmpty() &&
-					getNpcs(217653).isEmpty()) {
-					scheduleSpawn(217749, 340.59f, 349.32166f, 96.09096f, (byte) 0, 2000); //Administrator Arminos.
-					sendEventPacket(StageType.START_BONUS_STAGE_4, 2000);
-					//第 %0 轮开始！ / Round %0 begins!
-					sendMsgByRace(1400928, Race.PC_ALL, 4000);
-					//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-					sendMsgByRace(1400929, Race.PC_ALL, 0);
-					ThreadPoolManager.getInstance().schedule(new Runnable() {
-						/**
-						 * 处理 run。
-						 * Handle run.
-						 */
-						@Override
-						public void run() {
-							startBonusStage4();
-						}
-					}, 33000);
-				}
-			break;
-			case 217529:
-				despawnNpc(npc);
-				if (getNpcs(217529).isEmpty()) {
-				    sendEventPacket(StageType.START_STAGE_5_ROUND_2, 2000);
-				    //第 %0 轮开始！ / Round %0 begins!
-					sendMsgByRace(1400928, Race.PC_ALL, 4000);
-					//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-					sendMsgByRace(1400929, Race.PC_ALL, 0);
-				    scheduleSpawn(217530, 1263.1987f, 778.4129f, 358.6056f, (byte) 30, 4000);
-					scheduleSpawn(217531, 1260.1381f, 778.84644f, 358.60562f, (byte) 30, 4000);
-					scheduleSpawn(217530, 1257.3065f, 778.35016f, 358.60562f, (byte) 30, 4000);
-				}
-			break;
-			case 217530:
-			case 217531:
-				despawnNpc(npc);
-				if (getNpcs(217530).isEmpty() &&
-				    getNpcs(217531).isEmpty()) {
-				    sendEventPacket(StageType.START_STAGE_5_ROUND_3, 2000);
-				    //第 %0 轮开始！ / Round %0 begins!
-					sendMsgByRace(1400928, Race.PC_ALL, 4000);
-					//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-					sendMsgByRace(1400929, Race.PC_ALL, 0);
-				    scheduleSpawn(217543, 1260.0372f, 796.80334f, 358.60562f, (byte) 30, 4000);
-				}
-			break;
-			case 217543:
-			    despawnNpc(npc);
-				sendEventPacket(StageType.START_STAGE_5_ROUND_4, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 0);
-				scheduleSpawn(217532, 1246.4855f, 796.90735f, 358.6056f, (byte) 2000);
-                scheduleSpawn(217533, 1259.5508f, 784.5548f, 358.60562f, (byte) 3000);
-                scheduleSpawn(217534, 1276.6561f, 812.5499f, 358.60565f, (byte) 4000);
-                scheduleSpawn(217535, 1243.2113f, 813.0927f, 358.60565f, (byte) 5000);
-                scheduleSpawn(217536, 1272.9266f, 797.1055f, 358.60562f, (byte) 6000);
-			break;
-			case 217532:
-			case 217533:
-			case 217534:
-			case 217535:
-			case 217536:
-				despawnNpc(npc);
-				if (getNpcs(217532).isEmpty() &&
-				    getNpcs(217533).isEmpty() &&
-					getNpcs(217534).isEmpty() &&
-					getNpcs(217535).isEmpty() &&
-				    getNpcs(217536).isEmpty()) {
-					sendEventPacket(StageType.START_STAGE_5_ROUND_5, 2000);
-					//第 %0 轮开始！ / Round %0 begins!
-					sendMsgByRace(1400928, Race.PC_ALL, 4000);
-					//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				    sendMsgByRace(1400929, Race.PC_ALL, 0);
-					scheduleSpawn(217544, 1260.0372f, 796.80334f, 358.60562f, (byte) 30, 4000);
-				}
-			break;
-			case 217544:
-				despawnNpc(npc);
-				sendEventPacket(StageType.PASS_GROUP_STAGE_5, 0);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 2000);
-				//你已通过第 %0 阶段！ / You have passed Stage %0!
-				sendMsgByRace(1400930, Race.PC_ALL, 4000);
-				scheduleSpawn(205339, 1260.1465f, 795.07495f, 358.60562f, (byte) 30);
-			break;
-			case 217547:
-			case 217548:
-			case 217549:
-				despawnNpc(npc);
-				if (getNpcs(217547).isEmpty() &&
-				    getNpcs(217548).isEmpty() &&
-				    getNpcs(217549).isEmpty()) {
-					scheduleSpawn(217550, 1266.293f, 778.3254f, 358.60574f, (byte) 30, 4000);
-					scheduleSpawn(217545, 1254.261f, 778.3817f, 358.6056f, (byte) 30, 4000);
-				}
-			break;
-			case 217550:
-			case 217545:
-				despawnNpc(npc);
-				if (getNpcs(217550).isEmpty() &&
-				    getNpcs(217545).isEmpty()) {
-				    sendEventPacket(StageType.START_STAGE_5_ROUND_2, 2000);
-				    //第 %0 轮开始！ / Round %0 begins!
-					sendMsgByRace(1400928, Race.PC_ALL, 4000);
-					//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				    sendMsgByRace(1400929, Race.PC_ALL, 0);
-				    switch (Rnd.get(1, 2)) {
-				        case 1:
-					        scheduleSpawn(217551, 1260.0372f, 796.80334f, 358.60562f, (byte) 30, 4000); //Freed Genie.
-						break;
-						case 2:
-						    scheduleSpawn(217552, 1260.0372f, 796.80334f, 358.60562f, (byte) 30, 4000); //Madame Bovariki.
-						break;
-					}
-				}
-			break;
-			case 217551: //Freed Genie.
-			case 217552: //Madame Bovariki.
-				despawnNpc(npc);
-				sendEventPacket(StageType.START_STAGE_5_ROUND_3, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 0);
-				scheduleSpawn(281128, 1253.3123f, 789.38385f, 358.60562f, (byte) 119); //Manduri Feed.
-                scheduleSpawn(281129, 1260.2015f, 800.14886f, 358.6056f, (byte) 16); //Manduri Water Barrel.
-                scheduleSpawn(217553, 1260.0372f, 796.80334f, 358.60562f, (byte) 30, 4000);
-			break;
-			case 217553:
-				despawnNpc(npc);
-				despawnNpcs(getNpcs(281128)); //Manduri Feed.
-                despawnNpcs(getNpcs(281129)); //Manduri Water Barrel.
-				sendEventPacket(StageType.START_STAGE_5_ROUND_4, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 0);
-				switch (Rnd.get(1, 2)) {
-				    case 1:
-					    scheduleSpawn(281111, 1246.4855f, 796.90735f, 358.6056f, (byte) 0);
-						scheduleSpawn(281110, 1259.5508f, 784.5548f, 358.60562f, (byte) 0);
-						scheduleSpawn(281112, 1276.6561f, 812.5499f, 358.60565f, (byte) 0);
-						scheduleSpawn(281322, 1243.2113f, 813.0927f, 358.60565f, (byte) 0);
-						scheduleSpawn(281109, 1272.9266f, 797.1055f, 358.60562f, (byte) 0);
-						scheduleSpawn(281113, 1275.894f, 780.51544f, 358.60565f, (byte) 0);
-						scheduleSpawn(281108, 1260.003f, 810.555f, 358.6056f, (byte) 0);
-						scheduleSpawn(281114, 1244.3293f, 780.4284f, 358.60562f, (byte) 0);
-						scheduleSpawn(217554, 1260.0372f, 796.80334f, 358.60562f, (byte) 30, 2000); //Engineer Lahulahu.
-					break;
-					case 2:
-						scheduleSpawn(217555, 1260.0372f, 796.80334f, 358.60562f, (byte) 30, 2000); //Chief Gunner Koakoa.
-						break;
-				}
-			break;
-			case 217554:
-				despawnNpc(npc);
-				despawnNpc(getNpc(281108));
-				despawnNpc(getNpc(281109));
-				despawnNpc(getNpc(281110));
-				despawnNpc(getNpc(281111));
-				despawnNpc(getNpc(281112));
-				despawnNpc(getNpc(281113));
-				despawnNpc(getNpc(281114));
-				despawnNpc(getNpc(281322));
-				sendEventPacket(StageType.START_STAGE_5_ROUND_5, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 0);
-				scheduleSpawn(217556, 1260.0372f, 796.80334f, 358.60562f, (byte) 30, 4000);
-			break;
-			case 217555: //Chief Gunner Koakoa.
-				despawnNpc(npc);
-				despawnNpcs(getNpcs(701199));
-				sendEventPacket(StageType.START_STAGE_5_ROUND_5, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 0);
-				scheduleSpawn(217556, 1260.0372f, 796.80334f, 358.60562f, (byte) 30, 4000);
-			break;
-			case 217556:
-				despawnNpc(npc);
-				sendEventPacket(StageType.PASS_GROUP_STAGE_5, 0);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 2000);
-				//你已通过第 %0 阶段！ / You have passed Stage %0!
-				sendMsgByRace(1400930, Race.PC_ALL, 4000);
-				scheduleSpawn(205339, 1260.1465f, 795.07495f, 358.60562f, (byte) 30);
-			break;
-			case 217568:
-				despawnNpc(npc);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 0);
-				if (isDoneStage6Round1 && getNpcs(217568).isEmpty()) {
-					sendEventPacket(StageType.START_STAGE_6_ROUND_2, 2000);
-					scheduleSpawn(217570, 1629.4642f, 154.8044f, 126f, (byte) 30, 6000);
-					scheduleSpawn(217569, 1643.7776f, 161.63562f, 126f, (byte) 46, 6000);
-					scheduleSpawn(217569, 1639.7843f, 142.09268f, 126f, (byte) 40, 6000);
-					ThreadPoolManager.getInstance().schedule(new Runnable() {
-						/**
-						 * 处理 run。
-						 * Handle run.
-						 */
-						@Override
-						public void run() {
-							scheduleSpawn(217569, 1614.6377f, 164.04999f, 126.00113f, (byte) 3);
-							scheduleSpawn(217569, 1625.8965f, 135.62509f, 126f, (byte) 30);
-							isDoneStage6Round2 = true;
-						}
-					}, 12000);
-				}
-			break;
-			case 217569:
-			case 217570:
-				despawnNpc(npc);
-				if (stageType == StageType.START_STAGE_6_ROUND_2 && isDoneStage6Round2 &&
-				    getNpcs(217569).isEmpty() &&
-					getNpcs(217570).isEmpty()) {
-					sendEventPacket(StageType.START_STAGE_6_ROUND_3, 2000);
-					//第 %0 轮开始！ / Round %0 begins!
-					sendMsgByRace(1400928, Race.PC_ALL, 4000);
-					//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-					sendMsgByRace(1400929, Race.PC_ALL, 0);
-					scheduleSpawn(217572, 1629.5837f, 138.38435f, 126f, (byte) 30, 2000);
-                    scheduleSpawn(217569, 1635.01535f, 150.01535f, 126f, (byte) 45, 2000);
-					scheduleSpawn(217569, 1638.3817f, 152.84074f, 126f, (byte) 45, 2000);
-				}
-			break;
-			case 217572:
-                despawnNpc(npc);
-				sendEventPacket(StageType.START_STAGE_6_ROUND_4, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 0);
-                scheduleSpawn(217573, 1626.7312f, 156.94821f, 126.0f, (byte) 91, 2000); //Spectral Warrior.
-				// 准备室出现了资格票箱。 / A Worthiness Ticket Box has appeared in the Ready Room.
-				sendMsgByRace(1400977, Race.PC_ALL, 1000);
-				spawn(218783, 1589.1693f, 149.36415f, 128.20398f, (byte) 0, 86); //Treasure Box.
-				spawn(218783, 1590.0830f, 153.50758f, 128.20398f, (byte) 0, 292); //Treasure Box.
-            break;
-			case 217573: //Spectral Warrior.
-                despawnNpc(npc);
-				sendEventPacket(StageType.START_BONUS_STAGE_6, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 0);
-				// 管理员阿尔米诺斯将在 30 秒后消失！ / Administrator Arminos will disappear in 30 seconds!
-				sendMsgByRace(1401016, Race.PC_ALL, 8000);
-				// 管理员阿尔米诺斯将在 10 秒后消失！ / Administrator Arminos will disappear in 10 seconds!
-				sendMsgByRace(1401017, Race.PC_ALL, 20000);
-				// 管理员阿尔米诺斯将在 5 秒后消失！ / Administrator Arminos will disappear in 5 seconds!
-				sendMsgByRace(1401018, Race.PC_ALL, 25000);
-				scheduleSpawn(217750, 1626.7312f, 156.94821f, 126.0f, (byte) 91, 2000);
-				ThreadPoolManager.getInstance().schedule(new Runnable() {
-					/**
-					 * 处理 run。
-					 * Handle run.
-					 */
-					@Override
-					public void run() {
-						if (getNpc(217750) != null) { //Administrator Arminos.
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-								/**
-								 * 处理 run。
-								 * Handle run.
-								 */
-								@Override
-								public void run() {
-									if (getNpc(217750) != null) {
-										despawnNpc(getNpc(217750));
-										sendEventPacket(StageType.PASS_GROUP_STAGE_6, 0);
-										//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-										sendMsgByRace(1400929, Race.PC_ALL, 2000);
-										//你已通过第 %0 阶段！ / You have passed Stage %0!
-										sendMsgByRace(1400930, Race.PC_ALL, 4000);
-										scheduleSpawn(205340, 1625.08f, 159.15f, 126f, (byte) 0);
-									}
-								}
-							}, 30000);
-						}
+			}
+		}
+	}
+
+	private void onFreedGeniesDeath(Npc npc) {
+		despawnNpc(npc);
+		advanceRound(StageType.START_STAGE_5_ROUND_3);
+		scheduleSpawn(281128, 1253.3123f, 789.38385f, 358.60562f, (byte) 119); //Manduri Feed.
+		scheduleSpawn(281129, 1260.2015f, 800.14886f, 358.6056f, (byte) 16); //Manduri Water Barrel.
+		scheduleSpawn(217553, 1260.0372f, 796.80334f, 358.60562f, (byte) 30, 4000);
+	}
+
+	private void onGoldenEyeMantutuDeath(Npc npc) {
+		despawnNpc(npc);
+		despawnNpcs(getNpcs(281128)); //Manduri Feed.
+		despawnNpcs(getNpcs(281129)); //Manduri Water Barrel.
+		advanceRound(StageType.START_STAGE_5_ROUND_4);
+		switch (Rnd.get(1, 2)) {
+			case 1:
+				scheduleSpawn(281111, 1246.4855f, 796.90735f, 358.6056f, (byte) 0);
+				scheduleSpawn(281110, 1259.5508f, 784.5548f, 358.60562f, (byte) 0);
+				scheduleSpawn(281112, 1276.6561f, 812.5499f, 358.60565f, (byte) 0);
+				scheduleSpawn(281322, 1243.2113f, 813.0927f, 358.60565f, (byte) 0);
+				scheduleSpawn(281109, 1272.9266f, 797.1055f, 358.60562f, (byte) 0);
+				scheduleSpawn(281113, 1275.894f, 780.51544f, 358.60565f, (byte) 0);
+				scheduleSpawn(281108, 1260.003f, 810.555f, 358.6056f, (byte) 0);
+				scheduleSpawn(281114, 1244.3293f, 780.4284f, 358.60562f, (byte) 0);
+				scheduleSpawn(217554, 1260.0372f, 796.80334f, 358.60562f, (byte) 30, 2000); //Engineer Lahulahu.
+				break;
+			case 2:
+				scheduleSpawn(217555, 1260.0372f, 796.80334f, 358.60562f, (byte) 30, 2000); //Chief Gunner Koakoa.
+				break;
+		}
+	}
+
+	private void onEngineerLahulahuDeath(Npc npc) {
+		despawnNpc(npc);
+		despawnNpc(getNpc(281108));
+		despawnNpc(getNpc(281109));
+		despawnNpc(getNpc(281110));
+		despawnNpc(getNpc(281111));
+		despawnNpc(getNpc(281112));
+		despawnNpc(getNpc(281113));
+		despawnNpc(getNpc(281114));
+		despawnNpc(getNpc(281322));
+		advanceRound(StageType.START_STAGE_5_ROUND_5);
+		scheduleSpawn(217556, 1260.0372f, 796.80334f, 358.60562f, (byte) 30, 4000);
+	}
+
+	private void onChiefGunnerKoakoaDeath(Npc npc) {
+		despawnNpc(npc);
+		despawnNpcs(getNpcs(701199));
+		advanceRound(StageType.START_STAGE_5_ROUND_5);
+		scheduleSpawn(217556, 1260.0372f, 796.80334f, 358.60562f, (byte) 30, 4000);
+	}
+
+	private void onGraveknightDeath(Npc npc) {
+		despawnNpc(npc);
+		sendMsgByRace(ROUND_STARTED_MESSAGE, Race.PC_ALL, 4000);
+		sendMsgByRace(ROUND_CLEARED_MESSAGE, Race.PC_ALL, 0);
+		if (isDoneStage6Round1 && getNpcs(217568).isEmpty()) {
+			sendEventPacket(StageType.START_STAGE_6_ROUND_2, 2000);
+			scheduleSpawn(217570, 1629.4642f, 154.8044f, 126f, (byte) 30, 6000);
+			scheduleSpawn(217569, 1643.7776f, 161.63562f, 126f, (byte) 46, 6000);
+			scheduleSpawn(217569, 1639.7843f, 142.09268f, 126f, (byte) 40, 6000);
+			ThreadPoolManager.getInstance().schedule(() -> {
+				scheduleSpawn(217569, 1614.6377f, 164.04999f, 126.00113f, (byte) 3);
+				scheduleSpawn(217569, 1625.8965f, 135.62509f, 126f, (byte) 30);
+				isDoneStage6Round2 = true;
+			}, 12000);
+		}
+	}
+
+	private void onLichWaveDeath(Npc npc) {
+		despawnNpc(npc);
+		if (stageType == StageType.START_STAGE_6_ROUND_2 && isDoneStage6Round2 &&
+		waveCleared(217569, 217570)) {
+			advanceRound(StageType.START_STAGE_6_ROUND_3);
+			scheduleSpawn(217572, 1629.5837f, 138.38435f, 126f, (byte) 30, 2000);
+			scheduleSpawn(217569, 1635.01535f, 150.01535f, 126f, (byte) 45, 2000);
+			scheduleSpawn(217569, 1638.3817f, 152.84074f, 126f, (byte) 45, 2000);
+		}
+	}
+
+	private void onEquitatusWarriorDeath(Npc npc) {
+		despawnNpc(npc);
+		advanceRound(StageType.START_STAGE_6_ROUND_4);
+		scheduleSpawn(217573, 1626.7312f, 156.94821f, 126.0f, (byte) 91, 2000); //Spectral Warrior.
+		// 准备室出现了资格票箱。 / A Worthiness Ticket Box has appeared in the Ready Room.
+		sendMsgByRace(1400977, Race.PC_ALL, 1000);
+		spawn(218783, 1589.1693f, 149.36415f, 128.20398f, (byte) 0, 86); //Treasure Box.
+		spawn(218783, 1590.0830f, 153.50758f, 128.20398f, (byte) 0, 292); //Treasure Box.
+	}
+
+	private void onSpectralWarriorDeath(Npc npc) {
+		despawnNpc(npc);
+		advanceRound(StageType.START_BONUS_STAGE_6);
+		// 管理员阿尔米诺斯将在 30 秒后消失！ / Administrator Arminos will disappear in 30 seconds!
+		sendMsgByRace(1401016, Race.PC_ALL, 8000);
+		// 管理员阿尔米诺斯将在 10 秒后消失！ / Administrator Arminos will disappear in 10 seconds!
+		sendMsgByRace(1401017, Race.PC_ALL, 20000);
+		// 管理员阿尔米诺斯将在 5 秒后消失！ / Administrator Arminos will disappear in 5 seconds!
+		sendMsgByRace(1401018, Race.PC_ALL, 25000);
+		scheduleSpawn(217750, 1626.7312f, 156.94821f, 126.0f, (byte) 91, 2000);
+		ThreadPoolManager.getInstance().schedule(() -> {
+			if (getNpc(217750) != null) { //Administrator Arminos.
+				ThreadPoolManager.getInstance().schedule(() -> {
+					if (getNpc(217750) != null) {
+						despawnNpc(getNpc(217750));
+						passStage(StageType.PASS_GROUP_STAGE_6);
+						scheduleSpawn(205340, 1625.08f, 159.15f, 126f, (byte) 0);
 					}
 				}, 30000);
-            break;
-			case 217750: //Administrator Arminos.
-				sendEventPacket(StageType.PASS_GROUP_STAGE_6, 0);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 2000);
-				//你已通过第 %0 阶段！ / You have passed Stage %0!
-				sendMsgByRace(1400930, Race.PC_ALL, 4000);
-				scheduleSpawn(205340, 1625.08f, 159.15f, 126f, (byte) 0);
-            break;
-			case 217578:
-                despawnNpc(npc);
-				sendEventPacket(StageType.START_STAGE_7_ROUND_2, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 0);
-                scheduleSpawn(217579, 1783.0873f, 796.8426f, 469.35013f, (byte) 0, 2000);
-            break;
-            case 217579:
-                despawnNpc(npc);
-				sendMsg(1400929);
-				sendEventPacket(StageType.START_STAGE_7_ROUND_3, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 0);
-                scheduleSpawn(217580, 1783.0873f, 796.8426f, 469.35013f, (byte) 0, 2000);
-            break;
-            case 217580:
-                despawnNpc(npc);
-				sendMsg(1400929);
-				sendEventPacket(StageType.START_STAGE_7_ROUND_4, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 0);
-                scheduleSpawn(217581, 1783.0873f, 796.8426f, 469.35013f, (byte) 0, 2000);
-            break;
-            case 217581:
-                despawnNpc(npc);
-				sendMsg(1400929);
-				sendEventPacket(StageType.START_STAGE_7_ROUND_5, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 0);
-                scheduleSpawn(217586, 1783.0873f, 796.8426f, 469.35013f, (byte) 0, 2000);
-            break;
-            case 217586:
-                despawnNpc(npc);
-				sendEventPacket(StageType.PASS_GROUP_STAGE_7, 0);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 2000);
-				//你已通过第 %0 阶段！ / You have passed Stage %0!
-				sendMsgByRace(1400930, Race.PC_ALL, 4000);
-                scheduleSpawn(205341, 1783.0873f, 796.8426f, 469.35013f, (byte) 0);
-				scheduleSpawn(217759, 1784.4686f, 792.8891f, 469.35013f, (byte) 0); //Empyrean Box.
-            break;
-			case 217582:
-                despawnNpc(npc);
-				sendEventPacket(StageType.START_STAGE_7_ROUND_2, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 0);
-                scheduleSpawn(217583, 1783.0873f, 796.8426f, 469.35013f, (byte) 0, 2000);
-            break;
-            case 217583:
-                despawnNpc(npc);
-				sendEventPacket(StageType.START_STAGE_7_ROUND_3, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 0);
-                scheduleSpawn(217584, 1783.0873f, 796.8426f, 469.35013f, (byte) 0, 2000);
-            break;
-            case 217584:
-                despawnNpc(npc);
-				sendEventPacket(StageType.START_STAGE_7_ROUND_4, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 0);
-                scheduleSpawn(217585, 1783.0873f, 796.8426f, 469.35013f, (byte) 0, 2000);
-            break;
-            case 217585:
-                despawnNpc(npc);
-				sendEventPacket(StageType.START_STAGE_7_ROUND_5, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 0);
-                scheduleSpawn(217587, 1783.0873f, 796.8426f, 469.35013f, (byte) 0, 2000);
-            break;
-            case 217587:
-                despawnNpc(npc);
-				sendEventPacket(StageType.PASS_GROUP_STAGE_7, 0);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 2000);
-				//你已通过第 %0 阶段！ / You have passed Stage %0!
-				sendMsgByRace(1400930, Race.PC_ALL, 4000);
-                scheduleSpawn(205341, 1783.0873f, 796.8426f, 469.35013f, (byte) 0);
-				scheduleSpawn(217759, 1784.4686f, 792.8891f, 469.35013f, (byte) 0); //Empyrean Box.
-            break;
-			case 217588: //Kromede The Corrupt.
-			case 217589: //Vile Judge Kromede.
-				despawnNpc(npc);
-				sendEventPacket(StageType.START_STAGE_8_ROUND_2, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 0);
-				scheduleSpawn(217590, 1794.9225f, 1756.2131f, 304.1f, (byte) 55, 2000);
-			break;
-			case 217590:
-				despawnNpc(npc);
-				sendEventPacket(StageType.START_STAGE_8_ROUND_3, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 0);
-				scheduleSpawn(217591, 1791.1407f, 1777.92f, 304.1f, (byte) 76, 2000);
-			break;
-			case 217591:
-				despawnNpc(npc);
-				sendEventPacket(StageType.START_STAGE_8_ROUND_4, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 0);
-				scheduleSpawn(217592, 1764.3282f, 1744.4377f, 304.1f, (byte) 80, 2000);
-			break;
-			case 217592:
-				despawnNpc(npc);
-				sendEventPacket(StageType.START_STAGE_8_ROUND_5, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 0);
-				scheduleSpawn(217593, 1786.7078f, 1757.4915f, 303.8f, (byte) 49, 2000);
-			break;
-			case 217593:
-				despawnNpc(npc);
-				sendEventPacket(StageType.PASS_GROUP_STAGE_8, 0);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 2000);
-				//你已通过第 %0 阶段！ / You have passed Stage %0!
-				sendMsgByRace(1400930, Race.PC_ALL, 4000);
-				scheduleSpawn(205342, 1776.757f , 1764.624f, 303.695f, (byte) 90);
-			break;
-			case 217594:
-				despawnNpc(npc);
-				sendEventPacket(StageType.START_STAGE_9_ROUND_2, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 0);
-				scheduleSpawn(217595, 1328.4663f, 1711.2297f, 317.6f, (byte) 44, 2000);
-			break;
-			case 217595:
-				despawnNpc(npc);
-				sendEventPacket(StageType.START_STAGE_9_ROUND_3, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 0);
-				scheduleSpawn(217596, 1311.87f, 1731.36f, 315.674f, (byte) 43, 2000);
-				scheduleSpawn(217597, 1298.89f, 1743.77f, 316.07f, (byte) 108, 2000);
-			break;
-			case 217596:
-			case 217597:
-                Npc counterpart = getNpc(npc.getNpcId() == 217596 ? 217597 : 217596);
-				if (counterpart != null && !NpcActions.isAlreadyDead(counterpart)) {
-					SkillEngine.getInstance().getSkill(counterpart, 19624, 10, counterpart).useNoAnimationSkill();
-				}
-				despawnNpc(npc);
-                if (getNpcs(217596).isEmpty() &&
-				    getNpcs(217597).isEmpty()) {
-					sendEventPacket(StageType.START_STAGE_9_ROUND_4, 2000);
-					//第 %0 轮开始！ / Round %0 begins!
-					sendMsgByRace(1400928, Race.PC_ALL, 4000);
-					//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				    sendMsgByRace(1400929, Race.PC_ALL, 0);
-                    scheduleSpawn(217598, 1311.5238f, 1755.2079f, 317.1f, (byte) 97, 2000);
-                }
-            break;
-			case 217598:
-			    despawnNpc(npc);
-				sendEventPacket(StageType.START_STAGE_9_ROUND_5, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 0);
-                scheduleSpawn(217599, 1304.2659f, 1722.2467f, 316.5f, (byte) 23, 2000);
-            break;
-            case 217599:
-                despawnNpc(npc);
-				sendEventPacket(StageType.PASS_GROUP_STAGE_9, 0);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 2000);
-				//你已通过第 %0 阶段！ / You have passed Stage %0!
-				sendMsgByRace(1400930, Race.PC_ALL, 4000);
-				scheduleSpawn(205343, 1324.5742f, 1739.683f, 316.4109f, (byte) 8, 2000);
-            break;
-			case 217600:
-			case 217601:
-			case 217602:
-                despawnNpc(npc);
-				if (getNpcs(217600).isEmpty() &&
-				    getNpcs(217601).isEmpty() &&
-					getNpcs(217602).isEmpty()) {
-                    sendEventPacket(StageType.START_STAGE_10_ROUND_2, 2000);
-					//第 %0 轮开始！ / Round %0 begins!
-				    sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				    //你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				    sendMsgByRace(1400929, Race.PC_ALL, 0);
-				    scheduleSpawn(217603, 1744.6332f, 1280.0349f, 394.3f, (byte) 9, 2000);
-				    scheduleSpawn(217604, 1756.2661f, 1305.561f, 394.3f, (byte) 97, 6000);
-					scheduleSpawn(217605, 1763.1177f, 1268.2404f, 394.3f, (byte) 22, 8000);
-				    scheduleSpawn(217606, 1765.2681f, 1306.5621f, 394.3f, (byte) 89, 10000);
-				}
-			break;
-			case 217603:
-			case 217604:
-			case 217605:
-			case 217606:
-                despawnNpc(npc);
-				if (getNpcs(217603).isEmpty() &&
-				    getNpcs(217604).isEmpty() &&
-					getNpcs(217605).isEmpty() &&
-					getNpcs(217606).isEmpty()) {
-                    sendEventPacket(StageType.START_STAGE_10_ROUND_3, 2000);
-					//第 %0 轮开始！ / Round %0 begins!
-				    sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				    //你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				    sendMsgByRace(1400929, Race.PC_ALL, 0);
-				    scheduleSpawn(700441, 1742.39f, 1289.59f, 394.237f, (byte) 9, 2000);
-			        scheduleSpawn(700441, 1782.32f, 1272.74f, 394.237f, (byte) 36, 2000);
-					scheduleSpawn(217607, 1771.2675f, 1304.7964f, 394.3f, (byte) 82, 2000);
-				}
-			break;
-			case 217607:
-                despawnNpc(npc);
-				despawnNpcs(getNpcs(700441));
-				sendEventPacket(StageType.START_STAGE_10_ROUND_4, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 0);
-                scheduleSpawn(217608, 1754.8065f, 1303.702f, 394.3f, (byte) 100, 2000);
-            break;
-			case 217608:
-			    despawnNpc(npc);
-                sendEventPacket(StageType.START_STAGE_10_ROUND_5, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 0);
-                scheduleSpawn(217609, 1765.6692f, 1288.092f, 394.3f, (byte) 30, 2000);
-            break;
-			case 217609:
-			    despawnNpc(npc);
-				sendEventPacket(StageType.PASS_GROUP_STAGE_10, 0);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 2000);
-				//你已通过第 %0 阶段！ / You have passed Stage %0!
-				sendMsgByRace(1400930, Race.PC_ALL, 4000);
-                scheduleSpawn(205344, 1764.6368f, 1288.831f, 394.23755f, (byte) 77);
-            break;
+			}
+		}, 30000);
+	}
+
+	private void onArminosDeath() {
+		passStage(StageType.PASS_GROUP_STAGE_6);
+		scheduleSpawn(205340, 1625.08f, 159.15f, 126f, (byte) 0);
+	}
+
+	private void onStageSevenInstructorDeath(Npc npc) {
+		despawnNpc(npc);
+		passStage(StageType.PASS_GROUP_STAGE_7);
+		scheduleSpawn(205341, 1783.0873f, 796.8426f, 469.35013f, (byte) 0);
+		scheduleSpawn(217759, 1784.4686f, 792.8891f, 469.35013f, (byte) 0); //Empyrean Box.
+	}
+
+	private void onKromedeDeath(Npc npc) {
+		despawnNpc(npc);
+		advanceRound(StageType.START_STAGE_8_ROUND_2);
+		scheduleSpawn(217590, 1794.9225f, 1756.2131f, 304.1f, (byte) 55, 2000);
+	}
+
+	private void onQueenAlukinaDeath(Npc npc) {
+		despawnNpc(npc);
+		advanceRound(StageType.START_STAGE_8_ROUND_3);
+		scheduleSpawn(217591, 1791.1407f, 1777.92f, 304.1f, (byte) 76, 2000);
+	}
+
+	private void onBollvigDeath(Npc npc) {
+		despawnNpc(npc);
+		advanceRound(StageType.START_STAGE_8_ROUND_4);
+		scheduleSpawn(217592, 1764.3282f, 1744.4377f, 304.1f, (byte) 80, 2000);
+	}
+
+	private void onRM138CDeath(Npc npc) {
+		despawnNpc(npc);
+		advanceRound(StageType.START_STAGE_8_ROUND_5);
+		scheduleSpawn(217593, 1786.7078f, 1757.4915f, 303.8f, (byte) 49, 2000);
+	}
+
+	private void onRM1337CDeath(Npc npc) {
+		despawnNpc(npc);
+		passStage(StageType.PASS_GROUP_STAGE_8);
+		scheduleSpawn(205342, 1776.757f , 1764.624f, 303.695f, (byte) 90);
+	}
+
+	private void onCrabNorrisDeath(Npc npc) {
+		despawnNpc(npc);
+		advanceRound(StageType.START_STAGE_9_ROUND_2);
+		scheduleSpawn(217595, 1328.4663f, 1711.2297f, 317.6f, (byte) 44, 2000);
+	}
+
+	private void onKingConsierdDeath(Npc npc) {
+		despawnNpc(npc);
+		advanceRound(StageType.START_STAGE_9_ROUND_3);
+		scheduleSpawn(217596, 1311.87f, 1731.36f, 315.674f, (byte) 43, 2000);
+		scheduleSpawn(217597, 1298.89f, 1743.77f, 316.07f, (byte) 108, 2000);
+	}
+
+	private void onTakunPairDeath(Npc npc) {
+		Npc counterpart = getNpc(npc.getNpcId() == 217596 ? 217597: 217596);
+		if (counterpart != null && !NpcActions.isAlreadyDead(counterpart)) {
+			SkillEngine.getInstance().getSkill(counterpart, 19624, 10, counterpart).useNoAnimationSkill();
 		}
+		despawnNpc(npc);
+		if (waveCleared(217596, 217597)) {
+			advanceRound(StageType.START_STAGE_9_ROUND_4);
+			scheduleSpawn(217598, 1311.5238f, 1755.2079f, 317.1f, (byte) 97, 2000);
+		}
+	}
+
+	private void onAndreDeath(Npc npc) {
+		despawnNpc(npc);
+		advanceRound(StageType.START_STAGE_9_ROUND_5);
+		scheduleSpawn(217599, 1304.2659f, 1722.2467f, 316.5f, (byte) 23, 2000);
+	}
+
+	private void onKamaraDeath(Npc npc) {
+		despawnNpc(npc);
+		passStage(StageType.PASS_GROUP_STAGE_9);
+		scheduleSpawn(205343, 1324.5742f, 1739.683f, 316.4109f, (byte) 8, 2000);
+	}
+
+	private void onAnuhartScourgesDeath(Npc npc) {
+		despawnNpc(npc);
+		if (waveCleared(217600, 217601, 217602)) {
+			advanceRound(StageType.START_STAGE_10_ROUND_2);
+			scheduleSpawn(217603, 1744.6332f, 1280.0349f, 394.3f, (byte) 9, 2000);
+			scheduleSpawn(217604, 1756.2661f, 1305.561f, 394.3f, (byte) 97, 6000);
+			scheduleSpawn(217605, 1763.1177f, 1268.2404f, 394.3f, (byte) 22, 8000);
+			scheduleSpawn(217606, 1765.2681f, 1306.5621f, 394.3f, (byte) 89, 10000);
+		}
+	}
+
+	private void onAnuhartVindicatorsDeath(Npc npc) {
+		despawnNpc(npc);
+		if (waveCleared(217603, 217604, 217605, 217606)) {
+			advanceRound(StageType.START_STAGE_10_ROUND_3);
+			scheduleSpawn(700441, 1742.39f, 1289.59f, 394.237f, (byte) 9, 2000);
+			scheduleSpawn(700441, 1782.32f, 1272.74f, 394.237f, (byte) 36, 2000);
+			scheduleSpawn(217607, 1771.2675f, 1304.7964f, 394.3f, (byte) 82, 2000);
+		}
+	}
+
+	private void onMarabataDeath(Npc npc) {
+		despawnNpc(npc);
+		despawnNpcs(getNpcs(700441));
+		advanceRound(StageType.START_STAGE_10_ROUND_4);
+		scheduleSpawn(217608, 1754.8065f, 1303.702f, 394.3f, (byte) 100, 2000);
+	}
+
+	private void onTahabataDeath(Npc npc) {
+		despawnNpc(npc);
+		advanceRound(StageType.START_STAGE_10_ROUND_5);
+		scheduleSpawn(217609, 1765.6692f, 1288.092f, 394.3f, (byte) 30, 2000);
+	}
+
+	private void onVanktristDeath(Npc npc) {
+		despawnNpc(npc);
+		passStage(StageType.PASS_GROUP_STAGE_10);
+		scheduleSpawn(205344, 1764.6368f, 1288.831f, 394.23755f, (byte) 77);
 	}
 
 	private void startBonusStage3() {
@@ -1573,11 +1013,7 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance
 										despawnNpc(getNpc(217742));
 										despawnNpc(getNpc(217743));
 										despawnNpc(getNpc(217744)); //Administrator Arminos.
-										sendEventPacket(StageType.PASS_GROUP_STAGE_3, 0);
-										//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-										sendMsgByRace(1400929, Race.PC_ALL, 2000);
-										//你已通过第 %0 阶段！ / You have passed Stage %0!
-										sendMsgByRace(1400930, Race.PC_ALL, 4000);
+										passStage(StageType.PASS_GROUP_STAGE_3);
 										// 准备室出现了资格票箱。 / A Worthiness Ticket Box has appeared in the Ready Room.
 										sendMsgByRace(1400976, Race.PC_ALL, 6000);
 										scheduleSpawn(205331, 345.25f, 349.24f, 96.09097f, (byte) 0);
@@ -1593,8 +1029,8 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance
 	}
 
 	private void startBonusStage4() {
-		//第 %0 轮开始！ / Round %0 begins!
-		sendMsgByRace(1400928, Race.PC_ALL, 3000);
+
+		sendMsgByRace(ROUND_STARTED_MESSAGE, Race.PC_ALL, 3000);
 		scheduleSpawn(217778, 346.2f, 366.85f, 96.55f, (byte) 1);
 		scheduleSpawn(217747, 346.2204f, 367.52002f, 96.090904f, (byte) 60, 3000);
 		scheduleSpawn(217747, 346.2204f, 367.52002f, 96.090904f, (byte) 60, 6000);
@@ -1643,11 +1079,7 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance
 				despawnNpcs(getNpcs(217748));
 				despawnNpc(getNpc(217749)); //Administrator Arminos.
 				despawnNpc(getNpc(217778)); //Gate.
-				sendEventPacket(StageType.PASS_GROUP_STAGE_4, 0);
-				//你已清除第 %0 轮全部敌人。 / You have eliminated all enemies in Round %0.
-				sendMsgByRace(1400929, Race.PC_ALL, 2000);
-				//你已通过第 %0 阶段！ / You have passed Stage %0!
-				sendMsgByRace(1400930, Race.PC_ALL, 4000);
+				passStage(StageType.PASS_GROUP_STAGE_4);
 				scheduleSpawn(205338, 345.25f, 349.24f, 96.09097f, (byte) 0);
 			}
 		}, 102000);
@@ -1656,7 +1088,7 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance
 	private void startStage4Round4_1() {
 		List<Npc> round = new ArrayList<>();
 		round.add(scheduleSpawn(217508, 334.06754f, 339.84393f, 96.09091f, (byte) 0));
-		empyreanStage.add(new EmpyreanStage(round));
+		spawnedWaves.add(new SpawnedWave(round));
 		ThreadPoolManager.getInstance().schedule(new Runnable() {
 			/**
 			 * 处理 run。
@@ -1667,15 +1099,15 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance
 				List<Npc> round1 = new ArrayList<>();
 				round1.add(scheduleSpawn(217506, 342.12405f, 364.4922f, 96.09093f, (byte) 0));
 				round1.add(scheduleSpawn(217507, 344.4953f, 365.14444f, 96.09092f, (byte) 0));
-				empyreanStage.add(new EmpyreanStage(round1));
+				spawnedWaves.add(new SpawnedWave(round1));
 			}
 		}, 5000);
 	}
 
 	private void startStage4Round3() {
 		sendEventPacket(StageType.START_STAGE_4_ROUND_3, 2000);
-		//第 %0 轮开始！ / Round %0 begins!
-		sendMsgByRace(1400928, Race.PC_ALL, 4000);
+
+		sendMsgByRace(ROUND_STARTED_MESSAGE, Race.PC_ALL, 4000);
 		scheduleSpawn(217563, 339.70975f, 333.54272f, 96.090904f, (byte) 20, 6000);
 		scheduleSpawn(217564, 342.92892f, 333.43994f, 96.09092f, (byte) 18, 6000);
 		scheduleSpawn(217565, 341.55396f, 330.70847f, 96.09093f, (byte) 23, 16000);
@@ -1689,15 +1121,15 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance
 				List<Npc> round = new ArrayList<>();
 				round.add(scheduleSpawn(217566, 362.87164f, 357.87164f, 96.091125f, (byte) 73));
 				round.add(scheduleSpawn(217563, 359.1135f, 359.6953f, 96.091125f, (byte) 80));
-				empyreanStage.add(new EmpyreanStage(round));
+				spawnedWaves.add(new SpawnedWave(round));
 			}
 		}, 43000);
 	}
 
 	private void startStage2Round2() {
 		sendEventPacket(StageType.START_STAGE_2_ROUND_2, 2000);
-		//第 %0 轮开始！ / Round %0 begins!
-		sendMsgByRace(1400928, Race.PC_ALL, 4000);
+
+		sendMsgByRace(ROUND_STARTED_MESSAGE, Race.PC_ALL, 4000);
 		scheduleSpawn(217502, 328.78433f, 348.77353f, 96.09092f, (byte) 0, 2000);
 		scheduleSpawn(217508, 329.01874f, 343.79257f, 96.09092f, (byte) 0, 2000);
 		scheduleSpawn(217507, 329.2849f, 355.2314f, 96.090935f, (byte) 0, 2000);
@@ -1705,8 +1137,8 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance
 	}
 
 	private void startStage2Round3() {
-		//第 %0 轮开始！ / Round %0 begins!
-		sendMsgByRace(1400928, Race.PC_ALL, 4000);
+
+		sendMsgByRace(ROUND_STARTED_MESSAGE, Race.PC_ALL, 4000);
 		sendEventPacket(StageType.START_STAGE_2_ROUND_3, 2000);
 		switch (Rnd.get(1, 2)) {
 		    case 1:
@@ -1719,8 +1151,8 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance
 	}
 
 	private void startStage2Round5() {
-		//第 %0 轮开始！ / Round %0 begins!
-		sendMsgByRace(1400928, Race.PC_ALL, 4000);
+
+		sendMsgByRace(ROUND_STARTED_MESSAGE, Race.PC_ALL, 4000);
 		sendEventPacket(StageType.START_STAGE_2_ROUND_5, 2000);
 		switch (Rnd.get(1, 2)) {
 		    case 1:
@@ -1759,7 +1191,7 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance
 	public void onInstanceDestroy() {
 		super.onInstanceDestroy();
 		npcs.clear();
-		empyreanStage.clear();
+		spawnedWaves.clear();
 	}
 
 	/**
@@ -1772,22 +1204,21 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance
 	public boolean onReviveEvent(final Player player) {
 		super.onReviveEvent(player);
 		moveToReadyRoom(player);
-		instance.doOnAllPlayers(member -> {
-			if (player.getObjectId() == member.getObjectId()) {
-				// 你训练失败，已被送往准备室。 / You failed the training and have been sent to the Ready Room.
-				PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(1400932));
-			} else {
-				// “玩家名”训练失败，已被送往准备室。 / "Player Name" failed the training and has been sent to the Ready Room.
-				PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(1400933, player.getName()));
-			}
-		});
+		instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member, readyRoomMessage(player, member)));
 		return true;
 	}
 
-	private EmpyreanStage getEmpyreanStage(Npc npc) {
-		for (EmpyreanStage es: empyreanStage) {
-			if (es.npcs.contains(npc)) {
-				return es;
+	static SM_SYSTEM_MESSAGE readyRoomMessage(Player player, Player recipient) {
+		if (Objects.equals(player.getObjectId(), recipient.getObjectId())) {
+			return SM_SYSTEM_MESSAGE.STR_MSG_INSTANCE_MOVE_BIRTHAREA_ME_IDARENA;
+		}
+		return SM_SYSTEM_MESSAGE.STR_MSG_INSTANCE_MOVE_BIRTHAREA_FRIENDLY_IDARENA(player.getName());
+	}
+
+	private SpawnedWave findSpawnedWave(Npc npc) {
+		for (SpawnedWave wave : spawnedWaves) {
+			if (wave.npcs.contains(npc)) {
+				return wave;
 			}
 		}
 		return null;
@@ -1803,8 +1234,8 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance
 		switch (type) {
 			case START_STAGE_1_ELEVATOR:
 				sendEventPacket(type, 0);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
+
+				sendMsgByRace(ROUND_STARTED_MESSAGE, Race.PC_ALL, 4000);
 				stage = 1;
 				scheduleSpawn(799573, 384.51f, 352.61078f, 96.747635f, (byte) 83);
 				switch (Rnd.get(1, 2)) {
@@ -1829,8 +1260,8 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance
 				despawnNpcs(getNpcs(217756)); //Worthiness Ticket Box.
 				stage = 2;
 				sendEventPacket(StageType.START_STAGE_2_ROUND_1, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
+
+				sendMsgByRace(ROUND_STARTED_MESSAGE, Race.PC_ALL, 4000);
 				scheduleSpawn(217503, 325.71194f, 352.81027f, 96.09092f, (byte) 0, 2000);
 				scheduleSpawn(217502, 325.78696f, 346.07263f, 96.090904f, (byte) 0, 3000);
 				scheduleSpawn(217504, 325.06122f, 349.4784f, 96.090904f, (byte) 0, 4000);
@@ -1841,8 +1272,8 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance
 				despawnNpcs(getNpcs(799569));
 				stage = 3;
 				sendEventPacket(StageType.START_STAGE_3_ROUND_1, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
+
+				sendMsgByRace(ROUND_STARTED_MESSAGE, Race.PC_ALL, 4000);
 				scheduleSpawn(217512, 344.23056f, 347.89594f, 96.09096f, (byte) 0, 3000);
 				scheduleSpawn(217513, 341.09082f, 337.95187f, 96.09097f, (byte) 0, 3000);
 				scheduleSpawn(217512, 342.06656f, 361.16135f, 96.090935f, (byte) 0, 3000);
@@ -1872,8 +1303,8 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance
 				sendEventPacket(type, 0);
 				despawnNpc(getNpc(217735));
 				sendEventPacket(StageType.START_STAGE_4_ROUND_1, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
+
+				sendMsgByRace(ROUND_STARTED_MESSAGE, Race.PC_ALL, 4000);
 				stage = 4;
 				scheduleSpawn(217557, 328.88104f, 349.55392f, 96.090904f, (byte) 0, 3000);
 				scheduleSpawn(217559, 328.38922f, 342.39066f, 96.09091f, (byte) 5, 3000);
@@ -1888,8 +1319,8 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance
 			break;
 			// 第 5 阶段【阿佐图兰版本】 / Stage 5 [Azoturan Version]
 			case START_AZOTURAN_STAGE_5_ROUND_1:
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
+
+				sendMsgByRace(ROUND_STARTED_MESSAGE, Race.PC_ALL, 4000);
 				sendEventPacket(type, 2000);
 				scheduleSpawn(217529, 1263.1987f, 778.4129f, 358.6056f, (byte) 30, 2000);
                 scheduleSpawn(217529, 1260.1381f, 778.84644f, 358.60562f, (byte) 30, 2000);
@@ -1897,8 +1328,8 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance
 			break;
 			// 第 5 阶段【钢耙版本】 / Stage 5 [Steel Rake Version]
 			case START_STEEL_RAKE_STAGE_5_ROUND_1:
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
+
+				sendMsgByRace(ROUND_STARTED_MESSAGE, Race.PC_ALL, 4000);
 				sendEventPacket(type, 2000);
 				scheduleSpawn(217549, 1263.1987f, 778.4129f, 358.6056f, (byte) 30, 2000);
                 scheduleSpawn(217548, 1260.1381f, 778.84644f, 358.60562f, (byte) 30, 2000);
@@ -1913,8 +1344,8 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance
 			break;
 			case START_STAGE_6_ROUND_1:
 				sendEventPacket(type, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
+
+				sendMsgByRace(ROUND_STARTED_MESSAGE, Race.PC_ALL, 4000);
 				scheduleSpawn(217568, 1636.7102f, 166.87984f, 126f, (byte) 60, 2000);
                 scheduleSpawn(217568, 1619.4432f, 153.83188f, 126f, (byte) 60, 2000);
                 scheduleSpawn(217568, 1636.6416f, 164.15344f, 126f, (byte) 60, 2000);
@@ -1940,8 +1371,8 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance
 			break;
 			case START_STAGE_7_ROUND_1:
 				sendEventPacket(type, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
+
+				sendMsgByRace(ROUND_STARTED_MESSAGE, Race.PC_ALL, 4000);
 			break;
 			case START_STAGE_8:
 				stage = 8;
@@ -1952,8 +1383,8 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance
 			break;
 			case START_STAGE_8_ROUND_1:
 				sendEventPacket(type, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
+
+				sendMsgByRace(ROUND_STARTED_MESSAGE, Race.PC_ALL, 4000);
 				switch (Rnd.get(1, 2)) {
 				    case 1:
 					    scheduleSpawn(217588, 1758.1841f, 1770.473f, 303.7f, (byte) 107, 2000); //Kromede The Corrupt.
@@ -1972,8 +1403,8 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance
 			break;
 			case START_STAGE_9_ROUND_1:
 				sendEventPacket(type, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
+
+				sendMsgByRace(ROUND_STARTED_MESSAGE, Race.PC_ALL, 4000);
 				scheduleSpawn(217594, 1282.5399f, 1755.8711f, 317.4f, (byte) 105, 2000);
 			break;
 			case START_STAGE_10:
@@ -1985,8 +1416,8 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance
             break;
 			case START_STAGE_10_ROUND_1:
                 sendEventPacket(type, 2000);
-				//第 %0 轮开始！ / Round %0 begins!
-				sendMsgByRace(1400928, Race.PC_ALL, 4000);
+
+				sendMsgByRace(ROUND_STARTED_MESSAGE, Race.PC_ALL, 4000);
                 scheduleSpawn(217600, 1771.213f, 1302.0781f, 394.3f, (byte) 82, 2000);
                 scheduleSpawn(217601, 1774.4563f, 1302.1516f, 394.3f, (byte) 82, 2000);
                 scheduleSpawn(217602, 1765.1488f, 1305.1216f, 394.3f, (byte) 84, 2000);

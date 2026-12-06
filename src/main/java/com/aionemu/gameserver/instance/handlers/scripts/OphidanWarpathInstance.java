@@ -1,47 +1,29 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
-
-
-
-import com.aionemu.gameserver.configs.main.GroupConfig;
-import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
+import com.aionemu.gameserver.instance.handlers.FactionBattlefieldInstance;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
-import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.Race;
-import com.aionemu.gameserver.model.actions.PlayerActions;
-import com.aionemu.gameserver.model.drop.DropItem;
-import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.model.gameobjects.player.RewardType;
 import com.aionemu.gameserver.model.instance.InstanceScoreType;
 import com.aionemu.gameserver.model.instance.instancereward.EngulfedOphidanBridgeReward;
-import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
 import com.aionemu.gameserver.model.instance.playerreward.EngulfedOphidanBridgePlayerReward;
-import com.aionemu.gameserver.model.instance.playerreward.InstancePlayerReward;
 import com.aionemu.gameserver.model.items.storage.Storage;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_INSTANCE_SCORE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
-import com.aionemu.gameserver.services.AutoGroupService;
-import com.aionemu.gameserver.services.abyss.AbyssPointsService;
-import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.services.item.ItemService;
-import com.aionemu.gameserver.services.player.PlayerReviveService;
 import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.skillengine.SkillEngine;
-import com.aionemu.gameserver.utils.MathUtil;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 import com.aionemu.gameserver.world.zone.ZoneInstance;
 import com.aionemu.gameserver.world.zone.ZoneName;
-import org.apache.commons.lang3.mutable.MutableInt;
 
 import java.util.ArrayList;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -53,11 +35,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 
 @InstanceID(301670000)
-public class OphidanWarpathInstance extends GeneralInstanceHandler {
-	/**
-	 * 副本时间戳 / instance timestamp
-	 */
-	private long instanceTime;
+public class OphidanWarpathInstance extends FactionBattlefieldInstance {
 	/**
 	 * 能量发生器 / power generator
 	 */
@@ -71,10 +49,6 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 	 */
 	protected EngulfedOphidanBridgeReward engulfedOphidanBridgeReward;
 	/**
-	 * 败方倍率 / losing-group multiplier
-	 */
-	private float loosingGroupMultiplier = 1;
-	/**
 	 * 副本是否已开始 / whether the instance started
 	 */
 	protected AtomicBoolean isInstanceStarted = new AtomicBoolean(false);
@@ -82,6 +56,11 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 	 * warpath 任务 / warpath task
 	 */
 	private final List<Future<?>> warpathTask = new ArrayList<>();
+
+	public OphidanWarpathInstance() {
+		super(Duration.ofMinutes(20));
+	}
+
 	/**
 	 * 登记延迟任务，供实例销毁时统一取消。
 	 * Registers delayed tasks so instance teardown can cancel them.
@@ -103,26 +82,26 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 		return engulfedOphidanBridgeReward.containPlayer(object);
 	}
 
-	/**
-	 * NPC 掉落表注册时处理。
-	 * Handle NPC drop-table registration.
-	 *
-	 * @param npc NPC / npc
-	 */
-	@Override
-	public void onDropRegistered(Npc npc) {
-		Set<DropItem> dropItems = DropRegistrationService.getInstance().getCurrentDropMap().get(npc.getObjectId());
-		int npcId = npc.getNpcId();
-	}
-
 	private void removeItems(Player player) {
 		Storage storage = player.getInventory();
 		storage.decreaseByItemId(0, storage.getItemCountByItemId(0));
 	}
 
 	protected void startInstanceTask() {
-		instanceTime = System.currentTimeMillis();
-		engulfedOphidanBridgeReward.setInstanceStartTime();
+		scheduleBattleStart(() -> {
+			openBattlefield();
+			// 贝里特拉能量发生器几乎充满。 / The Beritra Power Generator is almost completely charged.
+			sendMsgByRace(1403624, Race.PC_ALL, 20000);
+			beginBattle();
+			sp(806391, 589.974180f, 407.85278f, 610.20313f, (byte) 0, 3); //North Idle Power Generator.
+			sp(806392, 605.049130f, 553.60150f, 591.49310f, (byte) 0, 42); //South Idle Power Generator.
+			sp(833935, 589.974180f, 407.85278f, 610.20313f, (byte) 0, 3); //Beritra Army Power Generator.
+			sp(833936, 605.049130f, 553.60150f, 591.49310f, (byte) 0, 42); //Beritra Army Power Generator.
+			sp(806272, 758.85846f, 566.28235f, 577.43921f, (byte) 0, 2); //Southern Cave Teleporter.
+			sp(806273, 314.84390f, 489.72495f, 597.13184f, (byte) 0, 32); //Northern Cave Teleporter.
+			sp(806274, 586.42255f, 477.52847f, 620.75189f, (byte) 0, 155); //Cave Teleport Statue.
+			sp(806275, 617.93579f, 508.27386f, 592.09863f, (byte) 0, 156); //Cave Teleport Statue.
+		});
 		warpathTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
 			/**
 			 * 处理 run。
@@ -130,35 +109,7 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				if (!engulfedOphidanBridgeReward.isRewarded()) {
-					openFirstDoors();
-					// 成员招募窗口已过，无法再招募成员。 / The member recruitment window has passed. You cannot recruit any more members.
-					sendMsgByRace(1401181, Race.PC_ALL, 5000);
-					// 贝里特拉能量发生器几乎充满。 / The Beritra Power Generator is almost completely charged.
-					sendMsgByRace(1403624, Race.PC_ALL, 20000);
-					engulfedOphidanBridgeReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
-					startInstancePacket();
-					engulfedOphidanBridgeReward.sendPacket(4, null);
-					sp(806391, 589.974180f, 407.85278f, 610.20313f, (byte) 0, 3); //North Idle Power Generator.
-					sp(806392, 605.049130f, 553.60150f, 591.49310f, (byte) 0, 42); //South Idle Power Generator.
-					sp(833935, 589.974180f, 407.85278f, 610.20313f, (byte) 0, 3); //Beritra Army Power Generator.
-					sp(833936, 605.049130f, 553.60150f, 591.49310f, (byte) 0, 42); //Beritra Army Power Generator.
-					sp(806272, 758.85846f, 566.28235f, 577.43921f, (byte) 0, 2); //Southern Cave Teleporter.
-					sp(806273, 314.84390f, 489.72495f, 597.13184f, (byte) 0, 32); //Northern Cave Teleporter.
-					sp(806274, 586.42255f, 477.52847f, 620.75189f, (byte) 0, 155); //Cave Teleport Statue.
-					sp(806275, 617.93579f, 508.27386f, 592.09863f, (byte) 0, 156); //Cave Teleport Statue.
-				}
-			}
-		}, 90000)); //...1 Minutes 30s
-		warpathTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				sendPacket(false);
-				engulfedOphidanBridgeReward.sendPacket(4, null);
+				refreshScores();
 				// 天族现已拥有封印的雷安遗物。 / The Elyos now own the Sealed Reian Relic.
 				sendMsgByRace(1403561, Race.PC_ALL, 0);
 				spawnChestPartElyos();
@@ -172,8 +123,7 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				sendPacket(false);
-				engulfedOphidanBridgeReward.sendPacket(4, null);
+				refreshScores();
 				// 魔族现已控制封印的雷安遗物。 / The Asmodians now control the Sealed Reian Relic.
 				sendMsgByRace(1403560, Race.PC_ALL, 0);
 				spawnChestPartAsmodians();
@@ -187,8 +137,7 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				sendPacket(false);
-				engulfedOphidanBridgeReward.sendPacket(4, null);
+				refreshScores();
 				// 天族现已拥有封印的雷安遗物。 / The Elyos now own the Sealed Reian Relic.
 				sendMsgByRace(1403561, Race.PC_ALL, 0);
 				spawnChestPartElyos();
@@ -202,8 +151,7 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				sendPacket(false);
-				engulfedOphidanBridgeReward.sendPacket(4, null);
+				refreshScores();
 				// 魔族现已控制封印的雷安遗物。 / The Asmodians now control the Sealed Reian Relic.
 				sendMsgByRace(1403560, Race.PC_ALL, 0);
 				spawnChestPartAsmodians();
@@ -217,8 +165,7 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				sendPacket(false);
-				engulfedOphidanBridgeReward.sendPacket(4, null);
+				refreshScores();
 				// 天族现已拥有封印的雷安遗物。 / The Elyos now own the Sealed Reian Relic.
 				sendMsgByRace(1403561, Race.PC_ALL, 0);
 				spawnChestPartElyos();
@@ -232,8 +179,7 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				sendPacket(false);
-				engulfedOphidanBridgeReward.sendPacket(4, null);
+				refreshScores();
 				// 魔族现已控制封印的雷安遗物。 / The Asmodians now control the Sealed Reian Relic.
 				sendMsgByRace(1403560, Race.PC_ALL, 0);
 				spawnChestPartAsmodians();
@@ -247,8 +193,7 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				sendPacket(false);
-				engulfedOphidanBridgeReward.sendPacket(4, null);
+				refreshScores();
 				// 天族现已拥有封印的雷安遗物。 / The Elyos now own the Sealed Reian Relic.
 				sendMsgByRace(1403561, Race.PC_ALL, 0);
 				spawnChestPartElyos();
@@ -262,8 +207,7 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				sendPacket(false);
-				engulfedOphidanBridgeReward.sendPacket(4, null);
+					refreshScores();
 				// 魔族现已控制封印的雷安遗物。 / The Asmodians now control the Sealed Reian Relic.
 				sendMsgByRace(1403560, Race.PC_ALL, 0);
 				spawnChestPartAsmodians();
@@ -277,8 +221,7 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				sendPacket(false);
-				engulfedOphidanBridgeReward.sendPacket(4, null);
+					refreshScores();
 				// 天族现已拥有封印的雷安遗物。 / The Elyos now own the Sealed Reian Relic.
 				sendMsgByRace(1403561, Race.PC_ALL, 0);
 				spawnChestPartElyos();
@@ -292,8 +235,7 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				sendPacket(false);
-				engulfedOphidanBridgeReward.sendPacket(4, null);
+					refreshScores();
 				// 魔族现已控制封印的雷安遗物。 / The Asmodians now control the Sealed Reian Relic.
 				sendMsgByRace(1403560, Race.PC_ALL, 0);
 				spawnChestPartAsmodians();
@@ -307,8 +249,7 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				sendPacket(false);
-				engulfedOphidanBridgeReward.sendPacket(4, null);
+					refreshScores();
 				// 天族现已拥有封印的雷安遗物。 / The Elyos now own the Sealed Reian Relic.
 				sendMsgByRace(1403561, Race.PC_ALL, 0);
 				spawnChestPartElyos();
@@ -322,8 +263,7 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				sendPacket(false);
-				engulfedOphidanBridgeReward.sendPacket(4, null);
+					refreshScores();
 				// 魔族现已控制封印的雷安遗物。 / The Asmodians now control the Sealed Reian Relic.
 				sendMsgByRace(1403560, Race.PC_ALL, 0);
 				spawnChestPartAsmodians();
@@ -337,8 +277,7 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				sendPacket(false);
-				engulfedOphidanBridgeReward.sendPacket(4, null);
+					refreshScores();
 				// 天族现已拥有封印的雷安遗物。 / The Elyos now own the Sealed Reian Relic.
 				sendMsgByRace(1403561, Race.PC_ALL, 0);
 				spawnChestPartElyos();
@@ -352,8 +291,7 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				sendPacket(false);
-				engulfedOphidanBridgeReward.sendPacket(4, null);
+					refreshScores();
 				// 魔族现已控制封印的雷安遗物。 / The Asmodians now control the Sealed Reian Relic.
 				sendMsgByRace(1403560, Race.PC_ALL, 0);
 				spawnChestPartAsmodians();
@@ -367,8 +305,7 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				sendPacket(false);
-				engulfedOphidanBridgeReward.sendPacket(4, null);
+					refreshScores();
 				// 天族现已拥有封印的雷安遗物。 / The Elyos now own the Sealed Reian Relic.
 				sendMsgByRace(1403561, Race.PC_ALL, 0);
 				spawnChestPartElyos();
@@ -382,8 +319,7 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				sendPacket(false);
-				engulfedOphidanBridgeReward.sendPacket(4, null);
+					refreshScores();
 				// 魔族现已控制封印的雷安遗物。 / The Asmodians now control the Sealed Reian Relic.
 				sendMsgByRace(1403560, Race.PC_ALL, 0);
 				spawnChestPartAsmodians();
@@ -397,8 +333,7 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				sendPacket(false);
-				engulfedOphidanBridgeReward.sendPacket(4, null);
+					refreshScores();
 				// 天族现已拥有封印的雷安遗物。 / The Elyos now own the Sealed Reian Relic.
 				sendMsgByRace(1403561, Race.PC_ALL, 0);
 				spawnChestPartElyos();
@@ -412,8 +347,7 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				sendPacket(false);
-				engulfedOphidanBridgeReward.sendPacket(4, null);
+					refreshScores();
 				// 魔族现已控制封印的雷安遗物。 / The Asmodians now control the Sealed Reian Relic.
 				sendMsgByRace(1403560, Race.PC_ALL, 0);
 				spawnChestPartAsmodians();
@@ -595,8 +529,9 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 		spawn(833961, 582.88556f, 481.7509f, 620.74567f, (byte) 84);
 	}
 
+	@Override
 	protected void stopInstance(Race race) {
-		stopInstanceTask();
+		cancelScheduledTasks(warpathTask);
 		engulfedOphidanBridgeReward.setWinnerRace(race);
 		engulfedOphidanBridgeReward.setInstanceScoreType(InstanceScoreType.END_PROGRESS);
 		reward();
@@ -614,42 +549,7 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 		if (!containPlayer(player.getObjectId())) {
 			engulfedOphidanBridgeReward.regPlayerReward(player);
 		}
-		sendEnterPacket(player);
-	}
-
-	private void sendEnterPacket(final Player player) {
-		instance.doOnAllPlayers(opponent -> {
-			if (player.getRace() != opponent.getRace()) {
-				PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(11, getTime2(), getInstanceReward(), player.getObjectId()));
-				PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(11, getTime2(), getInstanceReward(), opponent.getObjectId()));
-				PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(3, getTime2(), getInstanceReward(), player.getObjectId()));
-			} else {
-				PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(11, getTime2(), getInstanceReward(), opponent.getObjectId()));
-				if (player.getObjectId() != opponent.getObjectId()) {
-					PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(3, getTime2(), getInstanceReward(), player.getObjectId(), 20, 0));
-				}
-			}
-		});
-		sendPacket(true);
-		sendPacket(false);
-		PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(4, getTime2(), getInstanceReward(), player.getObjectId(), 20, 0));
-	}
-
-	private void startInstancePacket() {
-		instance.doOnAllPlayers(member -> {
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(7, getTime2(), engulfedOphidanBridgeReward, instance.getPlayersInside(), true));
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(3, getTime2(), engulfedOphidanBridgeReward, member.getObjectId(), 0, 0));
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(7, getTime2(), engulfedOphidanBridgeReward, instance.getPlayersInside(), true));
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(11, getTime2(), getInstanceReward(), member.getObjectId()));
-		});
-	}
-
-	private void sendPacket(boolean isObjects) {
-		if (isObjects) {
-			instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(6, getTime2(), engulfedOphidanBridgeReward, instance.getPlayersInside(), true)));
-		} else {
-			instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(7, getTime2(), engulfedOphidanBridgeReward, instance.getPlayersInside(), true)));
-		}
+		sendBattlefieldEntry(player);
 	}
 
 	/**
@@ -668,192 +568,22 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 	}
 
 	protected void reward() {
-		int ElyosPvPKills = getPvpKillsByRace(Race.ELYOS).intValue();
-		int ElyosPoints = getPointsByRace(Race.ELYOS).intValue();
-		int AsmoPvPKills = getPvpKillsByRace(Race.ASMODIANS).intValue();
-		int AsmoPoints = getPointsByRace(Race.ASMODIANS).intValue();
-		for (Player player : instance.getPlayersInside()) {
-			if (PlayerActions.isAlreadyDead(player)) {
-				PlayerReviveService.duelRevive(player);
-			}
-			EngulfedOphidanBridgePlayerReward playerReward = engulfedOphidanBridgeReward.getPlayerReward(player.getObjectId());
-			int abyssPoint = 3163;
-			int gloryPoint = 150;
-			int expPoint = 10000;
-			playerReward.setRewardAp(abyssPoint);
-			playerReward.setRewardGp(gloryPoint);
-			playerReward.setRewardExp(expPoint);
-			if (player.getRace().equals(engulfedOphidanBridgeReward.getWinnerRace())) {
-				abyssPoint += engulfedOphidanBridgeReward.AbyssReward(true, true);
-				gloryPoint += engulfedOphidanBridgeReward.GloryReward(true, true);
-				expPoint += engulfedOphidanBridgeReward.ExpReward(true, true);
-				playerReward.setBonusAp(engulfedOphidanBridgeReward.AbyssReward(true, true));
-				playerReward.setBonusGp(engulfedOphidanBridgeReward.GloryReward(true, true));
-				playerReward.setBonusExp(engulfedOphidanBridgeReward.ExpReward(true, true));
-				playerReward.setBrokenSpinel(188100391);
-				playerReward.setBonusReward(186000243);
-				playerReward.setAdditionalReward(188055394);
-			} else {
-				abyssPoint += engulfedOphidanBridgeReward.AbyssReward(false, false);
-				gloryPoint += engulfedOphidanBridgeReward.GloryReward(false, false);
-				expPoint += engulfedOphidanBridgeReward.ExpReward(false, false);
-				playerReward.setRewardAp(engulfedOphidanBridgeReward.AbyssReward(false, false));
-				playerReward.setRewardGp(engulfedOphidanBridgeReward.GloryReward(false, false));
-				playerReward.setRewardExp(engulfedOphidanBridgeReward.ExpReward(false, false));
-				playerReward.setBrokenSpinel(188100391);
-				playerReward.setBonusReward(186000243);
-			}
-			ItemService.addItem(player, 188055394, 1);
-			ItemService.addItem(player, 188100391, 750); //5.5
-			ItemService.addItem(player, 186000243, 1);
-			AbyssPointsService.addAp(player, abyssPoint);
-			AbyssPointsService.addGp(player, gloryPoint);
-			player.getCommonData().addExp(expPoint, RewardType.HUNTING);
-		}
-		for (Npc npc : instance.getNpcs()) {
-			npc.getController().onDelete();
-		}
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				if (!isInstanceDestroyed) {
-					for (Player player : instance.getPlayersInside()) {
-						onExitInstance(player);
-					}
-					AutoGroupService.getInstance().unRegisterInstance(instanceId);
-				}
-			}
-		}, 60000);
+		settleRewards(this::awardOphidanWarpath);
 	}
 
-	private int getTime2() {
-		long result = System.currentTimeMillis() - instanceTime;
-		if (result < 90000) {
-			return (int) (90000 - result);
-		} else if (result < 1200000) { //20-Mins
-			return (int) (1200000 - (result - 90000));
+	private void awardOphidanWarpath(Player player) {
+		EngulfedOphidanBridgePlayerReward playerReward = engulfedOphidanBridgeReward.getPlayerReward(player.getObjectId());
+		boolean won = player.getRace().equals(engulfedOphidanBridgeReward.getWinnerRace());
+		var payout = engulfedOphidanBridgeReward.recordPointRewards(playerReward, won, won);
+		playerReward.setBrokenSpinel(188100391);
+		playerReward.setBonusReward(186000243);
+		if (won) {
+			playerReward.setAdditionalReward(188055394);
 		}
-		return 0;
-	}
-
-	/**
-	 * 处理玩家复活事件。
-	 * Handle a player revive event.
-	 *
-	 * @param player 玩家 / player
-	 * @return 结果 / result
-	 */
-	@Override
-	public boolean onReviveEvent(Player player) {
-		PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_REBIRTH_MASSAGE_ME);
-		PlayerReviveService.revive(player, 100, 100, false, 0);
-		player.getGameStats().updateStatsAndSpeedVisually();
-		engulfedOphidanBridgeReward.portToPosition(player);
-		return true;
-	}
-
-	/**
-	 * 处理死亡事件。
-	 * Handle a death event.
-	 *
-	 * @param player       玩家 / player
-	 * @param lastAttacker 最后攻击者 / last attacker
-	 * @return 结果 / result
-	 */
-	@Override
-	public boolean onDie(Player player, Creature lastAttacker) {
-		EngulfedOphidanBridgePlayerReward ownerReward = engulfedOphidanBridgeReward.getPlayerReward(player.getObjectId());
-		ownerReward.endBoostMoraleEffect(player);
-		ownerReward.applyBoostMoraleEffect(player);
-		int points = 60;
-		if (lastAttacker instanceof Player) {
-			if (lastAttacker.getRace() != player.getRace()) {
-				InstancePlayerReward playerReward = engulfedOphidanBridgeReward.getPlayerReward(player.getObjectId());
-				if (getPointsByRace(lastAttacker.getRace()).compareTo(getPointsByRace(player.getRace())) < 0) {
-					points = (int) (points * loosingGroupMultiplier);
-				} else if (loosingGroupMultiplier == 10 || playerReward.getPoints() == 0) {
-					points = 0;
-				}
-				updateScore((Player) lastAttacker, player, points, true);
-			}
-		}
-		updateScore(player, player, -points, false);
-		return true;
-	}
-
-	private MutableInt getPvpKillsByRace(Race race) {
-		return engulfedOphidanBridgeReward.getPvpKillsByRace(race);
-	}
-
-	private MutableInt getPointsByRace(Race race) {
-		return engulfedOphidanBridgeReward.getPointsByRace(race);
-	}
-
-	private void addPointsByRace(Race race, int points) {
-		engulfedOphidanBridgeReward.addPointsByRace(race, points);
-	}
-
-	private void addPvpKillsByRace(Race race, int points) {
-		engulfedOphidanBridgeReward.addPvpKillsByRace(race, points);
-	}
-
-	private void addPointToPlayer(Player player, int points) {
-		engulfedOphidanBridgeReward.getPlayerReward(player.getObjectId()).addPoints(points);
-	}
-
-	private void addPvPKillToPlayer(Player player) {
-		engulfedOphidanBridgeReward.getPlayerReward(player.getObjectId()).addPvPKillToPlayer();
-	}
-
-	protected void updateScore(Player player, Creature target, int points, boolean pvpKill) {
-		if (points == 0) {
-			return;
-		}
-		addPointsByRace(player.getRace(), points);
-		List<Player> playersToGainScore = new ArrayList<>();
-		if (target != null && player.isInGroup2()) {
-			for (Player member : player.getPlayerGroup2().getOnlineMembers()) {
-				if (member.getLifeStats().isAlreadyDead()) {
-					continue;
-				}
-				if (MathUtil.isIn3dRange(member, target, GroupConfig.GROUP_MAX_DISTANCE)) {
-					playersToGainScore.add(member);
-				}
-			}
-		} else {
-			playersToGainScore.add(player);
-		}
-		for (Player playerToGainScore : playersToGainScore) {
-			addPointToPlayer(playerToGainScore, points / playersToGainScore.size());
-			if (target instanceof Npc) {
-				PacketSendUtility.sendPacket(playerToGainScore, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(((Npc) target).getObjectTemplate().getNameId() * 2 + 1), points));
-			} else if (target instanceof Player) {
-				PacketSendUtility.sendPacket(playerToGainScore, new SM_SYSTEM_MESSAGE(1400237, target.getName(), points));
-			}
-		}
-		int pointDifference = getPointsByRace(Race.ASMODIANS).intValue() - (getPointsByRace(Race.ELYOS)).intValue();
-		if (pointDifference < 0) {
-			pointDifference *= -1;
-		}
-		if (pointDifference >= 3000) {
-			loosingGroupMultiplier = 10;
-		} else if (pointDifference >= 1000) {
-			loosingGroupMultiplier = 1.5f;
-		} else {
-			loosingGroupMultiplier = 1;
-		}
-		if (pvpKill && points > 0) {
-			addPvpKillsByRace(player.getRace(), 1);
-			addPvPKillToPlayer(player);
-		}
-		engulfedOphidanBridgeReward.sendPacket(11, player.getObjectId());
-		if (engulfedOphidanBridgeReward.hasCapPoints()) {
-			stopInstance(engulfedOphidanBridgeReward.getWinnerRaceByScore());
-		}
+		ItemService.addItem(player, 188055394, 1);
+		ItemService.addItem(player, 188100391, 750); //5.5
+		ItemService.addItem(player, 186000243, 1);
+		payout.grantTo(player);
 	}
 
 	@Override
@@ -899,7 +629,6 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 		if (mostPlayerDamage == null) {
 			return;
 		}
-		Race race = mostPlayerDamage.getRace();
 		switch (npc.getObjectTemplate().getTemplateId()) {
 			case 243962: //  .
 			case 243963: //  ?.
@@ -1014,7 +743,7 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 	public void onInstanceDestroy() {
 		engulfedOphidanBridgeReward.clear();
 		isInstanceDestroyed = true;
-		stopInstanceTask();
+		cancelScheduledTasks(warpathTask);
 		doors.clear();
 	}
 
@@ -1030,19 +759,6 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 		}
 	}
 
-
-
-
-
-
-	private void stopInstanceTask() {
-		for (Future<?> task : warpathTask) {
-			if (task != null) {
-				task.cancel(true);
-			}
-		}
-	}
-
 	/**
 	 * 返回本副本奖励对象。
 	 * Return this instance's reward object.
@@ -1050,7 +766,7 @@ public class OphidanWarpathInstance extends GeneralInstanceHandler {
 	 * @return 结果 / result
 	 */
 	@Override
-	public InstanceReward<?> getInstanceReward() {
+	public EngulfedOphidanBridgeReward getInstanceReward() {
 		return engulfedOphidanBridgeReward;
 	}
 

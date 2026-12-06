@@ -1,39 +1,26 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
-
-
-
 import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.configs.main.GroupConfig;
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
-import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
+import com.aionemu.gameserver.instance.handlers.FactionBattlefieldInstance;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
-import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.Race;
-import com.aionemu.gameserver.model.actions.PlayerActions;
-import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.model.gameobjects.player.RewardType;
 import com.aionemu.gameserver.model.instance.InstanceScoreType;
-import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
 import com.aionemu.gameserver.model.instance.instancereward.KamarBattlefieldReward;
-import com.aionemu.gameserver.model.instance.playerreward.InstancePlayerReward;
 import com.aionemu.gameserver.model.instance.playerreward.KamarBattlefieldPlayerReward;
-import com.aionemu.gameserver.network.aion.serverpackets.*;
-import com.aionemu.gameserver.services.AutoGroupService;
-import com.aionemu.gameserver.services.abyss.AbyssPointsService;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_ATTACK_STATUS;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.item.ItemService;
-import com.aionemu.gameserver.services.player.PlayerReviveService;
 import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.skillengine.SkillEngine;
-import com.aionemu.gameserver.utils.MathUtil;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import org.apache.commons.lang3.mutable.MutableInt;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -48,23 +35,15 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 
 @InstanceID(301120000)
-public class KamarBattlefieldInstance extends GeneralInstanceHandler {
-	/**
-	 * 副本时间戳 / instance timestamp
-	 */
-	private long instanceTime;
+public class KamarBattlefieldInstance extends FactionBattlefieldInstance {
 	/**
 	 * 种族 killedvarga / race killed varga
 	 */
-	private Race RaceKilledVarga = null;
+	private Race vargaKillerFaction = null;
 	/**
 	 * 门映射 / door map
 	 */
 	private Map<Integer, StaticDoor> doors;
-	/**
-	 * 败方倍率 / losing-group multiplier
-	 */
-	private float loosingGroupMultiplier = 1;
 	/**
 	 * kamar battlefield reward / kamar battlefield reward
 	 */
@@ -77,6 +56,11 @@ public class KamarBattlefieldInstance extends GeneralInstanceHandler {
 	 * kamar 任务 / kamar task
 	 */
 	private final List<Future<?>> kamarTask = new ArrayList<>();
+
+	public KamarBattlefieldInstance() {
+		super(Duration.ofMinutes(30));
+	}
+
 	/**
 	 * 登记延迟任务，供实例销毁时统一取消。
 	 * Registers delayed tasks so instance teardown can cancel them.
@@ -112,8 +96,7 @@ public class KamarBattlefieldInstance extends GeneralInstanceHandler {
 	 */
 
 	protected void startInstanceTask() {
-		instanceTime = System.currentTimeMillis();
-		kamarBattlefieldReward.setInstanceStartTime();
+		scheduleBattleStart(this::completePreparation);
 		kamarTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
 			/**
 			 * 处理 run。
@@ -121,25 +104,7 @@ public class KamarBattlefieldInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				if (!kamarBattlefieldReward.isRewarded()) {
-					openFirstDoors();
-					// 成员招募窗口已过，无法再招募成员。 / The member recruitment window has passed. You cannot recruit any more members.
-					sendMsgByRace(1401181, Race.PC_ALL, 5000);
-					kamarBattlefieldReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
-					startInstancePacket();
-					kamarBattlefieldReward.sendPacket(4, null);
-				}
-			}
-		}, 90000));
-		kamarTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				sendPacket(false);
-				kamarBattlefieldReward.sendPacket(4, null);
+				refreshScores();
 				// 一门加农已到达和平广场。 / A Cannon has arrived in Peace Square.
 				sendMsgByRace(1401841, Race.PC_ALL, 0);
 				// 卡玛尔加农。 / Kamar Cannon.
@@ -157,8 +122,7 @@ public class KamarBattlefieldInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				sendPacket(false);
-				kamarBattlefieldReward.sendPacket(4, null);
+				refreshScores();
 				// 雷安部族补给已存放在和平广场。 / Reian Tribe supplies have been deposited in Peace Square.
 				sendMsgByRace(1401840, Race.PC_ALL, 0);
 				sp(701906, 1371.4758f, 1549.8353f, 595.35071f, (byte) 0, 65); //Reian Supply Items.
@@ -173,8 +137,7 @@ public class KamarBattlefieldInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				sendPacket(false);
-				kamarBattlefieldReward.sendPacket(4, null);
+				refreshScores();
 				// 卡玛尔入口与登船点出现了传送雕像。 / Teleport Statues have appeared at the entrance to Kamar and the boarding site.
 				sendMsgByRace(1401913, Race.PC_ALL, 0);
 				// 卡梅纳开发区传送雕像。 / Kamena Development Zone Teleport Statue.
@@ -199,8 +162,7 @@ public class KamarBattlefieldInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				sendPacket(false);
-				kamarBattlefieldReward.sendPacket(4, null);
+				refreshScores();
 				// 天族与魔族的增援已抵达。 / Reinforcements for the Elyos and Asmodians have arrived.
 				sendMsgByRace(1401847, Race.PC_ALL, 0);
 				// 天族： / ELYOS:
@@ -242,8 +204,7 @@ public class KamarBattlefieldInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				sendPacket(false);
-				kamarBattlefieldReward.sendPacket(4, null);
+				refreshScores();
 				// 战舰已出现。 / The Dredgion has appeared.
 				sendMsgByRace(1401842, Race.PC_ALL, 0);
 				// 战舰正在吐出大量部队。 / The Dredgion is disgorging a massive number of troops.
@@ -365,8 +326,9 @@ public class KamarBattlefieldInstance extends GeneralInstanceHandler {
 	 * @param race 阵营 / race
 	 */
 
+	@Override
 	protected void stopInstance(Race race) {
-		stopInstanceTask();
+		cancelScheduledTasks(kamarTask);
 		kamarBattlefieldReward.setWinnerRace(race);
 		kamarBattlefieldReward.setInstanceScoreType(InstanceScoreType.END_PROGRESS);
 		reward();
@@ -384,42 +346,7 @@ public class KamarBattlefieldInstance extends GeneralInstanceHandler {
 		if (!containPlayer(player.getObjectId())) {
 			kamarBattlefieldReward.regPlayerReward(player);
 		}
-		sendEnterPacket(player);
-	}
-
-	private void sendEnterPacket(final Player player) {
-		instance.doOnAllPlayers(opponent -> {
-			if (player.getRace() != opponent.getRace()) {
-				PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(11, getTime(), getInstanceReward(), player.getObjectId()));
-				PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(11, getTime(), getInstanceReward(), opponent.getObjectId()));
-				PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(3, getTime(), getInstanceReward(), player.getObjectId()));
-			} else {
-				PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(11, getTime(), getInstanceReward(), opponent.getObjectId()));
-				if (player.getObjectId() != opponent.getObjectId()) {
-					PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(3, getTime(), getInstanceReward(), player.getObjectId(), 20, 0));
-				}
-			}
-		});
-		sendPacket(true);
-		sendPacket(false);
-		PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(4, getTime(), getInstanceReward(), player.getObjectId(), 20, 0));
-	}
-
-	private void startInstancePacket() {
-		instance.doOnAllPlayers(member -> {
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(7, getTime(), kamarBattlefieldReward, instance.getPlayersInside(), true));
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(3, getTime(), kamarBattlefieldReward, member.getObjectId(), 0, 0));
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(7, getTime(), kamarBattlefieldReward, instance.getPlayersInside(), true));
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(11, getTime(), getInstanceReward(), member.getObjectId()));
-		});
-	}
-
-	private void sendPacket(boolean isObjects) {
-		if (isObjects) {
-			instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(6, getTime(), kamarBattlefieldReward, instance.getPlayersInside(), true)));
-		} else {
-			instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(7, getTime(), kamarBattlefieldReward, instance.getPlayersInside(), true)));
-		}
+		sendBattlefieldEntry(player);
 	}
 
 	/**
@@ -466,211 +393,29 @@ public class KamarBattlefieldInstance extends GeneralInstanceHandler {
 	 */
 
 	protected void reward() {
-		int ElyosPvPKills = getPvpKillsByRace(Race.ELYOS).intValue();
-		int ElyosPoints = getPointsByRace(Race.ELYOS).intValue();
-		int AsmoPvPKills = getPvpKillsByRace(Race.ASMODIANS).intValue();
-		int AsmoPoints = getPointsByRace(Race.ASMODIANS).intValue();
-		for (Player player : instance.getPlayersInside()) {
-			if (PlayerActions.isAlreadyDead(player)) {
-				PlayerReviveService.duelRevive(player);
-			}
-			KamarBattlefieldPlayerReward playerReward = kamarBattlefieldReward.getPlayerReward(player.getObjectId());
-			int abyssPoint = 3163;
-			int gloryPoint = 150;
-			int expPoint = 10000;
-			playerReward.setRewardAp(abyssPoint);
-			playerReward.setRewardGp(gloryPoint);
-			playerReward.setRewardExp(expPoint);
-			if (player.getRace().equals(kamarBattlefieldReward.getWinnerRace())) {
-				abyssPoint += kamarBattlefieldReward.AbyssReward(true, isVargaKilled(player.getRace()));
-				gloryPoint += kamarBattlefieldReward.GloryReward(true, isVargaKilled(player.getRace()));
-				expPoint += kamarBattlefieldReward.ExpReward(true, isVargaKilled(player.getRace()));
-				playerReward.setBonusAp(kamarBattlefieldReward.AbyssReward(true, isVargaKilled(player.getRace())));
-				playerReward.setBonusGp(kamarBattlefieldReward.GloryReward(true, isVargaKilled(player.getRace())));
-				playerReward.setBonusExp(kamarBattlefieldReward.ExpReward(true, isVargaKilled(player.getRace())));
-				playerReward.setBrokenSpinel(188100391);
-				playerReward.setBonusReward(186000243);
-				playerReward.setKamarRewardBox(188052660);
-			} else {
-				abyssPoint += kamarBattlefieldReward.AbyssReward(false, isVargaKilled(player.getRace()));
-				gloryPoint += kamarBattlefieldReward.GloryReward(false, isVargaKilled(player.getRace()));
-				expPoint += kamarBattlefieldReward.ExpReward(false, isVargaKilled(player.getRace()));
-				playerReward.setRewardAp(kamarBattlefieldReward.AbyssReward(false, isVargaKilled(player.getRace())));
-				playerReward.setRewardGp(kamarBattlefieldReward.GloryReward(false, isVargaKilled(player.getRace())));
-				playerReward.setRewardExp(kamarBattlefieldReward.ExpReward(false, isVargaKilled(player.getRace())));
-				playerReward.setBrokenSpinel(188100391);
-				playerReward.setBonusReward(186000243);
-			}
-			if (RaceKilledVarga == player.getRace()) {
-				playerReward.setAdditionalReward(188052670);
-				ItemService.addItem(player, 188052670, 1);
-			}
-			ItemService.addItem(player, 188052660, 1);
-			ItemService.addItem(player, 188100391, 750); //5.5
-			ItemService.addItem(player, 186000243, 1);
-			AbyssPointsService.addAp(player, abyssPoint);
-			AbyssPointsService.addGp(player, gloryPoint);
-			player.getCommonData().addExp(expPoint, RewardType.HUNTING);
+		settleRewards(this::awardKamar);
+	}
+
+	private void awardKamar(Player player) {
+		KamarBattlefieldPlayerReward playerReward = kamarBattlefieldReward.getPlayerReward(player.getObjectId());
+		boolean won = player.getRace().equals(kamarBattlefieldReward.getWinnerRace());
+		var payout = kamarBattlefieldReward.recordPointRewards(
+			playerReward, won, player.getRace() == vargaKillerFaction);
+		playerReward.setBrokenSpinel(188100391);
+		playerReward.setBonusReward(186000243);
+		if (won) {
+			playerReward.setKamarRewardBox(188052660);
 		}
-		for (Npc npc : instance.getNpcs()) {
-			npc.getController().onDelete();
+		if (vargaKillerFaction == player.getRace()) {
+			playerReward.setAdditionalReward(188052670);
+			ItemService.addItem(player, 188052670, 1);
 		}
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				if (!isInstanceDestroyed) {
-					for (Player player : instance.getPlayersInside()) {
-						onExitInstance(player);
-					}
-					AutoGroupService.getInstance().unRegisterInstance(instanceId);
-				}
-			}
-		}, 60000);
+		ItemService.addItem(player, 188052660, 1);
+		ItemService.addItem(player, 188100391, 750); //5.5
+		ItemService.addItem(player, 186000243, 1);
+		payout.grantTo(player);
 	}
 
-	private int getTime() {
-		long result = System.currentTimeMillis() - instanceTime;
-		if (result < 90000) {
-			return (int) (90000 - result);
-		} else if (result < 1800000) { //30-Mins
-			return (int) (1800000 - (result - 90000));
-		}
-		return 0;
-	}
-
-	/**
-	 * 处理玩家复活事件。
-	 * Handle a player revive event.
-	 *
-	 * @param player 玩家 / player
-	 * @return 结果 / result
-	 */
-	@Override
-	public boolean onReviveEvent(Player player) {
-		PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_REBIRTH_MASSAGE_ME);
-		PlayerReviveService.revive(player, 100, 100, false, 0);
-		player.getGameStats().updateStatsAndSpeedVisually();
-		kamarBattlefieldReward.portToPosition(player);
-		return true;
-	}
-
-	/**
-	 * 处理死亡事件。
-	 * Handle a death event.
-	 *
-	 * @param player       玩家 / player
-	 * @param lastAttacker 最后攻击者 / last attacker
-	 * @return 结果 / result
-	 */
-	@Override
-	public boolean onDie(Player player, Creature lastAttacker) {
-		KamarBattlefieldPlayerReward ownerReward = kamarBattlefieldReward.getPlayerReward(player.getObjectId());
-		ownerReward.endBoostMoraleEffect(player);
-		ownerReward.applyBoostMoraleEffect(player);
-		int points = 60;
-		if (lastAttacker instanceof Player) {
-			if (lastAttacker.getRace() != player.getRace()) {
-				InstancePlayerReward playerReward = kamarBattlefieldReward.getPlayerReward(player.getObjectId());
-				if (getPointsByRace(lastAttacker.getRace()).compareTo(getPointsByRace(player.getRace())) < 0) {
-					points = (int) (points * loosingGroupMultiplier);
-				} else if (loosingGroupMultiplier == 10 || playerReward.getPoints() == 0) {
-					points = 0;
-				}
-				updateScore((Player) lastAttacker, player, points, true);
-			}
-		}
-		updateScore(player, player, -points, false);
-		return true;
-	}
-
-	private boolean isVargaKilled(Race PlayerRace) {
-		return PlayerRace == RaceKilledVarga;
-	}
-
-	private MutableInt getPvpKillsByRace(Race race) {
-		return kamarBattlefieldReward.getPvpKillsByRace(race);
-	}
-
-	private MutableInt getPointsByRace(Race race) {
-		return kamarBattlefieldReward.getPointsByRace(race);
-	}
-
-	private void addPointsByRace(Race race, int points) {
-		kamarBattlefieldReward.addPointsByRace(race, points);
-	}
-
-	private void addPvpKillsByRace(Race race, int points) {
-		kamarBattlefieldReward.addPvpKillsByRace(race, points);
-	}
-
-	private void addPointToPlayer(Player player, int points) {
-		kamarBattlefieldReward.getPlayerReward(player.getObjectId()).addPoints(points);
-	}
-
-	private void addPvPKillToPlayer(Player player) {
-		kamarBattlefieldReward.getPlayerReward(player.getObjectId()).addPvPKillToPlayer();
-	}
-
-	/**
-	 * 处理 updateScore。
-	 * Handle updateScore.
-	 *
-	 * @param player  玩家 / player
-	 * @param target  目标 / target
-	 * @param points  分数 / points
-	 * @param pvpKill PVP 击杀 / pvpKill
-	 */
-
-	protected void updateScore(Player player, Creature target, int points, boolean pvpKill) {
-		if (points == 0) {
-			return;
-		}
-		addPointsByRace(player.getRace(), points);
-		List<Player> playersToGainScore = new ArrayList<>();
-		if (target != null && player.isInGroup2()) {
-			for (Player member : player.getPlayerGroup2().getOnlineMembers()) {
-				if (member.getLifeStats().isAlreadyDead()) {
-					continue;
-				}
-				if (MathUtil.isIn3dRange(member, target, GroupConfig.GROUP_MAX_DISTANCE)) {
-					playersToGainScore.add(member);
-				}
-			}
-		} else {
-			playersToGainScore.add(player);
-		}
-		for (Player playerToGainScore : playersToGainScore) {
-			addPointToPlayer(playerToGainScore, points / playersToGainScore.size());
-			if (target instanceof Npc) {
-				PacketSendUtility.sendPacket(playerToGainScore, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(((Npc) target).getObjectTemplate().getNameId() * 2 + 1), points));
-			} else if (target instanceof Player) {
-				PacketSendUtility.sendPacket(playerToGainScore, new SM_SYSTEM_MESSAGE(1400237, target.getName(), points));
-			}
-		}
-		int pointDifference = getPointsByRace(Race.ASMODIANS).intValue() - (getPointsByRace(Race.ELYOS)).intValue();
-		if (pointDifference < 0) {
-			pointDifference *= -1;
-		}
-		if (pointDifference >= 3000) {
-			loosingGroupMultiplier = 10;
-		} else if (pointDifference >= 1000) {
-			loosingGroupMultiplier = 1.5f;
-		} else {
-			loosingGroupMultiplier = 1;
-		}
-		if (pvpKill && points > 0) {
-			addPvpKillsByRace(player.getRace(), 1);
-			addPvPKillToPlayer(player);
-		}
-		kamarBattlefieldReward.sendPacket(11, player.getObjectId());
-		if (kamarBattlefieldReward.hasCapPoints()) {
-			stopInstance(kamarBattlefieldReward.getWinnerRaceByScore());
-		}
-	}
 
 	@Override
 	public boolean supportsRetailNpcScore(int npcId) {
@@ -702,7 +447,6 @@ public class KamarBattlefieldInstance extends GeneralInstanceHandler {
 		if (mostPlayerDamage == null) {
 			return;
 		}
-		Race race = mostPlayerDamage.getRace();
 		switch (npc.getNpcId()) {
 			case 232841: //Varga Raider Combatant.
 			case 232842: //Varga Raider Rampager.
@@ -759,7 +503,7 @@ public class KamarBattlefieldInstance extends GeneralInstanceHandler {
 				despawnNpc(npc);
 				// 瓦尔加指挥官已死亡。 / Commander Varga has died.
 				sendMsgByRace(1401846, Race.PC_ALL, 0);
-				RaceKilledVarga = mostPlayerDamage.getRace();
+				vargaKillerFaction = mostPlayerDamage.getRace();
 				ThreadPoolManager.getInstance().schedule(new Runnable() {
 					/**
 					 * 处理 run。
@@ -931,7 +675,7 @@ public class KamarBattlefieldInstance extends GeneralInstanceHandler {
 	public void onInstanceDestroy() {
 		kamarBattlefieldReward.clear();
 		isInstanceDestroyed = true;
-		stopInstanceTask();
+		cancelScheduledTasks(kamarTask);
 		doors.clear();
 	}
 
@@ -963,19 +707,6 @@ public class KamarBattlefieldInstance extends GeneralInstanceHandler {
 		}
 	}
 
-
-
-
-
-
-	private void stopInstanceTask() {
-		for (Future<?> task : kamarTask) {
-			if (task != null) {
-				task.cancel(true);
-			}
-		}
-	}
-
 	/**
 	 * 返回本副本奖励对象。
 	 * Return this instance's reward object.
@@ -983,7 +714,7 @@ public class KamarBattlefieldInstance extends GeneralInstanceHandler {
 	 * @return 结果 / result
 	 */
 	@Override
-	public InstanceReward<?> getInstanceReward() {
+	public KamarBattlefieldReward getInstanceReward() {
 		return kamarBattlefieldReward;
 	}
 

@@ -196,18 +196,11 @@ instanceReward.sendLog("Hall Of Tenacity got "+instance.getPlayersInside().size(
      * Stop the instance and settle.
 	 */
     protected void stopInstance() {
-        stopInstanceTask();
+        cancelScheduledTasks(hotTask);
         //hallOfTenacityReward.setWinner(race);
         instanceReward.setInstanceScoreType(InstanceScoreType.END_PROGRESS);
     }
 
-    private void stopInstanceTask() {
-        for (Future<?> task : hotTask) {
-			if (task != null) {
-				task.cancel(true);
-			}
-        }
-    }
 
     private int getTime() {
         long result = System.currentTimeMillis() - instanceTime;

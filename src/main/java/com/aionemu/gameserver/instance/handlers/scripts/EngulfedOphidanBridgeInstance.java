@@ -1,45 +1,30 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
-
-
-
 import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.configs.main.GroupConfig;
-import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
+import com.aionemu.gameserver.instance.handlers.FactionBattlefieldInstance;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
-import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.Race;
-import com.aionemu.gameserver.model.actions.PlayerActions;
 import com.aionemu.gameserver.model.drop.DropItem;
-import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.model.gameobjects.player.RewardType;
 import com.aionemu.gameserver.model.instance.InstanceScoreType;
 import com.aionemu.gameserver.model.instance.instancereward.EngulfedOphidanBridgeReward;
-import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
 import com.aionemu.gameserver.model.instance.playerreward.EngulfedOphidanBridgePlayerReward;
-import com.aionemu.gameserver.model.instance.playerreward.InstancePlayerReward;
 import com.aionemu.gameserver.model.items.storage.Storage;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_INSTANCE_SCORE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
-import com.aionemu.gameserver.services.AutoGroupService;
-import com.aionemu.gameserver.services.abyss.AbyssPointsService;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.services.item.ItemService;
-import com.aionemu.gameserver.services.player.PlayerReviveService;
 import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.skillengine.SkillEngine;
-import com.aionemu.gameserver.utils.MathUtil;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 import com.aionemu.gameserver.world.zone.ZoneInstance;
 import com.aionemu.gameserver.world.zone.ZoneName;
-import org.apache.commons.lang3.mutable.MutableInt;
 
 import java.util.ArrayList;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -54,11 +39,145 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 
 @InstanceID(301210000)
-public class EngulfedOphidanBridgeInstance extends GeneralInstanceHandler {
+public class EngulfedOphidanBridgeInstance extends FactionBattlefieldInstance {
+	private static final int POWER_GENERATOR_SCORE = 5000;
+	private static final int POWER_GENERATOR_POINTS_MESSAGE = 1401957;
+	private static final int POWER_GENERATOR_POINTS_DELAY_MS = 5000;
+	private static final List<PowerStation> POWER_STATIONS = createPowerStations();
+
 	/**
-	 * 副本时间戳 / instance timestamp
+	 * 单个哨所的龙族守卫与两阵营占领外观。
+	 * Balaur guards and the two factions' capture appearances for one outpost.
 	 */
-	private long instanceTime;
+	private record PowerStation(int balaurFlagNpcId, List<Integer> balaurDefenderNpcIds,
+		FactionStation elyos, FactionStation asmodian) {
+	}
+
+	/**
+	 * 某一方占领哨所时的播报和刷新清单。
+	 * Announcement and spawn list for one faction's capture of an outpost.
+	 */
+	private record FactionStation(int captureMessageId, int flagNpcId, int mortarNpcId, List<SpawnData> spawns) {
+	}
+
+	/**
+	 * 一个 NPC 的模板、延迟、坐标与朝向。
+	 * Template, delay, position and heading of one NPC spawn.
+	 */
+	private record SpawnData(int npcId, int delayMs, float x, float y, float z, byte heading) {
+	}
+
+	private static List<PowerStation> createPowerStations() {
+		return List.of(
+			new PowerStation(802035, List.of(233484, 233485, 233486, 233487),
+				new FactionStation(1401961, 802033, 701969, List.of(
+					new SpawnData(802033, 0, 667.11389f, 474.22995f, 600.48346f, (byte) 0),
+					new SpawnData(701943, 172, 667.11389f, 474.22995f, 600.48346f, (byte) 0),
+					new SpawnData(701969, 0, 337.6665f, 498.31458f, 597.0435f, (byte) 3),
+					new SpawnData(233846, 0, 672.62286f, 467.2902f, 599.53894f, (byte) 107),
+					new SpawnData(233846, 0, 663.40594f, 483.60574f, 599.7871f, (byte) 37),
+					new SpawnData(233847, 0, 660.30194f, 466.5498f, 599.8218f, (byte) 77),
+					new SpawnData(233848, 0, 674.94977f, 478.36877f, 599.5594f, (byte) 8))),
+				new FactionStation(1401991, 802034, 701969, List.of(
+					new SpawnData(802034, 0, 667.11389f, 474.22995f, 600.48346f, (byte) 0),
+					new SpawnData(701944, 173, 667.11389f, 474.22995f, 600.48346f, (byte) 0),
+					new SpawnData(701969, 0, 762.6721f, 544.30493f, 577.7007f, (byte) 91),
+					new SpawnData(233849, 0, 672.62286f, 467.2902f, 599.53894f, (byte) 107),
+					new SpawnData(233849, 0, 663.40594f, 483.60574f, 599.7871f, (byte) 37),
+					new SpawnData(233850, 0, 660.30194f, 466.5498f, 599.8218f, (byte) 77),
+					new SpawnData(233851, 0, 674.94977f, 478.36877f, 599.5594f, (byte) 8)))),
+			new PowerStation(802038, List.of(233478, 233479, 233480),
+				new FactionStation(1401962, 802036, 701970, List.of(
+					new SpawnData(802036, 0, 524.84589f, 427.63959f, 621.21320f, (byte) 0),
+					new SpawnData(701943, 175, 524.84589f, 427.63959f, 621.21320f, (byte) 0),
+					new SpawnData(701970, 0, 338.08813f, 496.11847f, 597.04626f, (byte) 3),
+					new SpawnData(233846, 0, 519.06854f, 434.295f, 620.125f, (byte) 45),
+					new SpawnData(233847, 0, 533.65063f, 428.35898f, 620.25f, (byte) 5),
+					new SpawnData(233848, 0, 525.0882f, 436.3445f, 620.25f, (byte) 27))),
+				new FactionStation(1401992, 802037, 701970, List.of(
+					new SpawnData(802037, 0, 524.84589f, 427.63959f, 621.21320f, (byte) 0),
+					new SpawnData(701944, 174, 524.84589f, 427.63959f, 621.21320f, (byte) 0),
+					new SpawnData(701970, 0, 760.40955f, 544.2923f, 577.7035f, (byte) 90),
+					new SpawnData(233849, 0, 519.06854f, 434.295f, 620.125f, (byte) 45),
+					new SpawnData(233850, 0, 533.65063f, 428.35898f, 620.25f, (byte) 5),
+					new SpawnData(233851, 0, 525.0882f, 436.3445f, 620.25f, (byte) 27)))),
+			new PowerStation(802041, List.of(233481, 233482, 233483),
+				new FactionStation(1401963, 802039, 701971, List.of(
+					new SpawnData(802039, 0, 602.73395f, 556.29407f, 591.52533f, (byte) 0),
+					new SpawnData(701943, 169, 602.73395f, 556.29407f, 591.52533f, (byte) 0),
+					new SpawnData(701971, 0, 338.6412f, 486.42004f, 597.0637f, (byte) 118),
+					new SpawnData(233846, 0, 610.57794f, 559.381f, 590.625f, (byte) 5),
+					new SpawnData(233847, 0, 593.646f, 556.11426f, 590.5221f, (byte) 58),
+					new SpawnData(233848, 0, 607.1519f, 548.563f, 590.5f, (byte) 103))),
+				new FactionStation(1401993, 802040, 701971, List.of(
+					new SpawnData(802040, 0, 602.73395f, 556.29407f, 591.52533f, (byte) 0),
+					new SpawnData(701944, 166, 602.73395f, 556.29407f, 591.52533f, (byte) 0),
+					new SpawnData(701971, 0, 750.75836f, 545.71686f, 577.7213f, (byte) 84),
+					new SpawnData(233849, 0, 610.57794f, 559.381f, 590.625f, (byte) 5),
+					new SpawnData(233850, 0, 593.646f, 556.11426f, 590.5221f, (byte) 58),
+					new SpawnData(233851, 0, 607.1519f, 548.563f, 590.5f, (byte) 103)))),
+			new PowerStation(802044, List.of(233474, 233475, 233476, 233477),
+				new FactionStation(1401964, 802042, 701972, List.of(
+					new SpawnData(802042, 0, 492.81982f, 536.56732f, 598.24933f, (byte) 0),
+					new SpawnData(701943, 171, 492.81982f, 536.56732f, 598.24933f, (byte) 0),
+					new SpawnData(701972, 0, 338.46423f, 484.23608f, 597.07074f, (byte) 118),
+					new SpawnData(233846, 0, 483.3327f, 538.1493f, 597.5f, (byte) 58),
+					new SpawnData(233846, 0, 498.373f, 543.4837f, 597.5f, (byte) 9),
+					new SpawnData(233847, 0, 500.20483f, 532.2458f, 597.5f, (byte) 116),
+					new SpawnData(233848, 0, 484.61765f, 531.6245f, 597.375f, (byte) 70))),
+				new FactionStation(1401994, 802043, 701972, List.of(
+					new SpawnData(802043, 0, 492.81982f, 536.56732f, 598.24933f, (byte) 0),
+					new SpawnData(701944, 170, 492.81982f, 536.56732f, 598.24933f, (byte) 0),
+					new SpawnData(701972, 0, 748.57916f, 546.3481f, 577.72815f, (byte) 84),
+					new SpawnData(233849, 0, 483.3327f, 538.1493f, 597.5f, (byte) 58),
+					new SpawnData(233849, 0, 498.373f, 543.4837f, 597.5f, (byte) 9),
+					new SpawnData(233850, 0, 500.20483f, 532.2458f, 597.5f, (byte) 116),
+					new SpawnData(233851, 0, 484.61765f, 531.6245f, 597.375f, (byte) 70)))));
+	}
+
+	/**
+	 * 按能量发生器持有者与击杀阵营占领哨所。
+	 * Captures the outpost according to the generator's owner and the killing faction.
+	 */
+	private void capturePowerStation(Player killer, int generatorNpcId) {
+		if (killer.getRace() != Race.ELYOS && killer.getRace() != Race.ASMODIANS) {
+			return;
+		}
+		if (powerGenerator < 1 || powerGenerator > POWER_STATIONS.size()) {
+			return;
+		}
+		PowerStation station = POWER_STATIONS.get(powerGenerator - 1);
+		FactionStation captured;
+		if (generatorNpcId == 701943) {
+			if (killer.getRace() != Race.ASMODIANS) {
+				return;
+			}
+			deleteNpc(station.elyos().flagNpcId());
+			deleteNpc(station.elyos().mortarNpcId());
+			captured = station.asmodian();
+		} else if (generatorNpcId == 701944) {
+			if (killer.getRace() != Race.ELYOS) {
+				return;
+			}
+			deleteNpc(station.asmodian().flagNpcId());
+			deleteNpc(station.asmodian().mortarNpcId());
+			captured = station.elyos();
+		} else if (generatorNpcId == 701945) {
+			deleteNpc(station.balaurFlagNpcId());
+			for (int npcId : station.balaurDefenderNpcIds()) {
+				deleteNpc(npcId);
+			}
+			captured = killer.getRace() == Race.ELYOS ? station.elyos() : station.asmodian();
+		} else {
+			return;
+		}
+		sendMsgByRace(captured.captureMessageId(), Race.PC_ALL, 0);
+		sendMsgByRace(POWER_GENERATOR_POINTS_MESSAGE, killer.getRace(), POWER_GENERATOR_POINTS_DELAY_MS);
+		for (SpawnData spawn : captured.spawns()) {
+			sp(spawn.npcId(), spawn.x(), spawn.y(), spawn.z(), spawn.heading(), spawn.delayMs());
+		}
+	}
+
 	/**
 	 * 能量发生器 / power generator
 	 */
@@ -72,10 +191,6 @@ public class EngulfedOphidanBridgeInstance extends GeneralInstanceHandler {
 	 */
 	protected EngulfedOphidanBridgeReward engulfedOphidanBridgeReward;
 	/**
-	 * 败方倍率 / losing-group multiplier
-	 */
-	private float loosingGroupMultiplier = 1;
-	/**
 	 * 副本是否已开始 / whether the instance started
 	 */
 	protected AtomicBoolean isInstanceStarted = new AtomicBoolean(false);
@@ -83,6 +198,11 @@ public class EngulfedOphidanBridgeInstance extends GeneralInstanceHandler {
 	 * ophidan 任务 / ophidan task
 	 */
 	private final List<Future<?>> ophidanTask = new ArrayList<>();
+
+	public EngulfedOphidanBridgeInstance() {
+		super(Duration.ofMinutes(30));
+	}
+
 	/**
 	 * 登记延迟任务，供实例销毁时统一取消。
 	 * Registers delayed tasks so instance teardown can cancel them.
@@ -140,8 +260,7 @@ public class EngulfedOphidanBridgeInstance extends GeneralInstanceHandler {
 	}
 
 	protected void startInstanceTask() {
-		instanceTime = System.currentTimeMillis();
-		engulfedOphidanBridgeReward.setInstanceStartTime();
+		scheduleBattleStart(this::completePreparation);
 		ophidanTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
 			/**
 			 * 处理 run。
@@ -149,25 +268,7 @@ public class EngulfedOphidanBridgeInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				if (!engulfedOphidanBridgeReward.isRewarded()) {
-					openFirstDoors();
-					// 成员招募窗口已过，无法再招募成员。 / The member recruitment window has passed. You cannot recruit any more members.
-					sendMsgByRace(1401181, Race.PC_ALL, 5000);
-					engulfedOphidanBridgeReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
-					startInstancePacket();
-					engulfedOphidanBridgeReward.sendPacket(4, null);
-				}
-			}
-		}, 90000));
-		ophidanTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				sendPacket(false);
-				engulfedOphidanBridgeReward.sendPacket(4, null);
+				refreshScores();
 				// 较弱阵营的增援已抵达哨所。 / Reinforcements for the weaker camp have arrived at the sentry post.
 				sendMsgByRace(1401949, Race.ELYOS, 0);
 				// 较弱阵营的增援已抵达哨所。 / Reinforcements for the weaker camp have arrived at the sentry post.
@@ -183,8 +284,7 @@ public class EngulfedOphidanBridgeInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				sendPacket(false);
-				engulfedOphidanBridgeReward.sendPacket(4, null);
+				refreshScores();
 				// 起点出现了一名英雄。 / A hero has been spotted at the starting point.
 				sendMsgByRace(1401967, Race.PC_ALL, 0);
 				// 一名英雄及其增援已在起点出现。 / A hero and their reinforcements have been spotted at the starting point.
@@ -202,8 +302,7 @@ public class EngulfedOphidanBridgeInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				sendPacket(false);
-				engulfedOphidanBridgeReward.sendPacket(4, null);
+				refreshScores();
 				// 补给已送达部分哨所。 / Supplies have been delivered to some of the sentry posts.
 				sendMsgByRace(1401965, Race.PC_ALL, 0);
 				// 补给已投放在机密区域。 / Supplies have been dropped in a confidential area.
@@ -222,8 +321,7 @@ public class EngulfedOphidanBridgeInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				sendPacket(false);
-				engulfedOphidanBridgeReward.sendPacket(4, null);
+				refreshScores();
 				switch (Rnd.get(1, 4)) {
 					case 1:
 						// 龙族袭击者已出现在部分哨所。 / The Balaur raiders have appeared at some of the sentry posts.
@@ -283,8 +381,9 @@ public class EngulfedOphidanBridgeInstance extends GeneralInstanceHandler {
 		}, 1800000));
 	}
 
+	@Override
 	protected void stopInstance(Race race) {
-		stopInstanceTask();
+		cancelScheduledTasks(ophidanTask);
 		engulfedOphidanBridgeReward.setWinnerRace(race);
 		engulfedOphidanBridgeReward.setInstanceScoreType(InstanceScoreType.END_PROGRESS);
 		reward();
@@ -302,42 +401,7 @@ public class EngulfedOphidanBridgeInstance extends GeneralInstanceHandler {
 		if (!containPlayer(player.getObjectId())) {
 			engulfedOphidanBridgeReward.regPlayerReward(player);
 		}
-		sendEnterPacket(player);
-	}
-
-	private void sendEnterPacket(final Player player) {
-		instance.doOnAllPlayers(opponent -> {
-			if (player.getRace() != opponent.getRace()) {
-				PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(11, getTime(), getInstanceReward(), player.getObjectId()));
-				PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(11, getTime(), getInstanceReward(), opponent.getObjectId()));
-				PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(3, getTime(), getInstanceReward(), player.getObjectId()));
-			} else {
-				PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(11, getTime(), getInstanceReward(), opponent.getObjectId()));
-				if (player.getObjectId() != opponent.getObjectId()) {
-					PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(3, getTime(), getInstanceReward(), player.getObjectId(), 20, 0));
-				}
-			}
-		});
-		sendPacket(true);
-		sendPacket(false);
-		PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(4, getTime(), getInstanceReward(), player.getObjectId(), 20, 0));
-	}
-
-	private void startInstancePacket() {
-		instance.doOnAllPlayers(member -> {
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(7, getTime(), engulfedOphidanBridgeReward, instance.getPlayersInside(), true));
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(3, getTime(), engulfedOphidanBridgeReward, member.getObjectId(), 0, 0));
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(7, getTime(), engulfedOphidanBridgeReward, instance.getPlayersInside(), true));
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(11, getTime(), getInstanceReward(), member.getObjectId()));
-		});
-	}
-
-	private void sendPacket(boolean isObjects) {
-		if (isObjects) {
-			instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(6, getTime(), engulfedOphidanBridgeReward, instance.getPlayersInside(), true)));
-		} else {
-			instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(7, getTime(), engulfedOphidanBridgeReward, instance.getPlayersInside(), true)));
-		}
+		sendBattlefieldEntry(player);
 	}
 
 	/**
@@ -356,192 +420,22 @@ public class EngulfedOphidanBridgeInstance extends GeneralInstanceHandler {
 	}
 
 	protected void reward() {
-		int ElyosPvPKills = getPvpKillsByRace(Race.ELYOS).intValue();
-		int ElyosPoints = getPointsByRace(Race.ELYOS).intValue();
-		int AsmoPvPKills = getPvpKillsByRace(Race.ASMODIANS).intValue();
-		int AsmoPoints = getPointsByRace(Race.ASMODIANS).intValue();
-		for (Player player : instance.getPlayersInside()) {
-			if (PlayerActions.isAlreadyDead(player)) {
-				PlayerReviveService.duelRevive(player);
-			}
-			EngulfedOphidanBridgePlayerReward playerReward = engulfedOphidanBridgeReward.getPlayerReward(player.getObjectId());
-			int abyssPoint = 3163;
-			int gloryPoint = 150;
-			int expPoint = 10000;
-			playerReward.setRewardAp(abyssPoint);
-			playerReward.setRewardGp(gloryPoint);
-			playerReward.setRewardExp(expPoint);
-			if (player.getRace().equals(engulfedOphidanBridgeReward.getWinnerRace())) {
-				abyssPoint += engulfedOphidanBridgeReward.AbyssReward(true, true);
-				gloryPoint += engulfedOphidanBridgeReward.GloryReward(true, true);
-				expPoint += engulfedOphidanBridgeReward.ExpReward(true, true);
-				playerReward.setBonusAp(engulfedOphidanBridgeReward.AbyssReward(true, true));
-				playerReward.setBonusGp(engulfedOphidanBridgeReward.GloryReward(true, true));
-				playerReward.setBonusExp(engulfedOphidanBridgeReward.ExpReward(true, true));
-				playerReward.setBrokenSpinel(188100391);
-				playerReward.setBonusReward(186000243);
-				playerReward.setAdditionalReward(188052681);
-			} else {
-				abyssPoint += engulfedOphidanBridgeReward.AbyssReward(false, false);
-				gloryPoint += engulfedOphidanBridgeReward.GloryReward(false, false);
-				expPoint += engulfedOphidanBridgeReward.ExpReward(false, false);
-				playerReward.setRewardAp(engulfedOphidanBridgeReward.AbyssReward(false, false));
-				playerReward.setRewardGp(engulfedOphidanBridgeReward.GloryReward(false, false));
-				playerReward.setRewardExp(engulfedOphidanBridgeReward.ExpReward(false, false));
-				playerReward.setBrokenSpinel(188100391);
-				playerReward.setBonusReward(186000243);
-			}
-			ItemService.addItem(player, 188052681, 1);
-			ItemService.addItem(player, 188100391, 750); //5.5
-			ItemService.addItem(player, 186000243, 1);
-			AbyssPointsService.addAp(player, abyssPoint);
-			AbyssPointsService.addGp(player, gloryPoint);
-			player.getCommonData().addExp(expPoint, RewardType.HUNTING);
-		}
-		for (Npc npc : instance.getNpcs()) {
-			npc.getController().onDelete();
-		}
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				if (!isInstanceDestroyed) {
-					for (Player player : instance.getPlayersInside()) {
-						onExitInstance(player);
-					}
-					AutoGroupService.getInstance().unRegisterInstance(instanceId);
-				}
-			}
-		}, 60000);
+		settleRewards(this::awardOphidanBridge);
 	}
 
-	private int getTime() {
-		long result = System.currentTimeMillis() - instanceTime;
-		if (result < 90000) {
-			return (int) (90000 - result);
-		} else if (result < 1800000) { //30-Mins
-			return (int) (1800000 - (result - 90000));
+	private void awardOphidanBridge(Player player) {
+		EngulfedOphidanBridgePlayerReward playerReward = engulfedOphidanBridgeReward.getPlayerReward(player.getObjectId());
+		boolean won = player.getRace().equals(engulfedOphidanBridgeReward.getWinnerRace());
+		var payout = engulfedOphidanBridgeReward.recordPointRewards(playerReward, won, won);
+		playerReward.setBrokenSpinel(188100391);
+		playerReward.setBonusReward(186000243);
+		if (won) {
+			playerReward.setAdditionalReward(188052681);
 		}
-		return 0;
-	}
-
-	/**
-	 * 处理玩家复活事件。
-	 * Handle a player revive event.
-	 *
-	 * @param player 玩家 / player
-	 * @return 结果 / result
-	 */
-	@Override
-	public boolean onReviveEvent(Player player) {
-		PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_REBIRTH_MASSAGE_ME);
-		PlayerReviveService.revive(player, 100, 100, false, 0);
-		player.getGameStats().updateStatsAndSpeedVisually();
-		engulfedOphidanBridgeReward.portToPosition(player);
-		return true;
-	}
-
-	/**
-	 * 处理死亡事件。
-	 * Handle a death event.
-	 *
-	 * @param player       玩家 / player
-	 * @param lastAttacker 最后攻击者 / last attacker
-	 * @return 结果 / result
-	 */
-	@Override
-	public boolean onDie(Player player, Creature lastAttacker) {
-		EngulfedOphidanBridgePlayerReward ownerReward = engulfedOphidanBridgeReward.getPlayerReward(player.getObjectId());
-		ownerReward.endBoostMoraleEffect(player);
-		ownerReward.applyBoostMoraleEffect(player);
-		int points = 60;
-		if (lastAttacker instanceof Player) {
-			if (lastAttacker.getRace() != player.getRace()) {
-				InstancePlayerReward playerReward = engulfedOphidanBridgeReward.getPlayerReward(player.getObjectId());
-				if (getPointsByRace(lastAttacker.getRace()).compareTo(getPointsByRace(player.getRace())) < 0) {
-					points = (int) (points * loosingGroupMultiplier);
-				} else if (loosingGroupMultiplier == 10 || playerReward.getPoints() == 0) {
-					points = 0;
-				}
-				updateScore((Player) lastAttacker, player, points, true);
-			}
-		}
-		updateScore(player, player, -points, false);
-		return true;
-	}
-
-	private MutableInt getPvpKillsByRace(Race race) {
-		return engulfedOphidanBridgeReward.getPvpKillsByRace(race);
-	}
-
-	private MutableInt getPointsByRace(Race race) {
-		return engulfedOphidanBridgeReward.getPointsByRace(race);
-	}
-
-	private void addPointsByRace(Race race, int points) {
-		engulfedOphidanBridgeReward.addPointsByRace(race, points);
-	}
-
-	private void addPvpKillsByRace(Race race, int points) {
-		engulfedOphidanBridgeReward.addPvpKillsByRace(race, points);
-	}
-
-	private void addPointToPlayer(Player player, int points) {
-		engulfedOphidanBridgeReward.getPlayerReward(player.getObjectId()).addPoints(points);
-	}
-
-	private void addPvPKillToPlayer(Player player) {
-		engulfedOphidanBridgeReward.getPlayerReward(player.getObjectId()).addPvPKillToPlayer();
-	}
-
-	protected void updateScore(Player player, Creature target, int points, boolean pvpKill) {
-		if (points == 0) {
-			return;
-		}
-		addPointsByRace(player.getRace(), points);
-		List<Player> playersToGainScore = new ArrayList<>();
-		if (target != null && player.isInGroup2()) {
-			for (Player member : player.getPlayerGroup2().getOnlineMembers()) {
-				if (member.getLifeStats().isAlreadyDead()) {
-					continue;
-				}
-				if (MathUtil.isIn3dRange(member, target, GroupConfig.GROUP_MAX_DISTANCE)) {
-					playersToGainScore.add(member);
-				}
-			}
-		} else {
-			playersToGainScore.add(player);
-		}
-		for (Player playerToGainScore : playersToGainScore) {
-			addPointToPlayer(playerToGainScore, points / playersToGainScore.size());
-			if (target instanceof Npc) {
-				PacketSendUtility.sendPacket(playerToGainScore, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(((Npc) target).getObjectTemplate().getNameId() * 2 + 1), points));
-			} else if (target instanceof Player) {
-				PacketSendUtility.sendPacket(playerToGainScore, new SM_SYSTEM_MESSAGE(1400237, target.getName(), points));
-			}
-		}
-		int pointDifference = getPointsByRace(Race.ASMODIANS).intValue() - (getPointsByRace(Race.ELYOS)).intValue();
-		if (pointDifference < 0) {
-			pointDifference *= -1;
-		}
-		if (pointDifference >= 3000) {
-			loosingGroupMultiplier = 10;
-		} else if (pointDifference >= 1000) {
-			loosingGroupMultiplier = 1.5f;
-		} else {
-			loosingGroupMultiplier = 1;
-		}
-		if (pvpKill && points > 0) {
-			addPvpKillsByRace(player.getRace(), 1);
-			addPvPKillToPlayer(player);
-		}
-		engulfedOphidanBridgeReward.sendPacket(11, player.getObjectId());
-		if (engulfedOphidanBridgeReward.hasCapPoints()) {
-			stopInstance(engulfedOphidanBridgeReward.getWinnerRaceByScore());
-		}
+		ItemService.addItem(player, 188052681, 1);
+		ItemService.addItem(player, 188100391, 750); //5.5
+		ItemService.addItem(player, 186000243, 1);
+		payout.grantTo(player);
 	}
 
 	/**
@@ -577,7 +471,6 @@ public class EngulfedOphidanBridgeInstance extends GeneralInstanceHandler {
 		if (mostPlayerDamage == null) {
 			return;
 		}
-		Race race = mostPlayerDamage.getRace();
 		switch (npc.getObjectTemplate().getTemplateId()) {
 			case 233473: //Beritra's Sentinel.
 			case 233856: //Beritra Barricade.
@@ -629,287 +522,11 @@ public class EngulfedOphidanBridgeInstance extends GeneralInstanceHandler {
 				sendMsgByRace(1401960, Race.PC_ALL, 0);
 				break;
 			case 701943: //Elyos Power Generator.
-				despawnNpc(npc);
-				point = 5000;
-				if (powerGenerator == 1) {
-					if (race.equals(Race.ASMODIANS)) {
-						deleteNpc(802033);
-						deleteNpc(701969);
-						// 魔族占领了守卫哨所。 / The Asmodians have captured the Guard Post.
-						sendMsgByRace(1401991, Race.PC_ALL, 0);
-						//你从能量发生器获得了额外点数。 / You have obtained extra points from the power generator.
-						sendMsgByRace(1401957, Race.ASMODIANS, 5000);
-						sp(802034, 667.11389f, 474.22995f, 600.48346f, (byte) 0, 0); //Chokepoint Defense Post Flag.
-						sp(701944, 667.11389f, 474.22995f, 600.48346f, (byte) 0, 173); //Asmodians Power Generator.
-						sp(701969, 762.6721f, 544.30493f, 577.7007f, (byte) 91, 0); //Chokepoint Defense Post Mortar.
-						sp(233849, 672.62286f, 467.2902f, 599.53894f, (byte) 107, 0); //守护星后卫。 / Templar Rearguard.
-						sp(233849, 663.40594f, 483.60574f, 599.7871f, (byte) 37, 0); //守护星后卫。 / Templar Rearguard.
-						sp(233850, 660.30194f, 466.5498f, 599.8218f, (byte) 77, 0); //治愈星后卫。 / Cleric Rearguard.
-						sp(233851, 674.94977f, 478.36877f, 599.5594f, (byte) 8, 0); //魔道星后卫。 / Sorcerer Rearguard.
-					}
-				} else if (powerGenerator == 2) {
-					if (race.equals(Race.ASMODIANS)) {
-						deleteNpc(802036);
-						deleteNpc(701970);
-						// 魔族占领了北接近哨所。 / The Asmodians have captured the Northern Approach Post.
-						sendMsgByRace(1401992, Race.PC_ALL, 0);
-						//你从能量发生器获得了额外点数。 / You have obtained extra points from the power generator.
-						sendMsgByRace(1401957, Race.ASMODIANS, 5000);
-						sp(802037, 524.84589f, 427.63959f, 621.21320f, (byte) 0, 0); //Northern Approach Post Flag.
-						sp(701944, 524.84589f, 427.63959f, 621.21320f, (byte) 0, 174); //Asmodians Power Generator.
-						sp(701970, 760.40955f, 544.2923f, 577.7035f, (byte) 90, 0); //Northern Approach Post Mortar.
-						sp(233849, 519.06854f, 434.295f, 620.125f, (byte) 45, 0); //守护星后卫。 / Templar Rearguard.
-						sp(233850, 533.65063f, 428.35898f, 620.25f, (byte) 5, 0); //治愈星后卫。 / Cleric Rearguard.
-						sp(233851, 525.0882f, 436.3445f, 620.25f, (byte) 27, 0); //魔道星后卫。 / Sorcerer Rearguard.
-					}
-				} else if (powerGenerator == 3) {
-					if (race.equals(Race.ASMODIANS)) {
-						deleteNpc(802039);
-						deleteNpc(701971);
-						// 魔族占领了南接近哨所。 / The Asmodians have captured the Southern Approach Post.
-						sendMsgByRace(1401993, Race.PC_ALL, 0);
-						//你从能量发生器获得了额外点数。 / You have obtained extra points from the power generator.
-						sendMsgByRace(1401957, Race.ASMODIANS, 5000);
-						sp(802040, 602.73395f, 556.29407f, 591.52533f, (byte) 0, 0); //Southern Approach Post Flag.
-						sp(701944, 602.73395f, 556.29407f, 591.52533f, (byte) 0, 166); //Asmodians Power Generator.
-						sp(701971, 750.75836f, 545.71686f, 577.7213f, (byte) 84, 0); //Southern Approach Post Mortar.
-						sp(233849, 610.57794f, 559.381f, 590.625f, (byte) 5, 0); //守护星后卫。 / Templar Rearguard.
-						sp(233850, 593.646f, 556.11426f, 590.5221f, (byte) 58, 0); //治愈星后卫。 / Cleric Rearguard.
-						sp(233851, 607.1519f, 548.563f, 590.5f, (byte) 103, 0); //魔道星后卫。 / Sorcerer Rearguard.
-					}
-				} else if (powerGenerator == 4) {
-					if (race.equals(Race.ASMODIANS)) {
-						deleteNpc(802042);
-						deleteNpc(701972);
-						// 魔族占领了防御哨所。 / The Asmodians have captured the Defense Post.
-						sendMsgByRace(1401994, Race.PC_ALL, 0);
-						//你从能量发生器获得了额外点数。 / You have obtained extra points from the power generator.
-						sendMsgByRace(1401957, Race.ASMODIANS, 5000);
-						sp(802043, 492.81982f, 536.56732f, 598.24933f, (byte) 0, 0); //Bridge Watchpost Flag.
-						sp(701944, 492.81982f, 536.56732f, 598.24933f, (byte) 0, 170); //Asmodians Power Generator.
-						sp(701972, 748.57916f, 546.3481f, 577.72815f, (byte) 84, 0); //Bridge Watchpost Mortar.
-						sp(233849, 483.3327f, 538.1493f, 597.5f, (byte) 58, 0); //守护星后卫。 / Templar Rearguard.
-						sp(233849, 498.373f, 543.4837f, 597.5f, (byte) 9, 0); //守护星后卫。 / Templar Rearguard.
-						sp(233850, 500.20483f, 532.2458f, 597.5f, (byte) 116, 0); //治愈星后卫。 / Cleric Rearguard.
-						sp(233851, 484.61765f, 531.6245f, 597.375f, (byte) 70, 0); //魔道星后卫。 / Sorcerer Rearguard.
-					}
-				}
-				break;
 			case 701944: //Asmodians Power Generator.
-				point = 5000;
-				despawnNpc(npc);
-				if (powerGenerator == 1) {
-					if (race.equals(Race.ELYOS)) {
-						deleteNpc(802034);
-						deleteNpc(701969);
-						// 天族占领了守卫哨所。 / The Elyos have captured the Guard Post.
-						sendMsgByRace(1401961, Race.PC_ALL, 0);
-						//你从能量发生器获得了额外点数。 / You have obtained extra points from the power generator.
-						sendMsgByRace(1401957, Race.ELYOS, 5000);
-						sp(802033, 667.11389f, 474.22995f, 600.48346f, (byte) 0, 0); //Chokepoint Defense Post Flag.
-						sp(701943, 667.11389f, 474.22995f, 600.48346f, (byte) 0, 172); //Elyos Power Generator.
-						sp(701969, 337.6665f, 498.31458f, 597.0435f, (byte) 3, 0); //Chokepoint Defense Post Mortar.
-						sp(233846, 672.62286f, 467.2902f, 599.53894f, (byte) 107, 0); //守护星后卫。 / Templar Rearguard.
-						sp(233846, 663.40594f, 483.60574f, 599.7871f, (byte) 37, 0); //守护星后卫。 / Templar Rearguard.
-						sp(233847, 660.30194f, 466.5498f, 599.8218f, (byte) 77, 0); //治愈星后卫。 / Cleric Rearguard.
-						sp(233848, 674.94977f, 478.36877f, 599.5594f, (byte) 8, 0); //魔道星后卫。 / Sorcerer Rearguard.
-					}
-				} else if (powerGenerator == 2) {
-					if (race.equals(Race.ELYOS)) {
-						deleteNpc(802037);
-						deleteNpc(701970);
-						// 天族占领了北接近哨所。 / The Elyos have captured the Northern Approach Post.
-						sendMsgByRace(1401962, Race.PC_ALL, 0);
-						//你从能量发生器获得了额外点数。 / You have obtained extra points from the power generator.
-						sendMsgByRace(1401957, Race.ELYOS, 5000);
-						sp(802036, 524.84589f, 427.63959f, 621.21320f, (byte) 0, 0); //Northern Approach Post Flag.
-						sp(701943, 524.84589f, 427.63959f, 621.21320f, (byte) 0, 175); //Elyos Power Generator.
-						sp(701970, 338.08813f, 496.11847f, 597.04626f, (byte) 3, 0); //Northern Approach Post Mortar.
-						sp(233846, 519.06854f, 434.295f, 620.125f, (byte) 45, 0); //守护星后卫。 / Templar Rearguard.
-						sp(233847, 533.65063f, 428.35898f, 620.25f, (byte) 5, 0); //治愈星后卫。 / Cleric Rearguard.
-						sp(233848, 525.0882f, 436.3445f, 620.25f, (byte) 27, 0); //魔道星后卫。 / Sorcerer Rearguard.
-					}
-				} else if (powerGenerator == 3) {
-					if (race.equals(Race.ELYOS)) {
-						deleteNpc(802040);
-						deleteNpc(701971);
-						// 天族占领了南接近哨所。 / The Elyos have captured the Southern Approach Post.
-						sendMsgByRace(1401963, Race.PC_ALL, 0);
-						//你从能量发生器获得了额外点数。 / You have obtained extra points from the power generator.
-						sendMsgByRace(1401957, Race.ELYOS, 5000);
-						sp(802039, 602.73395f, 556.29407f, 591.52533f, (byte) 0, 0); //Southern Approach Post Flag.
-						sp(701943, 602.73395f, 556.29407f, 591.52533f, (byte) 0, 169); //Elyos Power Generator.
-						sp(701971, 338.6412f, 486.42004f, 597.0637f, (byte) 118, 0); //Southern Approach Post Mortar.
-						sp(233846, 610.57794f, 559.381f, 590.625f, (byte) 5, 0); //守护星后卫。 / Templar Rearguard.
-						sp(233847, 593.646f, 556.11426f, 590.5221f, (byte) 58, 0); //治愈星后卫。 / Cleric Rearguard.
-						sp(233848, 607.1519f, 548.563f, 590.5f, (byte) 103, 0); //魔道星后卫。 / Sorcerer Rearguard.
-					}
-				} else if (powerGenerator == 4) {
-					if (race.equals(Race.ELYOS)) {
-						deleteNpc(802043);
-						deleteNpc(701972);
-						// 天族占领了防御哨所。 / The Elyos have captured the Defense Post.
-						sendMsgByRace(1401964, Race.PC_ALL, 0);
-						//你从能量发生器获得了额外点数。 / You have obtained extra points from the power generator.
-						sendMsgByRace(1401957, Race.ELYOS, 5000);
-						sp(802042, 492.81982f, 536.56732f, 598.24933f, (byte) 0, 0); //Bridge Watchpost Flag.
-						sp(701943, 492.81982f, 536.56732f, 598.24933f, (byte) 0, 171); //Elyos Power Generator.
-						sp(701972, 338.46423f, 484.23608f, 597.07074f, (byte) 118, 0); //Bridge Watchpost Mortar.
-						sp(233846, 483.3327f, 538.1493f, 597.5f, (byte) 58, 0); //守护星后卫。 / Templar Rearguard.
-						sp(233846, 498.373f, 543.4837f, 597.5f, (byte) 9, 0); //守护星后卫。 / Templar Rearguard.
-						sp(233847, 500.20483f, 532.2458f, 597.5f, (byte) 116, 0); //治愈星后卫。 / Cleric Rearguard.
-						sp(233848, 484.61765f, 531.6245f, 597.375f, (byte) 70, 0); //魔道星后卫。 / Sorcerer Rearguard.
-					}
-				}
-				break;
 			case 701945: //Balaur Power Generator.
-				point = 5000;
+				point = POWER_GENERATOR_SCORE;
 				despawnNpc(npc);
-				if (powerGenerator == 1) {
-					if (race.equals(Race.ELYOS)) {
-						deleteNpc(802035);
-						// *龙族* / *Balaur*//
-						deleteNpc(233484); //Guard Post Magus.
-						deleteNpc(233485); //Guard Post Combatant.
-						deleteNpc(233486); //Guard Post Scout.
-						deleteNpc(233487); //Guard Post Rearguard.
-						// 天族占领了守卫哨所。 / The Elyos have captured the Guard Post.
-						sendMsgByRace(1401961, Race.PC_ALL, 0);
-						//你从能量发生器获得了额外点数。 / You have obtained extra points from the power generator.
-						sendMsgByRace(1401957, Race.ELYOS, 5000);
-						sp(802033, 667.11389f, 474.22995f, 600.48346f, (byte) 0, 0); //Chokepoint Defense Post Flag.
-						sp(701943, 667.11389f, 474.22995f, 600.48346f, (byte) 0, 172); //Elyos Power Generator.
-						sp(701969, 337.6665f, 498.31458f, 597.0435f, (byte) 3, 0); //Chokepoint Defense Post Mortar.
-						sp(233846, 672.62286f, 467.2902f, 599.53894f, (byte) 107, 0); //守护星后卫。 / Templar Rearguard.
-						sp(233846, 663.40594f, 483.60574f, 599.7871f, (byte) 37, 0); //守护星后卫。 / Templar Rearguard.
-						sp(233847, 660.30194f, 466.5498f, 599.8218f, (byte) 77, 0); //治愈星后卫。 / Cleric Rearguard.
-						sp(233848, 674.94977f, 478.36877f, 599.5594f, (byte) 8, 0); //魔道星后卫。 / Sorcerer Rearguard.
-					} else if (race.equals(Race.ASMODIANS)) {
-						deleteNpc(802035);
-						// *龙族* / *Balaur*//
-						deleteNpc(233484); //Guard Post Magus.
-						deleteNpc(233485); //Guard Post Combatant.
-						deleteNpc(233486); //Guard Post Scout.
-						deleteNpc(233487); //Guard Post Rearguard.
-						// 魔族占领了守卫哨所。 / The Asmodians have captured the Guard Post.
-						sendMsgByRace(1401991, Race.PC_ALL, 0);
-						//你从能量发生器获得了额外点数。 / You have obtained extra points from the power generator.
-						sendMsgByRace(1401957, Race.ASMODIANS, 5000);
-						sp(802034, 667.11389f, 474.22995f, 600.48346f, (byte) 0, 0); //Chokepoint Defense Post Flag.
-						sp(701944, 667.11389f, 474.22995f, 600.48346f, (byte) 0, 173); //Asmodians Power Generator.
-						sp(701969, 762.6721f, 544.30493f, 577.7007f, (byte) 91, 0); //Chokepoint Defense Post Mortar.
-						sp(233849, 672.62286f, 467.2902f, 599.53894f, (byte) 107, 0); //守护星后卫。 / Templar Rearguard.
-						sp(233849, 663.40594f, 483.60574f, 599.7871f, (byte) 37, 0); //守护星后卫。 / Templar Rearguard.
-						sp(233850, 660.30194f, 466.5498f, 599.8218f, (byte) 77, 0); //治愈星后卫。 / Cleric Rearguard.
-						sp(233851, 674.94977f, 478.36877f, 599.5594f, (byte) 8, 0); //魔道星后卫。 / Sorcerer Rearguard.
-					}
-				} else if (powerGenerator == 2) {
-					if (race.equals(Race.ELYOS)) {
-						deleteNpc(802038);
-						// *龙族* / *Balaur*//
-						deleteNpc(233478); //Northern Approach Post Magus.
-						deleteNpc(233479); //Northern Approach Post Combatant.
-						deleteNpc(233480); //Northern Approach Post Magician.
-						// 天族占领了北接近哨所。 / The Elyos have captured the Northern Approach Post.
-						sendMsgByRace(1401962, Race.PC_ALL, 0);
-						//你从能量发生器获得了额外点数。 / You have obtained extra points from the power generator.
-						sendMsgByRace(1401957, Race.ELYOS, 5000);
-						sp(802036, 524.84589f, 427.63959f, 621.21320f, (byte) 0, 0); //Northern Approach Post Flag.
-						sp(701943, 524.84589f, 427.63959f, 621.21320f, (byte) 0, 175); //Elyos Power Generator.
-						sp(701970, 338.08813f, 496.11847f, 597.04626f, (byte) 3, 0); //Northern Approach Post Mortar.
-						sp(233846, 519.06854f, 434.295f, 620.125f, (byte) 45, 0); //守护星后卫。 / Templar Rearguard.
-						sp(233847, 533.65063f, 428.35898f, 620.25f, (byte) 5, 0); //治愈星后卫。 / Cleric Rearguard.
-						sp(233848, 525.0882f, 436.3445f, 620.25f, (byte) 27, 0); //魔道星后卫。 / Sorcerer Rearguard.
-					} else if (race.equals(Race.ASMODIANS)) {
-						deleteNpc(802038);
-						// *龙族* / *Balaur*//
-						deleteNpc(233478); //Northern Approach Post Magus.
-						deleteNpc(233479); //Northern Approach Post Combatant.
-						deleteNpc(233480); //Northern Approach Post Magician.
-						// 魔族占领了北接近哨所。 / The Asmodians have captured the Northern Approach Post.
-						sendMsgByRace(1401992, Race.PC_ALL, 0);
-						//你从能量发生器获得了额外点数。 / You have obtained extra points from the power generator.
-						sendMsgByRace(1401957, Race.ASMODIANS, 5000);
-						sp(802037, 524.84589f, 427.63959f, 621.21320f, (byte) 0, 0); //Northern Approach Post Flag.
-						sp(701944, 524.84589f, 427.63959f, 621.21320f, (byte) 0, 174); //Asmodians Power Generator.
-						sp(701970, 760.40955f, 544.2923f, 577.7035f, (byte) 90, 0); //Northern Approach Post Mortar.
-						sp(233849, 519.06854f, 434.295f, 620.125f, (byte) 45, 0); //守护星后卫。 / Templar Rearguard.
-						sp(233850, 533.65063f, 428.35898f, 620.25f, (byte) 5, 0); //治愈星后卫。 / Cleric Rearguard.
-						sp(233851, 525.0882f, 436.3445f, 620.25f, (byte) 27, 0); //魔道星后卫。 / Sorcerer Rearguard.
-					}
-				} else if (powerGenerator == 3) {
-					if (race.equals(Race.ELYOS)) {
-						deleteNpc(802041);
-						// *龙族* / *Balaur*//
-						deleteNpc(233481); //Southern Approach Post Combatant.
-						deleteNpc(233482); //Southern Approach Post Scout.
-						deleteNpc(233483); //Southern Approach Post Assaulter.
-						// 天族占领了南接近哨所。 / The Elyos have captured the Southern Approach Post.
-						sendMsgByRace(1401963, Race.PC_ALL, 0);
-						//你从能量发生器获得了额外点数。 / You have obtained extra points from the power generator.
-						sendMsgByRace(1401957, Race.ELYOS, 5000);
-						sp(802039, 602.73395f, 556.29407f, 591.52533f, (byte) 0, 0); //Southern Approach Post Flag.
-						sp(701943, 602.73395f, 556.29407f, 591.52533f, (byte) 0, 169); //Elyos Power Generator.
-						sp(701971, 338.6412f, 486.42004f, 597.0637f, (byte) 118, 0); //Southern Approach Post Mortar.
-						sp(233846, 610.57794f, 559.381f, 590.625f, (byte) 5, 0); //守护星后卫。 / Templar Rearguard.
-						sp(233847, 593.646f, 556.11426f, 590.5221f, (byte) 58, 0); //治愈星后卫。 / Cleric Rearguard.
-						sp(233848, 607.1519f, 548.563f, 590.5f, (byte) 103, 0); //魔道星后卫。 / Sorcerer Rearguard.
-					} else if (race.equals(Race.ASMODIANS)) {
-						deleteNpc(802041);
-						// *龙族* / *Balaur*//
-						deleteNpc(233481); //Southern Approach Post Combatant.
-						deleteNpc(233482); //Southern Approach Post Scout.
-						deleteNpc(233483); //Southern Approach Post Assaulter.
-						// 魔族占领了南接近哨所。 / The Asmodians have captured the Southern Approach Post.
-						sendMsgByRace(1401993, Race.PC_ALL, 0);
-						//你从能量发生器获得了额外点数。 / You have obtained extra points from the power generator.
-						sendMsgByRace(1401957, Race.ASMODIANS, 5000);
-						sp(802040, 602.73395f, 556.29407f, 591.52533f, (byte) 0, 0); //Southern Approach Post Flag.
-						sp(701944, 602.73395f, 556.29407f, 591.52533f, (byte) 0, 166); //Asmodians Power Generator.
-						sp(701971, 750.75836f, 545.71686f, 577.7213f, (byte) 84, 0); //Southern Approach Post Mortar.
-						sp(233849, 610.57794f, 559.381f, 590.625f, (byte) 5, 0); //守护星后卫。 / Templar Rearguard.
-						sp(233850, 593.646f, 556.11426f, 590.5221f, (byte) 58, 0); //治愈星后卫。 / Cleric Rearguard.
-						sp(233851, 607.1519f, 548.563f, 590.5f, (byte) 103, 0); //魔道星后卫。 / Sorcerer Rearguard.
-					}
-				} else if (powerGenerator == 4) {
-					if (race.equals(Race.ELYOS)) {
-						deleteNpc(802044);
-						// *龙族* / *Balaur*//
-						deleteNpc(233474); //Defense Post Magus.
-						deleteNpc(233475); //Defense Post Combatant.
-						deleteNpc(233476); //Defense Post Scout.
-						deleteNpc(233477); //Defense Post Rearguard.
-						// 天族占领了防御哨所。 / The Elyos have captured the Defense Post.
-						sendMsgByRace(1401964, Race.PC_ALL, 0);
-						//你从能量发生器获得了额外点数。 / You have obtained extra points from the power generator.
-						sendMsgByRace(1401957, Race.ELYOS, 5000);
-						sp(802042, 492.81982f, 536.56732f, 598.24933f, (byte) 0, 0); //Bridge Watchpost Flag.
-						sp(701943, 492.81982f, 536.56732f, 598.24933f, (byte) 0, 171); //Elyos Power Generator.
-						sp(701972, 338.46423f, 484.23608f, 597.07074f, (byte) 118, 0); //Bridge Watchpost Mortar.
-						sp(233846, 483.3327f, 538.1493f, 597.5f, (byte) 58, 0); //守护星后卫。 / Templar Rearguard.
-						sp(233846, 498.373f, 543.4837f, 597.5f, (byte) 9, 0); //守护星后卫。 / Templar Rearguard.
-						sp(233847, 500.20483f, 532.2458f, 597.5f, (byte) 116, 0); //治愈星后卫。 / Cleric Rearguard.
-						sp(233848, 484.61765f, 531.6245f, 597.375f, (byte) 70, 0); //魔道星后卫。 / Sorcerer Rearguard.
-					} else if (race.equals(Race.ASMODIANS)) {
-						deleteNpc(802044);
-						// *龙族* / *Balaur*//
-						deleteNpc(233474); //Defense Post Magus.
-						deleteNpc(233475); //Defense Post Combatant.
-						deleteNpc(233476); //Defense Post Scout.
-						deleteNpc(233477); //Defense Post Rearguard.
-						// 魔族占领了防御哨所。 / The Asmodians have captured the Defense Post.
-						sendMsgByRace(1401994, Race.PC_ALL, 0);
-						//你从能量发生器获得了额外点数。 / You have obtained extra points from the power generator.
-						sendMsgByRace(1401957, Race.ASMODIANS, 5000);
-						sp(802043, 492.81982f, 536.56732f, 598.24933f, (byte) 0, 0); //Bridge Watchpost Flag.
-						sp(701944, 492.81982f, 536.56732f, 598.24933f, (byte) 0, 170); //Asmodians Power Generator.
-						sp(701972, 748.57916f, 546.3481f, 577.72815f, (byte) 84, 0); //Bridge Watchpost Mortar.
-						sp(233849, 483.3327f, 538.1493f, 597.5f, (byte) 58, 0); //守护星后卫。 / Templar Rearguard.
-						sp(233849, 498.373f, 543.4837f, 597.5f, (byte) 9, 0); //守护星后卫。 / Templar Rearguard.
-						sp(233850, 500.20483f, 532.2458f, 597.5f, (byte) 116, 0); //治愈星后卫。 / Cleric Rearguard.
-						sp(233851, 484.61765f, 531.6245f, 597.375f, (byte) 70, 0); //魔道星后卫。 / Sorcerer Rearguard.
-					}
-				}
+				capturePowerStation(mostPlayerDamage, npc.getNpcId());
 				break;
 		}
 		updateScore(mostPlayerDamage, npc, point, false);
@@ -1040,7 +657,7 @@ public class EngulfedOphidanBridgeInstance extends GeneralInstanceHandler {
 	public void onInstanceDestroy() {
 		engulfedOphidanBridgeReward.clear();
 		isInstanceDestroyed = true;
-		stopInstanceTask();
+		cancelScheduledTasks(ophidanTask);
 		doors.clear();
 	}
 
@@ -1056,19 +673,6 @@ public class EngulfedOphidanBridgeInstance extends GeneralInstanceHandler {
 		}
 	}
 
-
-
-
-
-
-	private void stopInstanceTask() {
-		for (Future<?> task : ophidanTask) {
-			if (task != null) {
-				task.cancel(true);
-			}
-		}
-	}
-
 	/**
 	 * 返回本副本奖励对象。
 	 * Return this instance's reward object.
@@ -1076,7 +680,7 @@ public class EngulfedOphidanBridgeInstance extends GeneralInstanceHandler {
 	 * @return 结果 / result
 	 */
 	@Override
-	public InstanceReward<?> getInstanceReward() {
+	public EngulfedOphidanBridgeReward getInstanceReward() {
 		return engulfedOphidanBridgeReward;
 	}
 

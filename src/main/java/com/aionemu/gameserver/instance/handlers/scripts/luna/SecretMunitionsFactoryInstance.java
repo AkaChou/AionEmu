@@ -3,7 +3,7 @@ package com.aionemu.gameserver.instance.handlers.scripts.luna;
 import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.ai.RetailConditionSpawnEngine;
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
-import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
+import com.aionemu.gameserver.instance.handlers.TimedScoreInstance;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.Race;
@@ -25,7 +25,6 @@ import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -44,7 +43,7 @@ import java.util.concurrent.Future;
  */
 
 @InstanceID(301640000)
-public class SecretMunitionsFactoryInstance extends GeneralInstanceHandler {
+public class SecretMunitionsFactoryInstance extends TimedScoreInstance<SecretMunitionsFactoryReward> {
 	/**
 	 * 军阶 / rank
 	 */
@@ -54,21 +53,10 @@ public class SecretMunitionsFactoryInstance extends GeneralInstanceHandler {
 	 */
 	private long startTime;
 	/**
-	 * 准备计时器 / timer prepare
-	 */
-	private Future<?> timerPrepare;
-	/**
 	 * 门映射 / door map
 	 */
 	private Map<Integer, StaticDoor> doors;
-	/**
-	 * 准备计时秒数 / prepare timer seconds
-	 */
-	private final int prepareTimerSeconds = 120000; // 红色时间：等待副本开始 2 分钟（对齐真端 wait_time=120）。 / Waiting 2 minutes for dungeon start.
-	/**
-	 * 副本奖励对象 / instance reward object
-	 */
-	private SecretMunitionsFactoryReward instanceReward;
+	private static final int PREPARATION_DELAY_MS = 120_000; // 真端等待 120 秒。 / Retail wait_time is 120 seconds.
 	/**
 	 * factory task2 / factory task2
 	 */
@@ -227,7 +215,7 @@ public class SecretMunitionsFactoryInstance extends GeneralInstanceHandler {
 	}
 
 	private int checkRank(int totalPoints) {
-		if (totalPoints >= 878600) {
+		if (totalPoints >= SecretMunitionsFactoryReward.MIN_REWARD_POINTS) {
 			int elapsedSeconds = (int) ((System.currentTimeMillis() - startTime) / 1000);
 			if (elapsedSeconds <= 780) { // S 级：耗时 <= 13分钟 (780s) / Rank S: <= 13 mins.
 				rank = 1;
@@ -267,7 +255,7 @@ public class SecretMunitionsFactoryInstance extends GeneralInstanceHandler {
 			startFactoryTask2();
 			doors.get(27).setOpen(true);
 			killNpc(getNpcs(833868)); // 岩石堆 / Rock Pile.
-			if ((timerPrepare != null) && (!timerPrepare.isDone() || !timerPrepare.isCancelled())) {
+			if (canStartBattleFromDoor()) {
 				startMainInstanceTimer();
 			}
 		}
@@ -288,23 +276,15 @@ public class SecretMunitionsFactoryInstance extends GeneralInstanceHandler {
 		if (playerReward.isRewarded()) {
 			doReward(player);
 		}
-		startPrepareTimer();
+		startPreparationTimer(PREPARATION_DELAY_MS, this::startMainInstanceTimer);
 		final int lunaDetachment = player.getRace() == Race.ASMODIANS ? 21348 : 21347;
 		SkillEngine.getInstance().applyEffectDirectly(lunaDetachment, player, player, 3000000);
 	}
 
-	private void startPrepareTimer() {
-		if (timerPrepare == null) {
-			timerPrepare = ThreadPoolManager.getInstance().schedule(this::startMainInstanceTimer, prepareTimerSeconds);
-		}
-		instance.doOnAllPlayers(member -> {
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(prepareTimerSeconds, instanceReward, null));
-		});
-	}
 
 	private void startMainInstanceTimer() {
-		if (timerPrepare != null && !timerPrepare.isDone()) {
-			timerPrepare.cancel(false);
+		if (preparationTask != null) {
+			cancelRunningPreparation();
 		}
 		if (startTime != 0) {
 			return;
@@ -318,7 +298,7 @@ public class SecretMunitionsFactoryInstance extends GeneralInstanceHandler {
 	}
 
 	protected void stopInstance(Player player) {
-		stopInstanceTask2();
+		cancelScheduledTasks(factoryTask2);
 		instanceReward.setRank(6);
 		instanceReward.setRank(checkRank(instanceReward.getPoints()));
 		instanceReward.setInstanceScoreType(InstanceScoreType.END_PROGRESS);
@@ -380,22 +360,13 @@ public class SecretMunitionsFactoryInstance extends GeneralInstanceHandler {
 	 */
 	@Override
 	public void onInstanceDestroy() {
-		if (timerPrepare != null) {
-			timerPrepare.cancel(false);
-		}
-		stopInstanceTask2();
+		cancelPreparationOnDestroy();
+		cancelScheduledTasks(factoryTask2);
 		isInstanceDestroyed = true;
 		instanceReward.clear();
 		doors.clear();
 	}
 
-	private void stopInstanceTask2() {
-		for (Future<?> task : factoryTask2) {
-			if (task != null) {
-				task.cancel(true);
-			}
-		}
-	}
 
 	protected void killNpc(List<Npc> npcs) {
 		if (npcs == null) {

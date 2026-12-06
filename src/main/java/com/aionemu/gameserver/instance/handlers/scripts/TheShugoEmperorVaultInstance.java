@@ -3,7 +3,7 @@ package com.aionemu.gameserver.instance.handlers.scripts;
 
 import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
-import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
+import com.aionemu.gameserver.instance.handlers.TimedScoreInstance;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.Race;
@@ -16,17 +16,18 @@ import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
 import com.aionemu.gameserver.model.instance.instancereward.ShugoEmperorVaultReward;
 import com.aionemu.gameserver.model.instance.playerreward.ShugoEmperorVaultPlayerReward;
 import com.aionemu.gameserver.model.items.storage.Storage;
-import com.aionemu.gameserver.network.aion.serverpackets.*;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_INSTANCE_SCORE;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.services.item.ItemService;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
-import java.util.Map;
-import java.util.Set;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Future;
 
 /**
@@ -37,7 +38,7 @@ import java.util.concurrent.Future;
  */
 
 @InstanceID(301400000)
-public class TheShugoEmperorVaultInstance extends GeneralInstanceHandler {
+public class TheShugoEmperorVaultInstance extends TimedScoreInstance<ShugoEmperorVaultReward> {
 	/**
 	 * 军阶 / rank
 	 */
@@ -51,10 +52,6 @@ public class TheShugoEmperorVaultInstance extends GeneralInstanceHandler {
 	 */
 	private long startTime;
 	/**
-	 * 准备计时器 / timer prepare
-	 */
-	private Future<?> timerPrepare;
-	/**
 	 * 副本计时器 / timer instance
 	 */
 	private Future<?> timerInstance;
@@ -62,16 +59,8 @@ public class TheShugoEmperorVaultInstance extends GeneralInstanceHandler {
 	 * 门映射 / door map
 	 */
 	private Map<Integer, StaticDoor> doors;
-	// 准备时间。 / Preparation Time.
-	/**
-	 * 准备计时秒数 / prepare timer seconds
-	 */
-	private final int prepareTimerSeconds = 60000; //…1 分钟 / ...1Min
+	private static final int PREPARATION_DELAY_MS = 60_000;
 	// 副本持续计时。 / Duration Instance Time.
-	/**
-	 * 副本奖励对象 / instance reward object
-	 */
-	private ShugoEmperorVaultReward instanceReward;
 	/**
 	 * 宝库任务 / vault task
 	 */
@@ -417,7 +406,7 @@ public class TheShugoEmperorVaultInstance extends GeneralInstanceHandler {
 			// 宝库检测到入侵者！ / Intruders detected in the Vault!
 			sendMsgByRace(1402677, Race.PC_ALL, 10000);
 			// 玩家有 1 分钟准备！！！【红色计时】 / The player has 1 min to prepare !!! [Timer Red]
-			if ((timerPrepare != null) && (!timerPrepare.isDone() || !timerPrepare.isCancelled())) {
+			if (canStartBattleFromDoor()) {
 				// 开始副本计时！！！【白色计时】 / Start the instance time !!! [Timer White]
 				startMainInstanceTimer();
 			}
@@ -443,7 +432,7 @@ public class TheShugoEmperorVaultInstance extends GeneralInstanceHandler {
 			spawnRace = player.getRace();
 			spawnVault2Race();
 		}
-		startPrepareTimer();
+		startPreparationTimer(PREPARATION_DELAY_MS, this::startMainInstanceTimer);
 	}
 
 	private void spawnVault2Race() {
@@ -461,26 +450,9 @@ public class TheShugoEmperorVaultInstance extends GeneralInstanceHandler {
 		spawn(sorcererkSoul, 414.0031f, 694.8936f, 398.42203f, (byte) 14);
 	}
 
-	private void startPrepareTimer() {
-		if (timerPrepare == null) {
-			timerPrepare = ThreadPoolManager.getInstance().schedule(new Runnable() {
-				/**
-				 * 处理 run。
-				 * Handle run.
-				 */
-				@Override
-				public void run() {
-					startMainInstanceTimer();
-				}
-			}, prepareTimerSeconds);
-		}
-		instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(prepareTimerSeconds, instanceReward, null)));
-	}
 
 	private void startMainInstanceTimer() {
-		if (!timerPrepare.isDone()) {
-			timerPrepare.cancel(false);
-		}
+		cancelRunningPreparation();
 		startTime = System.currentTimeMillis();
 		instanceReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
 		sendPacket(0, 0);
@@ -494,7 +466,7 @@ public class TheShugoEmperorVaultInstance extends GeneralInstanceHandler {
 	 */
 
 	protected void stopInstance(Player player) {
-		stopInstanceTask();
+		cancelScheduledTasks(vaultTask);
 		instanceReward.setRank(6);
 		instanceReward.setRank(checkRank(instanceReward.getPoints()));
 		instanceReward.setInstanceScoreType(InstanceScoreType.END_PROGRESS);
@@ -549,13 +521,6 @@ public class TheShugoEmperorVaultInstance extends GeneralInstanceHandler {
 		doors = instance.getDoors();
 	}
 
-	private void stopInstanceTask() {
-		for (Future<?> task : vaultTask) {
-			if (task != null) {
-				task.cancel(true);
-			}
-		}
-	}
 
 	/**
 	 * 副本销毁时清理资源。
@@ -566,10 +531,8 @@ public class TheShugoEmperorVaultInstance extends GeneralInstanceHandler {
 		if (timerInstance != null) {
 			timerInstance.cancel(false);
 		}
-		if (timerPrepare != null) {
-			timerPrepare.cancel(false);
-		}
-		stopInstanceTask();
+		cancelPreparationOnDestroy();
+		cancelScheduledTasks(vaultTask);
 		isInstanceDestroyed = true;
 		instanceReward.clear();
 		doors.clear();

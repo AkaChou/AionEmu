@@ -170,7 +170,7 @@ stopInstance();
      */
 
     protected void stopInstance() {
-        stopInstanceTask();
+        cancelScheduledTasks(hotTask);
         //hallOfTenacityReward.setWinner(race);
         instanceReward.setInstanceScoreType(InstanceScoreType.END_PROGRESS);
         reward();
@@ -184,13 +184,6 @@ stopInstance();
 
     }
 
-    private void stopInstanceTask() {
-        for (Future<?> task : hotTask) {
-			if (task != null) {
-				task.cancel(true);
-			}
-        }
-    }
     /**
      * 处理 openDoors。
      * Handle openDoors.

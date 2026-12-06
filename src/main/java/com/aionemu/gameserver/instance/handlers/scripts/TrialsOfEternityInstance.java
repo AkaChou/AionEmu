@@ -594,7 +594,7 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
     }
 
 	protected void stopInstance(Player player) {
-		stopInstanceTask();
+		cancelScheduledTasks(trialsOfEternityTask);
 		// sendMsg("[成功]：你活下来了！！！"); / sendMsg("[SUCCES]: You survived !!! :) ");
 	}
 
@@ -921,13 +921,6 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
         spawn(246452, 939.2889f, 1040.133f, 750.68445f, (byte) 119);
 	}
 
-	private void stopInstanceTask() {
-        for (Future<?> task : trialsOfEternityTask) {
-			if (task != null) {
-				task.cancel(true);
-			}
-        }
-    }
 
 
 
@@ -974,7 +967,7 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 	@Override
 	public void onInstanceDestroy() {
 		isInstanceDestroyed = true;
-		stopInstanceTask();
+		cancelScheduledTasks(trialsOfEternityTask);
 		movies.clear();
 		doors.clear();
 	}

@@ -1,41 +1,27 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
-
-
-import com.aionemu.gameserver.configs.main.GroupConfig;
-import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
+import com.aionemu.gameserver.instance.handlers.FactionBattlefieldInstance;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
-import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.Race;
-import com.aionemu.gameserver.model.actions.PlayerActions;
 import com.aionemu.gameserver.model.drop.DropItem;
-import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.model.gameobjects.player.RewardType;
 import com.aionemu.gameserver.model.instance.InstanceScoreType;
-import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
 import com.aionemu.gameserver.model.instance.instancereward.IronWallWarfrontReward;
-import com.aionemu.gameserver.model.instance.playerreward.InstancePlayerReward;
 import com.aionemu.gameserver.model.instance.playerreward.IronWallWarfrontPlayerReward;
 import com.aionemu.gameserver.model.items.storage.Storage;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_INSTANCE_SCORE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
-import com.aionemu.gameserver.services.AutoGroupService;
-import com.aionemu.gameserver.services.abyss.AbyssPointsService;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.services.item.ItemService;
-import com.aionemu.gameserver.services.player.PlayerReviveService;
 import com.aionemu.gameserver.services.teleport.TeleportService2;
-import com.aionemu.gameserver.utils.MathUtil;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 import com.aionemu.gameserver.world.zone.ZoneInstance;
 import com.aionemu.gameserver.world.zone.ZoneName;
-import org.apache.commons.lang3.mutable.MutableInt;
 
+import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -49,15 +35,12 @@ import java.util.function.BiConsumer;
  */
 
 @InstanceID(301220000)
-public class IronWallWarfrontInstance extends GeneralInstanceHandler {
+public class IronWallWarfrontInstance extends FactionBattlefieldInstance {
+	private static final int WALL_MESSAGE = 1402207;
 	/**
 	 * 铁壁基地 / iron wall base
 	 */
 	private int ironWallBase;
-	/**
-	 * 副本时间戳 / instance timestamp
-	 */
-	private long instanceTime;
 	/**
 	 * 门映射 / door map
 	 */
@@ -65,15 +48,11 @@ public class IronWallWarfrontInstance extends GeneralInstanceHandler {
 	/**
 	 * 种族 killedcommander / race killed commander
 	 */
-	private Race RaceKilledCommander = null;
+	private Race commanderKillerFaction = null;
 	/**
 	 * iron wall warfront reward / iron wall warfront reward
 	 */
 	protected IronWallWarfrontReward ironWallWarfrontReward;
-	/**
-	 * 败方倍率 / losing-group multiplier
-	 */
-	private float loosingGroupMultiplier = 1;
 	/**
 	 * 副本是否已开始 / whether the instance started
 	 */
@@ -82,6 +61,11 @@ public class IronWallWarfrontInstance extends GeneralInstanceHandler {
 	 * ironwall 任务 / iron wall task
 	 */
 	private final List<Future<?>> ironWallTask = new ArrayList<>();
+
+	public IronWallWarfrontInstance() {
+		super(Duration.ofMinutes(40));
+	}
+
 	/**
 	 * 登记延迟任务，供实例销毁时统一取消。
 	 * Registers delayed tasks so instance teardown can cancel them.
@@ -96,15 +80,15 @@ public class IronWallWarfrontInstance extends GeneralInstanceHandler {
 	/**
 	 * 种族 killedcommanderstatic / race killed commander static
 	 */
-	private static Race RaceKilledCommanderStatic = null;
+	private static Race killedCommanderRace = null;
 	/**
 	 * iron wall base static / iron wall base static
 	 */
-	private static int ironWallBaseStatic = 0;
+	private static int currentBase = 0;
 	/**
 	 * 实例 / instance static
 	 */
-	private static IronWallWarfrontInstance instanceStatic = null;
+	private static IronWallWarfrontInstance activeInstance = null;
 
 	private record SpawnData(int npcId, float x, float y, float z, byte h) {
 	}
@@ -113,10 +97,6 @@ public class IronWallWarfrontInstance extends GeneralInstanceHandler {
 							  Map<Race, List<SpawnData>> spawns) {
 		NpcHandler(int points) {
 			this(points, true, null);
-		}
-
-		NpcHandler(int points, boolean despawn) {
-			this(points, despawn, null);
 		}
 
 		NpcHandler(int points, BiConsumer<Npc, Player> onDeath) {
@@ -169,7 +149,7 @@ public class IronWallWarfrontInstance extends GeneralInstanceHandler {
 
 		int[] walls = {233564, 233565, 233566, 233567, 233568, 233569};
 		for (int wall : walls) {
-			HANDLERS.put(wall, new NpcHandler(2000, (n, p) -> sendMsgByRaceStatic(1402207, Race.PC_ALL)));
+			HANDLERS.put(wall, new NpcHandler(2000, (_, _) -> sendWallMessage()));
 		}
 
 		int[] supplies = {233510, 233511, 233512, 233530, 233531, 233532};
@@ -177,7 +157,7 @@ public class IronWallWarfrontInstance extends GeneralInstanceHandler {
 			HANDLERS.put(s, new NpcHandler(400));
 		}
 
-		HANDLERS.put(233544, new NpcHandler(200000, (n, p) -> RaceKilledCommanderStatic = p.getRace()));
+		HANDLERS.put(233544, new NpcHandler(200000, (_, p) -> killedCommanderRace = p.getRace()));
 
 		int[][] baseOfficers = {
 			{233518, 1, 831875, 233517, 233528, 831885, 233498, 233497, 233508},
@@ -213,8 +193,8 @@ public class IronWallWarfrontInstance extends GeneralInstanceHandler {
 		};
 
 		for (int[] o : baseOfficers) {
-			HANDLERS.put(o[0], new NpcHandler(400, (n, p) -> {
-				if (ironWallBaseStatic == o[1]) {
+			HANDLERS.put(o[0], new NpcHandler(400, (_, p) -> {
+				if (currentBase == o[1]) {
 					if (p.getRace() == Race.ELYOS) {
 						deleteNpcStatic(o[2]);
 						deleteNpcStatic(o[3]);
@@ -230,15 +210,15 @@ public class IronWallWarfrontInstance extends GeneralInstanceHandler {
 		}
 	}
 
-	private static void sendMsgByRaceStatic(int msg, Race race) {
-		if (instanceStatic != null) {
-			instanceStatic.sendMsgByRace(msg, race, 0);
+	private static void sendWallMessage() {
+		if (activeInstance != null) {
+			activeInstance.sendMsgByRace(WALL_MESSAGE, Race.PC_ALL, 0);
 		}
 	}
 
 	private static void deleteNpcStatic(int npcId) {
-		if (instanceStatic != null) {
-			instanceStatic.deleteNpc(npcId);
+		if (activeInstance != null) {
+			activeInstance.deleteNpc(npcId);
 		}
 	}
 
@@ -298,8 +278,7 @@ public class IronWallWarfrontInstance extends GeneralInstanceHandler {
 	 */
 
 	protected void startInstanceTask() {
-		instanceTime = System.currentTimeMillis();
-		ironWallWarfrontReward.setInstanceStartTime();
+		scheduleBattleStart(this::completePreparation);
 		ironWallTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
 			/**
 			 * 处理 run。
@@ -307,24 +286,7 @@ public class IronWallWarfrontInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				if (!ironWallWarfrontReward.isRewarded()) {
-					openFirstDoors();
-					sendMsgByRace(1401181, Race.PC_ALL, 5000);
-					ironWallWarfrontReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
-					startInstancePacket();
-					ironWallWarfrontReward.sendPacket(4, null);
-				}
-			}
-		}, 90000));
-		ironWallTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				sendPacket(false);
-				ironWallWarfrontReward.sendPacket(4, null);
+				refreshScores();
 				sendMsgByRace(1402210, Race.PC_ALL, 0);
 				sendMsgByRace(1402228, Race.PC_ALL, 10000);
 				sendMsgByRace(1402229, Race.PC_ALL, 20000);
@@ -339,8 +301,7 @@ public class IronWallWarfrontInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				sendPacket(false);
-				ironWallWarfrontReward.sendPacket(4, null);
+				refreshScores();
 				sendMsgByRace(1402206, Race.PC_ALL, 0);
 				sp(233510, 298.95648f, 399.21204f, 227.56165f, (byte) 17, 0);
 				sp(233511, 304.02267f, 396.9381f, 227.68314f, (byte) 26, 0);
@@ -363,8 +324,7 @@ public class IronWallWarfrontInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				sendPacket(false);
-				ironWallWarfrontReward.sendPacket(4, null);
+				refreshScores();
 				sendMsgByRace(1401819, Race.PC_ALL, 0);
 				spawn(233544, 744.06085f, 293.31564f, 233.70102f, (byte) 104);
 				spawn(801956, 744.06085f, 293.31564f, 233.70102f, (byte) 104);
@@ -392,8 +352,9 @@ public class IronWallWarfrontInstance extends GeneralInstanceHandler {
 	 * @param race 阵营 / race
 	 */
 
+	@Override
 	protected void stopInstance(Race race) {
-		stopInstanceTask();
+		cancelScheduledTasks(ironWallTask);
 		ironWallWarfrontReward.setWinnerRace(race);
 		ironWallWarfrontReward.setInstanceScoreType(InstanceScoreType.END_PROGRESS);
 		reward();
@@ -411,42 +372,7 @@ public class IronWallWarfrontInstance extends GeneralInstanceHandler {
 		if (!containPlayer(player.getObjectId())) {
 			ironWallWarfrontReward.regPlayerReward(player);
 		}
-		sendEnterPacket(player);
-	}
-
-	private void sendEnterPacket(final Player player) {
-		instance.doOnAllPlayers(opponent -> {
-			if (player.getRace() != opponent.getRace()) {
-				PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(11, getTime(), getInstanceReward(), player.getObjectId()));
-				PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(11, getTime(), getInstanceReward(), opponent.getObjectId()));
-				PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(3, getTime(), getInstanceReward(), player.getObjectId()));
-			} else {
-				PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(11, getTime(), getInstanceReward(), opponent.getObjectId()));
-				if (player.getObjectId() != opponent.getObjectId()) {
-					PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(3, getTime(), getInstanceReward(), player.getObjectId(), 20, 0));
-				}
-			}
-		});
-		sendPacket(true);
-		sendPacket(false);
-		PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(4, getTime(), getInstanceReward(), player.getObjectId(), 20, 0));
-	}
-
-	private void startInstancePacket() {
-		instance.doOnAllPlayers(member -> {
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(7, getTime(), ironWallWarfrontReward, instance.getPlayersInside(), true));
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(3, getTime(), ironWallWarfrontReward, member.getObjectId(), 0, 0));
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(7, getTime(), ironWallWarfrontReward, instance.getPlayersInside(), true));
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(11, getTime(), getInstanceReward(), member.getObjectId()));
-		});
-	}
-
-	private void sendPacket(boolean isObjects) {
-		if (isObjects) {
-			instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(6, getTime(), ironWallWarfrontReward, instance.getPlayersInside(), true)));
-		} else {
-			instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(7, getTime(), ironWallWarfrontReward, instance.getPlayersInside(), true)));
-		}
+		sendBattlefieldEntry(player);
 	}
 
 	/**
@@ -461,7 +387,7 @@ public class IronWallWarfrontInstance extends GeneralInstanceHandler {
 		ironWallWarfrontReward = new IronWallWarfrontReward(mapId, instanceId, instance);
 		ironWallWarfrontReward.setInstanceScoreType(InstanceScoreType.PREPARING);
 		doors = instance.getDoors();
-		instanceStatic = this;
+		activeInstance = this;
 		startInstanceTask();
 	}
 
@@ -471,208 +397,23 @@ public class IronWallWarfrontInstance extends GeneralInstanceHandler {
 	 */
 
 	protected void reward() {
-		int ElyosPvPKills = getPvpKillsByRace(Race.ELYOS).intValue();
-		int ElyosPoints = getPointsByRace(Race.ELYOS).intValue();
-		int AsmoPvPKills = getPvpKillsByRace(Race.ASMODIANS).intValue();
-		int AsmoPoints = getPointsByRace(Race.ASMODIANS).intValue();
-		for (Player player : instance.getPlayersInside()) {
-			if (PlayerActions.isAlreadyDead(player)) {
-				PlayerReviveService.duelRevive(player);
-			}
-			IronWallWarfrontPlayerReward playerReward = ironWallWarfrontReward.getPlayerReward(player.getObjectId());
-			int abyssPoint = 3163;
-			int gloryPoint = 300;
-			int expPoint = 10000;
-			playerReward.setRewardAp(abyssPoint);
-			playerReward.setRewardGp(gloryPoint);
-			playerReward.setRewardExp(expPoint);
-			if (player.getRace().equals(ironWallWarfrontReward.getWinnerRace())) {
-				abyssPoint += ironWallWarfrontReward.AbyssReward(true, isCommanderKilled(player.getRace()));
-				gloryPoint += ironWallWarfrontReward.GloryReward(true, isCommanderKilled(player.getRace()));
-				expPoint += ironWallWarfrontReward.ExpReward(true, isCommanderKilled(player.getRace()));
-				playerReward.setBonusAp(ironWallWarfrontReward.AbyssReward(true, isCommanderKilled(player.getRace())));
-				playerReward.setBonusGp(ironWallWarfrontReward.GloryReward(true, isCommanderKilled(player.getRace())));
-				playerReward.setBonusExp(ironWallWarfrontReward.ExpReward(true, isCommanderKilled(player.getRace())));
-				playerReward.setBrokenSpinel(188100391);
-				playerReward.setBonusReward(186000243);
-			} else {
-				abyssPoint += ironWallWarfrontReward.AbyssReward(false, isCommanderKilled(player.getRace()));
-				gloryPoint += ironWallWarfrontReward.GloryReward(false, isCommanderKilled(player.getRace()));
-				expPoint += ironWallWarfrontReward.ExpReward(false, isCommanderKilled(player.getRace()));
-				playerReward.setRewardAp(ironWallWarfrontReward.AbyssReward(false, isCommanderKilled(player.getRace())));
-				playerReward.setRewardGp(ironWallWarfrontReward.GloryReward(false, isCommanderKilled(player.getRace())));
-				playerReward.setRewardExp(ironWallWarfrontReward.ExpReward(false, isCommanderKilled(player.getRace())));
-				playerReward.setBrokenSpinel(188100391);
-				playerReward.setBonusReward(186000243);
-			}
-			if (RaceKilledCommander == player.getRace()) {
-				playerReward.setMedalBundle(188052938);
-				ItemService.addItem(player, 188052938, 1);
-			}
-			ItemService.addItem(player, 188100391, 750);
-			ItemService.addItem(player, 186000243, 1);
-			AbyssPointsService.addAp(player, abyssPoint);
-			AbyssPointsService.addGp(player, gloryPoint);
-			player.getCommonData().addExp(expPoint, RewardType.HUNTING);
-		}
-		for (Npc npc : instance.getNpcs()) {
-			npc.getController().onDelete();
-		}
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				if (!isInstanceDestroyed) {
-					for (Player player : instance.getPlayersInside()) {
-						onExitInstance(player);
-					}
-					AutoGroupService.getInstance().unRegisterInstance(instanceId);
-				}
-			}
-		}, 60000);
+		settleRewards(this::awardIronWall);
 	}
 
-	private int getTime() {
-		long result = System.currentTimeMillis() - instanceTime;
-		if (result < 90000) {
-			return (int) (90000 - result);
-		} else if (result < 2400000) {
-			return (int) (2400000 - (result - 90000));
+	private void awardIronWall(Player player) {
+		IronWallWarfrontPlayerReward playerReward = ironWallWarfrontReward.getPlayerReward(player.getObjectId());
+		boolean won = player.getRace().equals(ironWallWarfrontReward.getWinnerRace());
+		var payout = ironWallWarfrontReward.recordPointRewards(
+			playerReward, won, player.getRace() == commanderKillerFaction);
+		playerReward.setBrokenSpinel(188100391);
+		playerReward.setBonusReward(186000243);
+		if (commanderKillerFaction == player.getRace()) {
+			playerReward.setMedalBundle(188052938);
+			ItemService.addItem(player, 188052938, 1);
 		}
-		return 0;
-	}
-
-	/**
-	 * 处理玩家复活事件。
-	 * Handle a player revive event.
-	 *
-	 * @param player 玩家 / player
-	 * @return 结果 / result
-	 */
-	@Override
-	public boolean onReviveEvent(Player player) {
-		PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_REBIRTH_MASSAGE_ME);
-		PlayerReviveService.revive(player, 100, 100, false, 0);
-		player.getGameStats().updateStatsAndSpeedVisually();
-		ironWallWarfrontReward.portToPosition(player);
-		return true;
-	}
-
-	/**
-	 * 处理死亡事件。
-	 * Handle a death event.
-	 *
-	 * @param player       玩家 / player
-	 * @param lastAttacker 最后攻击者 / last attacker
-	 * @return 结果 / result
-	 */
-	@Override
-	public boolean onDie(Player player, Creature lastAttacker) {
-		IronWallWarfrontPlayerReward ownerReward = ironWallWarfrontReward.getPlayerReward(player.getObjectId());
-		ownerReward.endBoostMoraleEffect(player);
-		ownerReward.applyBoostMoraleEffect(player);
-		int points = 60;
-		if (lastAttacker instanceof Player) {
-			if (lastAttacker.getRace() != player.getRace()) {
-				InstancePlayerReward playerReward = ironWallWarfrontReward.getPlayerReward(player.getObjectId());
-				if (getPointsByRace(lastAttacker.getRace()).compareTo(getPointsByRace(player.getRace())) < 0) {
-					points = (int) (points * loosingGroupMultiplier);
-				} else if (loosingGroupMultiplier == 10 || playerReward.getPoints() == 0) {
-					points = 0;
-				}
-				updateScore((Player) lastAttacker, player, points, true);
-			}
-		}
-		updateScore(player, player, -points, false);
-		return true;
-	}
-
-	private boolean isCommanderKilled(Race PlayerRace) {
-		return PlayerRace == RaceKilledCommander;
-	}
-
-	private MutableInt getPvpKillsByRace(Race race) {
-		return ironWallWarfrontReward.getPvpKillsByRace(race);
-	}
-
-	private MutableInt getPointsByRace(Race race) {
-		return ironWallWarfrontReward.getPointsByRace(race);
-	}
-
-	private void addPointsByRace(Race race, int points) {
-		ironWallWarfrontReward.addPointsByRace(race, points);
-	}
-
-	private void addPvpKillsByRace(Race race, int points) {
-		ironWallWarfrontReward.addPvpKillsByRace(race, points);
-	}
-
-	private void addPointToPlayer(Player player, int points) {
-		ironWallWarfrontReward.getPlayerReward(player.getObjectId()).addPoints(points);
-	}
-
-	private void addPvPKillToPlayer(Player player) {
-		ironWallWarfrontReward.getPlayerReward(player.getObjectId()).addPvPKillToPlayer();
-	}
-
-	/**
-	 * 处理 updateScore。
-	 * Handle updateScore.
-	 *
-	 * @param player  玩家 / player
-	 * @param target  目标 / target
-	 * @param points  分数 / points
-	 * @param pvpKill PVP 击杀 / pvpKill
-	 */
-
-	protected void updateScore(Player player, Creature target, int points, boolean pvpKill) {
-		if (points == 0) {
-			return;
-		}
-		addPointsByRace(player.getRace(), points);
-		List<Player> playersToGainScore = new ArrayList<>();
-		if (target != null && player.isInGroup2()) {
-			for (Player member : player.getPlayerGroup2().getOnlineMembers()) {
-				if (member.getLifeStats().isAlreadyDead()) {
-					continue;
-				}
-				if (MathUtil.isIn3dRange(member, target, GroupConfig.GROUP_MAX_DISTANCE)) {
-					playersToGainScore.add(member);
-				}
-			}
-		} else {
-			playersToGainScore.add(player);
-		}
-		for (Player playerToGainScore : playersToGainScore) {
-			addPointToPlayer(playerToGainScore, points / playersToGainScore.size());
-			if (target instanceof Npc) {
-				PacketSendUtility.sendPacket(playerToGainScore, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(((Npc) target).getObjectTemplate().getNameId() * 2 + 1), points));
-			} else if (target instanceof Player) {
-				PacketSendUtility.sendPacket(playerToGainScore, new SM_SYSTEM_MESSAGE(1400237, target.getName(), points));
-			}
-		}
-		int pointDifference = getPointsByRace(Race.ASMODIANS).intValue() - (getPointsByRace(Race.ELYOS)).intValue();
-		if (pointDifference < 0) {
-			pointDifference *= -1;
-		}
-		if (pointDifference >= 3000) {
-			loosingGroupMultiplier = 10;
-		} else if (pointDifference >= 1000) {
-			loosingGroupMultiplier = 1.5f;
-		} else {
-			loosingGroupMultiplier = 1;
-		}
-		if (pvpKill && points > 0) {
-			addPvpKillsByRace(player.getRace(), 1);
-			addPvPKillToPlayer(player);
-		}
-		ironWallWarfrontReward.sendPacket(11, player.getObjectId());
-		if (ironWallWarfrontReward.hasCapPoints()) {
-			stopInstance(ironWallWarfrontReward.getWinnerRaceByScore());
-		}
+		ItemService.addItem(player, 188100391, 750);
+		ItemService.addItem(player, 186000243, 1);
+		payout.grantTo(player);
 	}
 
 	/**
@@ -705,7 +446,7 @@ public class IronWallWarfrontInstance extends GeneralInstanceHandler {
 		} else if (zone.getAreaTemplate().getZoneName() == ZoneName.get("HEADQUARTERS_ANNEX_301220000")) {
 			ironWallBase = 10;
 		}
-		ironWallBaseStatic = ironWallBase;
+		currentBase = ironWallBase;
 	}
 
 	/**
@@ -721,7 +462,7 @@ public class IronWallWarfrontInstance extends GeneralInstanceHandler {
 			return;
 		}
 
-		RaceKilledCommanderStatic = RaceKilledCommander;
+		killedCommanderRace = commanderKillerFaction;
 		NpcHandler handler = HANDLERS.get(npc.getNpcId());
 
 		if (handler != null) {
@@ -744,7 +485,7 @@ public class IronWallWarfrontInstance extends GeneralInstanceHandler {
 			updateScore(mostPlayerDamage, npc, handler.points, false);
 		}
 
-		RaceKilledCommander = RaceKilledCommanderStatic;
+		commanderKillerFaction = killedCommanderRace;
 	}
 
 	/**
@@ -822,9 +563,9 @@ public class IronWallWarfrontInstance extends GeneralInstanceHandler {
 	public void onInstanceDestroy() {
 		ironWallWarfrontReward.clear();
 		isInstanceDestroyed = true;
-		stopInstanceTask();
+		cancelScheduledTasks(ironWallTask);
 		doors.clear();
-		instanceStatic = null;
+		activeInstance = null;
 	}
 
 	/**
@@ -853,19 +594,6 @@ public class IronWallWarfrontInstance extends GeneralInstanceHandler {
 		}
 	}
 
-
-
-
-
-
-	private void stopInstanceTask() {
-		for (Future<?> task : ironWallTask) {
-			if (task != null) {
-				task.cancel(true);
-			}
-		}
-	}
-
 	/**
 	 * 返回本副本奖励对象。
 	 * Return this instance's reward object.
@@ -873,7 +601,7 @@ public class IronWallWarfrontInstance extends GeneralInstanceHandler {
 	 * @return 结果 / result
 	 */
 	@Override
-	public InstanceReward<?> getInstanceReward() {
+	public IronWallWarfrontReward getInstanceReward() {
 		return ironWallWarfrontReward;
 	}
 

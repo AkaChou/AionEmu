@@ -1,48 +1,19 @@
 package com.aionemu.gameserver.instance.handlers.scripts.dredgion;
 
-
-
-
 import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.configs.main.GroupConfig;
-import com.aionemu.gameserver.configs.main.RateConfig;
-import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.DescriptionId;
-import com.aionemu.gameserver.model.EmotionType;
 import com.aionemu.gameserver.model.Race;
-import com.aionemu.gameserver.model.actions.PlayerActions;
 import com.aionemu.gameserver.model.drop.DropItem;
-import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.Npc;
-import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.instance.InstanceScoreType;
-import com.aionemu.gameserver.model.instance.instancereward.DredgionReward;
-import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
-import com.aionemu.gameserver.model.instance.playerreward.DredgionPlayerReward;
-import com.aionemu.gameserver.model.instance.playerreward.InstancePlayerReward;
-import com.aionemu.gameserver.model.team2.group.PlayerGroupService;
-import com.aionemu.gameserver.network.aion.serverpackets.*;
-import com.aionemu.gameserver.questEngine.QuestEngine;
-import com.aionemu.gameserver.questEngine.model.QuestEnv;
-import com.aionemu.gameserver.services.AutoGroupService;
-import com.aionemu.gameserver.services.abyss.AbyssPointsService;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
-import com.aionemu.gameserver.services.player.PlayerReviveService;
-import com.aionemu.gameserver.services.teleport.TeleportService2;
-import com.aionemu.gameserver.utils.MathUtil;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
-import com.aionemu.gameserver.world.WorldMapInstance;
-import org.apache.commons.lang3.mutable.MutableInt;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 巴拉纳特无渊号副本事件处理器。
@@ -53,7 +24,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 
 @InstanceID(300110000)
-public class BaranathDredgion extends GeneralInstanceHandler {
+public class BaranathDredgion extends DredgionInstance {
 	/**
 	 * 隔板 / bulkhead
 	 */
@@ -66,78 +37,6 @@ public class BaranathDredgion extends GeneralInstanceHandler {
 	 * 苏卡纳击杀 / surkana kills
 	 */
 	private int surkanaKills;
-	/**
-	 * 副本时间戳 / instance timestamp
-	 */
-	private long instanceTime;
-	/**
-	 * 门映射 / door map
-	 */
-	private Map<Integer, StaticDoor> doors;
-	/**
-	 * 无畏舰奖励 / dredgion reward
-	 */
-	protected DredgionReward dredgionReward;
-	/**
-	 * 败方倍率 / losing-group multiplier
-	 */
-	private float loosingGroupMultiplier = 1;
-	/**
-	 * 副本是否已开始 / whether the instance started
-	 */
-	protected AtomicBoolean isInstanceStarted = new AtomicBoolean(false);
-	/**
-	 * baranath 任务 / baranath task
-	 */
-	private final List<Future<?>> baranathTask = new ArrayList<>();
-	/**
-	 * 登记延迟任务，供实例销毁时统一取消。
-	 * Registers delayed tasks so instance teardown can cancel them.
-	 * @param task 调度任务 / scheduled task
-	 * @return 同一任务 / the same task
-	 */
-	@Override
-	protected Future<?> trackScheduledTask(final Future<?> task) {
-		baranathTask.add(task);
-		return task;
-	}
-
-	/**
-	 * 返回玩家奖励记录。
-	 * Return the player's reward record.
-	 *
-	 * @param player 玩家 / player
-	 * @return 玩家奖励记录 / player reward record
-	 */
-
-	protected DredgionPlayerReward getPlayerReward(Player player) {
-		Integer object = player.getObjectId();
-		if (dredgionReward.getPlayerReward(object) == null) {
-			addPlayerToReward(player);
-		}
-		return (DredgionPlayerReward) dredgionReward.getPlayerReward(object);
-	}
-
-	/**
-	 * 使指定房间被给定阵营占领。
-	 * Have the given room captured by the given race.
-	 *
-	 * @param race   占领阵营 / capturing race
-	 * @param roomId 房间 ID / room id
-	 */
-
-	protected void captureRoom(Race race, int roomId) {
-		dredgionReward.getDredgionRoomById(roomId).captureRoom(race);
-	}
-
-	private void addPlayerToReward(Player player) {
-		dredgionReward.addPlayerReward(new DredgionPlayerReward(player.getObjectId()));
-	}
-
-	private boolean containPlayer(Integer object) {
-		return dredgionReward.containPlayer(object);
-	}
-
 	/**
 	 * NPC 掉落表注册时处理。
 	 * Handle NPC drop-table registration.
@@ -262,15 +161,15 @@ public class BaranathDredgion extends GeneralInstanceHandler {
 	 */
 
 	protected void startInstanceTask() {
-		instanceTime = System.currentTimeMillis();
-		baranathTask.add(ThreadPoolManager.getInstance().schedule(() -> {
+		startScoreClock();
+		trackScheduledTask(ThreadPoolManager.getInstance().schedule(() -> {
 			openFirstDoors();
 			// 舱壁已激活，第一军械库与重力控制室之间的通道已封闭。 / The bulkhead has been activated and the passage between the First Armory and Gravity Control has been sealed.
 			sendMsgByRace(1400595, Race.PC_ALL, 5000);
 			// 舱壁已激活，第二军械库与重力控制室之间的通道已封闭。 / The bulkhead has been activated and the passage between the Second Armory and Gravity Control has been sealed.
 			sendMsgByRace(1400596, Race.PC_ALL, 10000);
 			dredgionReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
-			sendPacket();
+			broadcastScore();
 			switch (Rnd.get(1, 2)) {
 				case 1:
 					spawn(215391, 415.2769f, 282.0216f, 409.7311f, (byte) 118); //Quartermaster Vujara.
@@ -288,13 +187,13 @@ public class BaranathDredgion extends GeneralInstanceHandler {
 					break;
 			}
 		}, 60000));
-		baranathTask.add(ThreadPoolManager.getInstance().schedule(() -> {
+		trackScheduledTask(ThreadPoolManager.getInstance().schedule(() -> {
 			// 紧急出口已生成核控制室传送器。 / A Nuclear Control Room Teleporter has been created at the Emergency Exit.
 			sendMsgByRace(1400265, Race.PC_ALL, 0);
 			spawn(730187, 398.45651f, 160.15234f, 432.2988f, (byte) 0, 10); //Portside Central Teleporter.
 			spawn(730188, 571.88f, 160.62f, 432.29999f, (byte) 0, 9); //Starboard Central Teleporter.
 		}, 600000));
-		baranathTask.add(ThreadPoolManager.getInstance().schedule(() -> {
+		trackScheduledTask(ThreadPoolManager.getInstance().schedule(() -> {
 			if (!dredgionReward.isRewarded()) {
 				Race winningRace = dredgionReward.getWinningRaceByScore();
 				stopInstance(winningRace);
@@ -473,294 +372,5 @@ public class BaranathDredgion extends GeneralInstanceHandler {
 		openDoor(18);
 	}
 
-	/**
-	 * 玩家进入副本时处理。
-	 * Handle a player entering the instance.
-	 *
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onEnterInstance(final Player player) {
-		if (!containPlayer(player.getObjectId())) {
-			addPlayerToReward(player);
-		}
-		sendPacket();
-	}
 
-	/**
-	 * 副本创建时初始化逻辑。
-	 * Initialize logic when the instance is created.
-	 *
-	 * @param instance 世界地图实例 / world-map instance
-	 */
-	@Override
-	public void onInstanceCreate(WorldMapInstance instance) {
-		super.onInstanceCreate(instance);
-		dredgionReward = new DredgionReward(mapId, instanceId);
-		dredgionReward.setInstanceScoreType(InstanceScoreType.PREPARING);
-		doors = instance.getDoors();
-		startInstanceTask();
-	}
-
-	/**
-	 * 停止副本并结算。
-	 * Stop the instance and settle.
-	 *
-	 * @param race 阵营 / race
-	 */
-
-	protected void stopInstance(Race race) {
-		stopInstanceTask();
-		dredgionReward.setWinningRace(race);
-		dredgionReward.setInstanceScoreType(InstanceScoreType.END_PROGRESS);
-		doReward();
-		sendPacket();
-	}
-
-	/**
-	 * 结算并发放奖励。
-	 * Settle and grant rewards.
-	 */
-
-	public void doReward() {
-		for (Player player : instance.getPlayersInside()) {
-			InstancePlayerReward playerReward = getPlayerReward(player);
-			float abyssPoint = playerReward.getPoints() * RateConfig.DREDGION_REWARD_RATE;
-			if (player.getRace().equals(dredgionReward.getWinningRace())) {
-				abyssPoint += dredgionReward.getWinnerPoints();
-			} else {
-				abyssPoint += dredgionReward.getLooserPoints();
-			}
-			AbyssPointsService.addAp(player, (int) abyssPoint);
-			QuestEnv env = new QuestEnv(null, player, 0, 0);
-			QuestEngine.getInstance().onDredgionReward(env);
-		}
-		for (Npc npc : instance.getNpcs()) {
-			npc.getController().onDelete();
-		}
-		ThreadPoolManager.getInstance().schedule(() -> {
-			if (!isInstanceDestroyed) {
-				for (Player player : instance.getPlayersInside()) {
-					if (PlayerActions.isAlreadyDead(player)) {
-						PlayerReviveService.duelRevive(player);
-					}
-					onExitInstance(player);
-				}
-				AutoGroupService.getInstance().unRegisterInstance(instanceId);
-			}
-		}, 120000);
-	}
-
-	private int getTime() {
-		long result = System.currentTimeMillis() - instanceTime;
-		if (result < 60000) {
-			return (int) (60000 - result);
-		} else if (result < 3600000) {
-			return (int) (3600000 - (result - 60000));
-		}
-		return 0;
-	}
-
-	/**
-	 * 处理玩家复活事件。
-	 * Handle a player revive event.
-	 *
-	 * @param player 玩家 / player
-	 * @return 是否接受复活 / whether the revive is accepted
-	 */
-	@Override
-	public boolean onReviveEvent(Player player) {
-		player.getGameStats().updateStatsAndSpeedVisually();
-		PlayerReviveService.revive(player, 100, 100, false, 0);
-		PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_REBIRTH_MASSAGE_ME);
-		PacketSendUtility.sendPacket(player, new SM_QUESTION_WINDOW(SM_QUESTION_WINDOW.STR_INSTANT_DUNGEON_RESURRECT, 0, 0));
-		dredgionReward.portToPosition(player);
-		return true;
-	}
-
-	/**
-	 * 处理死亡事件。
-	 * Handle a death event.
-	 *
-	 * @param player       玩家 / player
-	 * @param lastAttacker 最后攻击者 / last attacker
-	 * @return 是否接受死亡 / whether the death is accepted
-	 */
-	@Override
-	public boolean onDie(Player player, Creature lastAttacker) {
-		int points = 60;
-		PacketSendUtility.broadcastPacket(player, new SM_EMOTION(player, EmotionType.DIE, 0, player.equals(lastAttacker) ? 0 : lastAttacker.getObjectId()), true);
-		PacketSendUtility.sendPacket(player, new SM_DIE(player.haveSelfRezEffect(), false, 0, 8));
-		if (lastAttacker instanceof Player) {
-			if (lastAttacker.getRace() != player.getRace()) {
-				InstancePlayerReward playerReward = getPlayerReward(player);
-				if (getPointsByRace(lastAttacker.getRace()).compareTo(getPointsByRace(player.getRace())) < 0) {
-					points = (int) (points * loosingGroupMultiplier);
-				} else if (loosingGroupMultiplier == 10 || playerReward.getPoints() == 0) {
-					points = 0;
-				}
-				updateScore((Player) lastAttacker, player, points, true);
-			}
-		}
-		updateScore(player, player, -points, false);
-		return true;
-	}
-
-	private MutableInt getPointsByRace(Race race) {
-		return dredgionReward.getPointsByRace(race);
-	}
-
-	private void addPointsByRace(Race race, int points) {
-		dredgionReward.addPointsByRace(race, points);
-	}
-
-	private void addPointToPlayer(Player player, int points) {
-		getPlayerReward(player).addPoints(points);
-	}
-
-	private void addPvPKillToPlayer(Player player) {
-		getPlayerReward(player).addPvPKillToPlayer();
-	}
-
-	private void addBalaurKillToPlayer(Player player) {
-		getPlayerReward(player).addMonsterKillToPlayer();
-	}
-
-	/**
-	 * 按击杀或死亡更新阵营与玩家分数，并让同组玩家共享分数。
-	 * Update race and player scores on kill or death, sharing points within the group.
-	 *
-	 * @param player  得分玩家 / scoring player
-	 * @param target  被击杀目标 / slain target
-	 * @param points  分数 / points
-	 * @param pvpKill 是否为 PvP 击杀 / whether this is a PvP kill
-	 */
-
-	protected void updateScore(Player player, Creature target, int points, boolean pvpKill) {
-		if (points == 0) {
-			return;
-		}
-		addPointsByRace(player.getRace(), points);
-		List<Player> playersToGainScore = new ArrayList<>();
-		if (target != null && player.isInGroup2()) {
-			for (Player member : player.getPlayerGroup2().getOnlineMembers()) {
-				if (member.getLifeStats().isAlreadyDead()) {
-					continue;
-				}
-				if (MathUtil.isIn3dRange(member, target, GroupConfig.GROUP_MAX_DISTANCE)) {
-					playersToGainScore.add(member);
-				}
-			}
-		} else {
-			playersToGainScore.add(player);
-		}
-		for (Player playerToGainScore : playersToGainScore) {
-			addPointToPlayer(playerToGainScore, points / playersToGainScore.size());
-			if (target instanceof Npc) {
-				PacketSendUtility.sendPacket(playerToGainScore, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(((Npc) target).getObjectTemplate().getNameId() * 2 + 1), points));
-			} else if (target instanceof Player) {
-				PacketSendUtility.sendPacket(playerToGainScore, new SM_SYSTEM_MESSAGE(1400237, target.getName(), points));
-			}
-		}
-		int pointDifference = getPointsByRace(Race.ASMODIANS).intValue() - (getPointsByRace(Race.ELYOS)).intValue();
-		if (pointDifference < 0) {
-			pointDifference *= -1;
-		}
-		if (pointDifference >= 3000) {
-			loosingGroupMultiplier = 10;
-		} else if (pointDifference >= 1000) {
-			loosingGroupMultiplier = 1.5f;
-		} else {
-			loosingGroupMultiplier = 1;
-		}
-		if (pvpKill && points > 0) {
-			addPvPKillToPlayer(player);
-		} else if (target instanceof Npc && target.getRace().equals(Race.DRAKAN)) {
-			addBalaurKillToPlayer(player);
-		}
-		sendPacket();
-	}
-
-	/**
-	 * 副本销毁时清理资源。
-	 * Clean up resources when the instance is destroyed.
-	 */
-	@Override
-	public void onInstanceDestroy() {
-		isInstanceDestroyed = true;
-		dredgionReward.clear();
-		stopInstanceTask();
-		doors.clear();
-	}
-
-	/**
-	 * 打开指定门。
-	 * Open the given door.
-	 *
-	 * @param doorId 门 ID / door id
-	 */
-
-	protected void openDoor(int doorId) {
-		StaticDoor door = doors.get(doorId);
-		if (door != null) {
-			door.setOpen(true);
-		}
-	}
-
-	private void sendPacket() {
-		instance.doOnAllPlayers(member -> {
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(getTime(), dredgionReward, instance.getPlayersInside()));
-		});
-	}
-
-
-
-
-
-
-	private void stopInstanceTask() {
-		for (Future<?> task : baranathTask) {
-			if (task != null) {
-				task.cancel(true);
-			}
-		}
-	}
-
-	/**
-	 * 返回本副本奖励对象。
-	 * Return this instance's reward object.
-	 *
-	 * @return 副本奖励 / instance reward
-	 */
-	@Override
-	public InstanceReward<?> getInstanceReward() {
-		return dredgionReward;
-	}
-
-	/**
-	 * 玩家请求退出副本时处理。
-	 * Handle a player exit request.
-	 *
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onExitInstance(Player player) {
-		TeleportService2.moveToInstanceExit(player, mapId, player.getRace());
-	}
-
-	/**
-	 * 玩家离开副本时处理。
-	 * Handle a player leaving the instance.
-	 *
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onLeaveInstance(Player player) {
-		stopInstanceTask();
-		//“玩家名”已离开战斗。 / "Player Name" has left the battle.
-		PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1400255, player.getName()));
-		if (player.isInGroup2()) {
-			PlayerGroupService.removePlayer(player);
-		}
-	}
 }

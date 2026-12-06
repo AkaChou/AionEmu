@@ -1,39 +1,26 @@
 package com.aionemu.gameserver.instance.handlers.scripts.idgelDome;
 
-
-
-import com.aionemu.gameserver.configs.main.GroupConfig;
-import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
+import com.aionemu.gameserver.instance.handlers.FactionBattlefieldInstance;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
-import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.Race;
-import com.aionemu.gameserver.model.actions.PlayerActions;
 import com.aionemu.gameserver.model.drop.DropItem;
-import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.model.gameobjects.player.RewardType;
 import com.aionemu.gameserver.model.instance.InstanceScoreType;
 import com.aionemu.gameserver.model.instance.instancereward.IdgelDomeReward;
-import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
 import com.aionemu.gameserver.model.instance.playerreward.IdgelDomePlayerReward;
-import com.aionemu.gameserver.model.instance.playerreward.InstancePlayerReward;
 import com.aionemu.gameserver.model.items.storage.Storage;
-import com.aionemu.gameserver.network.aion.serverpackets.*;
-import com.aionemu.gameserver.services.AutoGroupService;
-import com.aionemu.gameserver.services.abyss.AbyssPointsService;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_PLAY_MOVIE;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.services.item.ItemService;
-import com.aionemu.gameserver.services.player.PlayerReviveService;
 import com.aionemu.gameserver.services.teleport.TeleportService2;
-import com.aionemu.gameserver.utils.MathUtil;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
-import org.apache.commons.lang3.mutable.MutableInt;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -49,15 +36,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 
 @InstanceID(301310000)
-public class IdgelDomeInstance extends GeneralInstanceHandler {
-	/**
-	 * 副本时间戳 / instance timestamp
-	 */
-	private long instanceTime;
+public class IdgelDomeInstance extends FactionBattlefieldInstance {
 	/**
 	 * 种族 killedkunax / race killed kunax
 	 */
-	private Race RaceKilledKunax = null;
+	private Race kunaxKillerFaction = null;
 	/**
 	 * 门映射 / door map
 	 */
@@ -66,10 +49,6 @@ public class IdgelDomeInstance extends GeneralInstanceHandler {
 	 * idgel dome reward / idgel dome reward
 	 */
 	protected IdgelDomeReward idgelDomeReward;
-	/**
-	 * 败方倍率 / losing-group multiplier
-	 */
-	private float loosingGroupMultiplier = 1;
 	/**
 	 * 已播放动画集合 / played-movie set
 	 */
@@ -82,6 +61,11 @@ public class IdgelDomeInstance extends GeneralInstanceHandler {
 	 * idgel 任务 / idgel task
 	 */
 	private final List<Future<?>> idgelTask = new ArrayList<>();
+
+	public IdgelDomeInstance() {
+		super(Duration.ofMinutes(20));
+	}
+
 	/**
 	 * 登记延迟任务，供实例销毁时统一取消。
 	 * Registers delayed tasks so instance teardown can cancel them.
@@ -153,8 +137,7 @@ public class IdgelDomeInstance extends GeneralInstanceHandler {
 	 */
 
 	protected void startInstanceTask() {
-		instanceTime = System.currentTimeMillis();
-		idgelDomeReward.setInstanceStartTime();
+		scheduleBattleStart(this::completePreparation);
 		idgelTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
 			/**
 			 * 处理 run。
@@ -162,25 +145,7 @@ public class IdgelDomeInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				if (!idgelDomeReward.isRewarded()) {
-					openFirstDoors();
-					// 成员招募窗口已过，无法再招募成员。 / The member recruitment window has passed. You cannot recruit any more members.
-					sendMsgByRace(1401181, Race.PC_ALL, 5000);
-					idgelDomeReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
-					startInstancePacket();
-					idgelDomeReward.sendPacket(4, null);
-				}
-			}
-		}, 90000));
-		idgelTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				sendPacket(false);
-				idgelDomeReward.sendPacket(4, null);
+					refreshScores();
 				// 补给已投放在机密区域。 / Supplies have been dropped in a confidential area.
 				sendMsgByRace(1402086, Race.PC_ALL, 0);
 				sp(702581, 312.9132f, 311.31152f, 79.86219f, (byte) 104, 0); //Intelligence Supply Box.
@@ -196,8 +161,7 @@ public class IdgelDomeInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				sendPacket(false);
-				idgelDomeReward.sendPacket(4, null);
+					refreshScores();
 				// 毁灭者库纳克斯已生成。 / Destroyer Kunax has spawned.
 				sendMsgByRace(1402598, Race.PC_ALL, 0);
 				// 毁灭者库纳克斯已出现在杀戮竞技场。 / Destroyer Kunax has appeared in the Slaying Arena.
@@ -218,8 +182,9 @@ public class IdgelDomeInstance extends GeneralInstanceHandler {
 	 * @param race 阵营 / race
 	 */
 
+	@Override
 	protected void stopInstance(Race race) {
-		stopInstanceTask();
+		cancelScheduledTasks(idgelTask);
 		idgelDomeReward.setWinnerRace(race);
 		idgelDomeReward.setInstanceScoreType(InstanceScoreType.END_PROGRESS);
 		reward();
@@ -245,46 +210,7 @@ public class IdgelDomeInstance extends GeneralInstanceHandler {
 				sendMovie(player, 902);
 				break;
 		}
-		sendEnterPacket(player);
-	}
-
-	private void sendEnterPacket(final Player player) {
-		instance.doOnAllPlayers(member -> {
-			if (player.getRace() != member.getRace()) {
-				PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(11, getTime(), getInstanceReward(), player.getObjectId()));
-				PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(11, getTime(), getInstanceReward(), member.getObjectId()));
-				PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(3, getTime(), getInstanceReward(), player.getObjectId()));
-			} else {
-				PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(11, getTime(), getInstanceReward(), member.getObjectId()));
-				if (player.getObjectId() != member.getObjectId()) {
-					PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(3, getTime(), getInstanceReward(), player.getObjectId(), 20, 0));
-				}
-			}
-		});
-		sendPacket(true);
-		sendPacket(false);
-		PacketSendUtility.sendPacket(player, new SM_INSTANCE_SCORE(4, getTime(), getInstanceReward(), player.getObjectId(), 20, 0));
-	}
-
-	private void startInstancePacket() {
-		instance.doOnAllPlayers(member -> {
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(7, getTime(), idgelDomeReward, instance.getPlayersInside(), true));
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(3, getTime(), idgelDomeReward, member.getObjectId(), 0, 0));
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(7, getTime(), idgelDomeReward, instance.getPlayersInside(), true));
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(11, getTime(), getInstanceReward(), member.getObjectId()));
-		});
-	}
-
-	private void sendPacket(boolean isObjects) {
-		if (isObjects) {
-			instance.doOnAllPlayers(member -> {
-				PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(6, getTime(), idgelDomeReward, instance.getPlayersInside(), true));
-			});
-		} else {
-			instance.doOnAllPlayers(member -> {
-				PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(7, getTime(), idgelDomeReward, instance.getPlayersInside(), true));
-			});
-		}
+		sendBattlefieldEntry(player);
 	}
 
 	/**
@@ -308,210 +234,27 @@ public class IdgelDomeInstance extends GeneralInstanceHandler {
 	 */
 
 	protected void reward() {
-		int ElyosPvPKills = getPvpKillsByRace(Race.ELYOS).intValue();
-		int ElyosPoints = getPointsByRace(Race.ELYOS).intValue();
-		int AsmoPvPKills = getPvpKillsByRace(Race.ASMODIANS).intValue();
-		int AsmoPoints = getPointsByRace(Race.ASMODIANS).intValue();
-		for (Player player : instance.getPlayersInside()) {
-			if (PlayerActions.isAlreadyDead(player)) {
-				PlayerReviveService.duelRevive(player);
-			}
-			IdgelDomePlayerReward playerReward = idgelDomeReward.getPlayerReward(player.getObjectId());
-			int abyssPoint = 3163;
-			int gloryPoint = 150;
-			int expPoint = 10000;
-			playerReward.setRewardAp(abyssPoint);
-			playerReward.setRewardGp(gloryPoint);
-			playerReward.setRewardExp(expPoint);
-			if (player.getRace().equals(idgelDomeReward.getWinnerRace())) {
-				abyssPoint += idgelDomeReward.AbyssReward(true, isKunaxKilled(player.getRace()));
-				gloryPoint += idgelDomeReward.GloryReward(true, isKunaxKilled(player.getRace()));
-				expPoint += idgelDomeReward.ExpReward(true, isKunaxKilled(player.getRace()));
-				playerReward.setBonusAp(idgelDomeReward.AbyssReward(true, isKunaxKilled(player.getRace())));
-				playerReward.setBonusGp(idgelDomeReward.GloryReward(true, isKunaxKilled(player.getRace())));
-				playerReward.setBonusExp(idgelDomeReward.ExpReward(true, isKunaxKilled(player.getRace())));
-				playerReward.setBloodMark(186000236);
-				playerReward.setBonusReward(186000243);
-				playerReward.setIdgelDomeBox(188053030);
-			} else {
-				abyssPoint += idgelDomeReward.AbyssReward(false, isKunaxKilled(player.getRace()));
-				gloryPoint += idgelDomeReward.GloryReward(false, isKunaxKilled(player.getRace()));
-				expPoint += idgelDomeReward.ExpReward(false, isKunaxKilled(player.getRace()));
-				playerReward.setRewardAp(idgelDomeReward.AbyssReward(false, isKunaxKilled(player.getRace())));
-				playerReward.setRewardGp(idgelDomeReward.GloryReward(false, isKunaxKilled(player.getRace())));
-				playerReward.setRewardExp(idgelDomeReward.ExpReward(false, isKunaxKilled(player.getRace())));
-				playerReward.setBloodMark(186000236);
-				playerReward.setBonusReward(186000243);
-			}
-			if (RaceKilledKunax == player.getRace()) {
-				playerReward.setAdditionalReward(188053032);
-				ItemService.addItem(player, 188053032, 1);
-			}
-			ItemService.addItem(player, 188053030, 1);
-			ItemService.addItem(player, 186000236, 1);
-			ItemService.addItem(player, 186000243, 1);
-			AbyssPointsService.addAp(player, abyssPoint);
-			AbyssPointsService.addGp(player, gloryPoint);
-			player.getCommonData().addExp(expPoint, RewardType.HUNTING);
-		}
-		for (Npc npc : instance.getNpcs()) {
-			npc.getController().onDelete();
-		}
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				if (!isInstanceDestroyed) {
-					for (Player player : instance.getPlayersInside()) {
-						onExitInstance(player);
-					}
-					AutoGroupService.getInstance().unRegisterInstance(instanceId);
-				}
-			}
-		}, 60000);
+		settleRewards(this::awardIdgelDome);
 	}
 
-	private int getTime() {
-		long result = System.currentTimeMillis() - instanceTime;
-		if (result < 90000) {
-			return (int) (90000 - result);
-		} else if (result < 1200000) { //20-Mins
-			return (int) (1200000 - (result - 90000));
+	private void awardIdgelDome(Player player) {
+		IdgelDomePlayerReward playerReward = idgelDomeReward.getPlayerReward(player.getObjectId());
+		boolean won = player.getRace().equals(idgelDomeReward.getWinnerRace());
+		var payout = idgelDomeReward.recordPointRewards(
+			playerReward, won, player.getRace() == kunaxKillerFaction);
+		playerReward.setBloodMark(186000236);
+		playerReward.setBonusReward(186000243);
+		if (won) {
+			playerReward.setIdgelDomeBox(188053030);
 		}
-		return 0;
-	}
-
-	/**
-	 * 处理玩家复活事件。
-	 * Handle a player revive event.
-	 *
-	 * @param player 玩家 / player
-	 * @return 结果 / result
-	 */
-	@Override
-	public boolean onReviveEvent(Player player) {
-		PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_REBIRTH_MASSAGE_ME);
-		PlayerReviveService.revive(player, 100, 100, false, 0);
-		player.getGameStats().updateStatsAndSpeedVisually();
-		idgelDomeReward.portToPosition(player);
-		return true;
-	}
-
-	/**
-	 * 处理死亡事件。
-	 * Handle a death event.
-	 *
-	 * @param player       玩家 / player
-	 * @param lastAttacker 最后攻击者 / last attacker
-	 * @return 结果 / result
-	 */
-	@Override
-	public boolean onDie(Player player, Creature lastAttacker) {
-		IdgelDomePlayerReward ownerReward = idgelDomeReward.getPlayerReward(player.getObjectId());
-		ownerReward.endBoostMoraleEffect(player);
-		ownerReward.applyBoostMoraleEffect(player);
-		int points = 60;
-		if (lastAttacker instanceof Player) {
-			if (lastAttacker.getRace() != player.getRace()) {
-				InstancePlayerReward playerReward = idgelDomeReward.getPlayerReward(player.getObjectId());
-				if (getPointsByRace(lastAttacker.getRace()).compareTo(getPointsByRace(player.getRace())) < 0) {
-					points = (int) (points * loosingGroupMultiplier);
-				} else if (loosingGroupMultiplier == 10 || playerReward.getPoints() == 0) {
-					points = 0;
-				}
-				updateScore((Player) lastAttacker, player, points, true);
-			}
+		if (kunaxKillerFaction == player.getRace()) {
+			playerReward.setAdditionalReward(188053032);
+			ItemService.addItem(player, 188053032, 1);
 		}
-		updateScore(player, player, -points, false);
-		return true;
-	}
-
-	private boolean isKunaxKilled(Race PlayerRace) {
-		return PlayerRace == RaceKilledKunax;
-	}
-
-	private MutableInt getPvpKillsByRace(Race race) {
-		return idgelDomeReward.getPvpKillsByRace(race);
-	}
-
-	private MutableInt getPointsByRace(Race race) {
-		return idgelDomeReward.getPointsByRace(race);
-	}
-
-	private void addPointsByRace(Race race, int points) {
-		idgelDomeReward.addPointsByRace(race, points);
-	}
-
-	private void addPvpKillsByRace(Race race, int points) {
-		idgelDomeReward.addPvpKillsByRace(race, points);
-	}
-
-	private void addPointToPlayer(Player player, int points) {
-		idgelDomeReward.getPlayerReward(player.getObjectId()).addPoints(points);
-	}
-
-	private void addPvPKillToPlayer(Player player) {
-		idgelDomeReward.getPlayerReward(player.getObjectId()).addPvPKillToPlayer();
-	}
-
-	/**
-	 * 处理 updateScore。
-	 * Handle updateScore.
-	 *
-	 * @param player  玩家 / player
-	 * @param target  目标 / target
-	 * @param points  分数 / points
-	 * @param pvpKill PVP 击杀 / pvpKill
-	 */
-
-	protected void updateScore(Player player, Creature target, int points, boolean pvpKill) {
-		if (points == 0) {
-			return;
-		}
-		addPointsByRace(player.getRace(), points);
-		List<Player> playersToGainScore = new ArrayList<>();
-		if (target != null && player.isInGroup2()) {
-			for (Player member : player.getPlayerGroup2().getOnlineMembers()) {
-				if (member.getLifeStats().isAlreadyDead()) {
-					continue;
-				}
-				if (MathUtil.isIn3dRange(member, target, GroupConfig.GROUP_MAX_DISTANCE)) {
-					playersToGainScore.add(member);
-				}
-			}
-		} else {
-			playersToGainScore.add(player);
-		}
-		for (Player playerToGainScore : playersToGainScore) {
-			addPointToPlayer(playerToGainScore, points / playersToGainScore.size());
-			if (target instanceof Npc) {
-				PacketSendUtility.sendPacket(playerToGainScore, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(((Npc) target).getObjectTemplate().getNameId() * 2 + 1), points));
-			} else if (target instanceof Player) {
-				PacketSendUtility.sendPacket(playerToGainScore, new SM_SYSTEM_MESSAGE(1400237, target.getName(), points));
-			}
-		}
-		int pointDifference = getPointsByRace(Race.ASMODIANS).intValue() - (getPointsByRace(Race.ELYOS)).intValue();
-		if (pointDifference < 0) {
-			pointDifference *= -1;
-		}
-		if (pointDifference >= 3000) {
-			loosingGroupMultiplier = 10;
-		} else if (pointDifference >= 1000) {
-			loosingGroupMultiplier = 1.5f;
-		} else {
-			loosingGroupMultiplier = 1;
-		}
-		if (pvpKill && points > 0) {
-			addPvpKillsByRace(player.getRace(), 1);
-			addPvPKillToPlayer(player);
-		}
-		idgelDomeReward.sendPacket(11, player.getObjectId());
-		if (idgelDomeReward.hasCapPoints()) {
-			stopInstance(idgelDomeReward.getWinnerRaceByScore());
-		}
+		ItemService.addItem(player, 188053030, 1);
+		ItemService.addItem(player, 186000236, 1);
+		ItemService.addItem(player, 186000243, 1);
+		payout.grantTo(player);
 	}
 
 	/**
@@ -544,7 +287,7 @@ public class IdgelDomeInstance extends GeneralInstanceHandler {
 				break;
 			case 234190: //Destroyer Kunax.
 				point = 6000;
-				RaceKilledKunax = mostPlayerDamage.getRace();
+				kunaxKillerFaction = mostPlayerDamage.getRace();
 				ThreadPoolManager.getInstance().schedule(new Runnable() {
 					/**
 					 * 处理 run。
@@ -602,7 +345,7 @@ public class IdgelDomeInstance extends GeneralInstanceHandler {
 	public void onInstanceDestroy() {
 		isInstanceDestroyed = true;
 		idgelDomeReward.clear();
-		stopInstanceTask();
+		cancelScheduledTasks(idgelTask);
 		doors.clear();
 	}
 
@@ -630,19 +373,6 @@ public class IdgelDomeInstance extends GeneralInstanceHandler {
 		}
 	}
 
-
-
-
-
-
-	private void stopInstanceTask() {
-		for (Future<?> task : idgelTask) {
-			if (task != null) {
-				task.cancel(true);
-			}
-		}
-	}
-
 	/**
 	 * 返回本副本奖励对象。
 	 * Return this instance's reward object.
@@ -650,7 +380,7 @@ public class IdgelDomeInstance extends GeneralInstanceHandler {
 	 * @return 结果 / result
 	 */
 	@Override
-	public InstanceReward<?> getInstanceReward() {
+	public IdgelDomeReward getInstanceReward() {
 		return idgelDomeReward;
 	}
 

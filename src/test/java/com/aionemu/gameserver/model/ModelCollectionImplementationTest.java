@@ -161,7 +161,7 @@ class ModelCollectionImplementationTest {
 				"src/main/java/com/aionemu/gameserver/instance/handlers/scripts/OphidanWarpathInstance.java",
 				"src/main/java/com/aionemu/gameserver/instance/handlers/scripts/event/Event_AturamSkyFortressInstance.java",
 				"src/main/java/com/aionemu/gameserver/instance/handlers/scripts/event/Opportunity_FissureOfOblivionInstance.java",
-				"src/main/java/com/aionemu/gameserver/instance/handlers/scripts/event/Event_ContaminatedUnderpathInstance.java");
+				"src/main/java/com/aionemu/gameserver/instance/handlers/scripts/event/EventDefenseInstance.java");
 		for (String sourcePath : instanceScripts) {
 			assertSourceOmits(sourcePath, "FastList<Future<?>>");
 			assertSourceOmits(sourcePath, "FastList.Node<Future<?>>");
@@ -190,7 +190,6 @@ class ModelCollectionImplementationTest {
 	@Test
 	void remainingSimpleInstanceFutureTaskListsUseJdkLists() throws Exception {
 		List<String> instanceScripts = List.of(
-				"src/main/java/com/aionemu/gameserver/instance/handlers/scripts/event/IDEvent_Def_HInstance.java",
 				"src/main/java/com/aionemu/gameserver/instance/handlers/scripts/SmolderingFireTempleInstance.java",
 				"src/main/java/com/aionemu/gameserver/instance/handlers/scripts/TheEternalBastionInstance.java",
 				"src/main/java/com/aionemu/gameserver/instance/handlers/scripts/FissureOfOblivionInstance.java",

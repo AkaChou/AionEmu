@@ -775,7 +775,7 @@ public class PandaemoniumInstance extends GeneralInstanceHandler
     }
 
 	protected void stopInstance(Player player) {
-        stopInstanceTask();
+        cancelScheduledTasks(pandaemoniumTask);
 		doReward(player);
 	}
 
@@ -855,18 +855,11 @@ public class PandaemoniumInstance extends GeneralInstanceHandler
 	 */
 	@Override
 	public void onInstanceDestroy() {
-		stopInstanceTask();
+		cancelScheduledTasks(pandaemoniumTask);
 		isInstanceDestroyed = true;
 		movies.clear();
 	}
 
-	private void stopInstanceTask() {
-        for (Future<?> task : pandaemoniumTask) {
-			if (task != null) {
-				task.cancel(true);
-			}
-        }
-    }
 
 
 

@@ -2,10 +2,9 @@ package com.aionemu.gameserver.instance.handlers.scripts;
 
 
 import com.aionemu.commons.utils.Rnd;
-
 import com.aionemu.gameserver.ai2.AIState;
 import com.aionemu.gameserver.ai2.AbstractAI;
-import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
+import com.aionemu.gameserver.instance.handlers.TimedScoreInstance;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.EmotionType;
@@ -18,18 +17,21 @@ import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
 import com.aionemu.gameserver.model.instance.instancereward.StonespearReachReward;
 import com.aionemu.gameserver.model.instance.playerreward.StonespearReachPlayerReward;
 import com.aionemu.gameserver.model.team2.group.PlayerGroupService;
-import com.aionemu.gameserver.network.aion.serverpackets.*;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_EMOTION;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_INSTANCE_SCORE;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_QUESTION_WINDOW;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.services.player.PlayerReviveService;
 import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 import lombok.Getter;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Future;
 
@@ -41,7 +43,7 @@ import java.util.concurrent.Future;
  */
 
 @InstanceID(301500000)
-public class StonespearReachInstance extends GeneralInstanceHandler {
+public class StonespearReachInstance extends TimedScoreInstance<StonespearReachReward> {
 	/**
 	 * 排名 / rank
 	 */
@@ -55,24 +57,12 @@ public class StonespearReachInstance extends GeneralInstanceHandler {
 	 */
 	private long startTime;
 	/**
-	 * 准备计时器 / timer prepare
-	 */
-	private Future<?> timerPrepare;
-	/**
 	 * 副本计时器 / timer instance
 	 */
 	private Future<?> timerInstance;
 
-	// 准备时间。 / Preparation Time.
-	/**
-	 * 准备计时秒数 / prepare timer seconds
-	 */
-	private final int prepareTimerSeconds = 60000; //…1 分钟 / ...1Min
+	private static final int PREPARATION_DELAY_MS = 60_000;
 	// 副本持续计时。 / Duration Instance Time.
-	/**
-	 * 副本奖励对象 / instance reward object
-	 */
-	private StonespearReachReward instanceReward;
 	/**
 	 * stonespear task1 / stonespear task1
 	 */
@@ -300,7 +290,7 @@ public class StonespearReachInstance extends GeneralInstanceHandler {
 			case 855775:
 			case 855776:
 				points = 12000;
-				stopInstanceTask1();
+				cancelScheduledTasks(stonespearTask1);
 				// 第二场战斗将在 2 分钟后开始。 / The second battle will begin in 2 minutes.
 				sendMsgByRace(1402868, Race.PC_ALL, 2000);
 				scheduleNextRound(60000, new Runnable() {
@@ -334,7 +324,7 @@ public class StonespearReachInstance extends GeneralInstanceHandler {
 			case 855798:
 			case 855799:
 				points = 21000;
-				stopInstanceTask2();
+				cancelScheduledTasks(stonespearTask2);
 				// 第三场战斗将在 3 分钟后开始。 / The third battle will begin in 3 minutes.
 				sendMsgByRace(1402869, Race.PC_ALL, 2000);
 				scheduleNextRound(60000, new Runnable() {
@@ -368,7 +358,7 @@ public class StonespearReachInstance extends GeneralInstanceHandler {
 			case 855821:
 			case 855822:
 				points = 30000;
-				stopInstanceTask3();
+				cancelScheduledTasks(stonespearTask3);
 				// 第四场战斗将在 4 分钟后开始。 / The fourth battle will begin in 4 minutes.
 				sendMsgByRace(1402870, Race.PC_ALL, 2000);
 				scheduleNextRound(60000, new Runnable() {
@@ -443,7 +433,7 @@ public class StonespearReachInstance extends GeneralInstanceHandler {
 			@Override
 			public void run() {
 				// 玩家有 1 分钟准备！！！【红色计时】 / The player has 1 min to prepare !!! [Timer Red]
-				if ((timerPrepare != null) && (!timerPrepare.isDone() || !timerPrepare.isCancelled())) {
+				if (canStartBattleFromDoor()) {
 					// 开始副本计时！！！【白色计时】 / Start the instance time !!! [Timer White]
 					startCountDown();
 					startMainInstanceTimer();
@@ -872,31 +862,12 @@ public class StonespearReachInstance extends GeneralInstanceHandler {
 			spawnRace = player.getRace();
 			spawnTerritoryManager();
 		}
-		startPrepareTimer();
+		startPreparationTimer(PREPARATION_DELAY_MS, this::startMainInstanceTimer);
 	}
 
-	private void startPrepareTimer() {
-		if (timerPrepare == null) {
-			timerPrepare = ThreadPoolManager.getInstance().schedule(new Runnable() {
-				/**
-				 * 处理 run。
-				 * Handle run.
-				 */
-				@Override
-				public void run() {
-					startMainInstanceTimer();
-				}
-			}, prepareTimerSeconds);
-		}
-		instance.doOnAllPlayers(member -> {
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(prepareTimerSeconds, instanceReward, null));
-		});
-	}
 
 	private void startMainInstanceTimer() {
-		if (!timerPrepare.isDone()) {
-			timerPrepare.cancel(false);
-		}
+		cancelRunningPreparation();
 		startTime = System.currentTimeMillis();
 		instanceReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
 		sendPacket(0, 0);
@@ -910,10 +881,10 @@ public class StonespearReachInstance extends GeneralInstanceHandler {
 	 */
 
 	protected void stopInstance(Player player) {
-		stopInstanceTask1();
-		stopInstanceTask2();
-		stopInstanceTask3();
-		stopInstanceTask4();
+		cancelScheduledTasks(stonespearTask1);
+		cancelScheduledTasks(stonespearTask2);
+		cancelScheduledTasks(stonespearTask3);
+		cancelScheduledTasks(stonespearTask4);
 		instanceReward.setRank(checkRank(instanceReward.getPoints()));
 		instanceReward.setInstanceScoreType(InstanceScoreType.END_PROGRESS);
 		doReward(player);
@@ -963,45 +934,10 @@ public class StonespearReachInstance extends GeneralInstanceHandler {
 		PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1400255, player.getName()));
 	}
 
-	private void stopInstanceTask1() {
-		for (Future<?> task : stonespearTask1) {
-			if (task != null) {
-				task.cancel(true);
-			}
-		}
-	}
 
-	private void stopInstanceTask2() {
-		for (Future<?> task : stonespearTask2) {
-			if (task != null) {
-				task.cancel(true);
-			}
-		}
-	}
 
-	private void stopInstanceTask3() {
-		for (Future<?> task : stonespearTask3) {
-			if (task != null) {
-				task.cancel(true);
-			}
-		}
-	}
 
-	private void stopInstanceTask4() {
-		for (Future<?> task : stonespearTask4) {
-			if (task != null) {
-				task.cancel(true);
-			}
-		}
-	}
 
-	private void stopInstanceTask5() {
-		for (Future<?> task : stonespearTask5) {
-			if (task != null) {
-				task.cancel(true);
-			}
-		}
-	}
 
 	/**
 	 * 副本创建时初始化逻辑。
@@ -1026,14 +962,12 @@ public class StonespearReachInstance extends GeneralInstanceHandler {
 		if (timerInstance != null) {
 			timerInstance.cancel(false);
 		}
-		if (timerPrepare != null) {
-			timerPrepare.cancel(false);
-		}
-		stopInstanceTask1();
-		stopInstanceTask2();
-		stopInstanceTask3();
-		stopInstanceTask4();
-		stopInstanceTask5();
+		cancelPreparationOnDestroy();
+		cancelScheduledTasks(stonespearTask1);
+		cancelScheduledTasks(stonespearTask2);
+		cancelScheduledTasks(stonespearTask3);
+		cancelScheduledTasks(stonespearTask4);
+		cancelScheduledTasks(stonespearTask5);
 		isInstanceDestroyed = true;
 		instanceReward.clear();
 	}
@@ -1059,7 +993,7 @@ public class StonespearReachInstance extends GeneralInstanceHandler {
 		PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_REBIRTH_MASSAGE_ME);
 		PacketSendUtility.sendPacket(player, new SM_QUESTION_WINDOW(SM_QUESTION_WINDOW.STR_INSTANT_DUNGEON_RESURRECT, 0, 0));
 		instance.doOnAllPlayers(member -> {
-			if (member.getObjectId() == player.getObjectId()) {
+			if (Objects.equals(member.getObjectId(), player.getObjectId())) {
 				// 你在石矛围攻中被杀。将被移至等候区。 / You were killed during the Stonespear Seige. You will be moved to the waiting area.
 				PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(1402910));
 			} else {

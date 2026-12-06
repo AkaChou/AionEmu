@@ -1,12 +1,11 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
 
-
 import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.ai2.AIState;
 import com.aionemu.gameserver.ai2.AbstractAI;
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
-import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
+import com.aionemu.gameserver.instance.handlers.TimedScoreInstance;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.EmotionType;
@@ -21,7 +20,9 @@ import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
 import com.aionemu.gameserver.model.instance.playerreward.EternalBastionPlayerReward;
 import com.aionemu.gameserver.model.items.storage.Storage;
 import com.aionemu.gameserver.model.team2.group.PlayerGroupService;
-import com.aionemu.gameserver.network.aion.serverpackets.*;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_EMOTION;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_INSTANCE_SCORE;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.abyss.AbyssPointsService;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.services.item.ItemService;
@@ -30,10 +31,10 @@ import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
-import java.util.Map;
-import java.util.Set;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Future;
 
 /**
@@ -44,7 +45,7 @@ import java.util.concurrent.Future;
  */
 
 @InstanceID(300540000)
-public class TheEternalBastionInstance extends GeneralInstanceHandler {
+public class TheEternalBastionInstance extends TimedScoreInstance<EternalBastionReward> {
 	/**
 	 * 军阶 / rank
 	 */
@@ -58,10 +59,6 @@ public class TheEternalBastionInstance extends GeneralInstanceHandler {
 	 */
 	private long startTime;
 	/**
-	 * 准备计时器 / timer prepare
-	 */
-	private Future<?> timerPrepare;
-	/**
 	 * 副本计时器 / timer instance
 	 */
 	private Future<?> timerInstance;
@@ -69,15 +66,7 @@ public class TheEternalBastionInstance extends GeneralInstanceHandler {
 	 * 门映射 / door map
 	 */
 	private Map<Integer, StaticDoor> doors;
-	/**
-	 * 副本奖励对象 / instance reward object
-	 */
-	private EternalBastionReward instanceReward;
-	// 准备时间。 / Preparation Time.
-	/**
-	 * 准备计时秒数 / prepare timer seconds
-	 */
-	private final int prepareTimerSeconds = 60000; //…1 分钟 / ...1Min
+	private static final int PREPARATION_DELAY_MS = 60_000;
 	// 副本持续计时。 / Duration Instance Time.
 	/**
 	 * 灵魂堡垒任务 / bastion task
@@ -433,7 +422,7 @@ public class TheEternalBastionInstance extends GeneralInstanceHandler {
 				// 成员招募窗口已过，无法再招募成员。 / The member recruitment window has passed. You cannot recruit any more members.
 				sendMsgByRace(1401181, Race.PC_ALL, 5000);
 				// 玩家有 1 分钟准备！！！【红色计时】 / The player has 1 min to prepare !!! [Timer Red]
-				if ((timerPrepare != null) && (!timerPrepare.isDone() || !timerPrepare.isCancelled())) {
+				if (canStartBattleFromDoor()) {
 					// 开始副本计时！！！【白色计时】 / Start the instance time !!! [Timer White]
 					startMainInstanceTimer();
 				}
@@ -718,7 +707,7 @@ public class TheEternalBastionInstance extends GeneralInstanceHandler {
 	 */
 	@Override
 	public void onLeaveInstance(Player player) {
-		stopInstanceTask();
+		cancelScheduledTasks(bastionTask);
 		removeItems(player);
 		removeEffects(player);
 		if (player.isInGroup2()) {
@@ -755,11 +744,11 @@ public class TheEternalBastionInstance extends GeneralInstanceHandler {
 	}
 
 	private int checkRank(int totalPoints) {
-		if (totalPoints >= 90000) { //Rank S.
+		if (totalPoints >= EternalBastionReward.RANK_S_POINTS) { //Rank S.
 			rank = 1;
 		} else if (totalPoints >= 82000) { //Rank A.
 			rank = 2;
-		} else if (totalPoints >= 60000) { //Rank B.
+		} else if (totalPoints >= EternalBastionReward.RANK_B_POINTS) { //Rank B.
 			rank = 3;
 		} else if (totalPoints >= 30000) { //Rank C.
 			rank = 4;
@@ -781,7 +770,7 @@ public class TheEternalBastionInstance extends GeneralInstanceHandler {
 	 */
 
 	protected void stopInstance(Player player) {
-		stopInstanceTask();
+		cancelScheduledTasks(bastionTask);
 		instanceReward.setRank(6);
 		instanceReward.setRank(checkRank(instanceReward.getPoints()));
 		instanceReward.setInstanceScoreType(InstanceScoreType.END_PROGRESS);
@@ -789,13 +778,6 @@ public class TheEternalBastionInstance extends GeneralInstanceHandler {
 		sendPacket(0, 0);
 	}
 
-	private void stopInstanceTask() {
-		for (Future<?> task : bastionTask) {
-			if (task != null) {
-				task.cancel(true);
-			}
-		}
-	}
 
 	/**
 	 * 结算并发放奖励。
@@ -865,7 +847,7 @@ public class TheEternalBastionInstance extends GeneralInstanceHandler {
 		if (playerReward.isRewarded()) {
 			doReward(player);
 		}
-		startPrepareTimer();
+		startPreparationTimer(PREPARATION_DELAY_MS, this::startMainInstanceTimer);
 		instanceReward.addPoints(20000);
 		//Siege Weapon * *//
 		final int siegeweapon1 = spawnRace == Race.ASMODIANS ? 701610 : 701596;
@@ -910,26 +892,9 @@ public class TheEternalBastionInstance extends GeneralInstanceHandler {
 		spawn(commander, 748.7025f, 287.65768f, 233.81223f, (byte) 44);
 	}
 
-	private void startPrepareTimer() {
-		if (timerPrepare == null) {
-			timerPrepare = ThreadPoolManager.getInstance().schedule(new Runnable() {
-				/**
-				 * 处理 run。
-				 * Handle run.
-				 */
-				@Override
-				public void run() {
-					startMainInstanceTimer();
-				}
-			}, prepareTimerSeconds);
-		}
-		instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(prepareTimerSeconds, instanceReward, null)));
-	}
 
 	private void startMainInstanceTimer() {
-		if (!timerPrepare.isDone()) {
-			timerPrepare.cancel(false);
-		}
+		cancelRunningPreparation();
 		startTime = System.currentTimeMillis();
 		instanceReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
 		sendPacket(0, 0);
@@ -950,12 +915,10 @@ public class TheEternalBastionInstance extends GeneralInstanceHandler {
 		if (timerInstance != null) {
 			timerInstance.cancel(false);
 		}
-		if (timerPrepare != null) {
-			timerPrepare.cancel(false);
-		}
+		cancelPreparationOnDestroy();
 		isInstanceDestroyed = true;
 		instanceReward.clear();
-		stopInstanceTask();
+		cancelScheduledTasks(bastionTask);
 		doors.clear();
 	}
 

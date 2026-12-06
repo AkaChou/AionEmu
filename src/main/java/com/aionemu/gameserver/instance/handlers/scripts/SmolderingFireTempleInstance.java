@@ -1,10 +1,9 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
 
-
 import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
-import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
+import com.aionemu.gameserver.instance.handlers.TimedScoreInstance;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.Race;
@@ -17,7 +16,8 @@ import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
 import com.aionemu.gameserver.model.instance.instancereward.SmolderingReward;
 import com.aionemu.gameserver.model.instance.playerreward.SmolderingPlayerReward;
 import com.aionemu.gameserver.model.items.storage.Storage;
-import com.aionemu.gameserver.network.aion.serverpackets.*;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_INSTANCE_SCORE;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.services.item.ItemService;
 import com.aionemu.gameserver.skillengine.SkillEngine;
@@ -25,10 +25,10 @@ import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
-import java.util.Map;
-import java.util.Set;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Future;
 
 /**
@@ -39,7 +39,7 @@ import java.util.concurrent.Future;
  */
 
 @InstanceID(302000000)
-public class SmolderingFireTempleInstance extends GeneralInstanceHandler {
+public class SmolderingFireTempleInstance extends TimedScoreInstance<SmolderingReward> {
 	/**
 	 * 军阶 / rank
 	 */
@@ -53,10 +53,6 @@ public class SmolderingFireTempleInstance extends GeneralInstanceHandler {
 	 */
 	private int vengefulObscura;
 	/**
-	 * 准备计时器 / timer prepare
-	 */
-	private Future<?> timerPrepare;
-	/**
 	 * 副本计时器 / timer instance
 	 */
 	private Future<?> timerInstance;
@@ -64,15 +60,7 @@ public class SmolderingFireTempleInstance extends GeneralInstanceHandler {
 	 * 门映射 / door map
 	 */
 	private Map<Integer, StaticDoor> doors;
-	/**
-	 * 副本奖励对象 / instance reward object
-	 */
-	private SmolderingReward instanceReward;
-	// 准备时间。 / Preparation Time.
-	/**
-	 * 准备计时秒数 / prepare timer seconds
-	 */
-	private final int prepareTimerSeconds = 60000; //…1 分钟 / ...1Min
+	private static final int PREPARATION_DELAY_MS = 60_000;
 	// 副本持续计时。 / Duration Instance Time.
 	/**
 	 * smoldering 任务 / smoldering task
@@ -414,7 +402,7 @@ public class SmolderingFireTempleInstance extends GeneralInstanceHandler {
 			// 成员招募窗口已过，无法再招募成员。 / The member recruitment window has passed. You cannot recruit any more members.
 			sendMsgByRace(1401181, Race.PC_ALL, 0);
 			// 玩家有 1 分钟准备！！！【红色计时】 / The player has 1 min to prepare !!! [Timer Red]
-			if ((timerPrepare != null) && (!timerPrepare.isDone() || !timerPrepare.isCancelled())) {
+			if (canStartBattleFromDoor()) {
 				// 开始副本计时！！！【白色计时】 / Start the instance time !!! [Timer White]
 				startMainInstanceTimer();
 			}
@@ -436,29 +424,12 @@ public class SmolderingFireTempleInstance extends GeneralInstanceHandler {
 		if (playerReward.isRewarded()) {
 			doReward(player);
 		}
-		startPrepareTimer();
+		startPreparationTimer(PREPARATION_DELAY_MS, this::startMainInstanceTimer);
 	}
 
-	private void startPrepareTimer() {
-		if (timerPrepare == null) {
-			timerPrepare = ThreadPoolManager.getInstance().schedule(new Runnable() {
-				/**
-				 * 处理 run。
-				 * Handle run.
-				 */
-				@Override
-				public void run() {
-					startMainInstanceTimer();
-				}
-			}, prepareTimerSeconds);
-		}
-		instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(prepareTimerSeconds, instanceReward, null)));
-	}
 
 	private void startMainInstanceTimer() {
-		if (!timerPrepare.isDone()) {
-			timerPrepare.cancel(false);
-		}
+		cancelRunningPreparation();
 		startTime = System.currentTimeMillis();
 		instanceReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
 		sendPacket(0, 0);
@@ -472,7 +443,7 @@ public class SmolderingFireTempleInstance extends GeneralInstanceHandler {
 	 */
 
 	protected void stopInstance(Player player) {
-		stopInstanceTask();
+		cancelScheduledTasks(smolderingTask);
 		instanceReward.setRank(6);
 		instanceReward.setRank(checkRank(instanceReward.getPoints()));
 		instanceReward.setInstanceScoreType(InstanceScoreType.END_PROGRESS);
@@ -531,13 +502,6 @@ public class SmolderingFireTempleInstance extends GeneralInstanceHandler {
 		doors = instance.getDoors();
 	}
 
-	private void stopInstanceTask() {
-		for (Future<?> task : smolderingTask) {
-			if (task != null) {
-				task.cancel(true);
-			}
-		}
-	}
 
 	/**
 	 * 副本销毁时清理资源。
@@ -548,10 +512,8 @@ public class SmolderingFireTempleInstance extends GeneralInstanceHandler {
 		if (timerInstance != null) {
 			timerInstance.cancel(false);
 		}
-		if (timerPrepare != null) {
-			timerPrepare.cancel(false);
-		}
-		stopInstanceTask();
+		cancelPreparationOnDestroy();
+		cancelScheduledTasks(smolderingTask);
 		isInstanceDestroyed = true;
 		instanceReward.clear();
 		doors.clear();

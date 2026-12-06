@@ -1,10 +1,9 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
 
-
 import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
-import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
+import com.aionemu.gameserver.instance.handlers.TimedScoreInstance;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.Race;
@@ -16,7 +15,8 @@ import com.aionemu.gameserver.model.instance.InstanceScoreType;
 import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
 import com.aionemu.gameserver.model.instance.instancereward.SealedArgentManorReward;
 import com.aionemu.gameserver.model.instance.playerreward.SealedArgentManorPlayerReward;
-import com.aionemu.gameserver.network.aion.serverpackets.*;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_INSTANCE_SCORE;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.abyss.AbyssPointsService;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.services.item.ItemService;
@@ -39,7 +39,7 @@ import java.util.concurrent.Future;
  */
 
 @InstanceID(301510000)
-public class SealedArgentManorInstance extends GeneralInstanceHandler {
+public class SealedArgentManorInstance extends TimedScoreInstance<SealedArgentManorReward> {
 	/**
 	 * 军阶 / rank
 	 */
@@ -49,10 +49,6 @@ public class SealedArgentManorInstance extends GeneralInstanceHandler {
 	 */
 	private long startTime;
 	/**
-	 * 准备计时器 / timer prepare
-	 */
-	private Future<?> timerPrepare;
-	/**
 	 * 副本计时器 / timer instance
 	 */
 	private Future<?> timerInstance;
@@ -60,16 +56,8 @@ public class SealedArgentManorInstance extends GeneralInstanceHandler {
 	 * 门映射 / door map
 	 */
 	private Map<Integer, StaticDoor> doors;
-	// 准备时间。 / Preparation Time.
-	/**
-	 * 准备计时秒数 / prepare timer seconds
-	 */
-	private final int prepareTimerSeconds = 60000; //…1 分钟 / ...1Min
+	private static final int PREPARATION_DELAY_MS = 60_000;
 	// 副本持续计时。 / Duration Instance Time.
-	/**
-	 * 副本奖励对象 / instance reward object
-	 */
-	private SealedArgentManorReward instanceReward;
 	/**
 	 * sealed 任务 / sealed task
 	 */
@@ -269,12 +257,10 @@ public class SealedArgentManorInstance extends GeneralInstanceHandler {
 	}
 
 	private int checkRank(int totalPoints) {
-		if (totalPoints >= 16000) { //Rank S.
+		if (totalPoints >= SealedArgentManorReward.RANK_S_POINTS) { //Rank S.
 			rank = 1;
-		} else if (totalPoints >= 11500) { //Rank A.
+		} else if (totalPoints >= SealedArgentManorReward.RANK_A_POINTS) { //Rank A.
 			rank = 2;
-		} else if (totalPoints >= 11500) { //Rank B.
-			rank = 3;
 		} else if (totalPoints >= 10100) { //Rank C.
 			rank = 4;
 		} else if (totalPoints >= 8100) { //Rank D.
@@ -316,7 +302,7 @@ public class SealedArgentManorInstance extends GeneralInstanceHandler {
 			startInstanceTask();
 			doors.get(14).setOpen(true);
 			// 玩家有 1 分钟准备！！！【红色计时】 / The player has 1 min to prepare !!! [Timer Red]
-			if ((timerPrepare != null) && (!timerPrepare.isDone() || !timerPrepare.isCancelled())) {
+			if (canStartBattleFromDoor()) {
 				// 开始副本计时！！！【白色计时】 / Start the instance time !!! [Timer White]
 				startMainInstanceTimer();
 			}
@@ -355,29 +341,12 @@ public class SealedArgentManorInstance extends GeneralInstanceHandler {
 				spawn(237194, 819.55664f, 1420.614f, 194.97882f, (byte) 30); //Lost Zadra.
 				break;
 		}
-		startPrepareTimer();
+		startPreparationTimer(PREPARATION_DELAY_MS, this::startMainInstanceTimer);
 	}
 
-	private void startPrepareTimer() {
-		if (timerPrepare == null) {
-			timerPrepare = ThreadPoolManager.getInstance().schedule(new Runnable() {
-				/**
-				 * 处理 run。
-				 * Handle run.
-				 */
-				@Override
-				public void run() {
-					startMainInstanceTimer();
-				}
-			}, prepareTimerSeconds);
-		}
-		instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(prepareTimerSeconds, instanceReward, null)));
-	}
 
 	private void startMainInstanceTimer() {
-		if (!timerPrepare.isDone()) {
-			timerPrepare.cancel(false);
-		}
+		cancelRunningPreparation();
 		startTime = System.currentTimeMillis();
 		instanceReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
 		sendPacket(0, 0);
@@ -391,7 +360,7 @@ public class SealedArgentManorInstance extends GeneralInstanceHandler {
 	 */
 
 	protected void stopInstance(Player player) {
-		stopInstanceTask();
+		cancelScheduledTasks(sealedTask);
 		instanceReward.setRank(6);
 		instanceReward.setRank(checkRank(instanceReward.getPoints()));
 		instanceReward.setInstanceScoreType(InstanceScoreType.END_PROGRESS);
@@ -452,10 +421,8 @@ public class SealedArgentManorInstance extends GeneralInstanceHandler {
 		if (timerInstance != null) {
 			timerInstance.cancel(false);
 		}
-		if (timerPrepare != null) {
-			timerPrepare.cancel(false);
-		}
-		stopInstanceTask();
+		cancelPreparationOnDestroy();
+		cancelScheduledTasks(sealedTask);
 		isInstanceDestroyed = true;
 		instanceReward.clear();
 		doors.clear();
@@ -492,13 +459,6 @@ public class SealedArgentManorInstance extends GeneralInstanceHandler {
 		}
 	}
 
-	private void stopInstanceTask() {
-		for (Future<?> task : sealedTask) {
-			if (task != null) {
-				task.cancel(true);
-			}
-		}
-	}
 
 	private void deleteNpc(int npcId) {
 		if (getNpc(npcId) != null) {

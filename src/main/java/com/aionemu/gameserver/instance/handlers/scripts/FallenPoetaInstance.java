@@ -285,7 +285,7 @@ public class FallenPoetaInstance extends GeneralInstanceHandler
 	 */
 
 	protected void stopInstance() {
-		stopInstanceTask();
+		cancelScheduledTasks(fallenTask);
 		anuhartTaskA1.cancel(true);
 		// 阿努哈特中尉放弃追击并消失。 / Lieutenant Anuhart has given up the pursuit and has disappeared.
 		sendMsgByRace(1403444, Race.PC_ALL, 0);
@@ -630,13 +630,6 @@ public class FallenPoetaInstance extends GeneralInstanceHandler
 	}
 
 
-	private void stopInstanceTask() {
-        for (Future<?> task : fallenTask) {
-			if (task != null) {
-				task.cancel(true);
-			}
-        }
-    }
 
 
 	/**

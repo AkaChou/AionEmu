@@ -3,6 +3,8 @@ package com.aionemu.gameserver.instance.handlers.scripts.pvparenas;
 
 
 
+import java.util.Objects;
+
 import com.aionemu.gameserver.controllers.attack.AggroInfo;
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.model.DescriptionId;
@@ -88,7 +90,7 @@ public class HarmonyArenaInstance extends GeneralInstanceHandler
 				PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(3, getTime(), getInstanceReward(), object));
 			} else {
 				PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(10, getTime(), getInstanceReward(), opponent.getObjectId()));
-				if (object != opponent.getObjectId()) {
+				if (!Objects.equals(object, opponent.getObjectId())) {
 					PacketSendUtility.sendPacket(opponent, new SM_INSTANCE_SCORE(3, getTime(), getInstanceReward(), object));
 				}
 			}

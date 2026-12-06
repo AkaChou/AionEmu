@@ -196,16 +196,9 @@ public class DrakenseerLairInstance extends GeneralInstanceHandler
 	 */
 
 	protected void stopDrakenseerLairTimer() {
-        stopDrakenseerLairTask();
+        cancelScheduledTasks(drakenseerLairTask);
 	}
 
-	private void stopDrakenseerLairTask() {
-        for (Future<?> task : drakenseerLairTask) {
-			if (task != null) {
-				task.cancel(true);
-			}
-        }
-    }
 
 
 
@@ -217,7 +210,7 @@ public class DrakenseerLairInstance extends GeneralInstanceHandler
 	 */
 	@Override
 	public void onInstanceDestroy() {
-		stopDrakenseerLairTask();
+		cancelScheduledTasks(drakenseerLairTask);
 		isInstanceDestroyed = true;
 	}
 

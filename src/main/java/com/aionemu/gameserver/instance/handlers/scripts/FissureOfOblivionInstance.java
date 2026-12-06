@@ -1,11 +1,9 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
 
-
 import com.aionemu.commons.utils.Rnd;
-
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
-import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
+import com.aionemu.gameserver.instance.handlers.TimedScoreInstance;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.Race;
@@ -14,8 +12,8 @@ import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.instance.InstanceScoreType;
-import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
 import com.aionemu.gameserver.model.instance.instancereward.FissureOfOblivionReward;
+import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
 import com.aionemu.gameserver.model.instance.playerreward.FissureOfOblivionPlayerReward;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_INSTANCE_SCORE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
@@ -26,7 +24,10 @@ import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Future;
 
 /**
@@ -37,16 +38,12 @@ import java.util.concurrent.Future;
  */
 
 @InstanceID(302100000)
-public class FissureOfOblivionInstance extends GeneralInstanceHandler {
+public class FissureOfOblivionInstance extends TimedScoreInstance<FissureOfOblivionReward> {
 
 	/**
 	 * 开始时间 / start time
 	 */
 	private long startTime;
-	/**
-	 * 准备计时器 / timer prepare
-	 */
-	private Future<?> timerPrepare;
 	/**
 	 * 副本计时器 / timer instance
 	 */
@@ -65,15 +62,8 @@ public class FissureOfOblivionInstance extends GeneralInstanceHandler {
 	 * 门映射 / door map
 	 */
 	private Map<Integer, StaticDoor> doors;
-	/**
-	 * 副本奖励对象 / instance reward object
-	 */
-	private FissureOfOblivionReward instanceReward;
 
-	/**
-	 * 准备计时秒数 / prepare timer seconds
-	 */
-	private final int prepareTimerSeconds = 60000;
+	private static final int PREPARATION_DELAY_MS = 60_000;
 	/** 副本计时秒数 / instance timer seconds */
 	/**
 	 * oblivion 任务 / oblivion task
@@ -949,7 +939,7 @@ public class FissureOfOblivionInstance extends GeneralInstanceHandler {
 			startInstanceTask();
 			doors.get(34).setOpen(true);
 			sendMsgByRace(1403698, Race.PC_ALL, 5000);
-			if ((timerPrepare != null) && (!timerPrepare.isDone() || !timerPrepare.isCancelled())) {
+			if (canStartBattleFromDoor()) {
 				startMainInstanceTimer();
 			}
 		}
@@ -970,7 +960,7 @@ public class FissureOfOblivionInstance extends GeneralInstanceHandler {
 		if (playerReward.isRewarded()) {
 			doReward(player);
 		}
-		startPrepareTimer();
+		startPreparationTimer(PREPARATION_DELAY_MS, this::startMainInstanceTimer);
 		if (!spawned) {
 			spawnByPlayerLevel(player);
 			spawned = true;
@@ -978,33 +968,16 @@ public class FissureOfOblivionInstance extends GeneralInstanceHandler {
 		SkillEngine.getInstance().applyEffectDirectly(4831, player, player, 1800000);
 	}
 
-	private void startPrepareTimer() {
-		if (timerPrepare == null) {
-			timerPrepare = ThreadPoolManager.getInstance().schedule(new Runnable() {
-				/**
-				 * 处理 run。
-				 * Handle run.
-				 */
-				@Override
-				public void run() {
-					startMainInstanceTimer();
-				}
-			}, prepareTimerSeconds);
-		}
-		instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(prepareTimerSeconds, instanceReward, null)));
-	}
 
 	private void startMainInstanceTimer() {
-		if (!timerPrepare.isDone()) {
-			timerPrepare.cancel(false);
-		}
+		cancelRunningPreparation();
 		startTime = System.currentTimeMillis();
 		instanceReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
 		sendPacket(0, 0);
 	}
 
 	protected void stopInstance(Player player) {
-		stopInstanceTask();
+		cancelScheduledTasks(oblivionTask);
 		instanceReward.setRank(6);
 		instanceReward.setRank(checkRank(instanceReward.getPoints()));
 		instanceReward.setInstanceScoreType(InstanceScoreType.END_PROGRESS);
@@ -1265,22 +1238,13 @@ public class FissureOfOblivionInstance extends GeneralInstanceHandler {
 		if (timerInstance != null) {
 			timerInstance.cancel(false);
 		}
-		if (timerPrepare != null) {
-			timerPrepare.cancel(false);
-		}
-		stopInstanceTask();
+		cancelPreparationOnDestroy();
+		cancelScheduledTasks(oblivionTask);
 		isInstanceDestroyed = true;
 		instanceReward.clear();
 		doors.clear();
 	}
 
-	private void stopInstanceTask() {
-		for (Future<?> task : oblivionTask) {
-			if (task != null) {
-				task.cancel(true);
-			}
-		}
-	}
 
 	/**
 	 * 删除当前实例中指定模板的全部 NPC，包括同模板的成对空气墙控制实体。

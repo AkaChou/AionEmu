@@ -26,7 +26,6 @@ import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,53 +42,68 @@ import java.util.concurrent.Future;
 @InstanceID(302340000)
 public class BastionOfSoulsInstance extends GeneralInstanceHandler
 {
-		/** prison ice / prison ice */
-		private int prisonIce;
-		/** boss witch / boss witch */
-		private int bossWitch;
-		/** prison core / prison core */
-		private int prisonCore;
+	/** 净化监狱计数 / purification jail count */
+	private int prisonIce;
+	/** 女巫首领计数 / boss witch count */
+	private int bossWitch;
+	/** 监狱发生器计数 / prison generator count */
+	private int prisonCore;
 	/** 刷怪种族 / spawn race */
 	private Race spawnRace;
-		/** 视频种族 / video race */
-		private Race videoRace;
 	/** idab1ere wave / idab1ere wave */
-		private int IDAb1EreWave;
-	/** 副本时间戳 / instance timestamp */
-	private long instanceTime;
-		/** start drakan high / start drakan high */
-		private int startDrakanHigh;
-		/** bridge drakan high / bridge drakan high */
-		private int bridgeDrakanHigh;
-	// Boss 波次。 / Boss Wave.
-	/** 灵魂堡垒任务 A2 / bastion task a2 */
-		private Future<?> bastionTaskA2;
-		/** 灵魂堡垒任务 A3 / bastion task a3 */
-		private Future<?> bastionTaskA3;
-		/** 灵魂堡垒任务 A4 / bastion task a4 */
-		private Future<?> bastionTaskA4;
-		/** 灵魂堡垒任务 A5 / bastion task a5 */
-		private Future<?> bastionTaskA5;
-		/** 灵魂堡垒任务 A6 / bastion task a6 */
-		private Future<?> bastionTaskA6;
-		/** 灵魂堡垒任务 A7 / bastion task a7 */
-		private Future<?> bastionTaskA7;
-		/** 灵魂堡垒任务 A8 / bastion task a8 */
-		private Future<?> bastionTaskA8;
-		/** 灵魂堡垒任务 A9 / bastion task a9 */
-		private Future<?> bastionTaskA9;
-		/** 灵魂堡垒任务 A10 / bastion task a10 */
-		private Future<?> bastionTaskA10;
-		/** 灵魂堡垒任务 a11 / bastion task a11 */
-		private Future<?> bastionTaskA11;
-		/** 灵魂堡垒任务 a12 / bastion task a12 */
-		private Future<?> bastionTaskA12;
+	private int idAb1EreWave;
+	/** 起始龙族击杀数 / starting Drakan kill count */
+	private int startDrakanHigh;
+	/** 桥头龙族击杀数 / bridge Drakan kill count */
+	private int bridgeDrakanHigh;
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
 	/** 已播放动画集合 / played-movie set */
 	private final List<Integer> movies = new ArrayList<>();
-		/** 灵魂堡垒任务 / bastion task */
-		private final List<Future<?>> bastionTask = new ArrayList<>();
+	/** 灵魂堡垒任务 / bastion task */
+	private final List<Future<?>> bastionTask = new ArrayList<>();
+
+	private static final int ENTRY_MOVIE_ID = 957;
+	private static final int COMPLETION_MOVIE_ID = 959;
+	private static final int WAVE_SPAWN_DELAY_MS = 1_000;
+	private static final int WAVE_REINFORCEMENT_DELAY_MS = 30_000;
+	private static final int WAVE_INTERVAL_MS = 60_000;
+	private static final int FINAL_WAVE_DELAY_MS = 720_000;
+	private static final int WAVE_STARTED_MESSAGE = 1402832;
+	private static final int WAVE_ARRIVED_MESSAGE = 1402785;
+	private static final int HOLD_OUT_MESSAGE = 1402833;
+	private static final List<BastionWave> BASTION_WAVES = List.of(
+		new BastionWave(2, 246525, true),
+		new BastionWave(3, 246525, false),
+		new BastionWave(4, 246810, false),
+		new BastionWave(5, 246525, false),
+		new BastionWave(6, 246810, false),
+		new BastionWave(7, 246525, false),
+		new BastionWave(8, 246810, false),
+		new BastionWave(9, 246525, false),
+		new BastionWave(10, 246810, false),
+		new BastionWave(11, 246525, false),
+		new BastionWave(12, 246810, false)
+	);
+
+	/**
+	 * 灵魂堡垒波次配置。
+	 * Bastion of Souls wave configuration.
+	 * @param number 阶段编号 / phase number
+	 * @param fourthNpcId 第四只怪的 NPC 模板 / NPC template for the fourth enemy
+	 * @param initialWave 是否为第一波 / whether this is the first wave
+	 */
+	private record BastionWave(int number, int fourthNpcId, boolean initialWave) {
+		/** 返回相对副本开始的调度延迟。 / Return the delay from instance start. */
+		int delayMs() {
+			return (number - 1) * WAVE_INTERVAL_MS;
+		}
+
+		/** 返回本波使用的地图提示。 / Return this wave's map message. */
+		int arrivalMessageId() {
+			return initialWave ? WAVE_STARTED_MESSAGE : WAVE_ARRIVED_MESSAGE;
+		}
+	}
 	/**
 	 * 登记延迟任务，供实例销毁时统一取消。
 	 * Registers delayed tasks so instance teardown can cancel them.
@@ -196,11 +210,11 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 	public void onEnterInstance(Player player) {
 		super.onInstanceCreate(instance);
 		// 守护者救援。 / Daeva Rescue.
-		sendPacket(player, "UI_Gauge_01", 1);
+		sendPacket("UI_Gauge_01", 1);
 		// 摧毁发生器。 / Destroy The Generator.
-		sendPacket(player, "UI_Gauge_02", 1);
+		sendPacket("UI_Gauge_02", 1);
 		// 额外援助。 / Additional Aid.
-		sendPacket(player, "UI_Gauge_03", 1);
+		sendPacket("UI_Gauge_03", 1);
 		if (spawnRace == null) {
 			spawnRace = player.getRace();
 			SpawnBastionRace();
@@ -358,7 +372,7 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 			public void run() {
 				instance.doOnAllPlayers(member -> {
 					if (member.isOnline()) {
-						sendMovie(member, 957);
+						sendMovie(member);
 					}
 				});
 			}
@@ -418,23 +432,23 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 					// 额外任务“寻找朋友”已完成。 / The additional mission "Finding a Friend" is complete.
 					sendMsgByRace(1404226, Race.PC_ALL, 2000);
 				}
-				sendPacket(player, "UI_Gauge_01", 1 + prisonIce);
+				sendPacket("UI_Gauge_01", 1 + prisonIce);
 			break;
 			case 247026: //Prison Camp Generator.
 			    prisonCore++;
 				// 摧毁发生器。 / Destroy The Generator.
 				if (prisonCore == 1) {
-					sendPacket(player, "UI_Gauge_02", 1 + 1);
+					sendPacket("UI_Gauge_02", 1 + 1);
 				} else if (prisonCore == 2) {
-					sendPacket(player, "UI_Gauge_02", 2 + 1);
+					sendPacket("UI_Gauge_02", 2 + 1);
 				} else if (prisonCore == 3) {
-					sendPacket(player, "UI_Gauge_02", 3 + 1);
+					sendPacket("UI_Gauge_02", 3 + 1);
 				} else if (prisonCore == 4) {
 					// 战俘营全部发生器已移除，典狱长马霍罗什已出现。 / All Prison Camp generators were removed and Warden Mahorosh has appeared.
 					// 因卡纳战俘营的额外任务不再影响难度与奖励。 / The additional missions at the Incarna Prison Camp will not influence the difficulty and rewards anymore.
 					sendMsgByRace(1404217, Race.PC_ALL, 2000);
 					doors.get(115).setOpen(true);
-					sendPacket(player, "UI_Gauge_02", 4 + 1);
+					sendPacket("UI_Gauge_02", 4 + 1);
 					switch (Rnd.get(1, 3)) {
 						case 1:
 						    // 典狱长马霍罗什正在引导室激活冰炮。 / Warden Mahorosh is activating the Ice Cannons in the Guidance Chamber.
@@ -464,11 +478,11 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 			case 246521: //Harvesters Klaw Skinner.
 			case 246522: //Harvesters Klaw Patrol.
 			case 246523: //Harvesters Klaw Veteran Assaulter.
-			    IDAb1EreWave++;
+				idAb1EreWave++;
 				// 额外援助。 / Additional Aid.
-				if (IDAb1EreWave == 4) {
+				if (idAb1EreWave == 4) {
 					startInstanceTask();
-					sendPacket(player, "UI_Gauge_03", 1 + 1);
+					sendPacket("UI_Gauge_03", 1 + 1);
 				}
 			break;
 			case 246566: //Harvesters Drakan Protector.
@@ -518,87 +532,72 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 			break;
 			// Boss 困难 天族。 / Boss Hard Elyos.
 			case 246493: //Suffering Opel.
-			    spawnBastionHardChest();
-				// sendMsg("[成功]：你已完成 <灵魂堡垒>"); / sendMsg("[SUCCES]: You have finished <Bastion Of Souls>");
-				final int IDAb1EreVideo1 = videoRace == Race.ASMODIANS ? 961 : 959;
-				PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, IDAb1EreVideo1));
-				// 堡垒出口。 / Bastion Exit.
-				final int bastionExit1 = spawnRace == Race.ASMODIANS ? 731806 : 731805;
-				spawn(bastionExit1, 110.215485f, 633.55597f, 443.95813f, (byte) 14);
+				finishBastion(player, BastionChest.HARD);
 			break;
 			// Boss 普通 天族。 / Boss Normal Elyos.
 			case 246494: //Cursed Opel.
-			    spawnBastionNormalChest();
-			    // sendMsg("[成功]：你已完成 <灵魂堡垒>"); / sendMsg("[SUCCES]: You have finished <Bastion Of Souls>");
-				final int IDAb1EreVideo2 = videoRace == Race.ASMODIANS ? 961 : 959;
-				PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, IDAb1EreVideo2));
-				// 堡垒出口。 / Bastion Exit.
-				final int bastionExit2 = spawnRace == Race.ASMODIANS ? 731806 : 731805;
-				spawn(bastionExit2, 110.215485f, 633.55597f, 443.95813f, (byte) 14);
+				finishBastion(player, BastionChest.NORMAL);
 			break;
 			// Boss 简单 天族。 / Boss Easy Elyos.
 			case 246495: //Twisted Opel.
-			    spawnBastionEasyChest();
-				// sendMsg("[成功]：你已完成 <灵魂堡垒>"); / sendMsg("[SUCCES]: You have finished <Bastion Of Souls>");
-				final int IDAb1EreVideo3 = videoRace == Race.ASMODIANS ? 961 : 959;
-				PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, IDAb1EreVideo3));
-				// 堡垒出口。 / Bastion Exit.
-				final int bastionExit3 = spawnRace == Race.ASMODIANS ? 731806 : 731805;
-				spawn(bastionExit3, 110.215485f, 633.55597f, 443.95813f, (byte) 14);
+				finishBastion(player, BastionChest.EASY);
 			break;
-            // Boss 困难 魔族。 / Boss Hard Asmodians.
+			// Boss 困难 魔族。 / Boss Hard Asmodians.
 			case 246496: //Suffering Opel.
-			    spawnBastionHardChest();
-				// sendMsg("[成功]：你已完成 <灵魂堡垒>"); / sendMsg("[SUCCES]: You have finished <Bastion Of Souls>");
-				final int IDAb1EreVideo4 = videoRace == Race.ASMODIANS ? 961 : 959;
-				PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, IDAb1EreVideo4));
-				// 堡垒出口。 / Bastion Exit.
-				final int bastionExit4 = spawnRace == Race.ASMODIANS ? 731806 : 731805;
-				spawn(bastionExit4, 110.215485f, 633.55597f, 443.95813f, (byte) 14);
+				finishBastion(player, BastionChest.HARD);
 			break;
 			// Boss 普通 魔族。 / Boss Normal Asmodians.
 			case 246497: //Cursed Opel.
-			    spawnBastionNormalChest();
-			    // sendMsg("[成功]：你已完成 <灵魂堡垒>"); / sendMsg("[SUCCES]: You have finished <Bastion Of Souls>");
-				final int IDAb1EreVideo5 = videoRace == Race.ASMODIANS ? 961 : 959;
-				PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, IDAb1EreVideo5));
-				// 堡垒出口。 / Bastion Exit.
-				final int bastionExit5 = spawnRace == Race.ASMODIANS ? 731806 : 731805;
-				spawn(bastionExit5, 110.215485f, 633.55597f, 443.95813f, (byte) 14);
+				finishBastion(player, BastionChest.NORMAL);
 			break;
 			// Boss 简单 魔族。 / Boss Easy Asmodians.
 			case 246498: //Twisted Opel.
-			    spawnBastionEasyChest();
-				// sendMsg("[成功]：你已完成 <灵魂堡垒>"); / sendMsg("[SUCCES]: You have finished <Bastion Of Souls>");
-				final int IDAb1EreVideo6 = videoRace == Race.ASMODIANS ? 961 : 959;
-				PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, IDAb1EreVideo6));
-				// 堡垒出口。 / Bastion Exit.
-				final int bastionExit6 = spawnRace == Race.ASMODIANS ? 731806 : 731805;
-				spawn(bastionExit6, 110.215485f, 633.55597f, 443.95813f, (byte) 14);
+				finishBastion(player, BastionChest.EASY);
 			break;
 		}
 	}
 
-	private void spawnBastionEasyChest() {
-		spawn(835484, 119.39699f, 642.50430f, 443.95374f, (byte) 15);
-        spawn(835484, 115.42487f, 638.64166f, 443.97333f, (byte) 15);
-        spawn(835484, 120.47298f, 635.68460f, 443.92804f, (byte) 23);
-        spawn(835484, 112.50187f, 643.73267f, 443.92804f, (byte) 5);
-	}
-	private void spawnBastionNormalChest() {
-		spawn(835485, 119.39699f, 642.50430f, 443.95374f, (byte) 15);
-        spawn(835485, 115.42487f, 638.64166f, 443.97333f, (byte) 15);
-        spawn(835485, 120.47298f, 635.68460f, 443.92804f, (byte) 23);
-        spawn(835485, 112.50187f, 643.73267f, 443.92804f, (byte) 5);
-	}
-	private void spawnBastionHardChest() {
-		spawn(835486, 119.39699f, 642.50430f, 443.95374f, (byte) 15);
-        spawn(835486, 115.42487f, 638.64166f, 443.97333f, (byte) 15);
-        spawn(835486, 120.47298f, 635.68460f, 443.92804f, (byte) 23);
-        spawn(835486, 112.50187f, 643.73267f, 443.92804f, (byte) 5);
+	/** 最终宝箱等级。 / Final treasure-chest tier. */
+	private enum BastionChest {
+		EASY(835484),
+		NORMAL(835485),
+		HARD(835486);
+
+		private final int npcId;
+
+		BastionChest(int npcId) {
+			this.npcId = npcId;
+		}
 	}
 
-	private void sendPacket(Player player, final String variable, final int value) {
+	/**
+	 * 最终 Boss 死亡后的公共结算。
+	 * Shared completion sequence after the final boss dies.
+	 * @param player 击杀者 / killer
+	 * @param chest 宝箱等级 / chest tier
+	 */
+	private void finishBastion(Player player, BastionChest chest) {
+		for (SpawnPoint chestSpawn : BASTION_CHEST_SPAWNS) {
+			spawn(chest.npcId, chestSpawn.x, chestSpawn.y, chestSpawn.z, chestSpawn.heading);
+		}
+		if (player != null) {
+			PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, COMPLETION_MOVIE_ID));
+		}
+		int exitNpcId = spawnRace == Race.ASMODIANS ? 731806 : 731805;
+		spawn(exitNpcId, 110.215485f, 633.55597f, 443.95813f, (byte) 14);
+	}
+
+	private static final List<SpawnPoint> BASTION_CHEST_SPAWNS = List.of(
+		new SpawnPoint(119.39699f, 642.50430f, 443.95374f, (byte) 15),
+		new SpawnPoint(115.42487f, 638.64166f, 443.97333f, (byte) 15),
+		new SpawnPoint(120.47298f, 635.68460f, 443.92804f, (byte) 23),
+		new SpawnPoint(112.50187f, 643.73267f, 443.92804f, (byte) 5)
+	);
+
+	private record SpawnPoint(float x, float y, float z, byte heading) {
+	}
+
+	private void sendPacket(String variable, int value) {
 		instance.doOnAllPlayers(member -> {
 			if (member.isOnline()) {
 				PacketSendUtility.sendPacket(member, new SM_CONDITION_VARIABLE(member, variable, value));
@@ -854,611 +853,82 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 	}
 
 	protected void startInstanceTask() {
-    	instanceTime = System.currentTimeMillis();
-		bastionTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-				startBastionA2();
-				//准备战斗！更多敌人涌入！ / Prepare for combat! More enemies swarming in!
-				sendMsgByRace(1402832, Race.PC_ALL, 0);
-				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
-				sendMsgByRace(1402833, Race.PC_ALL, 30000);
-				spawn(246519, 233.40959f, 745.22186f, 421.30054f, (byte) 81);
-				instance.doOnAllPlayers(member -> {
-					if (member.isOnline()) {
-						sendPacket(member, "UI_Gauge_03", 2 + 1);
-					}
-				});
-            }
-        }, 60000)); //…1 分钟 / ...1Min
-		bastionTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-				startBastionA3();
-				bastionTaskA2.cancel(true);
-				//准备战斗！敌人接近！ / Prepare for combat! Enemies approaching!
-				sendMsgByRace(1402785, Race.PC_ALL, 0);
-				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
-				sendMsgByRace(1402833, Race.PC_ALL, 30000);
-				spawn(246519, 233.40959f, 745.22186f, 421.30054f, (byte) 81);
-				instance.doOnAllPlayers(member -> {
-					if (member.isOnline()) {
-						sendPacket(member, "UI_Gauge_03", 3 + 1);
-					}
-				});
-            }
-        }, 120000)); //...2Min
-		bastionTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-				startBastionA4();
-				bastionTaskA3.cancel(true);
-				//准备战斗！敌人接近！ / Prepare for combat! Enemies approaching!
-				sendMsgByRace(1402785, Race.PC_ALL, 0);
-				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
-				sendMsgByRace(1402833, Race.PC_ALL, 30000);
-				spawn(246519, 233.40959f, 745.22186f, 421.30054f, (byte) 81);
-				instance.doOnAllPlayers(member -> {
-					if (member.isOnline()) {
-						sendPacket(member, "UI_Gauge_03", 4 + 1);
-					}
-				});
-            }
-        }, 180000)); //...3Min
-		bastionTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-				startBastionA5();
-				bastionTaskA4.cancel(true);
-				//准备战斗！敌人接近！ / Prepare for combat! Enemies approaching!
-				sendMsgByRace(1402785, Race.PC_ALL, 0);
-				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
-				sendMsgByRace(1402833, Race.PC_ALL, 30000);
-				spawn(246519, 233.40959f, 745.22186f, 421.30054f, (byte) 81);
-				instance.doOnAllPlayers(member -> {
-					if (member.isOnline()) {
-						sendPacket(member, "UI_Gauge_03", 5 + 1);
-					}
-				});
-            }
-        }, 240000)); //...4Min
-		bastionTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-				startBastionA6();
-				bastionTaskA5.cancel(true);
-				//准备战斗！敌人接近！ / Prepare for combat! Enemies approaching!
-				sendMsgByRace(1402785, Race.PC_ALL, 0);
-				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
-				sendMsgByRace(1402833, Race.PC_ALL, 30000);
-				spawn(246519, 233.40959f, 745.22186f, 421.30054f, (byte) 81);
-				instance.doOnAllPlayers(member -> {
-					if (member.isOnline()) {
-						sendPacket(member, "UI_Gauge_03", 6 + 1);
-					}
-				});
-            }
-        }, 300000)); //...5Min
-		bastionTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-				startBastionA7();
-				bastionTaskA6.cancel(true);
-				//准备战斗！敌人接近！ / Prepare for combat! Enemies approaching!
-				sendMsgByRace(1402785, Race.PC_ALL, 0);
-				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
-				sendMsgByRace(1402833, Race.PC_ALL, 30000);
-				spawn(246519, 233.40959f, 745.22186f, 421.30054f, (byte) 81);
-				instance.doOnAllPlayers(member -> {
-					if (member.isOnline()) {
-						sendPacket(member, "UI_Gauge_03", 7 + 1);
-					}
-				});
-            }
-        }, 360000)); //...6Min
-		bastionTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-				startBastionA8();
-				bastionTaskA7.cancel(true);
-				//准备战斗！敌人接近！ / Prepare for combat! Enemies approaching!
-				sendMsgByRace(1402785, Race.PC_ALL, 0);
-				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
-				sendMsgByRace(1402833, Race.PC_ALL, 30000);
-				spawn(246519, 233.40959f, 745.22186f, 421.30054f, (byte) 81);
-				instance.doOnAllPlayers(member -> {
-					if (member.isOnline()) {
-						sendPacket(member, "UI_Gauge_03", 8 + 1);
-					}
-				});
-            }
-        }, 420000)); //...7Min
-		bastionTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-				startBastionA9();
-				bastionTaskA8.cancel(true);
-				//准备战斗！敌人接近！ / Prepare for combat! Enemies approaching!
-				sendMsgByRace(1402785, Race.PC_ALL, 0);
-				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
-				sendMsgByRace(1402833, Race.PC_ALL, 30000);
-				spawn(246519, 233.40959f, 745.22186f, 421.30054f, (byte) 81);
-				instance.doOnAllPlayers(member -> {
-					if (member.isOnline()) {
-						sendPacket(member, "UI_Gauge_03", 9 + 1);
-					}
-				});
-            }
-        }, 480000)); //...8Min
-		bastionTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-				startBastionA10();
-				bastionTaskA9.cancel(true);
-				//准备战斗！敌人接近！ / Prepare for combat! Enemies approaching!
-				sendMsgByRace(1402785, Race.PC_ALL, 0);
-				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
-				sendMsgByRace(1402833, Race.PC_ALL, 30000);
-				spawn(246519, 233.40959f, 745.22186f, 421.30054f, (byte) 81);
-				instance.doOnAllPlayers(member -> {
-					if (member.isOnline()) {
-						sendPacket(member, "UI_Gauge_03", 10 + 1);
-					}
-				});
-            }
-        }, 540000)); //...9Min
-		bastionTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-				startBastionA11();
-				bastionTaskA10.cancel(true);
-				//准备战斗！敌人接近！ / Prepare for combat! Enemies approaching!
-				sendMsgByRace(1402785, Race.PC_ALL, 0);
-				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
-				sendMsgByRace(1402833, Race.PC_ALL, 30000);
-				spawn(246519, 233.40959f, 745.22186f, 421.30054f, (byte) 81);
-				instance.doOnAllPlayers(member -> {
-					if (member.isOnline()) {
-						sendPacket(member, "UI_Gauge_03", 11 + 1);
-					}
-				});
-            }
-        }, 600000)); //...10Min
-		bastionTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-				startBastionA12();
-				bastionTaskA11.cancel(true);
-				//准备战斗！敌人接近！ / Prepare for combat! Enemies approaching!
-				sendMsgByRace(1402785, Race.PC_ALL, 0);
-				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
-				sendMsgByRace(1402833, Race.PC_ALL, 30000);
-				spawn(246519, 233.40959f, 745.22186f, 421.30054f, (byte) 81);
-				instance.doOnAllPlayers(member -> {
-					if (member.isOnline()) {
-						sendPacket(member, "UI_Gauge_03", 12 + 1);
-					}
-				});
-            }
-        }, 660000)); //...11Min
-		bastionTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-				// 额外任务“收割者的进攻”已完成。 / The additional mission "Attack of the Harvesters" is complete.
-				sendMsgByRace(1404222, Race.PC_ALL, 0);
-				final int Bastiel_Batiskan07 = spawnRace == Race.ASMODIANS ? 806597 : 806588;
-				spawn(Bastiel_Batiskan07, 229.58844f, 729.6629f, 422.73956f, (byte) 80);
-				instance.doOnAllPlayers(member -> {
-					deleteNpc(806702);
-					deleteNpc(806703);
-					stopInstance(member);
-					killNpc(getNpcs(731804));
-					bastionTaskA12.cancel(true);
-				});
-            }
-        }, 720000)); //...12Min
-    }
+		BASTION_WAVES.forEach(wave -> bastionTask.add(
+			ThreadPoolManager.getInstance().schedule(() -> startBastionWave(wave), wave.delayMs())));
+		bastionTask.add(ThreadPoolManager.getInstance().schedule(this::finishBastionDefense, FINAL_WAVE_DELAY_MS));
+	}
+
+	/**
+	 * 启动一个波次并广播进度。
+	 * Start one wave and broadcast its progress.
+	 * @param wave 波次配置 / wave configuration
+	 */
+	private void startBastionWave(BastionWave wave) {
+		startBastionSkirmish(wave.fourthNpcId());
+		//准备战斗！更多敌人涌入！ / Prepare for combat! More enemies swarming in!
+		sendMsgByRace(wave.arrivalMessageId(), Race.PC_ALL, 0);
+		//再坚持一下就能活下来。 / Hold a little longer and you will survive.
+		sendMsgByRace(HOLD_OUT_MESSAGE, Race.PC_ALL, WAVE_REINFORCEMENT_DELAY_MS);
+		spawn(246519, 233.40959f, 745.22186f, 421.30054f, (byte) 81);
+		instance.doOnAllPlayers(member -> {
+			if (member.isOnline()) {
+				sendPacket("UI_Gauge_03", wave.number() + 1);
+			}
+		});
+	}
+
+	private void finishBastionDefense() {
+		// 额外任务“收割者的进攻”已完成。 / The additional mission "Attack of the Harvesters" is complete.
+		sendMsgByRace(1404222, Race.PC_ALL, 0);
+		int bastielBatiskanNpcId = spawnRace == Race.ASMODIANS ? 806597 : 806588;
+		spawn(bastielBatiskanNpcId, 229.58844f, 729.6629f, 422.73956f, (byte) 80);
+		instance.doOnAllPlayers(member -> {
+			deleteNpc(806702);
+			deleteNpc(806703);
+			stopInstance(member);
+			killNpc(getNpcs(731804));
+		});
+	}
+
+	private int activeWaveNpcId;
+
+	/**
+	 * 生成一个灵魂堡垒波次：延迟 1 秒派出四只怪，30 秒后再刷新一轮。
+	 * Spawn one Bastion wave after 1 second and refresh it after 30 seconds.
+	 * @param fourthNpcId 第四只怪的 NPC 模板 / NPC template for the fourth enemy
+	 */
+	private void startBastionSkirmish(int fourthNpcId) {
+		activeWaveNpcId = fourthNpcId;
+		ThreadPoolManager.getInstance().schedule(this::spawnBastionWave, WAVE_SPAWN_DELAY_MS);
+		ThreadPoolManager.getInstance().schedule(this::spawnBastionWave, WAVE_REINFORCEMENT_DELAY_MS);
+	}
+
+	private void spawnBastionWave() {
+		rushBastion((Npc) spawn(246523, 260.62317f, 753.64874f, 421.74033f, (byte) 67));
+		rushBastion((Npc) spawn(246524, 229.63022f, 773.9174f, 421.83142f, (byte) 94));
+		rushBastion((Npc) spawn(246525, 220.49199f, 743.5425f, 421.625f, (byte) 14));
+		rushBastion((Npc) spawn(activeWaveNpcId, 244.47363f, 733.99384f, 421.38748f, (byte) 33));
+	}
 
 	private void rushBastion(final Npc npc) {
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				if (!isInstanceDestroyed) {
-					for (Player player: instance.getPlayersInside()) {
-						npc.setTarget(player);
-						((AbstractAI) npc.getAi2()).setStateIfNot(AIState.WALKING);
-						npc.setState(1);
-						npc.getMoveController().moveToTargetObject();
-						PacketSendUtility.broadcastPacket(npc, new SM_EMOTION(npc, EmotionType.START_EMOTE2, 0, npc.getObjectId()));
-					}
+		ThreadPoolManager.getInstance().schedule(() -> {
+			if (!isInstanceDestroyed) {
+				for (Player player: instance.getPlayersInside()) {
+					npc.setTarget(player);
+					((AbstractAI) npc.getAi2()).setStateIfNot(AIState.WALKING);
+					npc.setState(1);
+					npc.getMoveController().moveToTargetObject();
+					PacketSendUtility.broadcastPacket(npc, new SM_EMOTION(npc, EmotionType.START_EMOTE2, 0, npc.getObjectId()));
 				}
 			}
 		}, 1000);
 	}
 
-	private void startBastionA2() {
-		bastionTaskA2 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				rushBastion((Npc)spawn(246523, 260.62317f, 753.64874f, 421.74033f, (byte) 67));
-				rushBastion((Npc)spawn(246524, 229.63022f, 773.9174f, 421.83142f, (byte) 94));
-				rushBastion((Npc)spawn(246525, 220.49199f, 743.5425f, 421.625f, (byte) 14));
-				rushBastion((Npc)spawn(246525, 244.47363f, 733.99384f, 421.38748f, (byte) 33));
-			}
-		}, 1000);
-		bastionTaskA2 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				rushBastion((Npc)spawn(246523, 260.62317f, 753.64874f, 421.74033f, (byte) 67));
-				rushBastion((Npc)spawn(246524, 229.63022f, 773.9174f, 421.83142f, (byte) 94));
-				rushBastion((Npc)spawn(246525, 220.49199f, 743.5425f, 421.625f, (byte) 14));
-				rushBastion((Npc)spawn(246525, 244.47363f, 733.99384f, 421.38748f, (byte) 33));
-			}
-		}, 30000);
-	}
-
-	private void startBastionA3() {
-		bastionTaskA3 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				rushBastion((Npc)spawn(246523, 260.62317f, 753.64874f, 421.74033f, (byte) 67));
-				rushBastion((Npc)spawn(246524, 229.63022f, 773.9174f, 421.83142f, (byte) 94));
-				rushBastion((Npc)spawn(246525, 220.49199f, 743.5425f, 421.625f, (byte) 14));
-				rushBastion((Npc)spawn(246525, 244.47363f, 733.99384f, 421.38748f, (byte) 33));
-			}
-		}, 1000);
-		bastionTaskA3 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				rushBastion((Npc)spawn(246523, 260.62317f, 753.64874f, 421.74033f, (byte) 67));
-				rushBastion((Npc)spawn(246524, 229.63022f, 773.9174f, 421.83142f, (byte) 94));
-				rushBastion((Npc)spawn(246525, 220.49199f, 743.5425f, 421.625f, (byte) 14));
-				rushBastion((Npc)spawn(246525, 244.47363f, 733.99384f, 421.38748f, (byte) 33));
-			}
-		}, 30000);
-	}
-
-	private void startBastionA4() {
-		bastionTaskA4 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				rushBastion((Npc)spawn(246523, 260.62317f, 753.64874f, 421.74033f, (byte) 67));
-				rushBastion((Npc)spawn(246524, 229.63022f, 773.9174f, 421.83142f, (byte) 94));
-				rushBastion((Npc)spawn(246525, 220.49199f, 743.5425f, 421.625f, (byte) 14));
-				rushBastion((Npc)spawn(246525, 244.47363f, 733.99384f, 421.38748f, (byte) 33));
-			}
-		}, 1000);
-		bastionTaskA4 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				rushBastion((Npc)spawn(246523, 260.62317f, 753.64874f, 421.74033f, (byte) 67));
-				rushBastion((Npc)spawn(246524, 229.63022f, 773.9174f, 421.83142f, (byte) 94));
-				rushBastion((Npc)spawn(246525, 220.49199f, 743.5425f, 421.625f, (byte) 14));
-				rushBastion((Npc)spawn(246810, 244.47363f, 733.99384f, 421.38748f, (byte) 33));
-			}
-		}, 30000);
-	}
-
-	private void startBastionA5() {
-		bastionTaskA5 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				rushBastion((Npc)spawn(246523, 260.62317f, 753.64874f, 421.74033f, (byte) 67));
-				rushBastion((Npc)spawn(246524, 229.63022f, 773.9174f, 421.83142f, (byte) 94));
-				rushBastion((Npc)spawn(246525, 220.49199f, 743.5425f, 421.625f, (byte) 14));
-				rushBastion((Npc)spawn(246525, 244.47363f, 733.99384f, 421.38748f, (byte) 33));
-			}
-		}, 1000);
-		bastionTaskA5 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				rushBastion((Npc)spawn(246523, 260.62317f, 753.64874f, 421.74033f, (byte) 67));
-				rushBastion((Npc)spawn(246524, 229.63022f, 773.9174f, 421.83142f, (byte) 94));
-				rushBastion((Npc)spawn(246525, 220.49199f, 743.5425f, 421.625f, (byte) 14));
-				rushBastion((Npc)spawn(246525, 244.47363f, 733.99384f, 421.38748f, (byte) 33));
-			}
-		}, 30000);
-	}
-
-	private void startBastionA6() {
-		bastionTaskA6 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				rushBastion((Npc)spawn(246523, 260.62317f, 753.64874f, 421.74033f, (byte) 67));
-				rushBastion((Npc)spawn(246524, 229.63022f, 773.9174f, 421.83142f, (byte) 94));
-				rushBastion((Npc)spawn(246525, 220.49199f, 743.5425f, 421.625f, (byte) 14));
-				rushBastion((Npc)spawn(246525, 244.47363f, 733.99384f, 421.38748f, (byte) 33));
-			}
-		}, 1000);
-		bastionTaskA6 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				rushBastion((Npc)spawn(246523, 260.62317f, 753.64874f, 421.74033f, (byte) 67));
-				rushBastion((Npc)spawn(246524, 229.63022f, 773.9174f, 421.83142f, (byte) 94));
-				rushBastion((Npc)spawn(246525, 220.49199f, 743.5425f, 421.625f, (byte) 14));
-				rushBastion((Npc)spawn(246810, 244.47363f, 733.99384f, 421.38748f, (byte) 33));
-			}
-		}, 30000);
-	}
-
-	private void startBastionA7() {
-		bastionTaskA7 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				rushBastion((Npc)spawn(246523, 260.62317f, 753.64874f, 421.74033f, (byte) 67));
-				rushBastion((Npc)spawn(246524, 229.63022f, 773.9174f, 421.83142f, (byte) 94));
-				rushBastion((Npc)spawn(246525, 220.49199f, 743.5425f, 421.625f, (byte) 14));
-				rushBastion((Npc)spawn(246525, 244.47363f, 733.99384f, 421.38748f, (byte) 33));
-			}
-		}, 1000);
-		bastionTaskA7 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				rushBastion((Npc)spawn(246523, 260.62317f, 753.64874f, 421.74033f, (byte) 67));
-				rushBastion((Npc)spawn(246524, 229.63022f, 773.9174f, 421.83142f, (byte) 94));
-				rushBastion((Npc)spawn(246525, 220.49199f, 743.5425f, 421.625f, (byte) 14));
-				rushBastion((Npc)spawn(246525, 244.47363f, 733.99384f, 421.38748f, (byte) 33));
-			}
-		}, 30000);
-	}
-
-	private void startBastionA8() {
-		bastionTaskA8 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				rushBastion((Npc)spawn(246523, 260.62317f, 753.64874f, 421.74033f, (byte) 67));
-				rushBastion((Npc)spawn(246524, 229.63022f, 773.9174f, 421.83142f, (byte) 94));
-				rushBastion((Npc)spawn(246525, 220.49199f, 743.5425f, 421.625f, (byte) 14));
-				rushBastion((Npc)spawn(246525, 244.47363f, 733.99384f, 421.38748f, (byte) 33));
-			}
-		}, 1000);
-		bastionTaskA8 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				rushBastion((Npc)spawn(246523, 260.62317f, 753.64874f, 421.74033f, (byte) 67));
-				rushBastion((Npc)spawn(246524, 229.63022f, 773.9174f, 421.83142f, (byte) 94));
-				rushBastion((Npc)spawn(246525, 220.49199f, 743.5425f, 421.625f, (byte) 14));
-				rushBastion((Npc)spawn(246810, 244.47363f, 733.99384f, 421.38748f, (byte) 33));
-			}
-		}, 30000);
-	}
-
-	private void startBastionA9() {
-		bastionTaskA9 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				rushBastion((Npc)spawn(246523, 260.62317f, 753.64874f, 421.74033f, (byte) 67));
-				rushBastion((Npc)spawn(246524, 229.63022f, 773.9174f, 421.83142f, (byte) 94));
-				rushBastion((Npc)spawn(246525, 220.49199f, 743.5425f, 421.625f, (byte) 14));
-				rushBastion((Npc)spawn(246525, 244.47363f, 733.99384f, 421.38748f, (byte) 33));
-			}
-		}, 1000);
-		bastionTaskA9 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				rushBastion((Npc)spawn(246523, 260.62317f, 753.64874f, 421.74033f, (byte) 67));
-				rushBastion((Npc)spawn(246524, 229.63022f, 773.9174f, 421.83142f, (byte) 94));
-				rushBastion((Npc)spawn(246525, 220.49199f, 743.5425f, 421.625f, (byte) 14));
-				rushBastion((Npc)spawn(246525, 244.47363f, 733.99384f, 421.38748f, (byte) 33));
-			}
-		}, 30000);
-	}
-
-	private void startBastionA10() {
-		bastionTaskA10 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				rushBastion((Npc)spawn(246523, 260.62317f, 753.64874f, 421.74033f, (byte) 67));
-				rushBastion((Npc)spawn(246524, 229.63022f, 773.9174f, 421.83142f, (byte) 94));
-				rushBastion((Npc)spawn(246525, 220.49199f, 743.5425f, 421.625f, (byte) 14));
-				rushBastion((Npc)spawn(246525, 244.47363f, 733.99384f, 421.38748f, (byte) 33));
-			}
-		}, 1000);
-		bastionTaskA10 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				rushBastion((Npc)spawn(246523, 260.62317f, 753.64874f, 421.74033f, (byte) 67));
-				rushBastion((Npc)spawn(246524, 229.63022f, 773.9174f, 421.83142f, (byte) 94));
-				rushBastion((Npc)spawn(246525, 220.49199f, 743.5425f, 421.625f, (byte) 14));
-				rushBastion((Npc)spawn(246810, 244.47363f, 733.99384f, 421.38748f, (byte) 33));
-			}
-		}, 30000);
-	}
-
-	private void startBastionA11() {
-		bastionTaskA11 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				rushBastion((Npc)spawn(246523, 260.62317f, 753.64874f, 421.74033f, (byte) 67));
-				rushBastion((Npc)spawn(246524, 229.63022f, 773.9174f, 421.83142f, (byte) 94));
-				rushBastion((Npc)spawn(246525, 220.49199f, 743.5425f, 421.625f, (byte) 14));
-				rushBastion((Npc)spawn(246525, 244.47363f, 733.99384f, 421.38748f, (byte) 33));
-			}
-		}, 1000);
-		bastionTaskA11 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				rushBastion((Npc)spawn(246523, 260.62317f, 753.64874f, 421.74033f, (byte) 67));
-				rushBastion((Npc)spawn(246524, 229.63022f, 773.9174f, 421.83142f, (byte) 94));
-				rushBastion((Npc)spawn(246525, 220.49199f, 743.5425f, 421.625f, (byte) 14));
-				rushBastion((Npc)spawn(246525, 244.47363f, 733.99384f, 421.38748f, (byte) 33));
-			}
-		}, 30000);
-	}
-
-	private void startBastionA12() {
-		bastionTaskA12 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				rushBastion((Npc)spawn(246523, 260.62317f, 753.64874f, 421.74033f, (byte) 67));
-				rushBastion((Npc)spawn(246524, 229.63022f, 773.9174f, 421.83142f, (byte) 94));
-				rushBastion((Npc)spawn(246525, 220.49199f, 743.5425f, 421.625f, (byte) 14));
-				rushBastion((Npc)spawn(246525, 244.47363f, 733.99384f, 421.38748f, (byte) 33));
-			}
-		}, 1000);
-		bastionTaskA12 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				rushBastion((Npc)spawn(246523, 260.62317f, 753.64874f, 421.74033f, (byte) 67));
-				rushBastion((Npc)spawn(246524, 229.63022f, 773.9174f, 421.83142f, (byte) 94));
-				rushBastion((Npc)spawn(246525, 220.49199f, 743.5425f, 421.625f, (byte) 14));
-				rushBastion((Npc)spawn(246810, 244.47363f, 733.99384f, 421.38748f, (byte) 33));
-			}
-		}, 30000);
-	}
-
-	protected void stopInstance(Player player) {
-		stopInstanceTask();
+	protected void stopInstance(Player ignoredPlayer) {
+		cancelScheduledTasks(bastionTask);
 		// sendMsg("[成功]：你活下来了！！！"); / sendMsg("[SUCCES]: You survived !!! :) ");
 	}
 
-	private void stopInstanceTask() {
-        for (Future<?> task : bastionTask) {
-			if (task != null) {
-				task.cancel(true);
-			}
-        }
-    }
 
 
 
@@ -1506,7 +976,7 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 	@Override
 	public void onInstanceDestroy() {
 		isInstanceDestroyed = true;
-		stopInstanceTask();
+		cancelScheduledTasks(bastionTask);
 		movies.clear();
 		doors.clear();
 	}
@@ -1523,28 +993,13 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
         }
     }
 
-	protected List<Npc> getNpcs(int npcId) {
-		if (!isInstanceDestroyed) {
-			return instance.getNpcs(npcId);
-		}
-		return null;
-	}
-
-	private void sendMovie(Player player, int movie) {
+	private void sendMovie(Player player) {
 		if (player == null) {
 			return;
 		}
-		if (!movies.contains(movie)) {
-			movies.add(movie);
-			PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movie));
-		}
-	}
-
-	private void teleport(float x, float y, float z, byte h) {
-		for (Player playerInside: instance.getPlayersInside()) {
-			if (playerInside.isOnline()) {
-				bastionToStartRoom(playerInside);
-			}
+		if (!movies.contains(ENTRY_MOVIE_ID)) {
+			movies.add(ENTRY_MOVIE_ID);
+			PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, ENTRY_MOVIE_ID));
 		}
 	}
 
