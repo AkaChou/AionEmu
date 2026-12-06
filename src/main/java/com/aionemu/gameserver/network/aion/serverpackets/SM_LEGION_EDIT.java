@@ -13,6 +13,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class SM_LEGION_EDIT extends AionServerPacket {
 
+	public static final int PERMISSIONS = 0x02;
+
 	private final int type;
 	private Legion legion;
 	private int unixTime;
@@ -63,7 +65,7 @@ public class SM_LEGION_EDIT extends AionServerPacket {
 			case 0x01:
 			writeD(legion.getLegionRank());
 			break;
-			case 0x02:
+			case PERMISSIONS:
 			writeH(legion.getDeputyPermission());
 			writeH(legion.getCenturionPermission());
 			writeH(legion.getLegionaryPermission());

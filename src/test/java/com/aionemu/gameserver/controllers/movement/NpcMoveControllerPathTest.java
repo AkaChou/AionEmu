@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import com.aionemu.commons.network.AConnection;
 import com.aionemu.commons.network.ConnectionTransport;
+import com.aionemu.gameserver.ai2.AISubState;
 import com.aionemu.gameserver.ai2.NpcAI2;
 import com.aionemu.gameserver.configs.main.GeoDataConfig;
 import com.aionemu.gameserver.configs.network.NetworkConfig;
@@ -49,6 +50,10 @@ import com.aionemu.testutil.ConfigSnapshot;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * 覆盖 NPC 的路径跟随、移动状态和观察者收到的移动包。
+ * Covers NPC path following, movement state, and the movement packets sent to observers.
+ */
 class NpcMoveControllerPathTest {
 
 	/**
@@ -417,6 +422,36 @@ class NpcMoveControllerPathTest {
 	}
 
 	@Test
+	void walkerKeepsTurningOnSuccessiveStepsTowardTheSameWaypoint() throws ReflectiveOperationException {
+		Player observer = new ObjenesisStd().newInstance(Player.class);
+		observer.setClientConnection(packetConnection());
+		Npc owner = movingNpc(10, 20, 30, observer);
+		((NpcAI2) owner.getAi2()).setSubStateIfNot(AISubState.WALK_PATH);
+		NpcMoveController controller = new NpcMoveController(owner);
+		ConfigSnapshot snapshot = ConfigSnapshot.of(GeoDataConfig.class, "GEO_ENABLE");
+		World oldWorld = setWorld(new ObjenesisStd().newInstance(PositionUpdatingWorld.class));
+
+		try {
+			GeoDataConfig.GEO_ENABLE = false;
+			controller.lastMoveUpdate = System.currentTimeMillis();
+			controller.moveToLocation(10, 120, 30, 0);
+			assertEquals(4, owner.getHeading());
+
+			controller.lastMoveUpdate = System.currentTimeMillis();
+			controller.moveToLocation(10, 120, 30, 0);
+			assertEquals(8, owner.getHeading());
+			List<AionServerPacket> packets = packetQueue(observer.getClientConnection());
+			assertEquals(2, packets.size());
+			SM_MOVE secondStep = assertInstanceOf(SM_MOVE.class, packets.getLast());
+			assertEquals(owner.getY(), floatField(secondStep, "_sY"));
+			assertTrue(floatField(secondStep, "_tY") > owner.getY());
+		} finally {
+			snapshot.restore();
+			setWorld(oldWorld);
+		}
+	}
+
+	@Test
 	void formationWaypointPauseDoesNotSendStopOrResetTheMoveMask() throws Exception {
 		Player observer = new ObjenesisStd().newInstance(Player.class);
 		observer.setClientConnection(packetConnection());
@@ -545,6 +580,15 @@ class NpcMoveControllerPathTest {
 		assertFalse(NpcMoveController.shouldAdjustGeoHeight(false, true, true));
 		assertTrue(NpcMoveController.shouldAdjustGeoHeight(false, false, false));
 		assertFalse(NpcMoveController.shouldAdjustGeoHeight(false, false, true));
+	}
+
+	@Test
+	void groundHeightCorrectionLimitsEachStepInBothDirections() {
+		assertEquals(10.5f, NpcMoveController.stepTowardGroundHeight(10f, 20f, 1f, 100));
+		assertEquals(9.5f, NpcMoveController.stepTowardGroundHeight(10f, 0f, 1f, 100));
+		assertEquals(11.5f, NpcMoveController.stepTowardGroundHeight(10f, 20f, 4f, 250));
+		assertEquals(8.5f, NpcMoveController.stepTowardGroundHeight(10f, 0f, 4f, 250));
+		assertEquals(10.25f, NpcMoveController.stepTowardGroundHeight(10f, 10.25f, 4f, 250));
 	}
 
 	@Test

@@ -415,6 +415,13 @@ public class LegionService {
 		settings().changeLevel(legion, newLevel, save);
 	}
 
+	/** 更新四个军阶的权限并通知成员。 / Updates permissions for the four ranks and notifies members. */
+	public void changePermissions(Legion legion, short deputy, short centurion, short legionary, short volunteer) {
+		if (legion.setLegionPermissions(deputy, centurion, legionary, volunteer)) {
+			PacketSendUtility.broadcastPacketToLegion(legion, new SM_LEGION_EDIT(SM_LEGION_EDIT.PERMISSIONS, legion));
+		}
+	}
+
 	/**
 	 * 保存预设/标准军团徽章（扣费、写历史、广播更新）。
 	 * Stores a standard/pre 设置军团徽章。

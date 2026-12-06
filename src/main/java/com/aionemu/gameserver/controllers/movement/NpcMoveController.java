@@ -935,7 +935,7 @@ public class NpcMoveController
                     cancelFollow();
                     return;
                 }
-                boolean following = owner.getAi2() != null && owner.getAi2().getState() == AIState.FOLLOWING;
+                boolean following = isFollowing();
                 if (following) {
                     if (MathUtil.isIn3dRange(owner, creature, FollowEventHandler.CLOSE_FOLLOW_RANGE)) {
                         clearFollowTrail();
@@ -1081,9 +1081,12 @@ public class NpcMoveController
                 || MathUtil.getDistance(trackedTargetX, trackedTargetY, trackedTargetZ, x, y, z) > MOVE_CHECK_OFFSET;
     }
 
+    private boolean isFollowing() {
+        return owner != null && owner.getAi2() != null && owner.getAi2().getState() == AIState.FOLLOWING;
+    }
+
     private void updateTargetDestination(Creature target, boolean spatialPath, float targetZ, float attackDistance) {
-        boolean following = owner != null && owner.getAi2() != null
-                && owner.getAi2().getState() == AIState.FOLLOWING;
+        boolean following = isFollowing();
         float targetDistance = owner.getDistanceToTarget();
         if (shouldUseAttackSlot(spatialPath, attackDistance, following, targetDistance)) {
             boolean refresh = chaseSlotTargetId != target.getObjectId()
@@ -1334,25 +1337,7 @@ public class NpcMoveController
                 AIConfig.ENHANCED_HOME_RETURN && destination == Destination.HOME,
                 destination == Destination.TARGET_OBJECT,
                 owner.getAi2().getSubState() == AISubState.WALK_PATH, movementMask);
-        if (destinationChanged) {
-            float newHeadingDegrees = (float)Math.toDegrees(Math.atan2(targetY - ownerY, targetX - ownerX));
-            if (owner.getAi2().getSubState() == AISubState.WALK_PATH) {
-                // 行走态转身平滑：新段朝向不瞬跳，逐 tick 以有限角速度转到新方向；起点取当前已生效朝向。
-                // 客户端对负角朝向按原编码（度/3，可为负）解释；这里保持同一语义，只做连续过渡。
-                // Walkers turn gradually: a sharp heading jump makes the client play its turn-in-place
-                // animation (observed corner stutter), so step the heading towards the new leg.
-                this.walkHeadingDegrees = this.heading * 3.0f;
-                this.walkHeadingTargetDegrees = newHeadingDegrees;
-            } else {
-                this.walkHeadingTargetDegrees = Float.NaN;
-                this.heading = (byte)(newHeadingDegrees / 3.0);
-            }
-        }
-        if (!Float.isNaN(this.walkHeadingTargetDegrees)) {
-            this.walkHeadingDegrees = stepHeadingDegrees(this.walkHeadingDegrees, this.walkHeadingTargetDegrees,
-                    WALK_HEADING_STEP_DEGREES);
-            this.heading = (byte)(this.walkHeadingDegrees / 3.0);
-        }
+		updateMovementHeading(destinationChanged, targetX - ownerX, targetY - ownerY);
         if (this.owner.getAi2().isLogging()) {
             AI2Logger.moveinfo(this.owner, "OLD targetDestX: " + this.targetDestX + " targetDestY: " + this.targetDestY + " targetDestZ " + this.targetDestZ);
         }
@@ -1423,33 +1408,14 @@ public class NpcMoveController
                 newZ = resolvedStep[2];
             }
         }
-        // 行走者沿 Path 推进时同样逐 tick 贴地：原版地面 NPC 每步做碰撞/地表解算，
-        // 且贴地是短段重锚不产生反向拉扯的前提（AIM-011）。path != null 的排除只适用于追击/归家。
-        // Walkers keep per-tick ground following even while following a Path: retail ground NPCs resolve
-        // the surface on every step, and the ground-true stream re-anchoring depends on it (AIM-011).
-        if (shouldApplyGeoHeightCorrection(AIConfig.ENHANCED_HOME_RETURN, returning, spawnDestination,
-                path != null && !walkingRoute)
-                && GeoDataConfig.GEO_NPC_MOVE && GeoDataConfig.GEO_ENABLE
-                && !PathService.getInstance().usesSpatialPath(owner)) {
-            // 每 tick 采地表并半步插值：600ms 节流会在中间 5 个 tick 让 Z 漂回线性值，
-            // 坡面不齐处表现为上下抖动。每 tick 平滑贴地消除锯齿。
-            // 行走态（WALK_PATH）同样贴地：原版地面 NPC 每步做碰撞/地表解算；服务端位置贴地也是
-            // 贴地短段下发的前提（否则短段重锚的起点会把客户端拉回弦线）。
-            // Walkers ground-follow too: the retail server resolves collisions and the walkable
-            // surface on every movement step for ground NPCs.
-            float geoZ = GeoService.getInstance().getZ(owner.getWorldId(), newX, newY, newZ, 100, owner.getInstanceId());
-            // 障碍物顶面等离散跳变：按移动速度限制单 tick Z 爬升幅度，避免瞬抬/瞬降
-            float maxZStep = Math.max(0.5f, currentSpeed * elapsedMillis / 1000.0f * 1.5f);
-            float zDelta = geoZ - newZ;
-            if (Math.abs(zDelta) > maxZStep) {
-                zDelta = Math.signum(zDelta) * maxZStep;
-            }
-            newZ += zDelta;
-            // 仅显著落差（>1）才重置方向，避免每 tick STARTMOVE 造成客户端抖动
-            if (Math.abs(ownerZ - newZ) > 1) {
-                directionChanged = true;
-            }
-        }
+		if (shouldSampleGroundHeight(returning, spawnDestination, path != null && !walkingRoute)) {
+			float groundZ = GeoService.getInstance().getZ(owner.getWorldId(), newX, newY, newZ, 100,
+					owner.getInstanceId());
+			newZ = stepTowardGroundHeight(newZ, groundZ, currentSpeed, elapsedMillis);
+			if (Math.abs(ownerZ - newZ) > 1) {
+				directionChanged = true;
+			}
+		}
         if (this.owner.getAi2().isLogging()) {
             AI2Logger.moveinfo(this.owner, "newX=" + newX + " newY=" + newY + " newZ=" + newZ + " mask=" + this.movementMask);
         }
@@ -1473,26 +1439,8 @@ public class NpcMoveController
         // 实测前视 0.33m 时多个巡逻「卡一下→原地走→小段前移」）；1.3× 只对极速行走者生效，防止其先到点（v1 停-跳）。
         // Walker ground-following stream: re-send a ground-true lookahead point every movement tick.
         float walkStepDistance = (float)MathUtil.getDistance(ownerX, ownerY, ownerZ, newX, newY, newZ);
-        float streamLookahead = walkStreamLookahead(walkStepDistance);
-        // 沿 Path 推进的行走者：剩余量按「剩余折线 → 本段航点」的弧长计、短段目标沿折线取点——
-        // Path 节点间距只有 0.5m 级，若按「到最近节点」计剩余，0.75m 停发门槛会吞掉整段短段补发，
-        // 客户端就会收到 <1m 的到点包（触发「接近目标即判定到达」→ 停-走-停，AIM-011 实机否决）。
-        // Path-following walkers measure the remaining distance along the polyline to the leg waypoint and
-        // take the stream target on the polyline: node spacing is sub-meter, so a nearest-node reading would
-        // swallow the stream and expose sub-1m targets to the client's reach check (AIM-011).
-        boolean walkerPathStream = walkingRoute && path != null;
-        float walkRemaining = walkerPathStream
-                ? walkPathRemaining(newX, newY, path, pointX, pointY)
-                : (float)MathUtil.getDistance(newX, newY, newZ, targetDestX, targetDestY, targetDestZ);
-        float[] streamTarget = shouldStreamWalkGround(walkingRoute, reachedWaypoint, walkRemaining)
-                        ? (walkerPathStream
-                                ? walkPathStreamTarget(newX, newY, newZ, path, pointX, pointY, pointZ, streamLookahead)
-                                : walkGroundStreamTarget(newX, newY, newZ, targetDestX, targetDestY, targetDestZ,
-                                        streamLookahead))
-                        : null;
-        if (streamTarget != null) {
-            streamTarget[2] = resolveGroundZ(streamTarget[0], streamTarget[1], streamTarget[2]);
-        }
+        float[] streamTarget = resolveWalkStreamTarget(walkingRoute, path, reachedWaypoint,
+                newX, newY, newZ, walkStepDistance);
         if (shouldBroadcastMovement(this.movementMask, newMask, broadcastDestination || directionChanged
                 || streamTarget != null)) {
             if (this.movementMask != newMask) {
@@ -1532,10 +1480,89 @@ public class NpcMoveController
         }
     }
 
+	/**
+	 * 巡逻 NPC 沿路径行走时也逐步采样地表，确保每个移动包从贴地位置起步（AIM-011）。
+	 * Patrol walkers sample the ground even on path waypoints so each movement packet starts on the surface.
+	 */
+	private boolean shouldSampleGroundHeight(boolean returning, boolean spawnDestination, boolean hasNonPatrolWaypoint) {
+		return shouldApplyGeoHeightCorrection(AIConfig.ENHANCED_HOME_RETURN, returning, spawnDestination,
+				hasNonPatrolWaypoint) && GeoDataConfig.GEO_NPC_MOVE && GeoDataConfig.GEO_ENABLE
+				&& !PathService.getInstance().usesSpatialPath(owner);
+	}
+
+	/**
+	 * 按本步行程限制高度修正幅度，避免 NPC 跨越地表落差时突然升降。
+	 * Limit height correction by the distance traveled this tick to smooth sudden changes in ground height.
+	 */
+	static float stepTowardGroundHeight(float stepZ, float groundZ, float speed, long elapsedMillis) {
+		float maxZStep = Math.max(0.5f, speed * elapsedMillis / 1000.0f * 1.5f);
+		float deltaZ = groundZ - stepZ;
+		if (Math.abs(deltaZ) > maxZStep) {
+			deltaZ = Math.signum(deltaZ) * maxZStep;
+		}
+		return stepZ + deltaZ;
+	}
+
+	/**
+	 * 换段时设定目标朝向。巡逻 NPC 从当前已编码朝向起步，每个移动 tick 继续转向。
+	 * Set the target heading on a new leg. Patrol walkers turn from their encoded heading on every movement tick.
+	 */
+	private void updateMovementHeading(boolean destinationChanged, float deltaX, float deltaY) {
+		if (destinationChanged) {
+			float targetDegrees = (float) Math.toDegrees(Math.atan2(deltaY, deltaX));
+			if (owner.getAi2().getSubState() == AISubState.WALK_PATH) {
+				walkHeadingDegrees = heading * 3.0f;
+				walkHeadingTargetDegrees = targetDegrees;
+			} else {
+				walkHeadingTargetDegrees = Float.NaN;
+				heading = (byte) (targetDegrees / 3.0);
+			}
+		}
+		if (!Float.isNaN(walkHeadingTargetDegrees)) {
+			walkHeadingDegrees = stepHeadingDegrees(walkHeadingDegrees, walkHeadingTargetDegrees,
+					WALK_HEADING_STEP_DEGREES);
+			heading = (byte) (walkHeadingDegrees / 3.0);
+		}
+	}
+
+    /**
+     * 计算行走贴地短段的前视目标；不需要补发时返回 null。
+     * Resolve the walker ground-following stream target, or null when no extra packet is needed.
+     * @param walkingRoute 是否行走态 / whether on a walking route
+     * @param path 当前路径 / current path
+     * @param reachedWaypoint 是否已到航点 / whether the waypoint was reached
+     * @param x 本 tick X / current tick X
+     * @param y 本 tick Y / current tick Y
+     * @param z 本 tick Z / current tick Z
+     * @param stepDistance 本 tick 位移 / distance moved this tick
+     * @return 前视目标或 null / lookahead target or null
+     */
+    private float[] resolveWalkStreamTarget(boolean walkingRoute, float[][] path, boolean reachedWaypoint,
+            float x, float y, float z, float stepDistance) {
+        float streamLookahead = walkStreamLookahead(stepDistance);
+        // 沿 Path 推进的行走者：剩余量按「剩余折线 → 本段航点」的弧长计、短段目标沿折线取点——
+        // Path 节点间距只有 0.5m 级，若按「到最近节点」计剩余，0.75m 停发门槛会吞掉整段短段补发，
+        // 客户端就会收到 <1m 的到点包（触发「接近目标即判定到达」→ 停-走-停，AIM-011 实机否决）。
+        // Path-following walkers measure the remaining distance along the polyline to the leg waypoint and
+        // take the stream target on the polyline: node spacing is sub-meter, so a nearest-node reading would
+        // swallow the stream and expose sub-1m targets to the client's reach check (AIM-011).
+        boolean walkerPathStream = walkingRoute && path != null;
+        float walkRemaining = walkerPathStream
+                ? walkPathRemaining(x, y, path, pointX, pointY)
+                : (float)MathUtil.getDistance(x, y, z, targetDestX, targetDestY, targetDestZ);
+        if (!shouldStreamWalkGround(walkingRoute, reachedWaypoint, walkRemaining)) {
+            return null;
+        }
+        float[] streamTarget = walkerPathStream
+                ? walkPathStreamTarget(x, y, z, path, pointX, pointY, pointZ, streamLookahead)
+                : walkGroundStreamTarget(x, y, z, targetDestX, targetDestY, targetDestZ, streamLookahead);
+        streamTarget[2] = resolveGroundZ(streamTarget[0], streamTarget[1], streamTarget[2]);
+        return streamTarget;
+    }
+
     void sampleStuckShadow(float x, float y, float z, float waypointX, float waypointY, float waypointZ,
             float speed, long now, float[][] path, float remaining, float stopOffset) {
-        boolean following = owner != null && owner.getAi2() != null
-                && owner.getAi2().getState() == AIState.FOLLOWING;
+        boolean following = isFollowing();
         if ((!following && (path == null || path.length == 0)) || speed <= MOVE_OFFSET
                 || (destination == Destination.TARGET_OBJECT && path != null && path.length == 1 && remaining <= stopOffset)) {
             resetStuckShadow();
@@ -1962,7 +1989,7 @@ public class NpcMoveController
         if (destination == Destination.TARGET_OBJECT && target == null) {
             return;
         }
-        boolean following = owner.getAi2() != null && owner.getAi2().getState() == AIState.FOLLOWING;
+        boolean following = isFollowing();
         if (following && target != null && stuckShadowConfirmed) {
             catchupTeleportTo(target);
             return;
