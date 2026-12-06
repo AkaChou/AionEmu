@@ -4,13 +4,13 @@ package com.aionemu.loginserver.utils;
 import com.aionemu.boot.i18n.I18n;
 import com.aionemu.commons.utils.concurrent.AionRejectedExecutionHandler;
 import com.aionemu.commons.utils.concurrent.PriorityThreadFactory;
+import com.aionemu.commons.utils.concurrent.ServerThreadPools;
 import com.aionemu.commons.utils.concurrent.RunnableWrapper;
 import com.aionemu.commons.utils.concurrent.ScheduledFutureWrapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -31,7 +31,7 @@ public class ThreadPoolManager {
      */
     public static final long MAXIMUM_RUNTIME_IN_MILLISEC_WITHOUT_WARNING = 5000;
     private static final long MAX_DELAY = TimeUnit.NANOSECONDS.toMillis(Long.MAX_VALUE - System.nanoTime()) / 2;
-    private static final int LONG_RUNNING_QUEUE_CAPACITY = 100000;
+    private static final long PURGE_INTERVAL_MS = 150_000;
     private final ScheduledThreadPoolExecutor scheduledPool;
     private final ThreadPoolExecutor instantPool;
     private final ThreadPoolExecutor longRunningPool;
@@ -50,18 +50,19 @@ public class ThreadPoolManager {
         scheduledPool.setRejectedExecutionHandler(new AionRejectedExecutionHandler());
         scheduledPool.prestartAllCoreThreads();
 
-        instantPool = new ThreadPoolExecutor(instantPoolSize, instantPoolSize, 0, TimeUnit.SECONDS, new ArrayBlockingQueue<>(100000));
+        instantPool = new ThreadPoolExecutor(instantPoolSize, instantPoolSize, 0, TimeUnit.SECONDS,
+                new ArrayBlockingQueue<>(ServerThreadPools.INSTANT_QUEUE_CAPACITY));
         instantPool.setRejectedExecutionHandler(new AionRejectedExecutionHandler());
         instantPool.prestartAllCoreThreads();
 
         int longRunningPoolSize = longRunningPoolSize();
         longRunningPool = new ThreadPoolExecutor(longRunningPoolSize, longRunningPoolSize, 0, TimeUnit.SECONDS,
-                new ArrayBlockingQueue<>(LONG_RUNNING_QUEUE_CAPACITY),
+                new ArrayBlockingQueue<>(ServerThreadPools.LONG_RUNNING_QUEUE_CAPACITY),
                 new PriorityThreadFactory("LongRunningPool", Thread.NORM_PRIORITY));
         longRunningPool.setRejectedExecutionHandler(new AionRejectedExecutionHandler());
         longRunningPool.prestartAllCoreThreads();
 
-        scheduleAtFixedRate(this::purge, 150000, 150000);
+        scheduleAtFixedRate(this::purge, PURGE_INTERVAL_MS, PURGE_INTERVAL_MS);
 
         log.info(I18n.get("log.17977a3c1da1", scheduledPool.getPoolSize(), instantPool.getPoolSize(), longRunningPool.getPoolSize()));
     }
@@ -237,128 +238,18 @@ public class ThreadPoolManager {
      * Shutdown all thread pools and wait for termination.
      */
     public void shutdown() {
-        if (!shutdownStarted.compareAndSet(false, true)) {
-            return;
-        }
-        long begin = System.nanoTime();
-        log.debug(I18n.get("threadpool.shutdown.before", "login", getTaskCount(scheduledPool),
-                getTaskCount(instantPool), getTaskCount(longRunningPool), 0));
-        boolean success = shutdownPool(scheduledPool, "scheduled");
-        success &= shutdownPool(instantPool, "instant");
-        success &= shutdownPool(longRunningPool, "long-running");
-        boolean terminated = false;
-        try {
-            awaitTermination(5000);
-            scheduledPool.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
-            scheduledPool.setContinueExistingPeriodicTasksAfterShutdownPolicy(false);
-            terminated = awaitTermination(10000);
-        } catch (InterruptedException e) {
-            log.warn(I18n.get("log.8f2ed10ffefe"), e);
-            Thread.currentThread().interrupt();
-        } finally {
-            scheduledPool.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
-            scheduledPool.setContinueExistingPeriodicTasksAfterShutdownPolicy(false);
-        }
-        int scheduled = getTaskCount(scheduledPool);
-        int instant = getTaskCount(instantPool);
-        int longRunning = getTaskCount(longRunningPool);
-        long fork = 0;
-        success &= terminated && scheduled == 0 && instant == 0 && longRunning == 0;
-        success &= scheduledPool.isTerminated() && instantPool.isTerminated() && longRunningPool.isTerminated();
-        long elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - begin);
-        if (success) {
-            log.info(I18n.get("threadpool.shutdown.result", "login", true, elapsed, scheduled, instant,
-                    longRunning, fork));
-        } else {
-            log.warn(I18n.get("threadpool.shutdown.result", "login", false, elapsed, scheduled, instant,
-                    longRunning, fork));
+        if (shutdownStarted.compareAndSet(false, true)) {
+            pools().shutdown(log, "login");
         }
     }
 
-    /**
-     * 关闭单个池；保留失败原因并继续关闭其他池。
-     * Shuts down one pool, retaining the failure cause while allowing other pools to close.
-     */
-    private boolean shutdownPool(ExecutorService pool, String name) {
-        try {
-            pool.shutdown();
-            return true;
-        } catch (RuntimeException e) {
-            log.error(I18n.get("threadpool.shutdown.pool_failed", "login", name), e);
-            return false;
-        }
-    }
-
-    private int getTaskCount(ThreadPoolExecutor tp) {
-        return tp.getQueue().size() + tp.getActiveCount();
-    }
-
-    /**
-     * 收集三类线程池的运行时统计信息。
-     * Collects runtime statistics for all three pools.
-     * @return 可读统计行列表 / human-readable stats lines
-     */
+    /** 收集各线程池的运行统计。 / Collects runtime statistics for each pool. */
     public List<String> getStats() {
-        List<String> list = new ArrayList<>();
-
-        list.add("");
-        list.add("Scheduled pool:");
-        list.add("=================================================");
-        list.add("\tgetActiveCount: ...... " + scheduledPool.getActiveCount());
-        list.add("\tgetCorePoolSize: ..... " + scheduledPool.getCorePoolSize());
-        list.add("\tgetPoolSize: ......... " + scheduledPool.getPoolSize());
-        list.add("\tgetLargestPoolSize: .. " + scheduledPool.getLargestPoolSize());
-        list.add("\tgetMaximumPoolSize: .. " + scheduledPool.getMaximumPoolSize());
-        list.add("\tgetCompletedTaskCount: " + scheduledPool.getCompletedTaskCount());
-        list.add("\tgetQueuedTaskCount: .. " + scheduledPool.getQueue().size());
-        list.add("\tgetTaskCount: ........ " + scheduledPool.getTaskCount());
-        list.add("");
-        list.add("Instant pool:");
-        list.add("=================================================");
-        list.add("\tgetActiveCount: ...... " + instantPool.getActiveCount());
-        list.add("\tgetCorePoolSize: ..... " + instantPool.getCorePoolSize());
-        list.add("\tgetPoolSize: ......... " + instantPool.getPoolSize());
-        list.add("\tgetLargestPoolSize: .. " + instantPool.getLargestPoolSize());
-        list.add("\tgetMaximumPoolSize: .. " + instantPool.getMaximumPoolSize());
-        list.add("\tgetCompletedTaskCount: " + instantPool.getCompletedTaskCount());
-        list.add("\tgetQueuedTaskCount: .. " + instantPool.getQueue().size());
-        list.add("\tgetTaskCount: ........ " + instantPool.getTaskCount());
-        list.add("");
-        list.add("Long running pool:");
-        list.add("=================================================");
-        list.add("\tgetActiveCount: ...... " + longRunningPool.getActiveCount());
-        list.add("\tgetCorePoolSize: ..... " + longRunningPool.getCorePoolSize());
-        list.add("\tgetPoolSize: ......... " + longRunningPool.getPoolSize());
-        list.add("\tgetLargestPoolSize: .. " + longRunningPool.getLargestPoolSize());
-        list.add("\tgetMaximumPoolSize: .. " + longRunningPool.getMaximumPoolSize());
-        list.add("\tgetCompletedTaskCount: " + longRunningPool.getCompletedTaskCount());
-        list.add("\tgetQueuedTaskCount: .. " + longRunningPool.getQueue().size());
-        list.add("\tgetTaskCount: ........ " + longRunningPool.getTaskCount());
-        list.add("");
-
-        return list;
+        return pools().stats();
     }
 
-    private boolean awaitTermination(long timeoutInMillisec) throws InterruptedException {
-        final long begin = System.currentTimeMillis();
-
-        while (System.currentTimeMillis() - begin < timeoutInMillisec) {
-            if (!scheduledPool.awaitTermination(10, TimeUnit.MILLISECONDS) && scheduledPool.getActiveCount() > 0) {
-                continue;
-            }
-
-            if (!instantPool.awaitTermination(10, TimeUnit.MILLISECONDS) && instantPool.getActiveCount() > 0) {
-                continue;
-            }
-
-            if (!longRunningPool.awaitTermination(10, TimeUnit.MILLISECONDS) && longRunningPool.getActiveCount() > 0) {
-                continue;
-            }
-
-            return true;
-        }
-
-        return false;
+    private ServerThreadPools pools() {
+        return new ServerThreadPools(scheduledPool, instantPool, longRunningPool, null);
     }
 
 }

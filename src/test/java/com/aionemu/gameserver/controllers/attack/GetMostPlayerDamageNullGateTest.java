@@ -58,16 +58,18 @@ class GetMostPlayerDamageNullGateTest {
 	/**
 	 * 成对的 null 容忍方法：即使玩家为 null 也安全。 / Paired null-tolerant methods: safe when the player is null.
 	 */
-	private static final List<String> NULL_TOLERANT_CALLEES = List.of("sendMovie", "sendPacket", "sendMessage", "broadcastPacket");
+	private static final List<String> NULL_TOLERANT_CALLEES = List.of("sendMovie", "sendPacket", "sendMessage", "broadcastPacket",
+		"finishBastion");
 
 	/**
 	 * 至少应扫描到的消费点数量，防止路径或正则失效后闸门空转；2026-09-15 清理后实际 90 处，
 	 * 2026-10-11 死赋值清理（bc12be93c 移除 9 处未使用的局部读取）后实际 81 处，余量相应下调。
 	 * Minimum scanned call sites so the gate cannot silently degrade; 90 after the 2026-09-15 cleanup,
 	 * 81 after the 2026-10-11 dead-assignment cleanup (bc12be93c removed 9 unused local reads),
-	 * 79 after the 2026-10-18 retail-pattern refactor.
+	 * 2026-12-02 核对光之柱的两处无用读取已删除，两张活动防御地图合并一处调用，现为 76 处。
+	 * From 79 sites, two obsolete obelisk reads were removed and two event defense reads became one.
 	 */
-	private static final int MIN_CALL_SITES = 79;
+	private static final int MIN_CALL_SITES = 76;
 
 	/**
 	 * 闸门落地时的既有未判空站点基线：文件 → 允许的违规数。

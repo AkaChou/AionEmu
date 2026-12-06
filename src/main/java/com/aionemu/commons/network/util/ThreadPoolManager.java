@@ -1,6 +1,7 @@
 package com.aionemu.commons.network.util;
 
 import com.aionemu.boot.i18n.I18n;
+import com.aionemu.commons.utils.concurrent.ServerThreadPools;
 import com.aionemu.commons.utils.AionRuntimeMode;
 import com.aionemu.commons.utils.concurrent.AionRejectedExecutionHandler;
 import com.aionemu.commons.utils.concurrent.PriorityThreadFactory;
@@ -167,19 +168,8 @@ public class ThreadPoolManager implements Executor {
             return;
         }
         long begin = System.nanoTime();
-        boolean success = true;
-        try {
-            scheduledThreadPool.shutdown();
-        } catch (RuntimeException e) {
-            success = false;
-            log.error(I18n.get("threadpool.shutdown.pool_failed", "network", "scheduled"), e);
-        }
-        try {
-            generalPacketsThreadPool.shutdown();
-        } catch (RuntimeException e) {
-            success = false;
-            log.error(I18n.get("threadpool.shutdown.pool_failed", "network", "packets"), e);
-        }
+        boolean success = ServerThreadPools.shutdownPool(scheduledThreadPool, log, "network", "scheduled");
+        success &= ServerThreadPools.shutdownPool(generalPacketsThreadPool, log, "network", "packets");
         try {
             success &= scheduledThreadPool.awaitTermination(2, TimeUnit.SECONDS);
             success &= generalPacketsThreadPool.awaitTermination(2, TimeUnit.SECONDS);
@@ -188,9 +178,8 @@ public class ThreadPoolManager implements Executor {
             log.error(I18n.get("log.6fb05b263d35"), e);
             Thread.currentThread().interrupt();
         }
-        int scheduled = scheduledThreadPoolExecutor.getQueue().size() + scheduledThreadPoolExecutor.getActiveCount();
-        int packets = generalPacketsThreadPoolExecutor.getQueue().size()
-            + generalPacketsThreadPoolExecutor.getActiveCount();
+        int scheduled = ServerThreadPools.taskCount(scheduledThreadPoolExecutor);
+        int packets = ServerThreadPools.taskCount(generalPacketsThreadPoolExecutor);
         success &= scheduled == 0 && packets == 0;
         long elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - begin);
         if (success) {

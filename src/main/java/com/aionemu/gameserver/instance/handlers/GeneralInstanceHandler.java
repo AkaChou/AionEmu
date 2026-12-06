@@ -315,6 +315,15 @@ public class GeneralInstanceHandler implements InstanceHandler {
 		return task;
 	}
 
+	/** 按登记顺序请求中断每个非空任务。 / Requests cancellation of each non-null task in registration order. */
+	protected static void cancelScheduledTasks(Iterable<? extends Future<?>> tasks) {
+		for (Future<?> task : tasks) {
+			if (task != null) {
+				task.cancel(true);
+			}
+		}
+	}
+
 	/**
 	 * 向副本内发送喊话/系统消息（立即）。
 	 * Send a shout/system message inside the instance (immediately).
