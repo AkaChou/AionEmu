@@ -47,7 +47,7 @@ class SMInstanceScoreFissureTest {
 		assertEquals(1, buffer.getInt());
 	}
 
-	private static AionConnection connection(int objectId) throws ReflectiveOperationException {
+	static AionConnection connection(int objectId) throws ReflectiveOperationException {
 		ObjenesisStd objenesis = new ObjenesisStd();
 		Player player = objenesis.newInstance(Player.class);
 		setField(AionObject.class, player, "objectId", objectId);
