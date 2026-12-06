@@ -160,6 +160,9 @@
 
 ### 3.2 工程红线
 
+- 所有 Java 优化均执行[项目 Java 通用规则](../../.agents/rules/java_general.md)中的 IDEA MCP 前后检查、类名、方法名和变量名审查、魔法值命名和同义匹配提取。覆盖 B1–B15、各子切片、后续滚动优化，以及复查已交付代码时发现的同类问题。经核对确认语义相同的重复实现必须在本次优化中合并，覆盖所有匹配点。每次记录实际检查范围、修复与验证结果。
+- Apply the Java naming, inspection and extraction rules to every batch, follow-up optimization and review of previously delivered changes. Consolidate all confirmed equivalent implementations in the same optimization.
+
 - 禁止机械批量套模板；每批先完整阅读目标类及其调用方/子类。
 - 构建、测试、服务端启停必须用户显式授权；未授权时状态记为 `PENDING`。
 - 测试优先走 IDEA MCP；只跑聚焦测试，不默认全量；禁止 shell 跑 `mvn`（除非用户明确要求）。
@@ -345,6 +348,8 @@
 
 ### 7.1 常规批次
 
+执行 §3.2 的全案检查，并在交付时附上 §9 的验收证据。
+
 1. **选批**：从候选表取一个类家族；写 refactor card（行数、方法数、最长方法、重复数、扇入、风险、目标结构、验收）。
 2. **读全**：完整阅读目标类、父类、所有子类/实现、主要调用方；用 codegraph 追动态分派；**列出所有构造器、字段初始化、`new` 调用点与 Spring 注入点**；禁止只看片段。
 3. **冻结基线**：能 golden 的先 golden（映射表、协议字节、XML 编译产物、消息/刷怪顺序）；不能 golden 的列行为不变量清单。
@@ -382,6 +387,8 @@
 **已知测试基线**：历史约 40–41 个失败测试类的快照已过时。2026-11-30 B0 干净基线为 **1,089 个测试类、4,392 个测试、0 failure、0 error、9 skipped、198.039s**（`mvn -q test`，退出码 0）；后续全量测试必须写成“相对 B0 的增量”，任何新增 failure/error 都是回归。无 Spring 上下文测试，涉及 `@Service`/扫描/可选装配的改动必须额外做启动级验证或明确标为未验证。
 
 ## 9. 指标与验收
+
+每项 Java 优化须给出 IDEA MCP 的前后诊断、类、方法和变量命名的核对结果、业务裸值和重复项的匹配范围、实际提取或保留的理由，以及相应的测试或 golden 对照结果。历史批次补查时记录实际覆盖的文件。
 
 ### 9.1 程序级目标（用户已选：800 行 / 60 行）
 
@@ -510,3 +517,18 @@
 > **复杂条件样本：SM_PLAYER_INFO（2026-12-02）**：`src/main/java/com/aionemu/gameserver/network/aion/serverpackets/SM_PLAYER_INFO.java:149` 原 `isLegionMember() && !isBandit() || isLegionMember() && !isFFA() || isLegionMember() && getBattleground() == null` 三次重复取 `isLegionMember()`，提取为 `shouldWriteLegionInfo(Player)` 独立判断方法：先 `if (!isLegionMember()) return false;`，再 `return !isBandit() || !isFFA() || getBattleground() == null;`；短路顺序与副作用不变。build 通过；`PlayerInfoTimeTest` 2/2（该测试不覆盖此分支，仅作回归底线）。
 > **B12 方位工具同文件合并（2026-12-01）**：`src/main/java/com/aionemu/gameserver/utils/PositionUtil.java` 的 `isBehindTarget` 与 `isInFrontOfTarget` 共用同一段角度差折回逻辑，抽为 private `isWithinAngleTolerance(float)`；类改为 `final` 并加私有构造器，禁止无意义实例化。折回顺序、`MAX_ANGLE_DIFF=90f` 与浮点比较完全不变。验证：IDEA build 通过。`NpcMoveController` 的参数对象/移动策略仍属高风险，保持原样。
 > **B15 访问者收尾（2026-12-02）**：剩余 54 处 `doOnAllPlayers(new Visitor<>(){...})` 已全部收敛：GeneralInstanceHandler 2、Aturam/Drakenspire 两版各 2、Padmarashka/RightWing/SealedDanuar/CrucibleChallenge/HallOfTenacityReward/BattlefieldUnion 各 2、21 个单点文件各 1（含 8 个 reward 类、4 个 Dredgion、Town/SiegeAutoRace/PvPArena 等），以及最后手工处理的 `Kisk` 1 处（`visit(Player object)` 参数名非 `player`，改用 `object ->`）。共 32 文件 141+/490−，净 −349 行；`grep -R 'doOnAllPlayers(new Visitor' src/main/java` = 0。IDEA build 通过；`KiskServiceTest` 1/1、Drakenspire 三个测试 3/3+5/5+2/2。转换脚本仅用于结构一致的匿名访问者，遇到 `this`/嵌套 Visitor 会跳过，最终 Kisk 手工核对。
+> **B12 巡逻移动（2026-12-02）**。`NpcMoveController.moveToLocation` 已拆出朝向更新、地表高度修正和短段目标计算，209 行缩至 154 行。IDEA 编译和两个移动测试类共 80 项通过。用例和行为边界见[重构基线](2026-11-30-refactor-baseline.zh-CN.md)。
+
+### 2026-12-02 计分、任务路由和线程池
+
+| 范围 | 已落地的公共实现 | 验证 |
+|---|---|---|
+| B9 计分协议 | 36 个地图 ID 登记到 4 个按玩法组织的 writer，共用战场名单、成员行、状态包和个人奖励字段。10 个副本奖励类共用积分、击杀数及评级模型。11 个个人奖励类共用领奖状态，其中 8 个共用深渊点数。 | 36 个地图与 1 个未知地图完整载荷逐字节摘要一致，另覆盖五类奖励门槛的 18 个边界样本。 |
+| B9 阵营战场 | 7 张地图共用入场同步、开场广播及计分倒计时。 | 5 项用例覆盖己方、敌方、相同对象 ID 及 20、30、40 分钟时限。 |
+| B10 天界熔炉 | 144 个 NPC 分值归入计分表，143 个死亡事件 ID 登记到不可变处理表。第七阶段的 8 名教官共用下一回合调度，保留各自的清场公告。 | 前后逐 ID 对照计分和分派，复活消息及最终首领的计分、公告、刷怪顺序有专项测试。 |
+| B11 任务运行时 | 路由索引在装载阶段集中构建，私有构造器从 36 个参数缩至 4 个，5 类事件共用 NPC 索引写入。领奖窗口和选项下标复用领域方法。 | 生产白名单核对 707 个任务，任务编译、路由、领奖与放弃专项通过。 |
+| B14 军团门面 | 恢复拆分设置域时遗漏的 `LegionService.changePermissions`，按原四个参数顺序写入权限，成功后广播权限编辑包。 | `CM_LEGION` 调用点通过源码诊断和 Maven 编译。 |
+| B15 副本计时与取消 | 12 个计分副本实现共用准备计时，逐地图保留 1、2、3 分钟配置。31 个副本类的 75 个调用点共用取消方法，删除 35 份私有实现。 | 覆盖准备任务正常完成、取消后开门、空任务、重复登记及逐个请求中断的顺序。 |
+| B15 重复实现 | 登录服和游戏服共用线程池统计与两阶段关闭，网络服复用单池关闭。两张活动防御地图共用事件实现和刷怪阵型。 | 线程池专项 12 项通过。两张地图分别注册，16 次调度及 91 条刷怪记录逐项一致。 |
+
+历史补查覆盖 `59e20d886..a931fd178` 改过的 261 个 Java 文件。IDEA 在 98 个文件标出 540 处疑似重复，其中同一组可能在多处被标记。已修复 8 处战场或竞技场入场同步和 1 处石矛复活公告中的装箱 ID 比较，天界熔炉的复活路径同步修复。此数字保留为历史检查快照。后续滚动复查按 §3.2 核实语义并合并。

@@ -621,3 +621,25 @@ B0 已完成，可作为 B1 的干净起点：
 **复杂条件规则**：条件特别复杂（多级 `&&`/`||`、重复取值、深层否定、跨分支重复）时必须提取为独立判断方法，方法名说明“判断什么”（如 `shouldWriteLegionInfo`），方法体用 guard clause/早返回/`switch`；保持原短路顺序与副作用；不得只做 lambda 收敛而留下复杂条件。 已落地样本：`SM_PLAYER_INFO.java` 的 `shouldWriteLegionInfo(Player)`，先判断 `!isLegionMember()` 早返回，再返回 `!isBandit() || !isFFA() || getBattleground() == null`（build 通过，`PlayerInfoTimeTest` 2/2）。
 
 **B15 访问者收尾（2026-12-02）**：`doOnAllPlayers(new Visitor<>(){...})` 从 54 处降至 **0**；本轮 32 文件 141+/490−（净 −349 行），覆盖 GeneralInstanceHandler、Aturam/Drakenspire 两版、Padmarashka/RightWing/SealedDanuar/CrucibleChallenge/HallOfTenacityReward/BattlefieldUnion，以及 21 个单点文件与 Kisk。Kisk 的 `visit(Player object)` 参数名特殊，手工改为 `object ->`。build 通过；`KiskServiceTest` 1/1、Drakenspire 三个测试 3/3+5/5+2/2。
+
+**B12 巡逻移动（2026-12-02，聚焦验证通过）**
+
+相对 `a931fd178`，`NpcMoveController.moveToLocation(float, float, float, float, float[][])` 从 209 行缩至 154 行。朝向更新、贴地短段目标计算、地表采样条件和单步高度修正各自独立。控制器的 public/protected 声明逐项比对一致。
+
+`walkerKeepsTurningOnSuccessiveStepsTowardTheSameWaypoint` 连续两次走向同一航点，验证世界中的朝向字节依次为 4、8，第二个移动包从当前步位置指向前视点。`groundHeightCorrectionLimitsEachStepInBothDirections` 验证上下坡均按步长限幅，小落差一次贴地。IDEA 编译通过，`NpcMoveControllerPathTest` 69/69、`NpcMoveControllerWalkStreamTest` 11/11 通过。两类测试均无跳过。
+
+## 2026-12-02 重复代码与行为基线
+
+- 计分包的 37 份完整载荷摘要来自提取前的生产实现。`SMInstanceScoreMapTest` 额外用 18 组输入独立断言门槛前一分及恰好达标时的物品 ID、数量、空槽和总长度。首个空奖励占 5 个整数，第二个占 3 个整数，实际获奖长度由玩法决定。
+- 天界熔炉的 143 个死亡 ID 与原分派逐项匹配，144 个 NPC 的分值与旧表一致。NPC 217507 保留阶段判定及查询短路顺序。第七阶段的 8 名教官中仅 3 名在切换回合前额外直接发清场消息。
+- 两张活动防御地图保留原公开类型和 `@InstanceID` 注册。对照合并前的两个实现，所有 91 条刷怪记录的 NPC、坐标、朝向、延迟、路线及所在调度批次完全一致。每次调度后仍更新该阶段持有的取消句柄。
+- 登录服按 scheduled、instant、long-running 顺序发起关闭，游戏服额外处理 work-stealing。复用前后都保留首次 5 秒、第二次 10 秒的等待及中断恢复，网络服的两次 2 秒等待单独保留。
+- 全量构建检出军团权限入口遗漏。恢复原公开签名后，更新任务放弃源码检查，分别验证公开门面转发和实际元数据、动作路由。判空审计遍历全部生产 Java 文件，光之柱删去两处无用读取、活动地图合并一处调用后，消费点数量从 79 变为 76，允许未判空的清单仍为空。
+
+- 7 个阵营战场共用 `FactionBattlefieldInstance`。准备阶段最后一毫秒显示 1，90 秒时切换到比赛时长，比赛截止前一毫秒显示 90,001，截止时显示 0。开场按单个收件人依次发送类型 7、3、7、11。入场与开场测试检查实际玩家连接队列，另覆盖同一对象 ID 的两个不同玩家实例。和谐竞技场按队伍分组并使用类型 10，单独实现。
+- 11 个个人奖励类的领奖状态已集中到 `ClaimableInstancePlayerReward`，其中 8 个从 `AbyssPointPlayerReward` 取得深渊点数访问器。与提取前的 class 文件逐类核对，可访问方法及其 JVM 描述符一致。
+- 命名检查覆盖类、方法、字段、参数和局部变量。熔炉用 `SpawnedWave` 和 `findSpawnedWave` 表示已生成的一波 NPC 及其查找。活动地图的 `scheduleFirstDefenseWave`、`firstWaveVampireKills`、`PREPARATION_DELAY_MS` 分别表示调度、击杀计数和以毫秒计的准备期。计分包的 `playerStatus` 与 `playerRaceId` 遵循字段和参数命名，地图注册以及协议格式由现有注册与完整包测试核对。
+
+- 12 个副本实现共用 `TimedScoreInstance`。原名 `prepareTimerSeconds` 的字段实际传给毫秒调度器和计分包，统一为 `PREPARATION_DELAY_MS`。9 个实现为 60,000 毫秒，黑暗普埃塔与秘密军需工厂为 120,000 毫秒，污染地下通道普通版为 180,000 毫秒。准备任务正常完成后仍可从门开始正赛，取消后则不可。
+- 31 个副本类的 35 份私有取消方法合并为 `GeneralInstanceHandler.cancelScheduledTasks`，75 个调用点仍传入各自原有的任务集合。专项测试验证依登记顺序跳过 null，对已完成及重复登记的句柄仍调用 `cancel(true)`。天塔独有的 `!isDone()` 条件保留在其处理器中。
+- 最终版本经 IDEA MCP 检查 93 个改动的 Java 文件，error 级诊断为 0。34 个文件仍有 204 个疑似重复标记，计数含重叠位置。Maven 离线全量打包 `mvn -o -B package` 成功，当次 1,094 份 Surefire 报告共 4,452 项测试，失败 0、错误 0、跳过 9。产物为 `target/AionEmu.jar`。

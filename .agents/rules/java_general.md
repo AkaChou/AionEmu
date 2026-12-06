@@ -14,6 +14,16 @@ globs: "**/*.java"
 5. 在排查运行时差异、陈旧行为或环境异常时，请通过 Hindsight MCP（Bank ID: `AionEmu`）检索 `build-and-env` 域模式（如 `ENV-001`：IDEA 中 target/classes 的 mtime 检查）。
 6. 在高频门面（facade）和热点路径上，避免使用裸露的动态 bean 查找或 `applicationContext.getIfAvailable(...)`；请通过 Hindsight MCP（Bank ID: `AionEmu`）检索 `architecture-runtime` 域模式（如 `AR-001`：缓存注入的 facade 引用）。
 
+## 所有 Java 优化的检查 (Checks for Every Java Optimization)
+
+- 修改前用 IDEA MCP `lint_files` 检查目标 Java 文件的 warning，修改后复检所有改动的 Java 文件。结果不全时用 `get_file_problems` 逐文件补查。修复经调用方或测试确认的相关问题，记录保留项的原因。
+- 核对有业务含义的裸值、重复表达式及调用序列的全部匹配。优先复用领域常量、局部变量或已有方法，同义匹配一起提取。分别判断数值相同但协议字段、单位或阶段不同的情况，以测试或 golden 验证短路、求值次数、副作用、时序及边界。
+- 每次优化都检查类名、方法名、字段、参数和局部变量名。类名说明领域职责，方法名说明动作或判断，变量名说明内容、生命周期和单位。对含混缩写、拼写错误、失真的单位和同义异名使用 IDEA MCP 符号重命名，并核对继承、调用点、反射字符串、序列化和注册名。
+- Review class, method, field, parameter and local names in every optimization. Use domain responsibilities, actions, predicates and explicit units. Rename ambiguous or misleading symbols with IDEA MCP and verify callers, overrides, reflective lookups, serialized names and registrations.
+- 经核对确认语义相同的重复代码必须在本次优化中合并，覆盖所有同义调用点。对表面相似但行为不同的代码，记录具体差异及验证依据。
+- Consolidate every confirmed duplicate in the same optimization and cover every equivalent call site. Document the behavioral distinction when similar code needs separate implementations.
+- Inspect target files with IDEA MCP before editing and recheck every changed Java file afterwards. Retry incomplete results per file, fix confirmed relevant findings and record why others are retained. Review all matches for domain literals and repeated expressions, extract equivalent uses together, and verify evaluation order, side effects, timing and boundaries.
+
 ## 编码规范 (Coding Conventions)
 
 1. 遵循现有的包结构。切勿引入第二个应用容器、构建系统或并行架构。
