@@ -664,14 +664,12 @@ public final class SimpleHuntHandler implements NativeSystemGrantLane {
 					// 展示奖励选择窗口 (select_quest_reward1 / page 5)
 					PacketSendUtility.sendPacket(player, new SM_DIALOG_WINDOW(targetObjectId, 5, questId));
 					return true;
-				} else if ((dialogId >= 8 && dialogId <= 22)
-					|| dialogId == QuestDialogAction.SELECTED_QUEST_NOREWARD.id()
-					|| dialogId == 108 || (dialogId >= 110 && dialogId <= 124)) {
+				} else if (QuestDialogAction.isRewardWindowAction(dialogId)) {
 					// 选项段只有 SELECTED_QUEST_REWARD1..15（8..22）；23 = NOREWARD 无选择确认，
 					// 不占选项下标——发放由结算体按 dialogId==23 + extendedRewardIndex 决定。
 					// Only SELECTED_QUEST_REWARD1..15 (8..22) index options; 23 is the no-selection
 					// confirm whose grant the settlement resolves via dialogId==23 + extendedRewardIndex.
-					int rewardIndex = (dialogId >= 8 && dialogId <= 22) ? (dialogId - 8) : 0;
+					int rewardIndex = QuestDialogAction.rewardOptionIndex(dialogId);
 					if (rewardFlow.claim(env, rewardIndex).completed()) {
 						// 领奖收尾见 NativeClaimTail：普通 NPC 回选择对话页（页 10），物件型交付 NPC 关窗
 						// （无问候 html，页 10 必 load fail，2026-10-17 实机 1141 酒桶）。

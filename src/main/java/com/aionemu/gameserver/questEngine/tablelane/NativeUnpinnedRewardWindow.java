@@ -100,9 +100,7 @@ public final class NativeUnpinnedRewardWindow {
 		if (state == null || state.getStatus() != QuestStatus.REWARD) {
 			return false;
 		}
-		int rewardIndex = dialogId >= QuestDialogAction.SELECTED_QUEST_REWARD1.id()
-				&& dialogId <= QuestDialogAction.SELECTED_QUEST_REWARD15.id()
-			? dialogId - QuestDialogAction.SELECTED_QUEST_REWARD1.id() : 0;
+		int rewardIndex = QuestDialogAction.rewardOptionIndex(dialogId);
 		if (!rewardFlow.claim(new QuestEnv(null, player, questId, dialogId), rewardIndex).completed()) {
 			return false;
 		}

@@ -314,6 +314,15 @@ public enum QuestDialogAction {
 				&& actionId <= SELECTED_QUEST_AUTO_REWARD1.id() + AUTO_REWARD_SLOT_COUNT - 1);
 	}
 
+	/**
+	 * 普通奖励按钮对应从零开始的选项，其他动作使用默认下标 0。
+	 * Maps numbered reward buttons to zero-based choices and all other actions to the default index.
+	 */
+	public static int rewardOptionIndex(int actionId) {
+		int first = SELECTED_QUEST_REWARD1.id();
+		return actionId >= first && actionId <= SELECTED_QUEST_REWARD15.id() ? actionId - first : 0;
+	}
+
 	private static Map<Integer, QuestDialogAction> buildById() {
 		Map<Integer, QuestDialogAction> byId = new HashMap<>();
 		for (QuestDialogAction value : values()) {

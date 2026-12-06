@@ -675,10 +675,8 @@ public final class SimpleUseItemHandler {
 				// （无声明选项）→ 发奖中止，奖励窗反复重开。
 				// Only SELECTED_QUEST_REWARD1..15 (8..22) index options; 23 is the no-selection
 				// confirm and maps to index 0 (same shape as the other families).
-				if ((dialogId >= 8 && dialogId <= 22)
-					|| dialogId == QuestDialogAction.SELECTED_QUEST_NOREWARD.id()
-					|| dialogId == 108 || (dialogId >= 110 && dialogId <= 124)) {
-					int rewardIndex = dialogId >= 8 && dialogId <= 22 ? dialogId - 8 : 0;
+				if (QuestDialogAction.isRewardWindowAction(dialogId)) {
+					int rewardIndex = QuestDialogAction.rewardOptionIndex(dialogId);
 					if (rewardFlow.claim(env, rewardIndex).completed()) {
 						// 领奖收尾见 NativeClaimTail：普通 NPC 回选择对话页（页 10），物件型交付 NPC 关窗
 						// （无问候 html，页 10 必 load fail，2026-10-17 实机 1141 酒桶）。

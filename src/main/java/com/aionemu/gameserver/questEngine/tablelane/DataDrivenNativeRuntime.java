@@ -176,11 +176,6 @@ public final class DataDrivenNativeRuntime {
 	 * 拒绝动作（原版 20001）。 / The refuse action.
 	 */
 	private static final int ACTION_REFUSE = 20001;
-	/**
-	 * 奖励窗无选择确认动作（原版 SELECTED_QUEST_NOREWARD；选项段只有 REWARD1..15 = 8..22）。
-	 * / The reward-window no-selection confirm (options are SELECTED_QUEST_REWARD1..15 = 8..22 only).
-	 */
-	private static final int ACTION_NO_REWARD = 23;
 
 	/**
 	 * 一次事件命中的步引用：任务 + 步号 + 组槽（直接步进类为 0）。 / One event hit: quest, step, group.
@@ -241,25 +236,28 @@ public final class DataDrivenNativeRuntime {
 	 */
 	private static AcquirePlan acquirePlan(Row row, NativeNpcNameResolver nameResolver,
 										   RetailItemNameIndex itemIndex, Set<String> unresolved) {
-		String kind = row.acquireKind() == null ? "" : row.acquireKind().trim();
+		String kind = Objects.toString(row.acquireKind(), "").trim();
+		String param = Objects.toString(row.acquireParam(), "");
+		String trimmedParam = param.trim();
 		return switch (kind) {
 			case "talk" -> {
 				Set<Integer> npcIds = new LinkedHashSet<>();
 				boolean ok = true;
 				// 挑战任务哨兵：接取参数不是 NPC 名，接取 NPC = 交付 NPC 本人（reward_npc_name）。
 				// Challenge sentinel: the acquire npc is the reward npc itself (P0c-58 four-source ruling).
-				if (CHALLENGE_TASK_SENTINEL.equals((row.acquireParam() == null ? "" : row.acquireParam()).trim())) {
-					ok = resolveMonsters(row.rewardNpc() == null ? "" : row.rewardNpc(), nameResolver, npcIds,
+				if (CHALLENGE_TASK_SENTINEL.equals(trimmedParam)) {
+					String rewardNpc = Objects.toString(row.rewardNpc(), "");
+					ok = resolveMonsters(rewardNpc, nameResolver, npcIds,
 						new ArrayList<>());
 					if (!ok) {
-						unresolved.add((row.rewardNpc() == null ? "" : row.rewardNpc()).trim()
-							.toLowerCase(java.util.Locale.ROOT));
+						unresolved.add(rewardNpc.trim()
+							.toLowerCase(Locale.ROOT));
 					}
 				} else {
-					for (PayloadGroup group : parseGroups(row.acquireParam() == null ? "" : row.acquireParam())) {
+					for (PayloadGroup group : parseGroups(param)) {
 						for (String name : group.names()) {
 							if (!resolveMonsters(name, nameResolver, npcIds, new ArrayList<>())) {
-								unresolved.add(name.trim().toLowerCase(java.util.Locale.ROOT));
+								unresolved.add(name.trim().toLowerCase(Locale.ROOT));
 								ok = false;
 								break;
 							}
@@ -270,32 +268,32 @@ public final class DataDrivenNativeRuntime {
 					}
 				}
 				yield ok && !npcIds.isEmpty()
-					? new AcquirePlan(4, 0, 0, 0, List.copyOf(npcIds), "") : null;
+					? new AcquirePlan(AcquireKind.TALK, 0, 0, 0, List.copyOf(npcIds), "") : null;
 			}
 			case "itemplay" -> {
-				String text = (row.acquireParam() == null ? "" : row.acquireParam()).trim();
-				Integer itemId = itemIndex.resolve(text);
+				Integer itemId = itemIndex.resolve(trimmedParam);
 				if (itemId == null) {
-					unresolved.add(text.toLowerCase(java.util.Locale.ROOT));
+					unresolved.add(trimmedParam.toLowerCase(Locale.ROOT));
 					yield null;
 				}
-				yield new AcquirePlan(3, 0, 0, itemId, List.of(), "");
+				yield new AcquirePlan(AcquireKind.ITEM_PLAY, 0, 0, itemId, List.of(), "");
 			}
 			case "enterworld" -> {
-				int worldId = parseWorldId(row.acquireParam() == null ? "" : row.acquireParam());
-				yield worldId > 0 ? new AcquirePlan(7, 0, worldId, 0, List.of(), "") : null;
+				int worldId = parseWorldId(param);
+				yield worldId > 0 ? new AcquirePlan(AcquireKind.ENTER_WORLD, 0, worldId, 0, List.of(), "") : null;
 			}
 			case "levelup", "leveluplogin" -> {
-				int level = parseCount(row.acquireParam() == null ? "" : row.acquireParam());
+				int level = parseCount(param);
 				yield level > 0
-					? new AcquirePlan("leveluplogin".equals(kind) ? 10 : 8, level, 0, 0, List.of(), "") : null;
+					? new AcquirePlan("leveluplogin".equals(kind) ? AcquireKind.LEVEL_UP_LOGIN : AcquireKind.LEVEL_UP,
+						level, 0, 0, List.of(), "") : null;
 			}
 			case "enterarea" -> {
 				// 原版接取侧独立名字哈希树：别名登记原文，区未注册时永不命中（原版自身死边）。
 				// The retail acquire-side name-hash tree keys on the alias; an unregistered zone
 				// name is never dispatched, mirroring the retail-dead edge.
-				String alias = (row.acquireParam() == null ? "" : row.acquireParam()).trim();
-				yield alias.isEmpty() ? AcquirePlan.NONE : new AcquirePlan(6, 0, 0, 0, List.of(), alias);
+				yield trimmedParam.isEmpty() ? AcquirePlan.NONE
+					: new AcquirePlan(AcquireKind.ENTER_AREA, 0, 0, 0, List.of(), trimmedParam);
 			}
 			default -> AcquirePlan.NONE;
 		};
@@ -391,6 +389,11 @@ public final class DataDrivenNativeRuntime {
 						 List<ItemGrant> restoreItems) {
 	}
 
+	/** 接取事件按来源分派。 / Identifies the source event of a quest acquisition. */
+	private enum AcquireKind {
+		NONE, ITEM_PLAY, TALK, ENTER_AREA, ENTER_WORLD, LEVEL_UP, LEVEL_UP_LOGIN
+	}
+
 	/**
 	 * 接取计划（原版 6 类接取 kind 的解析产物）。
 	 * <p>
@@ -402,10 +405,10 @@ public final class DataDrivenNativeRuntime {
 	 * hit by an entered zone of the same name, so an unregistered alias is a dead edge at retail itself
 	 * — mirrored by keying the interest on the alias text.
 	 */
-	private record AcquirePlan(int kind, int level, int worldId, int itemId, List<Integer> npcIds,
+	private record AcquirePlan(AcquireKind kind, int level, int worldId, int itemId, List<Integer> npcIds,
 							   String zoneAlias) {
 
-		static final AcquirePlan NONE = new AcquirePlan(0, 0, 0, 0, List.of(), "");
+		static final AcquirePlan NONE = new AcquirePlan(AcquireKind.NONE, 0, 0, 0, List.of(), "");
 	}
 
 	private static volatile DataDrivenNativeRuntime instance;
@@ -539,60 +542,53 @@ public final class DataDrivenNativeRuntime {
 	 */
 	private static final Logger QUEST_TRACE_LOG = LoggerFactory.getLogger("quest");
 
-	private DataDrivenNativeRuntime(Map<Integer, List<StepPlan>> plansByQuestId,
-									Map<Integer, List<StepHit>> killsByNpcId, Map<Integer, List<StepHit>> talksByNpcId,
-									Map<Integer, List<StepHit>> fobjsByNpcId, Map<Integer, List<StepHit>> itemPlaysByItemId,
-									Map<String, List<StepHit>> zonesByName, Map<Integer, List<StepHit>> worldsByWorldId,
-									Map<Integer, List<Integer>> pvpStepsByQuestId, Map<Integer, List<Integer>> acquireTalksByNpcId,
-									Map<Integer, List<Integer>> reportTalksByNpcId,
-									Map<Integer, List<Integer>> acquireItemsByItemId, Map<Integer, List<Integer>> acquireWorldsByWorldId,
-									Map<Integer, List<Integer>> acquireLevelsByLevel, Map<String, List<Integer>> acquireZonesByName,
-									Map<Integer, List<List<ActionPlan>>> actionsByQuestId, Map<Integer, List<ActionPlan>> acceptActionsByQuestId,
-									Map<Integer, List<Integer>> questRefsByItemId,
-									Map<Integer, AcquirePlan> acquireByQuestId, Set<Integer> ownedQuestIds,
-									Set<Integer> routedQuestIds, Map<Integer, FreezeReason> frozenQuestIds, Set<String> unresolvedNames,
-									NativeInventoryPort inventoryPort, NativeMoviePort moviePort, NativeTeleportPort teleportPort,
-									NativeSpawnPort spawnPort, NativeSayPort sayPort, NativeTimerPort timerPort,
-									NativeReportRewardFlow rewardFlow, RetailItemNameIndex itemIndex,
-									List<ChainAcquireEdges.Edge> chainAcquireEdges,
-									Map<Integer, List<ChainAcquireEdges.Edge>> chainAcquireByPredecessor,
-									Map<Integer, List<QuestCatalogDrop>> dropsByNpcId, List<LeaveRollback> instanceLeaveRollbacks,
-									Map<Integer, List<StepHit>> collectObjectsByNpcId, Set<Integer> tableQuestIds) {
-		this.plansByQuestId = plansByQuestId;
-		this.killsByNpcId = killsByNpcId;
-		this.talksByNpcId = talksByNpcId;
-		this.fobjsByNpcId = fobjsByNpcId;
-		this.itemPlaysByItemId = itemPlaysByItemId;
-		this.zonesByName = zonesByName;
-		this.worldsByWorldId = worldsByWorldId;
-		this.pvpStepsByQuestId = pvpStepsByQuestId;
-		this.acquireTalksByNpcId = acquireTalksByNpcId;
-		this.reportTalksByNpcId = reportTalksByNpcId;
-		this.acquireItemsByItemId = acquireItemsByItemId;
-		this.acquireWorldsByWorldId = acquireWorldsByWorldId;
-		this.acquireLevelsByLevel = acquireLevelsByLevel;
-		this.acquireZonesByName = acquireZonesByName;
-		this.actionsByQuestId = actionsByQuestId;
-		this.acceptActionsByQuestId = acceptActionsByQuestId;
-		this.questRefsByItemId = questRefsByItemId;
-		this.acquireByQuestId = acquireByQuestId;
-		this.ownedQuestIds = ownedQuestIds;
-		this.routedQuestIds = routedQuestIds;
-		this.frozenQuestIds = frozenQuestIds;
-		this.unresolvedNames = unresolvedNames;
-		this.inventoryPort = inventoryPort;
-		this.moviePort = moviePort;
-		this.teleportPort = teleportPort;
-		this.spawnPort = spawnPort;
-		this.sayPort = sayPort;
-		this.timerPort = timerPort;
-		this.rewardFlow = rewardFlow;
+	/**
+	 * 任务运行期间使用的副作用端口，随运行时快照一次装配。
+	 * Effect ports bound once when publishing a quest runtime snapshot.
+	 */
+	private record RuntimePorts(NativeInventoryPort inventoryPort, NativeMoviePort moviePort,
+			NativeTeleportPort teleportPort, NativeSpawnPort spawnPort, NativeSayPort sayPort,
+			NativeTimerPort timerPort, NativeReportRewardFlow rewardFlow) {
+		private static final RuntimePorts EMPTY = new RuntimePorts(null, null, null, null, null, null, null);
+	}
+
+	private DataDrivenNativeRuntime(RoutingIndexBuilder index, RuntimePorts ports, RetailItemNameIndex itemIndex,
+			Set<Integer> tableQuestIds) {
+		this.plansByQuestId = Map.copyOf(index.plans);
+		this.killsByNpcId = Map.copyOf(index.kills);
+		this.talksByNpcId = Map.copyOf(index.talks);
+		this.fobjsByNpcId = Map.copyOf(index.fobjs);
+		this.itemPlaysByItemId = Map.copyOf(index.itemPlays);
+		this.zonesByName = Map.copyOf(index.zones);
+		this.worldsByWorldId = Map.copyOf(index.worlds);
+		this.pvpStepsByQuestId = Map.copyOf(index.pvpSteps);
+		this.acquireTalksByNpcId = Map.copyOf(index.acquireTalks);
+		this.reportTalksByNpcId = Map.copyOf(index.reportTalks);
+		this.acquireItemsByItemId = Map.copyOf(index.acquireItems);
+		this.acquireWorldsByWorldId = Map.copyOf(index.acquireWorlds);
+		this.acquireLevelsByLevel = Map.copyOf(index.acquireLevels);
+		this.acquireZonesByName = Map.copyOf(index.acquireZones);
+		this.actionsByQuestId = Map.copyOf(index.actionPlans);
+		this.acceptActionsByQuestId = Map.copyOf(index.acceptActionPlans);
+		this.questRefsByItemId = Map.copyOf(index.questRefs);
+		this.acquireByQuestId = Map.copyOf(index.acquirePlans);
+		this.ownedQuestIds = Set.copyOf(index.owned);
+		this.routedQuestIds = Set.copyOf(index.routed);
+		this.frozenQuestIds = Map.copyOf(index.frozen);
+		this.unresolvedNames = Set.copyOf(index.unresolved);
+		this.inventoryPort = ports.inventoryPort();
+		this.moviePort = ports.moviePort();
+		this.teleportPort = ports.teleportPort();
+		this.spawnPort = ports.spawnPort();
+		this.sayPort = ports.sayPort();
+		this.timerPort = ports.timerPort();
+		this.rewardFlow = ports.rewardFlow();
 		this.itemIndex = itemIndex;
-		this.chainAcquireEdges = chainAcquireEdges;
-		this.chainAcquireByPredecessor = chainAcquireByPredecessor;
-		this.dropsByNpcId = dropsByNpcId;
-		this.collectObjectsByNpcId = collectObjectsByNpcId;
-		this.instanceLeaveRollbacks = instanceLeaveRollbacks;
+		this.chainAcquireEdges = List.copyOf(index.chainEdges);
+		this.chainAcquireByPredecessor = Map.copyOf(index.edgesByPredecessor);
+		this.dropsByNpcId = Map.copyOf(index.dropsByNpc);
+		this.collectObjectsByNpcId = Map.copyOf(index.collectObjects);
+		this.instanceLeaveRollbacks = List.copyOf(index.instanceLeaveRollbacks);
 		this.tableQuestIds = tableQuestIds;
 	}
 
@@ -639,9 +635,9 @@ public final class DataDrivenNativeRuntime {
 		NativeEnterAreaPort enterAreaPort = NativeEnterAreaPort.create(table, switchSet, registeredZoneNames());
 		try {
 			return create(table, switchSet, NativeNpcNameResolver.instance(), enterAreaPort,
-				RetailItemNameIndex.loadItemTemplates(), NativeInventoryPort.live(), NativeMoviePort.live(),
-				NativeTeleportPort.live(), NativeSpawnPort.live(), NativeSayPort.live(), NativeTimerPort.live(),
-				NativeReportRewardFlow.instance(), ChainAcquireEdges.instance());
+				RetailItemNameIndex.loadItemTemplates(), new RuntimePorts(NativeInventoryPort.live(),
+					NativeMoviePort.live(), NativeTeleportPort.live(), NativeSpawnPort.live(), NativeSayPort.live(),
+					NativeTimerPort.live(), NativeReportRewardFlow.instance()), ChainAcquireEdges.instance());
 		} catch (IOException e) {
 			throw new IllegalStateException("DATA_DRIVEN_PRODUCTION_WIRING_FAILED", e);
 		}
@@ -730,24 +726,6 @@ public final class DataDrivenNativeRuntime {
 	}
 
 	/**
-	 * 按路由集建立原生运行时视图。
-	 * Builds the native runtime view for one routing set.
-	 *
-	 * @param table             原版 DD 原生行模型 / the native DD row model
-	 * @param routedQuestIds    本车道接管的 quest id（P7 步 f 的切换集）/ the quest ids this lane owns
-	 * @param nameResolver      原版名字解析器（路由集非空时必需）/ retail name resolver (required when routing)
-	 * @param enterAreaPort     原版同名区端口（路由集非空时必需）/ retail same-name zone port (required when routing)
-	 * @param itemIndex         原版物品名索引（路由集非空时必需；ItemPlay 载荷解析）/ retail item-name index
-	 *                          (required when routing; resolves ItemPlay payloads)
-	 * @param inventoryPort     发扣物品端口（路由集非空时必需；步 e1 动作面）/ inventory port (required when
-	 *                          routing; the e1 give/remove action face)
-	 * @param moviePort         过场端口（路由集非空时必需；步 e1 CUTSCENE 动作面）/ movie port (required when
-	 *                          routing; the e1 cutscene action face)
-	 * @param chainAcquireTable 链式接取边表（`acquire=none` 后继的自动发放面；生产 =
-	 *                          {@link ChainAcquireEdges#instance()}）/ the chain-acquire edge table (the
-	 *                          auto-grant face of acquire=none successors; production = instance())
-	 */
-	/**
 	 * 替换进程级单例并返回原值（仅供测试注入合成表；生产由 {@link #instance()} 懒加载）。
 	 * Replaces the process-wide instance and returns the previous one (test-only injection of a
 	 * synthetic table; production lazily loads through {@link #instance()}).
@@ -768,108 +746,149 @@ public final class DataDrivenNativeRuntime {
 	 */
 	public static DataDrivenNativeRuntime tableOnly(Set<Integer> tableQuestIds) {
 		Objects.requireNonNull(tableQuestIds, "tableQuestIds");
-		return new DataDrivenNativeRuntime(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
-			Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
-			Map.of(), Set.of(), Set.of(), Map.of(), Set.of(), null, null, null, null, null, null, null, null,
-			List.of(), Map.of(), Map.of(), List.of(), Map.of(), Set.copyOf(tableQuestIds));
+		return new DataDrivenNativeRuntime(new RoutingIndexBuilder(), RuntimePorts.EMPTY, null, Set.copyOf(tableQuestIds));
 	}
 
 	/**
-	 * 解析的入参契约（见上方各参数说明）。
-	 * The parsed-argument contract (see the parameter docs above).
+	 * 按路由集建立原生运行时视图。
+	 * Builds the native runtime view for one routing set.
+	 *
+	 * @param table             原版 DD 原生行模型 / the native DD row model
+	 * @param routedQuestIds    本车道接管的 quest id（P7 步 f 的切换集）/ the quest ids this lane owns
+	 * @param nameResolver      原版名字解析器（路由集非空时必需）/ retail name resolver (required when routing)
+	 * @param enterAreaPort     原版同名区端口（路由集非空时必需）/ retail same-name zone port (required when routing)
+	 * @param itemIndex         原版物品名索引（路由集非空时必需；ItemPlay 载荷解析）/ retail item-name index
+	 *                          (required when routing; resolves ItemPlay payloads)
+	 * @param inventoryPort     发扣物品端口（路由集非空时必需；步 e1 动作面）/ inventory port (required when
+	 *                          routing; the e1 give/remove action face)
+	 * @param moviePort         过场端口（路由集非空时必需；步 e1 CUTSCENE 动作面）/ movie port (required when
+	 *                          routing; the e1 cutscene action face)
+	 * @param chainAcquireTable 链式接取边表（`acquire=none` 后继的自动发放面；生产 =
+	 *                          {@link ChainAcquireEdges#instance()}）/ the chain-acquire edge table (the
+	 *                          auto-grant face of acquire=none successors; production = instance())
 	 */
 	public static DataDrivenNativeRuntime create(DataDrivenQuestTable table, Set<Integer> routedQuestIds,
 												 NativeNpcNameResolver nameResolver, NativeEnterAreaPort enterAreaPort, RetailItemNameIndex itemIndex,
 												 NativeInventoryPort inventoryPort, NativeMoviePort moviePort, NativeTeleportPort teleportPort,
 												 NativeSpawnPort spawnPort, NativeSayPort sayPort, NativeTimerPort timerPort,
 												 NativeReportRewardFlow rewardFlow, ChainAcquireEdges chainAcquireTable) {
+		return create(table, routedQuestIds, nameResolver, enterAreaPort, itemIndex,
+			new RuntimePorts(inventoryPort, moviePort, teleportPort, spawnPort, sayPort, timerPort, rewardFlow),
+			chainAcquireTable);
+	}
+
+	private static DataDrivenNativeRuntime create(DataDrivenQuestTable table, Set<Integer> routedQuestIds,
+			NativeNpcNameResolver nameResolver, NativeEnterAreaPort enterAreaPort, RetailItemNameIndex itemIndex,
+			RuntimePorts ports, ChainAcquireEdges chainAcquireTable) {
 		if (table == null) {
 			throw new IllegalArgumentException("DATA_DRIVEN_TABLE_MISSING");
 		}
 		if (routedQuestIds == null || routedQuestIds.isEmpty()) {
-			return new DataDrivenNativeRuntime(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
-				Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
-				Map.of(), Set.of(), Set.of(), Map.of(), Set.of(), null, null, null, null, null, null, null, null,
-				List.of(), Map.of(), Map.of(), List.of(), Map.of(), table.questIds());
+			return new DataDrivenNativeRuntime(new RoutingIndexBuilder(), RuntimePorts.EMPTY, null, table.questIds());
 		}
 		Objects.requireNonNull(nameResolver, "DATA_DRIVEN_NAME_RESOLVER_MISSING");
 		Objects.requireNonNull(enterAreaPort, "DATA_DRIVEN_ENTER_AREA_PORT_MISSING");
 		Objects.requireNonNull(itemIndex, "DATA_DRIVEN_ITEM_INDEX_MISSING");
-		Objects.requireNonNull(inventoryPort, "DATA_DRIVEN_INVENTORY_PORT_MISSING");
-		Objects.requireNonNull(moviePort, "DATA_DRIVEN_MOVIE_PORT_MISSING");
-		Objects.requireNonNull(teleportPort, "DATA_DRIVEN_TELEPORT_PORT_MISSING");
-		Objects.requireNonNull(spawnPort, "DATA_DRIVEN_SPAWN_PORT_MISSING");
-		Objects.requireNonNull(sayPort, "DATA_DRIVEN_SAY_PORT_MISSING");
+		Objects.requireNonNull(ports.inventoryPort(), "DATA_DRIVEN_INVENTORY_PORT_MISSING");
+		Objects.requireNonNull(ports.moviePort(), "DATA_DRIVEN_MOVIE_PORT_MISSING");
+		Objects.requireNonNull(ports.teleportPort(), "DATA_DRIVEN_TELEPORT_PORT_MISSING");
+		Objects.requireNonNull(ports.spawnPort(), "DATA_DRIVEN_SPAWN_PORT_MISSING");
+		Objects.requireNonNull(ports.sayPort(), "DATA_DRIVEN_SAY_PORT_MISSING");
+		RoutingIndexBuilder index = new RoutingIndexBuilder();
+		index.indexRows(table, routedQuestIds, nameResolver, enterAreaPort, itemIndex);
+		index.indexItemReferences();
+		index.indexChainEdges(table, chainAcquireTable);
+		registerRetailDrops(index.routed, index.dropsByNpc);
+		registerCollectObjects(table, index.routed, nameResolver, index.collectObjects);
+		return new DataDrivenNativeRuntime(index, ports, itemIndex, table.questIds());
+	}
 
-		Map<Integer, List<StepPlan>> plans = new LinkedHashMap<>();
-		Map<Integer, List<StepHit>> kills = new LinkedHashMap<>();
-		Map<Integer, List<StepHit>> talks = new LinkedHashMap<>();
-		Map<Integer, List<StepHit>> fobjs = new LinkedHashMap<>();
-		Map<Integer, List<StepHit>> itemPlays = new LinkedHashMap<>();
-		Map<String, List<StepHit>> zones = new LinkedHashMap<>();
-		Map<Integer, List<StepHit>> worlds = new LinkedHashMap<>();
-		Map<Integer, List<Integer>> pvpSteps = new LinkedHashMap<>();
-		Map<Integer, List<Integer>> acquireTalks = new LinkedHashMap<>();
-		Map<Integer, List<Integer>> reportTalks = new LinkedHashMap<>();
-		Map<Integer, List<Integer>> acquireItems = new LinkedHashMap<>();
-		Map<Integer, List<Integer>> acquireWorlds = new LinkedHashMap<>();
-		Map<Integer, List<Integer>> acquireLevels = new LinkedHashMap<>();
-		Map<String, List<Integer>> acquireZones = new LinkedHashMap<>();
-		Map<Integer, List<List<ActionPlan>>> actionPlans = new LinkedHashMap<>();
-		Map<Integer, List<ActionPlan>> acceptActionPlans = new LinkedHashMap<>();
-		Map<Integer, AcquirePlan> acquirePlans = new LinkedHashMap<>();
-		Set<Integer> owned = new TreeSet<>();
-		Set<Integer> routed = new TreeSet<>();
-		Map<Integer, FreezeReason> frozen = new TreeMap<>();
-		Set<String> unresolved = new TreeSet<>();
-		List<LeaveRollback> instanceLeaveRollbacks = new ArrayList<>();
+	/**
+	 * 装载时按原版行序收集事件索引，只在当前构造线程使用，完成后由运行时冻结各索引。
+	 * Collects event indexes in retail row order on the loading thread until the runtime takes a snapshot.
+	 */
+	private static final class RoutingIndexBuilder {
+		private final Map<Integer, List<StepPlan>> plans = new LinkedHashMap<>();
+		private final Map<Integer, List<StepHit>> kills = new LinkedHashMap<>();
+		private final Map<Integer, List<StepHit>> talks = new LinkedHashMap<>();
+		private final Map<Integer, List<StepHit>> fobjs = new LinkedHashMap<>();
+		private final Map<Integer, List<StepHit>> itemPlays = new LinkedHashMap<>();
+		private final Map<String, List<StepHit>> zones = new LinkedHashMap<>();
+		private final Map<Integer, List<StepHit>> worlds = new LinkedHashMap<>();
+		private final Map<Integer, List<Integer>> pvpSteps = new LinkedHashMap<>();
+		private final Map<Integer, List<Integer>> acquireTalks = new LinkedHashMap<>();
+		private final Map<Integer, List<Integer>> reportTalks = new LinkedHashMap<>();
+		private final Map<Integer, List<Integer>> acquireItems = new LinkedHashMap<>();
+		private final Map<Integer, List<Integer>> acquireWorlds = new LinkedHashMap<>();
+		private final Map<Integer, List<Integer>> acquireLevels = new LinkedHashMap<>();
+		private final Map<String, List<Integer>> acquireZones = new LinkedHashMap<>();
+		private final Map<Integer, List<List<ActionPlan>>> actionPlans = new LinkedHashMap<>();
+		private final Map<Integer, List<ActionPlan>> acceptActionPlans = new LinkedHashMap<>();
+		private final Map<Integer, AcquirePlan> acquirePlans = new LinkedHashMap<>();
+		private final Set<Integer> owned = new TreeSet<>();
+		private final Set<Integer> routed = new TreeSet<>();
+		private final Map<Integer, FreezeReason> frozen = new TreeMap<>();
+		private final Set<String> unresolved = new TreeSet<>();
+		private final List<LeaveRollback> instanceLeaveRollbacks = new ArrayList<>();
+		private final Map<Integer, List<Integer>> questRefs = new LinkedHashMap<>();
+		private final List<ChainAcquireEdges.Edge> chainEdges = new ArrayList<>();
+		private final Map<Integer, List<ChainAcquireEdges.Edge>> edgesByPredecessor = new LinkedHashMap<>();
+		private final Map<Integer, List<QuestCatalogDrop>> dropsByNpc = new LinkedHashMap<>();
+		private final Map<Integer, List<StepHit>> collectObjects = new LinkedHashMap<>();
 
-		for (int questId : new TreeSet<>(routedQuestIds)) {
-			Row row = table.find(questId).orElse(null);
-			if (row == null) {
-				continue;
-			}
-			owned.add(questId);
-			RowPlan rowPlan = planRow(questId, row, nameResolver, enterAreaPort, itemIndex);
-			FreezeReason freeze = rowPlan.freezeReason();
-			// 接取轴在路由裁定前解析：接取参数名失败同样整行冻结（routed ∪ frozen 互斥闭合）。
-			// The acquire axis resolves before the routing decision: a failed acquire parameter
-			// freezes the whole row (routed/frozen stay disjoint).
-			AcquirePlan acquire = freeze == null ? acquirePlan(row, nameResolver, itemIndex, unresolved) : null;
-			if (freeze == null && acquire == null) {
-				freeze = FreezeReason.NAME_UNRESOLVED;
-			}
-			// 接取行附加动作（valueN_acquire_，原版 QuestProgressExtraInfo）：与进度列同纪律扫描，
-			// 失败整行冻结（解析器与被执行面同一张表：Talk 收尾 d5b0<0 / 双角色接取均取此表）。
-			// Accept-side extra actions: scanned with the same fail-closed discipline as the progress
-			// columns; the Talk accept tail and the dual-role acquires both execute this table.
-			List<ActionPlan> acceptActions = List.of();
-			if (freeze == null && !row.acceptColumns().isEmpty()) {
-				List<List<ActionPlan>> acceptSink = new ArrayList<>();
-				List<String> acceptUnresolved = new ArrayList<>();
-				freeze = scanAcceptActions(row, nameResolver, itemIndex, acceptSink, acceptUnresolved);
-				acceptUnresolved.forEach(unresolved::add);
-				if (freeze == null && !acceptSink.isEmpty()) {
-					acceptActions = acceptSink.getFirst();
+		private void indexRows(DataDrivenQuestTable table, Set<Integer> routedQuestIds,
+				NativeNpcNameResolver nameResolver, NativeEnterAreaPort enterAreaPort, RetailItemNameIndex itemIndex) {
+			for (int questId : new TreeSet<>(routedQuestIds)) {
+				Row row = table.find(questId).orElse(null);
+				if (row == null) {
+					continue;
 				}
+				owned.add(questId);
+				RowPlan rowPlan = planRow(questId, row, nameResolver, enterAreaPort, itemIndex);
+				FreezeReason freeze = rowPlan.freezeReason();
+				// 接取轴在路由裁定前解析：接取参数名失败同样整行冻结（routed ∪ frozen 互斥闭合）。
+				// The acquire axis resolves before the routing decision: a failed acquire parameter
+				// freezes the whole row (routed/frozen stay disjoint).
+				AcquirePlan acquire = freeze == null ? acquirePlan(row, nameResolver, itemIndex, unresolved) : null;
+				if (freeze == null && acquire == null) {
+					freeze = FreezeReason.NAME_UNRESOLVED;
+				}
+				// 接取行附加动作（valueN_acquire_，原版 QuestProgressExtraInfo）：与进度列同纪律扫描，
+				// 失败整行冻结（解析器与被执行面同一张表：Talk 收尾 d5b0<0 / 双角色接取均取此表）。
+				// Accept-side extra actions: scanned with the same fail-closed discipline as the progress
+				// columns; the Talk accept tail and the dual-role acquires both execute this table.
+				List<ActionPlan> acceptActions = List.of();
+				if (freeze == null && !row.acceptColumns().isEmpty()) {
+					List<List<ActionPlan>> acceptSink = new ArrayList<>();
+					List<String> acceptUnresolved = new ArrayList<>();
+					freeze = scanAcceptActions(row, nameResolver, itemIndex, acceptSink, acceptUnresolved);
+					unresolved.addAll(acceptUnresolved);
+					if (freeze == null && !acceptSink.isEmpty()) {
+						acceptActions = acceptSink.getFirst();
+					}
+				}
+				if (freeze != null) {
+					frozen.put(questId, freeze);
+					unresolved.addAll(rowPlan.unresolvedNames());
+					continue;
+				}
+				indexProgress(questId, rowPlan, acceptActions);
+				indexAcquisition(questId, row, acquire, nameResolver);
 			}
-			if (freeze != null) {
-				frozen.put(questId, freeze);
-				rowPlan.unresolvedNames().forEach(unresolved::add);
-				continue;
-			}
+		}
+
+		private void indexProgress(int questId, RowPlan rowPlan, List<ActionPlan> acceptActions) {
 			routed.add(questId);
 			plans.put(questId, rowPlan.steps());
 			// case 9 离场恢复元数据（进世界事件写回进入步的通用面；只收可路由行）。
 			// Case-9 leave-recovery metadata (the generic write-back face; routed rows only).
 			collectInstanceLeaveRollbacks(questId, rowPlan.facedActions(), instanceLeaveRollbacks);
-			rowPlan.kills().forEach(hit -> kills.computeIfAbsent(hit.npcKey(), key -> new ArrayList<>()).add(hit.hit()));
-			rowPlan.talks().forEach(hit -> talks.computeIfAbsent(hit.npcKey(), key -> new ArrayList<>()).add(hit.hit()));
-			rowPlan.fobjs().forEach(hit -> fobjs.computeIfAbsent(hit.npcKey(), key -> new ArrayList<>()).add(hit.hit()));
-			rowPlan.itemPlays().forEach(hit -> itemPlays.computeIfAbsent(hit.npcKey(), key -> new ArrayList<>())
-				.add(hit.hit()));
+			indexNpcHits(kills, rowPlan.kills());
+			indexNpcHits(talks, rowPlan.talks());
+			indexNpcHits(fobjs, rowPlan.fobjs());
+			indexNpcHits(itemPlays, rowPlan.itemPlays());
 			rowPlan.zones().forEach(hit -> zones.computeIfAbsent(hit.key(), key -> new ArrayList<>()).add(hit.hit()));
-			rowPlan.worlds().forEach(hit -> worlds.computeIfAbsent(hit.npcKey(), key -> new ArrayList<>()).add(hit.hit()));
+			indexNpcHits(worlds, rowPlan.worlds());
 			if (!rowPlan.pvpSteps().isEmpty()) {
 				pvpSteps.put(questId, List.copyOf(rowPlan.pvpSteps()));
 			}
@@ -879,6 +898,13 @@ public final class DataDrivenNativeRuntime {
 			if (!acceptActions.isEmpty()) {
 				acceptActionPlans.put(questId, acceptActions);
 			}
+		}
+
+		private static void indexNpcHits(Map<Integer, List<StepHit>> index, List<NpcHit> hits) {
+			hits.forEach(hit -> index.computeIfAbsent(hit.npcKey(), key -> new ArrayList<>()).add(hit.hit()));
+		}
+
+		private void indexAcquisition(int questId, Row row, AcquirePlan acquire, NativeNpcNameResolver nameResolver) {
 			acquirePlans.put(questId, acquire);
 			// 原版所有行恒建交付对象 #2（`reward_npc_name`，槽 +0x238 = `FUN_180c473e0`，P7-STEP2E1/§7）：
 			// 交付面**不限于 Talk 接取行**——LevelUpLogIn/ItemPlay 等行的「和交付 NPC 对话」路径同属该面
@@ -892,54 +918,65 @@ public final class DataDrivenNativeRuntime {
 			// dialog here too, with the REWARD shape split by acquire kind in dispatchReportDialog. An
 			// unresolvable name merely leaves the face absent (no row freeze, no evidence drift).
 			Set<Integer> rewardNpcIds = new LinkedHashSet<>();
-			if (resolveMonsters(row.rewardNpc() == null ? "" : row.rewardNpc(), nameResolver, rewardNpcIds,
+			if (resolveMonsters(Objects.toString(row.rewardNpc(), ""), nameResolver, rewardNpcIds,
 				new ArrayList<>())) {
 				rewardNpcIds.forEach(
 					npcId -> reportTalks.computeIfAbsent(npcId, key -> new ArrayList<>()).add(questId));
 			}
 			switch (acquire.kind()) {
-				case 4 -> acquire.npcIds().forEach(
+				case TALK -> acquire.npcIds().forEach(
 					npcId -> acquireTalks.computeIfAbsent(npcId, key -> new ArrayList<>()).add(questId));
-				case 3 -> acquireItems.computeIfAbsent(acquire.itemId(), key -> new ArrayList<>()).add(questId);
-				case 7 -> acquireWorlds.computeIfAbsent(acquire.worldId(), key -> new ArrayList<>()).add(questId);
-				case 8, 10 -> acquireLevels.computeIfAbsent(acquire.level(), key -> new ArrayList<>()).add(questId);
-				case 6 -> acquireZones.computeIfAbsent(acquire.zoneAlias().toUpperCase(Locale.ROOT),
+				case ITEM_PLAY -> acquireItems.computeIfAbsent(acquire.itemId(), key -> new ArrayList<>()).add(questId);
+				case ENTER_WORLD -> acquireWorlds.computeIfAbsent(acquire.worldId(), key -> new ArrayList<>()).add(questId);
+				case LEVEL_UP, LEVEL_UP_LOGIN -> acquireLevels.computeIfAbsent(acquire.level(), key -> new ArrayList<>()).add(questId);
+				case ENTER_AREA -> acquireZones.computeIfAbsent(acquire.zoneAlias().toUpperCase(Locale.ROOT),
 					key -> new ArrayList<>()).add(questId);
-				default -> {
+				case NONE -> {
 				}
 			}
 		}
-		// 物品引用面（销毁任务物品的「停止相关任务」判定）：发/扣/用物载荷 → 物品 id 反查路由行。
-		// 原版等价物 = item 模板上的静态 quest 列表（User.cpp DestroyItem 读 template+0x90）。
-		// Item-reference face for the destroy flow: give/remove/play payloads resolve to routed rows.
-		Map<Integer, Set<Integer>> questRefSets = new LinkedHashMap<>();
-		autoRegisterItemRefs(questRefSets, actionPlans, acceptActionPlans, itemPlays);
-		Map<Integer, List<Integer>> questRefs = new LinkedHashMap<>();
-		questRefSets.forEach((refItemId, refQuestIds) -> questRefs.put(refItemId, List.copyOf(refQuestIds)));
-		// 链式接取边过滤：只注册「被本车道接管 ∧ 可路由 ∧ 接取类别 none ∧ 非冻结」的后继——冻结行
-		// 不得有任何发放面（门禁 frozenRowsAreNeverRouted 的互斥不变量）；XML_RETENTION 行不属本车道。
-		// 未过滤前先按资源序吸附（资源 = 后继升序）。
-		// Chain-acquire filter: only owned ∧ routed ∧ acquire-kind-none ∧ unfrozen successors register
-		// (frozen rows must never gain a grant face); XML_RETENTION rows belong to the typed lane.
-		List<ChainAcquireEdges.Edge> chainEdges = new ArrayList<>();
-		if (chainAcquireTable != null) {
-			for (ChainAcquireEdges.Edge edge : chainAcquireTable.all().values()) {
-				Row successorRow = table.find(edge.successor()).orElse(null);
-				if (successorRow == null || !owned.contains(edge.successor()) || !routed.contains(edge.successor())
-					|| frozen.containsKey(edge.successor()) || !"none".equals(successorRow.acquireKind())) {
-					continue;
+
+		private void indexItemReferences() {
+			// 物品引用面（销毁任务物品的「停止相关任务」判定）：发/扣/用物载荷 → 物品 id 反查路由行。
+			// 原版等价物 = item 模板上的静态 quest 列表（User.cpp DestroyItem 读 template+0x90）。
+			// Item-reference face for the destroy flow: give/remove/play payloads resolve to routed rows.
+			Map<Integer, Set<Integer>> questRefSets = new LinkedHashMap<>();
+			autoRegisterItemRefs(questRefSets, actionPlans, acceptActionPlans, itemPlays);
+			questRefSets.forEach((refItemId, refQuestIds) -> questRefs.put(refItemId, List.copyOf(refQuestIds)));
+		}
+
+		private void indexChainEdges(DataDrivenQuestTable table, ChainAcquireEdges chainAcquireTable) {
+			// 链式接取边过滤：只注册「被本车道接管 ∧ 可路由 ∧ 接取类别 none ∧ 非冻结」的后继——冻结行
+			// 不得有任何发放面（门禁 frozenRowsAreNeverRouted 的互斥不变量）；XML_RETENTION 行不属本车道。
+			// 未过滤前先按资源序吸附（资源 = 后继升序）。
+			// Chain-acquire filter: only owned ∧ routed ∧ acquire-kind-none ∧ unfrozen successors register
+			// (frozen rows must never gain a grant face); XML_RETENTION rows belong to the typed lane.
+			if (chainAcquireTable != null) {
+				for (ChainAcquireEdges.Edge edge : chainAcquireTable.all().values()) {
+					Row successorRow = table.find(edge.successor()).orElse(null);
+					if (successorRow == null || !owned.contains(edge.successor()) || !routed.contains(edge.successor())
+						|| frozen.containsKey(edge.successor()) || !"none".equals(successorRow.acquireKind())) {
+						continue;
+					}
+					chainEdges.add(edge);
 				}
-				chainEdges.add(edge);
 			}
-		}
-		Map<Integer, List<ChainAcquireEdges.Edge>> chainByPredecessor = new LinkedHashMap<>();
-		for (ChainAcquireEdges.Edge edge : chainEdges) {
-			for (int predecessor : edge.predecessors()) {
-				chainByPredecessor.computeIfAbsent(predecessor, key -> new ArrayList<>()).add(edge);
+			Map<Integer, List<ChainAcquireEdges.Edge>> chainByPredecessor = new LinkedHashMap<>();
+			for (ChainAcquireEdges.Edge edge : chainEdges) {
+				for (int predecessor : edge.predecessors()) {
+					chainByPredecessor.computeIfAbsent(predecessor, key -> new ArrayList<>()).add(edge);
+				}
 			}
+			chainByPredecessor.forEach((key, value) -> edgesByPredecessor.put(key, List.copyOf(value)));
 		}
-		Map<Integer, List<ChainAcquireEdges.Edge>> immutableChainByPredecessor = new LinkedHashMap<>();
-		chainByPredecessor.forEach((key, value) -> immutableChainByPredecessor.put(key, List.copyOf(value)));
+	}
+
+	/**
+	 * 逐行注册原版掉落列到「npc id → 条目」表（{@code routed} 为 TreeSet ⇒ 序稳定）。
+	 * <p>
+	 * Registers the retail drop columns row by row; uncompilable or unclean metadata fails closed.
+	 */
+	private static void registerRetailDrops(Set<Integer> routed, Map<Integer, List<QuestCatalogDrop>> sink) {
 		// 原版掉落列注册（2026-10-08 实机 10034：击杀 216494 不掉 quest_10034a）。退役 XML 连同其
 		// {@code <drops>} 退出 catalog 后本族击杀掉落断供；与 Talk/Collect 两族同口径，从 quest.xml
 		// {@code drop_monster_*}/{@code drop_item_*} 列接手（概率/each-member/collect_progress 原样交
@@ -950,35 +987,6 @@ public final class DataDrivenNativeRuntime {
 		// its {@code <drops>} out of the catalog; like the Talk/Collect families this lane serves the
 		// retail drop_* columns. Probability / each-member / collect_progress pass through to
 		// isQuestDrop unchanged; only routed rows register, uncompilable metadata fails closed per row.
-		Map<Integer, List<QuestCatalogDrop>> dropsByNpc = new LinkedHashMap<>();
-		registerRetailDrops(routed, dropsByNpc);
-		// 采集物件的使用面注册（2026-10-08 实机 15011：右击 702730 零响应）。CollectItem 步的追加
-		// FOBJ 列（value1..4）对象此前零触点——物件的 ACTION_ITEM_USE 资格与交互认领双缺 ⇒ 交互 AI
-		// 在 can-act 门早退（零包）。只注册 routed；名字不可解析逐条 fail-closed 跳过（由门禁的独立
-		// 重算对拍暴露，不假绿）。
-		// Collect-object use-face registration (live 2026-10-08, quest 15011): the CollectItem appended-
-		// FOBJ columns had zero consumers, leaving both the ACTION_ITEM_USE eligibility and the
-		// interaction claim missing. Only routed rows register; unresolvable names fail closed per entry
-		// (surfaced by the gate's independent recomputation).
-		Map<Integer, List<StepHit>> collectObjects = new LinkedHashMap<>();
-		registerCollectObjects(table, routed, nameResolver, collectObjects);
-		return new DataDrivenNativeRuntime(Map.copyOf(plans), Map.copyOf(kills), Map.copyOf(talks), Map.copyOf(fobjs),
-			Map.copyOf(itemPlays), Map.copyOf(zones), Map.copyOf(worlds), Map.copyOf(pvpSteps),
-			Map.copyOf(acquireTalks), Map.copyOf(reportTalks), Map.copyOf(acquireItems), Map.copyOf(acquireWorlds),
-			Map.copyOf(acquireLevels), Map.copyOf(acquireZones), Map.copyOf(actionPlans),
-			Map.copyOf(acceptActionPlans), Map.copyOf(questRefs), Map.copyOf(acquirePlans),
-			Set.copyOf(owned), Set.copyOf(routed), Map.copyOf(frozen), Set.copyOf(unresolved), inventoryPort,
-			moviePort, teleportPort, spawnPort, sayPort, timerPort, rewardFlow, itemIndex,
-			List.copyOf(chainEdges), Map.copyOf(immutableChainByPredecessor), Map.copyOf(dropsByNpc),
-			List.copyOf(instanceLeaveRollbacks), Map.copyOf(collectObjects), table.questIds());
-	}
-
-	/**
-	 * 逐行注册原版掉落列到「npc id → 条目」表（{@code routed} 为 TreeSet ⇒ 序稳定）。
-	 * <p>
-	 * Registers the retail drop columns row by row; uncompilable or unclean metadata fails closed.
-	 */
-	private static void registerRetailDrops(Set<Integer> routed, Map<Integer, List<QuestCatalogDrop>> sink) {
 		NativeQuestXmlTable questXml = NativeQuestXmlTable.instance();
 		for (int questId : routed) {
 			if (!questXml.hasRetailDropColumns(questId)) {
@@ -1015,6 +1023,14 @@ public final class DataDrivenNativeRuntime {
 	 */
 	private static void registerCollectObjects(DataDrivenQuestTable table, Set<Integer> routed,
 											   NativeNpcNameResolver nameResolver, Map<Integer, List<StepHit>> sink) {
+		// 采集物件的使用面注册（2026-10-08 实机 15011：右击 702730 零响应）。CollectItem 步的追加
+		// FOBJ 列（value1..4）对象此前零触点——物件的 ACTION_ITEM_USE 资格与交互认领双缺 ⇒ 交互 AI
+		// 在 can-act 门早退（零包）。只注册 routed；名字不可解析逐条 fail-closed 跳过（由门禁的独立
+		// 重算对拍暴露，不假绿）。
+		// Collect-object use-face registration (live 2026-10-08, quest 15011): the CollectItem appended-
+		// FOBJ columns had zero consumers, leaving both the ACTION_ITEM_USE eligibility and the
+		// interaction claim missing. Only routed rows register; unresolvable names fail closed per entry
+		// (surfaced by the gate's independent recomputation).
 		for (int questId : routed) {
 			DataDrivenQuestTable.Row row = table.find(questId).orElse(null);
 			if (row == null) {
@@ -1333,7 +1349,7 @@ public final class DataDrivenNativeRuntime {
 						}
 						Integer itemId = itemIndex.resolve(tokens[index]);
 						if (itemId == null) {
-							unresolved.add(tokens[index].toLowerCase(java.util.Locale.ROOT));
+							unresolved.add(tokens[index].toLowerCase(Locale.ROOT));
 							return FreezeReason.NAME_UNRESOLVED;
 						}
 						plans.add(new ActionPlan(
@@ -1442,7 +1458,7 @@ public final class DataDrivenNativeRuntime {
 					}
 					Integer stringId = RetailStringIds.instance().resolve(text);
 					if (stringId == null) {
-						unresolved.add(text.trim().toLowerCase(java.util.Locale.ROOT));
+						unresolved.add(text.trim().toLowerCase(Locale.ROOT));
 						return FreezeReason.NAME_UNRESOLVED;
 					}
 					plans.add(new ActionPlan(ActionType.SAY, 0, 0, 0, false, -1, 0, 0, 0, 0, false, stringId));
@@ -1784,7 +1800,7 @@ public final class DataDrivenNativeRuntime {
 	 * Acquiring/granting the item does NOT fire it (live 13403: the grant cascaded past the step).
 	 */
 	public boolean onItemUsed(Player player, int itemId) {
-		if (acquire(player, acquireItemsByItemId.get(itemId), 3)) {
+		if (acquire(player, acquireItemsByItemId.get(itemId), AcquireKind.ITEM_PLAY)) {
 			return true;
 		}
 		return dispatch(player, itemPlaysByItemId.get(itemId));
@@ -1865,7 +1881,7 @@ public final class DataDrivenNativeRuntime {
 	 * 奖励窗页 5；REWARD 态 31/1009 → 页 5。中继步 Talk 链行（如 19671 蕾娜的欢迎问候：
 	 * 教官 806698 接取/交付 + 商人 806699 中继）：START 态不认领（进度面 owns），REWARD 态
 	 * 31/1009 → 页 5——教官处领奖闭环。奖励窗动作（8..22 = SELECTED_QUEST_REWARD1..15 选项下标；
-	 * {@link #ACTION_NO_REWARD} = 无选择确认，不占选项下标；108/110..124 = 自动确认通道）→
+	 * {@link QuestDialogAction#SELECTED_QUEST_NOREWARD} = 无选择确认，不占选项下标；108/110..124 = 自动确认通道）→
 	 * {@link NativeReportRewardFlow} 结算完成（npc-complete finish=SELECTION_DIALOG → 回页 10）。
 	 * 打开（-1/26）不由本面认领（开门归引擎平面：重放或通用页 10 列表，2026-10-05 实机 834166）。
 	 * <p>
@@ -1903,7 +1919,7 @@ public final class DataDrivenNativeRuntime {
 			// owned by the progress face until REWARD, and non-Talk rows never advance from dialogs.
 			boolean zeroStep = plansByQuestId.getOrDefault(questId, List.of()).isEmpty();
 			AcquirePlan rowAcquire = acquireByQuestId.get(questId);
-			boolean talkAcquired = rowAcquire != null && rowAcquire.kind() == 4;
+			boolean talkAcquired = rowAcquire != null && rowAcquire.kind() == AcquireKind.TALK;
 			if (state.getStatus() == QuestStatus.START && (!zeroStep || !talkAcquired)) {
 				continue;
 			}
@@ -1924,7 +1940,7 @@ public final class DataDrivenNativeRuntime {
 					return true;
 				}
 			}
-			if (state.getStatus() == QuestStatus.START && (dialogId == 31 || dialogId == 1009)) {
+			if (state.getStatus() == QuestStatus.START && (dialogId == 31 || dialogId == ACTION_REPORT)) {
 				// 零步 Talk 行的报告收口 = 该行隐式末步的 SetQuestSuccess，收口步走同一条 DD 步进算术
 				// `prog = (prog & 0x3F) + 1`（Talk 无组槽、直接步进；DataDrivenProgress#advance），即
 				// 与步表收口（⑤e「收口写步 = 步号 + 1」）同轴；START → REWARD 两者都在客户端列表，
@@ -1960,7 +1976,7 @@ public final class DataDrivenNativeRuntime {
 					// on reward object #2 instead of falling to the generic page-10 list, which carries
 					// acquire rows only. Live 2026-10-06 (quest 19683): the open on instructor 806698 after
 					// the relay close fell to page 10 with no delivery row to click.
-					if (dialogId == 31 || dialogId == 1009 || dialogId == -1) {
+					if (dialogId == 31 || dialogId == ACTION_REPORT || dialogId == -1) {
 						PacketSendUtility.sendPacket(player,
 							new SM_DIALOG_WINDOW(objectId, PAGE_REWARD_WINDOW, questId));
 						return true;
@@ -1982,15 +1998,14 @@ public final class DataDrivenNativeRuntime {
 							new SM_DIALOG_WINDOW(objectId, PAGE_IN_PROGRESS, questId));
 						return true;
 					}
-					if (dialogId == 1009) {
+					if (dialogId == ACTION_REPORT) {
 						PacketSendUtility.sendPacket(player,
 							new SM_DIALOG_WINDOW(objectId, PAGE_REWARD_WINDOW, questId));
 						return true;
 					}
 				}
-				if ((dialogId >= 8 && dialogId <= 22) || dialogId == ACTION_NO_REWARD || dialogId == 108
-					|| (dialogId >= 110 && dialogId <= 124)) {
-					int rewardIndex = dialogId >= 8 && dialogId <= 22 ? dialogId - 8 : 0;
+				if (QuestDialogAction.isRewardWindowAction(dialogId)) {
+					int rewardIndex = QuestDialogAction.rewardOptionIndex(dialogId);
 					if (rewardFlow.claim(new QuestEnv(null, player, questId, dialogId), rewardIndex).completed()) {
 						// 领奖收尾 = 原版 npc-complete finish=SELECTION_DIALOG（4801/4805）：回选择对话页
 						// （页 10，questId=0；9/28 旧引擎基线「状态=5 → 页=10」）。
@@ -2149,7 +2164,7 @@ public final class DataDrivenNativeRuntime {
 	 * The dual-role acquire of the retail progress handlers; a successful acquire runs the accept-row
 	 * extra actions (the QuestProgressExtraInfo object), not progress step 0's actions.
 	 */
-	private boolean acquire(Player player, List<Integer> questIds, Integer requiredKind) {
+	private boolean acquire(Player player, List<Integer> questIds, AcquireKind requiredKind) {
 		if (player == null || questIds == null || questIds.isEmpty()) {
 			return false;
 		}
@@ -2294,7 +2309,7 @@ public final class DataDrivenNativeRuntime {
 			return false;
 		}
 		String key = zoneName.toUpperCase(Locale.ROOT);
-		if (acquire(player, acquireZonesByName.get(key), 6)) {
+		if (acquire(player, acquireZonesByName.get(key), AcquireKind.ENTER_AREA)) {
 			return true;
 		}
 		return dispatch(player, zonesByName.get(key));
@@ -2306,7 +2321,7 @@ public final class DataDrivenNativeRuntime {
 	 */
 	public boolean onEnterWorld(Player player, int worldId) {
 		boolean recovered = recoverUnreachableInstanceSteps(player, worldId);
-		if (acquire(player, acquireWorldsByWorldId.get(worldId), 7)) {
+		if (acquire(player, acquireWorldsByWorldId.get(worldId), AcquireKind.ENTER_WORLD)) {
 			return true;
 		}
 		return dispatch(player, worldsByWorldId.get(worldId)) || recovered;
@@ -2381,7 +2396,7 @@ public final class DataDrivenNativeRuntime {
 	 * counterpart on this server ⇒ not mirrored (the start-port conditions still gate).
 	 */
 	public boolean onLevelReached(Player player, int level, boolean loginWalk) {
-		boolean acquired = acquire(player, acquireLevelsByLevel.get(level), loginWalk ? 10 : null);
+		boolean acquired = acquire(player, acquireLevelsByLevel.get(level), loginWalk ? AcquireKind.LEVEL_UP_LOGIN : null);
 		// 链式发放重走（原版 `<level-up/> + <start-eligible/>` 发放边的镜像）：完成时被等级/unfinished
 		// 条件挡住的后继在此补发。**注意**：本方法同时是 native 完成通知的到达点
 		// （`QuestService.setFinishingState` → `QuestEngine.onLvlUp` → 此处），typed 车道完成另经

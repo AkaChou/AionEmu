@@ -488,8 +488,6 @@ public final class SimpleCombineTaskHandler {
 				new SM_DIALOG_WINDOW(objectId, PAGE_REWARD_WINDOW, questId));
 			return true;
 		}
-		int first = QuestDialogAction.SELECTED_QUEST_REWARD1.id();
-		int last = QuestDialogAction.SELECTED_QUEST_REWARD15.id();
 		// 选项段只有 SELECTED_QUEST_REWARD1..15（8..22）；23 = SELECTED_QUEST_NOREWARD 是无选择确认，
 		// 不占选项下标——发放由结算体按 dialogId==23 + extendedRewardIndex 决定。旧区间（8..23）会把
 		// 23 映射成下标 15 ⇒ 按钮面 fail-closed、奖励窗无法完成；与其余六族同口径修正（同型修复先例：
@@ -497,10 +495,8 @@ public final class SimpleCombineTaskHandler {
 		// Only SELECTED_QUEST_REWARD1..15 (8..22) index options; 23 is the no-selection confirm, whose
 		// grant the settlement resolves via dialogId==23 + extendedRewardIndex. The old 8..23 band
 		// mapped 23 to option index 15 and failed the reward window closed.
-		if ((dialogId >= first && dialogId <= last)
-				|| dialogId == QuestDialogAction.SELECTED_QUEST_NOREWARD.id()
-				|| dialogId == 108 || (dialogId >= 110 && dialogId <= 124)) {
-			int rewardIndex = dialogId >= first && dialogId <= last ? dialogId - first : 0;
+		if (QuestDialogAction.isRewardWindowAction(dialogId)) {
+			int rewardIndex = QuestDialogAction.rewardOptionIndex(dialogId);
 			if (!rewardFlow.claim(env, rewardIndex).completed()) {
 				return false;
 			}

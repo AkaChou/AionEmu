@@ -1139,9 +1139,8 @@ public final class SimpleTalkHandler implements NativeSystemGrantLane {
 				// 无选择确认，不占选项下标——发放由结算体按 dialogId==23 + extendedRewardIndex 决定。
 				// Only SELECTED_QUEST_REWARD1..15 (8..22) index options; 23 is the no-selection confirm
 				// whose grant the settlement resolves via dialogId==23 + extendedRewardIndex.
-				if ((dialogId >= 8 && dialogId <= 22) || dialogId == QuestDialogAction.SELECTED_QUEST_NOREWARD.id()
-						|| dialogId == 108 || (dialogId >= 110 && dialogId <= 124)) {
-					int rewardIndex = (dialogId >= 8 && dialogId <= 22) ? (dialogId - 8) : 0;
+				if (QuestDialogAction.isRewardWindowAction(dialogId)) {
+					int rewardIndex = QuestDialogAction.rewardOptionIndex(dialogId);
 					// 结算走 native 完成口（原版 quest.xml 奖励列 + 共用结算体），不再依赖 typed 模板。
 					// Settlement goes through the native completion port; no typed template required.
 					if (rewardFlow.claim(env, rewardIndex).completed()) {

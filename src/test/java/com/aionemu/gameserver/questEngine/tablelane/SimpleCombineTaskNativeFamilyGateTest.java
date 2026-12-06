@@ -401,10 +401,13 @@ class SimpleCombineTaskNativeFamilyGateTest {
 		assertEquals(localComponentCount(), metadata.questWorkItems().size(),
 			"共用清理段的工作物品面 = 原版 quest_work_item*（与表列 give_component* 同形）");
 
-		String service = Files.readString(Path.of("src/main/java/com/aionemu/gameserver/services/QuestService.java"));
-		assertTrue(service.contains("questEngine.isNativeOwner(questId)"), "QuestService 必须按 owner 分流");
-		assertTrue(service.contains("questEngine.nativeMetadata(questId)"), "QuestService 必须取原版元数据轴");
-		assertTrue(service.contains("questEngine.onNativeAbandon(player, questId)"), "QuestService 必须派发族级放弃动作");
+		Path services = Path.of("src/main/java/com/aionemu/gameserver/services");
+		String facade = Files.readString(services.resolve("QuestService.java"));
+		assertTrue(facade.contains("return QuestAbandonService.abandonQuest(player, questId);"), "公共放弃入口必须转交放弃流程");
+		String abandon = Files.readString(services.resolve("QuestAbandonService.java"));
+		assertTrue(abandon.contains("questEngine.isNativeOwner(questId)"), "放弃流程必须按 owner 分流");
+		assertTrue(abandon.contains("questEngine.nativeMetadata(questId)"), "放弃流程必须取原版元数据轴");
+		assertTrue(abandon.contains("questEngine.onNativeAbandon(player, questId)"), "放弃流程必须派发族级放弃动作");
 	}
 
 	@Test
