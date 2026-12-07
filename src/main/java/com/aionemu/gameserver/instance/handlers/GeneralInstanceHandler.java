@@ -35,6 +35,16 @@ public class GeneralInstanceHandler implements InstanceHandler {
 	/** 冲锋调度延迟（毫秒） / rush schedule delay in milliseconds */
 	private static final int RUSH_DELAY_MS = 1_000;
 
+	/**
+	 * 三维刷怪坐标。
+	 * Three-dimensional spawn position.
+	 * @param x X 坐标 / X coordinate
+	 * @param y Y 坐标 / Y coordinate
+	 * @param z Z 坐标 / Z coordinate
+	 */
+	protected record SpawnPosition(float x, float y, float z) {
+	}
+
 	/** 创建时间戳（毫秒） / creation timestamp (ms) */
 	protected final long creationTime;
 	/** 绑定的世界地图实例 / bound world-map instance */
@@ -195,6 +205,20 @@ public class GeneralInstanceHandler implements InstanceHandler {
 				}
 			}
 		}, RUSH_DELAY_MS);
+	}
+
+	/**
+	 * 返回击杀者坐标；没有玩家归属时回退到 NPC 自身坐标。
+	 * Return the killer's position, falling back to the NPC's own position when no player is attributed.
+	 * @param player 击杀者，可为 {@code null} / killer, possibly {@code null}
+	 * @param npc 死亡 NPC / dead NPC
+	 * @return 刷怪坐标 / spawn position
+	 */
+	protected static SpawnPosition positionOf(Player player, Npc npc) {
+		if (player == null) {
+			return new SpawnPosition(npc.getX(), npc.getY(), npc.getZ());
+		}
+		return new SpawnPosition(player.getX(), player.getY(), player.getZ());
 	}
 
 	/**

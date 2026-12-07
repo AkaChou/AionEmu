@@ -59,7 +59,7 @@ class GetMostPlayerDamageNullGateTest {
 	 * 成对的 null 容忍方法：即使玩家为 null 也安全。 / Paired null-tolerant methods: safe when the player is null.
 	 */
 	private static final List<String> NULL_TOLERANT_CALLEES = List.of("sendMovie", "sendPacket", "sendMessage", "broadcastPacket",
-		"finishBastion");
+		"finishBastion", "positionOf");
 
 	/**
 	 * 至少应扫描到的消费点数量，防止路径或正则失效后闸门空转；2026-09-15 清理后实际 90 处，
@@ -67,10 +67,11 @@ class GetMostPlayerDamageNullGateTest {
 	 * Minimum scanned call sites so the gate cannot silently degrade; 90 after the 2026-09-15 cleanup,
 	 * 81 after the 2026-10-11 dead-assignment cleanup (bc12be93c removed 9 unused local reads),
 	 * 2026-12-02 核对光之柱的两处无用读取已删除，两张活动防御地图合并一处调用，现为 76 处；
-	 * 2026-12-07 清理 8 处未使用的击杀者读取后为 68 处。
-	 * From 79 sites, obsolete reads were removed through the 2026-12-07 cleanup, leaving 68.
+	 * 2026-12-07 清理 8 处未使用的击杀者读取后为 68 处；两版阿图拉姆天空要塞合并后共用一处死亡读取，现为 67 处。
+	 * From 79 sites, obsolete reads were removed through the 2026-12-07 cleanup, leaving 68. The two Aturam sky
+	 * fortress variants now share one death handler read, leaving 67.
 	 */
-	private static final int MIN_CALL_SITES = 68;
+	private static final int MIN_CALL_SITES = 67;
 
 	/**
 	 * 闸门落地时的既有未判空站点基线：文件 → 允许的违规数。

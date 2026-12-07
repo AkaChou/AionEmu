@@ -70,7 +70,6 @@ public class MirashSanctuaryInstance extends GeneralInstanceHandler
 	public void onDropRegistered(Npc npc) {
 		Set<DropItem> dropItems = DropRegistrationService.getInstance().getCurrentDropMap().get(npc.getObjectId());
 		int npcId = npc.getNpcId();
-		int index = dropItems.size() + 1;
 		switch (npcId) {
 			case 835730: //IDAbRe_Core_03_TreasureBox01.
 			case 835732: //IDAbRe_Core_03_TreasureBox03.
@@ -167,9 +166,7 @@ public class MirashSanctuaryInstance extends GeneralInstanceHandler
         // Without a player attribution (masterless or non-player kill, or a master gone from the known list) the
         // player-only effects are skipped; statues fall back to the NPC's own coordinates so progression still runs.
         Player player = npc.getAggroList().getMostPlayerDamage();
-        float spawnX = player != null ? player.getX() : npc.getX();
-        float spawnY = player != null ? player.getY() : npc.getY();
-        float spawnZ = player != null ? player.getZ() : npc.getZ();
+        SpawnPosition spawn = positionOf(player, npc);
 		switch (npc.getObjectTemplate().getTemplateId()) {
 			case 248382: //IDAbRe_Core_03_A1_Witch_An.
 				if (player != null) {
@@ -196,21 +193,21 @@ public class MirashSanctuaryInstance extends GeneralInstanceHandler
 				}, 5000);
 			break;
 			case 248444: //IDAbRe_Core_03_Resurrect_Drakan_Statue_01.
-				spawn(248449, spawnX, spawnY, spawnZ, (byte) 0);
+				spawn(248449, spawn.x(), spawn.y(), spawn.z(), (byte) 0);
 			break;
 			case 248445: //IDAbRe_Core_03_Resurrect_Drakan_Statue_02.
-				spawn(248450, spawnX, spawnY, spawnZ, (byte) 0);
+				spawn(248450, spawn.x(), spawn.y(), spawn.z(), (byte) 0);
 			break;
 			case 248446: //IDAbRe_Core_03_Resurrect_Drakan_Statue_03.
-				spawn(248451, spawnX, spawnY, spawnZ, (byte) 0);
+				spawn(248451, spawn.x(), spawn.y(), spawn.z(), (byte) 0);
 			break;
 			case 248447: //IDAbRe_Core_03_Resurrect_Drakan_Statue_04.
-				spawn(248452, spawnX, spawnY, spawnZ, (byte) 0);
+				spawn(248452, spawn.x(), spawn.y(), spawn.z(), (byte) 0);
 			break;
 		}
     }
 
-	private void raidMirashSanctuary(final Npc npc, float x, float y, float z, boolean despawn) {
+	private void raidMirashSanctuary(final Npc npc, float x, float y, float z) {
 		((AbstractAI) npc.getAi2()).setStateIfNot(AIState.WALKING);
 		npc.setState(1);
 		npc.getMoveController().moveToPoint(x, y, z);
@@ -218,9 +215,12 @@ public class MirashSanctuaryInstance extends GeneralInstanceHandler
 	}
 
 	private void mirashSanctuaryWave() {
-		raidMirashSanctuary((Npc)spawn(248385, 283.95505f, 482.93155f, 548.0041f, (byte) 30), 284.07160f, 559.67145f, 547.99650f, false);
-		raidMirashSanctuary((Npc)spawn(248383, 282.09033f, 485.19363f, 547.9946f, (byte) 30), 281.76416f, 559.63020f, 547.99585f, false);
-		raidMirashSanctuary((Npc)spawn(248387, 279.90730f, 483.05050f, 548.0014f, (byte) 29), 279.76407f, 559.63390f, 547.99390f, false);
+		raidMirashSanctuary((Npc)spawn(248385, 283.95505f, 482.93155f, 548.0041f, (byte) 30),
+			284.07160f, 559.67145f, 547.99650f);
+		raidMirashSanctuary((Npc)spawn(248383, 282.09033f, 485.19363f, 547.9946f, (byte) 30),
+			281.76416f, 559.63020f, 547.99585f);
+		raidMirashSanctuary((Npc)spawn(248387, 279.90730f, 483.05050f, 548.0014f, (byte) 29),
+			279.76407f, 559.63390f, 547.99390f);
 	}
 
 	/**

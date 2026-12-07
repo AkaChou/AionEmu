@@ -21,8 +21,8 @@ import com.aionemu.gameserver.model.gameobjects.Npc;
 class SharedRushToPlayersTest {
 	private static final String SCRIPTS = "src/main/java/com/aionemu/gameserver/instance/handlers/scripts/";
 	private static final List<String> RUSHING_HANDLERS = List.of(
+		"AbstractAturamSkyFortressInstance.java",
 		"AnguishedDragonLordRefugeInstance.java",
-		"AturamSkyFortressInstance.java",
 		"BastionOfSoulsInstance.java",
 		"DragonLordRefugeInstance.java",
 		"DrakenspireDepthsInstance.java",
@@ -32,7 +32,6 @@ class SharedRushToPlayersTest {
 		"SealedDanuarMysticariumInstance.java",
 		"StonespearReachInstance.java",
 		"TrialsOfEternityInstance.java",
-		"event/Event_AturamSkyFortressInstance.java",
 		"illuminaryObelisk/AbstractIlluminaryObeliskInstance.java");
 
 	@Test
@@ -49,7 +48,7 @@ class SharedRushToPlayersTest {
 			String sourcePath = SCRIPTS + handler;
 			String source = Files.readString(Path.of(sourcePath));
 
-			assertTrue(source.contains("scheduleRushToPlayers(npc)"), sourcePath);
+			assertTrue(source.contains("scheduleRushToPlayers("), sourcePath);
 			assertFalse(source.contains("npc.getMoveController().moveToTargetObject()"), sourcePath);
 			assertFalse(source.contains("npc.setTarget(player)"), sourcePath);
 		}
