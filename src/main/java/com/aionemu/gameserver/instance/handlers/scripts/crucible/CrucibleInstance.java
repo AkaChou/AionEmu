@@ -83,19 +83,6 @@ public class CrucibleInstance extends GeneralInstanceHandler
 		return instanceReward;
 	}
 	/**
-	 * 返回 npcs。
-	 * Return the npcs.
-	 * NPC
-	 * result
-	 */
-
-	protected List<Npc> getNpcs(int npcId) {
-		if (!isInstanceDestroyed) {
-			return instance.getNpcs(npcId);
-		}
-		return null;
-	}
-	/**
 	 * 是否位于区域内。
 	 * Whether in zone.
 	 * zone

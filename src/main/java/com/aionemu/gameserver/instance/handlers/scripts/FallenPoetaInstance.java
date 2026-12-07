@@ -1,24 +1,24 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
 
-
 import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
-import com.aionemu.gameserver.model.gameobjects.*;
+import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.items.storage.Storage;
-import com.aionemu.gameserver.network.aion.serverpackets.*;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
-import java.util.*;
-import java.util.concurrent.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.Future;
 
 /**
  * 堕落波埃塔副本事件处理器。
@@ -289,7 +289,7 @@ public class FallenPoetaInstance extends GeneralInstanceHandler
 		anuhartTaskA1.cancel(true);
 		// 阿努哈特中尉放弃追击并消失。 / Lieutenant Anuhart has given up the pursuit and has disappeared.
 		sendMsgByRace(1403444, Race.PC_ALL, 0);
-		killNpc(getNpcs(243682)); //Lieutenant Anuhart.
+		killNpcs(getNpcs(243682)); //Lieutenant Anuhart.
 	}
 
 	/**
@@ -627,31 +627,6 @@ public class FallenPoetaInstance extends GeneralInstanceHandler
 	@Override
 	public void onInstanceDestroy() {
 		isInstanceDestroyed = true;
-	}
-
-	/**
-	 * 处理 killNpc。
-	 * Handle killNpc.
-	 * @param npcs NPC 列表 / npcs
-	 */
-
-	protected void killNpc(List<Npc> npcs) {
-        for (Npc npc: npcs) {
-            npc.getController().die();
-        }
-    }
-	/**
-	 * 返回 npcs。
-	 * Return the npcs.
-	 * @param npcId NPC / NPC
-	 * @return 结果 / result
-	 */
-
-	protected List<Npc> getNpcs(int npcId) {
-		if (!isInstanceDestroyed) {
-			return instance.getNpcs(npcId);
-		}
-		return null;
 	}
 
 	private void removeEffects(Player player) {

@@ -183,7 +183,7 @@ public class PandaemoniumInstance extends AbstractDredgionDefenseInstance
 			break;
 			// 吉德加船长。 / Captain Jidega.
 			case 220752:
-				killNpc(getNpcs(703398));
+				killNpcs(getNpcs(703398));
 				sp(834858, npc.getX(), npc.getY(), npc.getZ(), (byte) 0, 3000, 0, null); //Emergency Exit.
 			break;
 			// 苏卡纳冲击加农。 / Surkana Shock Cannon.
@@ -192,10 +192,10 @@ public class PandaemoniumInstance extends AbstractDredgionDefenseInstance
 			    despawnNpc(npc);
 				surkanaShockCannon++;
 				if (surkanaShockCannon == 2) {
-					killNpc(getNpcs(703399));
-					killNpc(getNpcs(703400));
-					killNpc(getNpcs(220753));
-					killNpc(getNpcs(220754));
+					killNpcs(getNpcs(703399));
+					killNpcs(getNpcs(703400));
+					killNpcs(getNpcs(220753));
+					killNpcs(getNpcs(220754));
 					// 船长室冲击加农已停用。 / The shock cannon at the Captains Cabin has been deactivated.
 				    sendMsgByRace(1403955, Race.PC_ALL, 2000);
 				}

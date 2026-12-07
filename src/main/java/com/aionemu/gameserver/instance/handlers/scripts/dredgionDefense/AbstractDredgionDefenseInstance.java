@@ -214,18 +214,6 @@ public abstract class AbstractDredgionDefenseInstance extends GeneralInstanceHan
 	}
 
 	/**
-	 * 让指定 NPC 集合直接死亡。
-	 * Kill every NPC in the given collection.
-	 *
-	 * @param npcs NPC 列表 / NPC list
-	 */
-	protected final void killNpc(List<Npc> npcs) {
-		for (Npc npc : npcs) {
-			npc.getController().die();
-		}
-	}
-
-	/**
 	 * 玩家从该副本登出时移除增益并送回副本出口。
 	 * Remove buffs and move the player to the instance exit on logout.
 	 *

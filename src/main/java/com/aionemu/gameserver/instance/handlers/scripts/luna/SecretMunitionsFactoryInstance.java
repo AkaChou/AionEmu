@@ -3,8 +3,8 @@ package com.aionemu.gameserver.instance.handlers.scripts.luna;
 import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.ai.RetailConditionSpawnEngine;
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
-import com.aionemu.gameserver.instance.handlers.TimedScoreInstance;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
+import com.aionemu.gameserver.instance.handlers.TimedScoreInstance;
 import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
@@ -251,7 +251,7 @@ public class SecretMunitionsFactoryInstance extends TimedScoreInstance<SecretMun
 		if (doorId == 27) {
 			startFactoryTask2();
 			doors.get(27).setOpen(true);
-			killNpc(getNpcs(833868)); // 岩石堆 / Rock Pile.
+			killNpcs(getNpcs(833868)); // 岩石堆 / Rock Pile.
 			if (canStartBattleFromDoor()) {
 				startMainInstanceTimer();
 			}
@@ -362,16 +362,6 @@ public class SecretMunitionsFactoryInstance extends TimedScoreInstance<SecretMun
 		isInstanceDestroyed = true;
 		instanceReward.clear();
 		doors.clear();
-	}
-
-
-	protected void killNpc(List<Npc> npcs) {
-		if (npcs == null) {
-			return;
-		}
-		for (Npc npc : npcs) {
-			npc.getController().die();
-		}
 	}
 
 	/**

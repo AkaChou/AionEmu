@@ -268,6 +268,20 @@ public class GeneralInstanceHandler implements InstanceHandler {
 	}
 
 	/**
+	 * 让指定 NPC 集合直接死亡；{@code null} 集合忽略。
+	 * Kill every NPC in the given collection; a {@code null} collection is ignored.
+	 * @param npcs NPC 列表 / NPC list
+	 */
+	protected void killNpcs(List<Npc> npcs) {
+		if (npcs == null) {
+			return;
+		}
+		for (Npc npc : npcs) {
+			npc.getController().die();
+		}
+	}
+
+	/**
 	 * 延迟刷出 NPC。
 	 * Spawn an NPC after a delay.
 	 * @param npcId NPC 模板 ID / NPC template id

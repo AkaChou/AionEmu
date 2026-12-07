@@ -319,7 +319,7 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 									 */
 									@Override
 									public void run() {
-										killNpc(getNpcs(731580));
+										killNpcs(getNpcs(731580));
 										Npc Masionel = getNpc(209698);
 										// 分遣队爆破手已打开通往下一区域的道路。 / Detachment Demolisher has opened the path to the next area.
 										sendMsgByRace(1402689, Race.PC_ALL, 0);
@@ -402,7 +402,7 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 									 */
 									@Override
 									public void run() {
-										killNpc(getNpcs(731580));
+										killNpcs(getNpcs(731580));
 										Npc Parsia = getNpc(209763);
 										// 分遣队爆破手已打开通往下一区域的道路。 / Detachment Demolisher has opened the path to the next area.
 										sendMsgByRace(1402689, Race.PC_ALL, 0);
@@ -539,7 +539,7 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 								 */
 								@Override
 								public void run() {
-									killNpc(getNpcs(700546));
+									killNpcs(getNpcs(700546));
 									Npc Masionel = getNpc(209712);
 									// 分遣队继续推进。 / The detachment continues to advance.
 									sendMsgByRace(1403000, Race.PC_ALL, 0);
@@ -617,7 +617,7 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 								 */
 								@Override
 								public void run() {
-									killNpc(getNpcs(700546));
+									killNpcs(getNpcs(700546));
 									Npc Parsia = getNpc(209777);
 									// 分遣队继续推进。 / The detachment continues to advance.
 									sendMsgByRace(1403000, Race.PC_ALL, 0);
@@ -1014,7 +1014,7 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 								 */
 								@Override
 								public void run() {
-									killNpc(getNpcs(700545));
+									killNpcs(getNpcs(700545));
 									Npc Masionel = getNpc(209720);
 									spawnEternalAltarOfTormentEntrance();
 									// 主神的风暴加农已轰开黑暗封印。 / The Empyrean Lord's Stormcannon has blown open the Seal of Darkness.
@@ -1056,7 +1056,7 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 								 */
 								@Override
 								public void run() {
-									killNpc(getNpcs(700545));
+									killNpcs(getNpcs(700545));
 									Npc Parsia = getNpc(209785);
 									spawnEternalAltarOfTormentEntrance();
 									// 主神的风暴加农已轰开黑暗封印。 / The Empyrean Lord's Stormcannon has blown open the Seal of Darkness.
@@ -1098,9 +1098,9 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 						beritra1.getEffectController().removeEffect(21611); //Wall Of Blades.
 					} else if (drakenspireProtector == 6) {
 						deleteNpc(236244); //Beritra.
-						killNpc(getNpcs(702695));
-						killNpc(getNpcs(702697));
-						killNpc(getNpcs(702699));
+						killNpcs(getNpcs(702695));
+						killNpcs(getNpcs(702697));
+						killNpcs(getNpcs(702699));
 						beritra1.getEffectController().removeEffect(21612); //Everlasting Life.
 						spawn(236247, 127.77517f, 508.3428f, 1749.8322f, (byte) 8); //Beritra [Dragon Form]
 						instance.doOnAllPlayers(member -> {
@@ -1117,9 +1117,9 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 						beritra2.getEffectController().removeEffect(21611); //Wall Of Blades.
 					} else if (drakenspireProtector == 6) {
 						deleteNpc(236245); //Enraged Beritra.
-						killNpc(getNpcs(702695));
-						killNpc(getNpcs(702697));
-						killNpc(getNpcs(702699));
+						killNpcs(getNpcs(702695));
+						killNpcs(getNpcs(702697));
+						killNpcs(getNpcs(702699));
 						beritra2.getEffectController().removeEffect(21612); //Everlasting Life.
 						spawn(236247, 127.77517f, 508.3428f, 1749.8322f, (byte) 8); //Beritra [Dragon Form]
 						instance.doOnAllPlayers(member -> {
@@ -1136,9 +1136,9 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 						beritra3.getEffectController().removeEffect(21611); //Wall Of Blades.
 					} else if (drakenspireProtector == 6) {
 						deleteNpc(236246); //Crazed Beritra.
-						killNpc(getNpcs(702695));
-						killNpc(getNpcs(702697));
-						killNpc(getNpcs(702699));
+						killNpcs(getNpcs(702695));
+						killNpcs(getNpcs(702697));
+						killNpcs(getNpcs(702699));
 						beritra3.getEffectController().removeEffect(21612); //Everlasting Life.
 						spawn(236247, 127.77517f, 508.3428f, 1749.8322f, (byte) 8); //Beritra [Dragon Form]
 						instance.doOnAllPlayers(member -> {
@@ -1466,22 +1466,6 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 	protected Npc getNpc(int npcId) {
 		if (!isInstanceDestroyed) {
 			return instance.getNpc(npcId);
-		}
-		return null;
-	}
-
-	protected void killNpc(List<Npc> npcs) {
-		if (npcs == null) {
-			return;
-		}
-        for (Npc npc: npcs) {
-            npc.getController().die();
-        }
-    }
-
-	protected List<Npc> getNpcs(int npcId) {
-		if (!isInstanceDestroyed) {
-			return instance.getNpcs(npcId);
 		}
 		return null;
 	}

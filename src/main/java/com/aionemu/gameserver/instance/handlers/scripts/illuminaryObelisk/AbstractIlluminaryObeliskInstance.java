@@ -290,7 +290,7 @@ public abstract class AbstractIlluminaryObeliskInstance extends GeneralInstanceH
 					deleteNpc(chargeNpcId);
 				}
 				for (int mobId = variant().mobWaveBase(); mobId < variant().mobWaveBase() + 15; mobId++) {
-					killNpc(getNpcs(mobId));
+					killNpcs(getNpcs(mobId));
 				}
 				sendMsgByRace(area.generatorDestroyedMessageId(), Race.PC_ALL, 0);
 				SpawnPoint respawn = area.generatorRespawn();
@@ -468,12 +468,6 @@ public abstract class AbstractIlluminaryObeliskInstance extends GeneralInstanceH
 			if (task != null) {
 				task.cancel(true);
 			}
-		}
-	}
-
-	private void killNpc(List<Npc> npcs) {
-		for (Npc npc : npcs) {
-			npc.getController().die();
 		}
 	}
 

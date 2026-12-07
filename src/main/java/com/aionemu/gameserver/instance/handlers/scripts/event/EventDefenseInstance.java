@@ -161,7 +161,7 @@ abstract class EventDefenseInstance extends TimedScoreInstance<IDEventDefReward>
 				break;
 			case 836149: //IDEvent_Def_In_Door.
 				if (player.getInventory().decreaseByItemId(PRISON_KEY_ITEM_ID, 1)) {
-					killNpc(getNpcs(836149));
+					killNpcs(getNpcs(836149));
 				} else {
 					// 需要钥匙才能开门。 / A key is required to open the door.
 					PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1404524));
@@ -520,34 +520,6 @@ abstract class EventDefenseInstance extends TimedScoreInstance<IDEventDefReward>
 		doors.clear();
 	}
 
-
-	/**
-	 * 处理 killNpc。
-	 * Handle killNpc.
-	 *
-	 * @param npcs NPC 列表 / NPC list
-	 */
-
-	protected void killNpc(List<Npc> npcs) {
-		for (Npc npc : npcs) {
-			npc.getController().die();
-		}
-	}
-
-	/**
-	 * 返回指定 ID 的 NPC 列表。
-	 * Return the NPC list for the given id.
-	 *
-	 * @param npcId NPC ID / NPC id
-	 * @return NPC 列表 / NPC list
-	 */
-
-	protected List<Npc> getNpcs(int npcId) {
-		if (!isInstanceDestroyed) {
-			return instance.getNpcs(npcId);
-		}
-		return null;
-	}
 
 	/**
 	 * 玩家从该副本登出时处理。

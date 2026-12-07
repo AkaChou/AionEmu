@@ -104,7 +104,8 @@ public class Opportunity_FissureOfOblivionInstance extends AbstractFissureOfObli
 		}
 	}
 
-	protected void killNpc(List<Npc> npcs) {
+	@Override
+	protected void killNpcs(List<Npc> npcs) {
 		if (npcs == null) return;
 		for (Npc npc : npcs) {
 			if (npc != null && !npc.getLifeStats().isAlreadyDead()) {

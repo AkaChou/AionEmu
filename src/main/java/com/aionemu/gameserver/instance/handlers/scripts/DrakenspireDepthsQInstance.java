@@ -329,7 +329,7 @@ public class DrakenspireDepthsQInstance extends GeneralInstanceHandler {
 									 */
 									@Override
 									public void run() {
-									killNpc(getNpcs(731580));
+									killNpcs(getNpcs(731580));
 									Npc Masionel = getNpc(209863);
 									// 分遣队爆破手已打开通往下一区域的道路。 / Detachment Demolisher has opened the path to the next area.
 									sendMsgByRace(1402689, Race.ELYOS, 0);
@@ -376,7 +376,7 @@ public class DrakenspireDepthsQInstance extends GeneralInstanceHandler {
 									 */
 									@Override
 									public void run() {
-									killNpc(getNpcs(731580));
+									killNpcs(getNpcs(731580));
 									Npc Parsia = getNpc(209883);
 									// 分遣队爆破手已打开通往下一区域的道路。 / Detachment Demolisher has opened the path to the next area.
 									sendMsgByRace(1402689, Race.ASMODIANS, 0);
@@ -509,7 +509,7 @@ public class DrakenspireDepthsQInstance extends GeneralInstanceHandler {
 								 */
 								@Override
 								public void run() {
-									killNpc(getNpcs(700546));
+									killNpcs(getNpcs(700546));
 									// 分遣队继续推进。 / The detachment continues to advance.
 									sendMsgByRace(1403000, Race.ELYOS, 0);
 									// 在魂消迷宫滑翔以使用风道。 / Glide at the Soulfade Labyrinth to use the wind road.
@@ -580,7 +580,7 @@ public class DrakenspireDepthsQInstance extends GeneralInstanceHandler {
 								 */
 								@Override
 								public void run() {
-									killNpc(getNpcs(700546));
+									killNpcs(getNpcs(700546));
 									// 分遣队继续推进。 / The detachment continues to advance.
 									sendMsgByRace(1403000, Race.ASMODIANS, 0);
 									// 在魂消迷宫滑翔以使用风道。 / Glide at the Soulfade Labyrinth to use the wind road.
@@ -987,7 +987,7 @@ public class DrakenspireDepthsQInstance extends GeneralInstanceHandler {
 								@Override
 								public void run() {
 									spawnAgonyWell();
-									killNpc(getNpcs(700545));
+									killNpcs(getNpcs(700545));
 									Npc Masionel = getNpc(209720);
 									// 主神的风暴加农已轰开黑暗封印。 / The Empyrean Lord's Stormcannon has blown open the Seal of Darkness.
 									sendMsgByRace(1402711, Race.PC_ALL, 0);
@@ -1035,7 +1035,7 @@ public class DrakenspireDepthsQInstance extends GeneralInstanceHandler {
 								@Override
 								public void run() {
 									spawnAgonyWell();
-									killNpc(getNpcs(700545));
+									killNpcs(getNpcs(700545));
 									Npc Parsia = getNpc(209785);
 									// 主神的风暴加农已轰开黑暗封印。 / The Empyrean Lord's Stormcannon has blown open the Seal of Darkness.
 									sendMsgByRace(1402711, Race.PC_ALL, 0);
@@ -1068,9 +1068,9 @@ public class DrakenspireDepthsQInstance extends GeneralInstanceHandler {
 			    instance.doOnAllPlayers(member -> {
 					if (member.isOnline()) {
 						startDrakenspireTimer();
-						killNpc(getNpcs(702695));
-						killNpc(getNpcs(702697));
-						killNpc(getNpcs(702699));
+						killNpcs(getNpcs(702695));
+						killNpcs(getNpcs(702697));
+						killNpcs(getNpcs(702699));
 						PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 420)); //7 Minutes.
 					}
 			    });
@@ -1443,22 +1443,6 @@ public class DrakenspireDepthsQInstance extends GeneralInstanceHandler {
 	protected Npc getNpc(int npcId) {
 		if (!isInstanceDestroyed) {
 			return instance.getNpc(npcId);
-		}
-		return null;
-	}
-
-	protected void killNpc(List<Npc> npcs) {
-		if (npcs == null) {
-			return;
-		}
-        for (Npc npc: npcs) {
-            npc.getController().die();
-        }
-    }
-
-	protected List<Npc> getNpcs(int npcId) {
-		if (!isInstanceDestroyed) {
-			return instance.getNpcs(npcId);
 		}
 		return null;
 	}

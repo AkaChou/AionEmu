@@ -82,8 +82,8 @@ class DrakenspireDepthsQOrissanSceneTest {
 
 		assertEquals(2, occurrences(scene, "}, 10000);"),
 			"both races must close the scene after the demolisher exists");
-		int elyosDoor = scene.indexOf("killNpc(getNpcs(700546));");
-		int asmodianDoor = scene.indexOf("killNpc(getNpcs(700546));", elyosDoor + 1);
+		int elyosDoor = scene.indexOf("killNpcs(getNpcs(700546));");
+		int asmodianDoor = scene.indexOf("killNpcs(getNpcs(700546));", elyosDoor + 1);
 		assertTrue(scene.substring(elyosDoor, scene.indexOf("1501311", elyosDoor)).contains("getNpc(209711)"),
 			"ELYOS closing gossip must resolve the spawned demolisher");
 		assertTrue(scene.substring(asmodianDoor, scene.indexOf("1501311", asmodianDoor)).contains("getNpc(209776)"),

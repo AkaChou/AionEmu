@@ -711,16 +711,8 @@ public abstract class AbstractFissureOfOblivionInstance extends TimedScoreInstan
 	 * @param controllerId 控制器模板 ID / controller template id
 	 */
 	protected void clearRoomController(int controllerId) {
-		killNpc(getNpcs(controllerId));
+		killNpcs(getNpcs(controllerId));
 	}
-
-	/**
-	 * 击杀列表中的 NPC；各地图保留自己的空值与死亡判定。
-	 * Kill the listed NPCs; each map keeps its own null and death checks.
-	 *
-	 * @param npcs NPC 列表 / NPC list
-	 */
-	protected abstract void killNpc(List<Npc> npcs);
 
 	/**
 	 * 按等级随机刷出空间裂隙怪物。

@@ -27,29 +27,37 @@ class DrakenspireDepthsInstanceTeardownGuardTest {
 
 	@Test
 	void questInstanceSuppressesSpawnsAndNullNpcListsAfterTeardown() {
-		DrakenspireDepthsQInstance handler = new DrakenspireDepthsQInstance() {
+		var handler = new DrakenspireDepthsQInstance() {
 			{
 				isInstanceDestroyed = true;
+			}
+
+			void killNullNpcList() {
+				killNpcs(null);
 			}
 		};
 
 		assertNull(handler.spawn(237219, 632.9971f, 788.14307f, 1596.5493f, (byte) 28),
 			"the quest instance must not reach the world after teardown");
-		assertDoesNotThrow(() -> handler.killNpc(null),
+		assertDoesNotThrow(handler::killNullNpcList,
 			"the null list returned after teardown must not be iterated");
 	}
 
 	@Test
 	void storyInstanceSuppressesSpawnsAndNullNpcListsAfterTeardown() {
-		DrakenspireDepthsInstance handler = new DrakenspireDepthsInstance() {
+		var handler = new DrakenspireDepthsInstance() {
 			{
 				isInstanceDestroyed = true;
+			}
+
+			void killNullNpcList() {
+				killNpcs(null);
 			}
 		};
 
 		assertNull(handler.spawn(209679, 353.3932f, 185.61818f, 1684.2164f, (byte) 1),
 			"the story instance must not reach the world after teardown");
-		assertDoesNotThrow(() -> handler.killNpc(null),
+		assertDoesNotThrow(handler::killNullNpcList,
 			"the null list returned after teardown must not be iterated");
 	}
 

@@ -125,9 +125,9 @@ public class DragonLordRefugeInstance extends GeneralInstanceHandler
 			break;
 		    case 219359: //Calindi Flamelord.
 			    despawnNpc(npc);
-				killNpc(getNpcs(730695)); //Surkana.
-				killNpc(getNpcs(283130)); //Blaze Engraving.
-				killNpc(getNpcs(283132)); //Blaze Engraving.
+				killNpcs(getNpcs(730695)); //Surkana.
+				killNpcs(getNpcs(283130)); //Blaze Engraving.
+				killNpcs(getNpcs(283132)); //Blaze Engraving.
 				if (getNpcs(219359).isEmpty()) { //Calindi Flamelord.
 				    spawnTiamatTrueForm();
 			    } if (player != null) {
@@ -425,10 +425,10 @@ public class DragonLordRefugeInstance extends GeneralInstanceHandler
 					}
 			    }
 				spawnTiamatHugeTreasureCrate();
-			    killNpc(getNpcs(701502)); //Siel's Relic.
+			    killNpcs(getNpcs(701502)); //Siel's Relic.
 				despawnNpc(getNpc(219489)); //God Kaisinel Tired.
 				despawnNpc(getNpc(219492)); //God Marchutan Tired.
-			    killNpc(getNpcs(730694)); //Tiamat Aetheric Field.
+			    killNpcs(getNpcs(730694)); //Tiamat Aetheric Field.
 			    spawn(800430, 500.61713f, 507.2179f, 417.40436f, (byte) 0); //Kahrun (Reian Leader).
 			    spawn(800464, 546.452f, 516.3783f, 417.40436f, (byte) 111);  //Reian Sorcerer.
 			    spawn(800465, 546.79755f, 512.78314f, 417.40436f, (byte) 10); //Reian Sorcerer.
@@ -689,33 +689,6 @@ public class DragonLordRefugeInstance extends GeneralInstanceHandler
 		}
 		return null;
 	}
-	/**
-	 * 返回 npcs。
-	 * Return the npcs.
-	 * @param npcId NPC / NPC
-	 * @return 结果 / result
-	 */
-
-	protected List<Npc> getNpcs(int npcId) {
-		if (!isInstanceDestroyed) {
-			return instance.getNpcs(npcId);
-		}
-		return null;
-	}
-	/**
-	 * 处理 killNpc。
-	 * Handle killNpc.
-	 * @param npcs NPC 列表 / npcs
-	 */
-
-	protected void killNpc(List<Npc> npcs) {
-        for (Npc npc: npcs) {
-            npc.getController().die();
-        }
-    }
-
-
-
 	private void sendMovie(Player player, int movie) {
 		if (player == null) {
 			return;

@@ -882,7 +882,7 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 			deleteNpc(806702);
 			deleteNpc(806703);
 			stopInstance(member);
-			killNpc(getNpcs(731804));
+			killNpcs(getNpcs(731804));
 		});
 	}
 
@@ -963,12 +963,6 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 		movies.clear();
 		doors.clear();
 	}
-
-	protected void killNpc(List<Npc> npcs) {
-        for (Npc npc: npcs) {
-            npc.getController().die();
-        }
-    }
 
 	private void sendMovie(Player player) {
 		if (player == null) {
