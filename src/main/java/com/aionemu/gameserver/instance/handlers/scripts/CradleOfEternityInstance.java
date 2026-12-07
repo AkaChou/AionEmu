@@ -34,8 +34,6 @@ public class CradleOfEternityInstance extends GeneralInstanceHandler
 {
 	/** 刷怪种族 / spawn race */
 	private Race spawnRace;
-	/** 开始时间 / start time */
-	private long startTime;
 		/** covetous fallen / covetous fallen */
 		private int covetousFallen;
 		/** 副本计时器 / instance timer */
@@ -123,7 +121,6 @@ public class CradleOfEternityInstance extends GeneralInstanceHandler
 	public void onEnterInstance(Player player) {
 		super.onInstanceCreate(instance);
 		if (instanceTimer == null) {
-			startTime = System.currentTimeMillis();
 		    instanceTimer = ThreadPoolManager.getInstance().schedule(() -> {
 				deleteNpc(834123);
 				// 敌人来了。全部消灭。 / The enemies are coming. Kill them all.
@@ -143,15 +140,13 @@ public class CradleOfEternityInstance extends GeneralInstanceHandler
 	 */
 	@Override
 	public void onDie(Npc npc) {
-		Player player = npc.getAggroList().getMostPlayerDamage();
 		switch (npc.getObjectTemplate().getTemplateId()) {
 			case 220470: //Covetous Fallen Guardian.
 			case 220471: //Covetous Fallen Guardian.
 			case 220472: //Covetous Fallen Guardian.
 			case 220594: //Covetous Fallen Guardian.
 			    covetousFallen++;
-			    if (covetousFallen == 3) {
-				} else if (covetousFallen == 5) {
+			    if (covetousFallen == 5) {
 				    // 你已击杀残酷守护者。 / Youve killed the Cruel Protector.
 					// 仍有进阶单位魔法士兵需要帮助。 / There are still Advance unit Magical Soldiers who need help.
 				    sendMsgByRace(1403542, Race.PC_ALL, 0);

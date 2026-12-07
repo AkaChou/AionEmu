@@ -18,7 +18,6 @@ import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 import com.aionemu.gameserver.world.zone.ZoneInstance;
 import com.aionemu.gameserver.world.zone.ZoneName;
 
@@ -35,10 +34,6 @@ import java.util.concurrent.Future;
 @InstanceID(400030000)
 public class TransidiumAnnexInstance extends GeneralInstanceHandler
 {
-    /** 开始时间 / start time */
-    private long startTime;
-	/** 刷怪种族 / spawn race */
-	private Race spawnRace;
 		/** hangar barricade / hangar barricade */
 		private int hangarBarricade;
 		/** 副本计时器 / instance timer */
@@ -57,21 +52,20 @@ public class TransidiumAnnexInstance extends GeneralInstanceHandler
 		Set<DropItem> dropItems = DropRegistrationService.getInstance().getCurrentDropMap().get(npc.getObjectId());
 		int npcId = npc.getNpcId();
 		int index = dropItems.size() + 1;
-		switch (npcId) {
-			case 277224: //Ahserion.
-				for (Player player: instance.getPlayersInside()) {
-				    if (player.isOnline()) {
-					    dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053789, 1)); //大型烙印之石支援包。 / Major Stigma Support Bundle.
-					} switch (Rnd.get(1, 2)) {
-				        case 1:
-				            dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053117, 1)); //Ahserion's Glory Reward Box.
-				        break;
-					    case 2:
-				            dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188056852, 1)); //Ahserion's Equipment Box.
-				        break;
-					}
-				}
-			break;
+		if (npcId != 277224) { //Ahserion.
+			return;
+		}
+		for (Player player: instance.getPlayersInside()) {
+		    if (player.isOnline()) {
+			    dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053789, 1)); //大型烙印之石支援包。 / Major Stigma Support Bundle.
+			} switch (Rnd.get(1, 2)) {
+		        case 1:
+		            dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053117, 1)); //Ahserion's Glory Reward Box.
+		        break;
+			    case 2:
+		            dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188056852, 1)); //Ahserion's Equipment Box.
+		        break;
+			}
 		}
 	}
 
@@ -99,7 +93,6 @@ public class TransidiumAnnexInstance extends GeneralInstanceHandler
 	public void onEnterInstance(final Player player) {
 		super.onInstanceCreate(instance);
 		if (instanceTimer == null) {
-			startTime = System.currentTimeMillis();
 			// 正在加载进阶走廊护盾……请稍候。 / Loading the Advance Corridor Shield... Please wait.
 			sendMsgByRace(1402252, Race.PC_ALL, 10000);
 			// 进阶走廊护盾已激活。 / The Advance Corridor Shield has been activated.
@@ -328,16 +321,16 @@ public class TransidiumAnnexInstance extends GeneralInstanceHandler
 			break;
 			case 277224: //Ahserion.
 				// 成功逃脱消息（注释掉的调试输出）。 / sendMsg("[SUCCES]: You have finished <Transidium Annex>");
-				final int Pasha = spawnRace == Race.ASMODIANS ? 804750 : 804749;
-				spawn(Pasha, 499.92294f, 512.67365f, 675.0881f, (byte) 0);
+				// spawnRace 从未赋值，实际始终使用天族 NPC。
+				// spawnRace was never assigned, so the Elyos NPC was always used.
+				spawn(804749, 499.92294f, 512.67365f, 675.0881f, (byte) 0);
             break;
 		}
 	}
 
 	private void sendQuestionWindow() {
-		instance.doOnAllPlayers(member -> {
-			PacketSendUtility.sendPacket(member, new SM_QUESTION_WINDOW(SM_QUESTION_WINDOW.STR_MSG_SVS_DIRECT_PORTAL_OPEN_NOTICE, 0, 0));
-		});
+		instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member,
+			new SM_QUESTION_WINDOW(SM_QUESTION_WINDOW.STR_MSG_SVS_DIRECT_PORTAL_OPEN_NOTICE, 0, 0)));
 	}
 	/**
 	 * 打开指定门。

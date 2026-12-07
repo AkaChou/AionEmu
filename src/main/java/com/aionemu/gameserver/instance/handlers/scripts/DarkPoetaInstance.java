@@ -41,10 +41,6 @@ import java.util.concurrent.Future;
 public class DarkPoetaInstance extends TimedScoreInstance<DarkPoetaReward> {
 	//** NPC 4.9 / NPC 4.9 *//
 	/**
-	 * 刷怪种族 / spawn race
-	 */
-	private Race spawnRace;
-	/**
 	 * 开始时间 / start time
 	 */
 	private long startTime;
@@ -473,7 +469,7 @@ public class DarkPoetaInstance extends TimedScoreInstance<DarkPoetaReward> {
 					 */
 					@Override
 					public void run() {
-						instance.doOnAllPlayers(member -> stopInstance(member));
+						instance.doOnAllPlayers(_ -> stopInstance());
 					}
 				}, 5000);
 				break;
@@ -495,7 +491,7 @@ public class DarkPoetaInstance extends TimedScoreInstance<DarkPoetaReward> {
 	}
 
 	private int checkRank(int totalPoints) {
-		int rank = 0;
+		int rank;
 		if (totalPoints >= 19643) { //Rank S.
 			// 仅可在限定时间内与塔哈巴塔炎主交战。 / You may only battle Tahabata Pyrelord within the given time limit.
 			sendMsgByRace(1400257, Race.PC_ALL, 3000);
@@ -541,7 +537,7 @@ public class DarkPoetaInstance extends TimedScoreInstance<DarkPoetaReward> {
 			 */
 			@Override
 			public void run() {
-				instance.doOnAllPlayers(member -> stopInstance(member));
+				instance.doOnAllPlayers(_ -> stopInstance());
 			}
 		}, 14400000));
 	}
@@ -577,14 +573,12 @@ public class DarkPoetaInstance extends TimedScoreInstance<DarkPoetaReward> {
 	@Override
 	public void onEnterInstance(final Player player) {
 		startPreparationTimer(PREPARATION_DELAY_MS, this::startMainInstanceTimer);
-		final int npc1 = spawnRace == Race.ASMODIANS ? 805732 : 805728;
-		final int npc2 = spawnRace == Race.ASMODIANS ? 805733 : 805729;
-		final int npc3 = spawnRace == Race.ASMODIANS ? 805734 : 805730;
-		final int npc4 = spawnRace == Race.ASMODIANS ? 805735 : 805731;
-		spawn(npc1, 837.0000f, 578.00000f, 118.7500f, (byte) 84);
-		spawn(npc2, 650.4983f, 139.6467f, 102.64614f, (byte) 36);
-		spawn(npc3, 584.8461f, 162.49805f, 104.1250f, (byte) 21);
-		spawn(npc4, 583.2826f, 230.01761f, 106.8750f, (byte) 5);
+		// spawnRace 从未赋值，实际始终使用天族 NPC。
+		// spawnRace was never assigned, so the Elyos NPCs were always used.
+		spawn(805728, 837.0000f, 578.00000f, 118.7500f, (byte) 84);
+		spawn(805729, 650.4983f, 139.6467f, 102.64614f, (byte) 36);
+		spawn(805730, 584.8461f, 162.49805f, 104.1250f, (byte) 21);
+		spawn(805731, 583.2826f, 230.01761f, 106.8750f, (byte) 5);
 	}
 
 
@@ -598,11 +592,8 @@ public class DarkPoetaInstance extends TimedScoreInstance<DarkPoetaReward> {
 	/**
 	 * 停止副本并结算。
 	 * Stop the instance and settle.
-	 *
-	 * @param player 玩家 / player
 	 */
-
-	protected void stopInstance(Player player) {
+	private void stopInstance() {
 		cancelScheduledTasks(darkPoetaTask);
 		instanceReward.setRank(6);
 		instanceReward.setRank(checkRank(instanceReward.getPoints()));
