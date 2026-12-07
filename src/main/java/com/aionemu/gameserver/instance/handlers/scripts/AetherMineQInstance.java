@@ -4,12 +4,9 @@ import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.gameobjects.Npc;
-import com.aionemu.gameserver.model.gameobjects.VisibleObject;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
 import com.aionemu.gameserver.spawnengine.SpawnEngine;
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 /**
  * 奥德矿脉任务副本事件处理器。
@@ -22,8 +19,6 @@ public class AetherMineQInstance extends GeneralInstanceHandler
 {
 	/** 刷怪种族 / spawn race */
 	private Race spawnRace;
-		/** 对象 / objects */
-		private final Map<Integer, VisibleObject> objects = new LinkedHashMap<>();
 
 	/**
 	 * 玩家进入副本时处理。
@@ -94,11 +89,11 @@ public class AetherMineQInstance extends GeneralInstanceHandler
 	private void spawnIDLF6_Q_Advance_Teleporter_Q10529A() {
 		SpawnTemplate advanceTeleporter1 = SpawnEngine.addNewSingleTimeSpawn(301690000, 703317, 163.97794f, 150.90314f, 231.73216f, (byte) 0);
 		advanceTeleporter1.setEntityId(39);
-		objects.put(703317, SpawnEngine.spawnObject(advanceTeleporter1, instanceId));
+		SpawnEngine.spawnObject(advanceTeleporter1, instanceId);
 	}
 	private void spawnIDLF6_Q_Advance_Teleporter_Q20529A() {
 		SpawnTemplate advanceTeleporter2 = SpawnEngine.addNewSingleTimeSpawn(301690000, 703325, 163.97794f, 150.90314f, 231.73216f, (byte) 0);
 		advanceTeleporter2.setEntityId(39);
-		objects.put(703325, SpawnEngine.spawnObject(advanceTeleporter2, instanceId));
+		SpawnEngine.spawnObject(advanceTeleporter2, instanceId);
 	}
 }

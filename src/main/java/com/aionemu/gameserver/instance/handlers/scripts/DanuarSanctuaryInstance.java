@@ -8,7 +8,6 @@ import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.StaticDoor;
-import com.aionemu.gameserver.model.gameobjects.VisibleObject;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.items.storage.Storage;
 import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
@@ -18,8 +17,6 @@ import com.aionemu.gameserver.services.item.ItemService;
 import com.aionemu.gameserver.spawnengine.SpawnEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import java.util.LinkedHashMap;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -40,8 +37,6 @@ public class DanuarSanctuaryInstance extends GeneralInstanceHandler
 	private Map<Integer, StaticDoor> doors;
 	/** 已播放动画集合 / played-movie set */
 	private final List<Integer> movies = new ArrayList<>();
-		/** 对象 / objects */
-		private final Map<Integer, VisibleObject> objects = new LinkedHashMap<>();
 
 	/**
 	 * 副本创建时初始化逻辑。
@@ -298,7 +293,7 @@ public class DanuarSanctuaryInstance extends GeneralInstanceHandler
 	private void spawnInfernalBoulder() {
 		SpawnTemplate sturdyInfernalBoulder = SpawnEngine.addNewSingleTimeSpawn(301380000, 233187, 906.1991f, 859.88177f, 278.64731f, (byte) 37);
 		sturdyInfernalBoulder.setEntityId(1699);
-		objects.put(233187, SpawnEngine.spawnObject(sturdyInfernalBoulder, instanceId));
+		SpawnEngine.spawnObject(sturdyInfernalBoulder, instanceId);
 	}
 	/**
 	 * 移除相关物品。

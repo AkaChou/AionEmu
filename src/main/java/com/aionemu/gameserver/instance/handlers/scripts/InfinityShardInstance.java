@@ -7,15 +7,11 @@ import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
-import com.aionemu.gameserver.model.gameobjects.VisibleObject;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.spawnengine.SpawnEngine;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import java.util.LinkedHashMap;
-import java.util.Map;
-
 import java.util.Set;
 
 /**
@@ -29,8 +25,6 @@ public class InfinityShardInstance extends GeneralInstanceHandler
 {
 		/** ide forcefield generator / ide forcefield generator */
 		private int ideForcefieldGenerator;
-		/** 对象 / objects */
-		private final Map<Integer, VisibleObject> objects = new LinkedHashMap<>();
 
 	/**
 	 * NPC 掉落表注册时处理。
@@ -83,7 +77,7 @@ public class InfinityShardInstance extends GeneralInstanceHandler
 		super.onInstanceCreate(instance);
 		SpawnTemplate protectiveShield = SpawnEngine.addNewSingleTimeSpawn(300800000, 284437, 129.26147f, 137.86557f, 110.50481f, (byte) 0);
 		protectiveShield.setEntityId(27);
-		objects.put(284437, SpawnEngine.spawnObject(protectiveShield, instanceId)); //Protective Shield.
+		SpawnEngine.spawnObject(protectiveShield, instanceId); //Protective Shield.
 	}
 
 	/**

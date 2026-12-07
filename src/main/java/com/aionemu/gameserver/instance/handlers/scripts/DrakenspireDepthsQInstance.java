@@ -29,7 +29,6 @@ import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -58,8 +57,6 @@ public class DrakenspireDepthsQInstance extends GeneralInstanceHandler {
 	private static final int EXHAUSTED_ORISSAN_NPC_ID = 237231;
 	/** 已播放动画集合 / played-movie set */
 	private final List<Integer> movies = new ArrayList<>();
-		/** 对象 / objects */
-		private final Map<Integer, VisibleObject> objects = new LinkedHashMap<>();
 
 	/**
 	 * 副本创建时初始化逻辑。
@@ -74,11 +71,11 @@ public class DrakenspireDepthsQInstance extends GeneralInstanceHandler {
 		//** 破壁双生首领 / Breakwall Twin's Boss *//
 		SpawnTemplate IDsealFire1st = SpawnEngine.addNewSingleTimeSpawn(301520000, 702695, 558.32593f, 152.40855f, 1683.0303f, (byte) 0);
 		IDsealFire1st.setEntityId(408);
-		objects.put(702695, SpawnEngine.spawnObject(IDsealFire1st, instanceId));
+		SpawnEngine.spawnObject(IDsealFire1st, instanceId);
 		//** 破壁双生首领 / Breakwall Twin's Boss *//
 		SpawnTemplate IDsealFire2st = SpawnEngine.addNewSingleTimeSpawn(301520000, 702696, 558.32593f, 212.02460f, 1683.0303f, (byte) 0);
 		IDsealFire2st.setEntityId(409);
-		objects.put(702696, SpawnEngine.spawnObject(IDsealFire2st, instanceId));
+		SpawnEngine.spawnObject(IDsealFire2st, instanceId);
 	}
 	/**
 	 * NPC 掉落表注册时处理。
@@ -1295,7 +1292,7 @@ public class DrakenspireDepthsQInstance extends GeneralInstanceHandler {
 		}
 		SpawnTemplate EnvSkyBoxObject = SpawnEngine.addNewSingleTimeSpawn(301520000, 805377, 635.69067f, 959.46039f, 1615.0714f, (byte) 0);
 		EnvSkyBoxObject.setEntityId(50);
-		objects.put(805377, SpawnEngine.spawnObject(EnvSkyBoxObject, instanceId));
+		SpawnEngine.spawnObject(EnvSkyBoxObject, instanceId);
     }
 
 	private void spawnWaveDoor() {
@@ -1304,7 +1301,7 @@ public class DrakenspireDepthsQInstance extends GeneralInstanceHandler {
 		}
 	    SpawnTemplate AionFXPostGlow = SpawnEngine.addNewSingleTimeSpawn(301520000, 731581, 635.3889f, 784.05261f, 1596.7184f, (byte) 0);
 		AionFXPostGlow.setEntityId(548);
-		objects.put(731581, SpawnEngine.spawnObject(AionFXPostGlow, instanceId));
+		SpawnEngine.spawnObject(AionFXPostGlow, instanceId);
 	}
 
 	private void moveToSealForward(final Npc npc, float x, float y, float z, boolean despawn) {

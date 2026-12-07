@@ -9,7 +9,6 @@ import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.StaticDoor;
-import com.aionemu.gameserver.model.gameobjects.VisibleObject;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
@@ -20,8 +19,6 @@ import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 import com.aionemu.gameserver.world.zone.ZoneInstance;
 import com.aionemu.gameserver.world.zone.ZoneName;
-import java.util.LinkedHashMap;
-
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Future;
@@ -45,8 +42,6 @@ public class CradleOfEternityInstance extends GeneralInstanceHandler
 		private Future<?> instanceTimer;
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
-		/** 对象 / objects */
-		private final Map<Integer, VisibleObject> objects = new LinkedHashMap<>();
 
 	/**
 	 * NPC 掉落表注册时处理。
@@ -113,10 +108,10 @@ public class CradleOfEternityInstance extends GeneralInstanceHandler
 		doors = instance.getDoors();
 		SpawnTemplate IDEternity02Shield1 = SpawnEngine.addNewSingleTimeSpawn(301550000, 834123, 1462.8610f, 774.33978f, 1035.3840f, (byte) 0);
 		IDEternity02Shield1.setEntityId(725);
-		objects.put(834123, SpawnEngine.spawnObject(IDEternity02Shield1, instanceId));
+		SpawnEngine.spawnObject(IDEternity02Shield1, instanceId);
 		SpawnTemplate IDEternity02Shield2 = SpawnEngine.addNewSingleTimeSpawn(301550000, 703026, 307.59805f, 1471.2153f, 919.05554f, (byte) 0);
 		IDEternity02Shield2.setEntityId(272);
-		objects.put(703026, SpawnEngine.spawnObject(IDEternity02Shield2, instanceId));
+		SpawnEngine.spawnObject(IDEternity02Shield2, instanceId);
 	}
 
 	/**

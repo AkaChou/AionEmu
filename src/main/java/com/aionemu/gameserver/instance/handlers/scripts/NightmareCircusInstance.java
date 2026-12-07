@@ -12,7 +12,6 @@ import com.aionemu.gameserver.model.EmotionType;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
-import com.aionemu.gameserver.model.gameobjects.VisibleObject;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_EMOTION;
@@ -27,9 +26,6 @@ import com.aionemu.gameserver.spawnengine.SpawnEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,10 +48,6 @@ public class NightmareCircusInstance extends GeneralInstanceHandler {
 	 * 已播放动画集合 / played-movie set
 	 */
 	private final List<Integer> movies = new ArrayList<>();
-	/**
-	 * 对象 / objects
-	 */
-	private final Map<Integer, VisibleObject> objects = new LinkedHashMap<>();
 
 	/**
 	 * 副本创建时初始化逻辑。
@@ -68,10 +60,10 @@ public class NightmareCircusInstance extends GeneralInstanceHandler {
 		super.onInstanceCreate(instance);
 		SpawnTemplate ClosedCage = SpawnEngine.addNewSingleTimeSpawn(301200000, 831627, 522.39825f, 564.69006f, 199.03371f, (byte) 0);
 		ClosedCage.setEntityId(142);
-		objects.put(831627, SpawnEngine.spawnObject(ClosedCage, instanceId));
+		SpawnEngine.spawnObject(ClosedCage, instanceId);
 		SpawnTemplate SolidIronChain = SpawnEngine.addNewSingleTimeSpawn(301200000, 831572, 522.04095f, 565.48944f, 199.34138f, (byte) 0);
 		SolidIronChain.setEntityId(17);
-		objects.put(831572, SpawnEngine.spawnObject(SolidIronChain, instanceId));
+		SpawnEngine.spawnObject(SolidIronChain, instanceId);
 	}
 
 	/**
@@ -404,7 +396,7 @@ public class NightmareCircusInstance extends GeneralInstanceHandler {
 				spawnGreaterNightmareCrate();
 				SpawnTemplate OpenCage = SpawnEngine.addNewSingleTimeSpawn(301200000, 831598, 522.39825f, 564.69006f, 199.03371f, (byte) 0);
 				OpenCage.setEntityId(14);
-				objects.put(831598, SpawnEngine.spawnObject(OpenCage, instanceId));
+				SpawnEngine.spawnObject(OpenCage, instanceId);
 				spawn(831576, 483.582581f, 567.211487f, 201.734894f, (byte) 0); //Nightmare Circus Exit.
 				break;
 			case 233162:

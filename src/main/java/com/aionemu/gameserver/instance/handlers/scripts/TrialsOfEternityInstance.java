@@ -9,7 +9,6 @@ import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.flyring.FlyRing;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.StaticDoor;
-import com.aionemu.gameserver.model.gameobjects.VisibleObject;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.items.storage.Storage;
 import com.aionemu.gameserver.model.templates.flyring.FlyRingTemplate;
@@ -29,7 +28,6 @@ import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -46,15 +44,6 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 {
 	/** 刷怪种族 / spawn race */
 	private Race spawnRace;
-		/** 视频种族 / video race */
-		private Race videoRace;
-	/** 开始时间 / start time */
-	private long startTime;
-	/** 副本时间戳 / instance timestamp */
-	private long instanceTime;
-		/** fake book2task / fake book2task */
-		/** fake book2task / fake book2task */
-		private Future<?> fakeBook2Task;
 		/** 副本计时器 / instance timer */
 		private Future<?> instanceTimer;
 		/** protector of resurrection agaldima / protector of resurrection agaldima */
@@ -95,9 +84,6 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 		trialsOfEternityTask.add(task);
 		return task;
 	}
-		/** trials shield / trials shield */
-		private final Map<Integer, VisibleObject> trialsShield = new LinkedHashMap<>();
-
 	/**
 	 * NPC 掉落表注册时处理。
 	 * Handle NPC drop-table registration.
@@ -179,7 +165,7 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 		spawnTrialsOfEternityRings();
 		SpawnTemplate IDEternity03Shield1 = SpawnEngine.addNewSingleTimeSpawn(301560000, 700998, 1186.9253f, 1026.0826f, 761.41602f, (byte) 0);
 		IDEternity03Shield1.setEntityId(133);
-		trialsShield.put(700998, SpawnEngine.spawnObject(IDEternity03Shield1, instanceId));
+		SpawnEngine.spawnObject(IDEternity03Shield1, instanceId);
 	}
 
 	/**
@@ -210,10 +196,10 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
         f1.spawn();
     }
 
-	private void sendPacket(Player player, final String variable, final int value) {
+	private void sendInitialGauge() {
 		instance.doOnAllPlayers(member -> {
 			if (member.isOnline()) {
-				PacketSendUtility.sendPacket(member, new SM_CONDITION_VARIABLE(member, variable, value));
+				PacketSendUtility.sendPacket(member, new SM_CONDITION_VARIABLE(member, "UI_Gauge_01", 1));
 			}
 		});
 	}
@@ -227,9 +213,8 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 	public void onEnterInstance(Player player) {
 		super.onInstanceCreate(instance);
 		// 冥界魔法。 / Netherworld Magic.
-		sendPacket(player, "UI_Gauge_01", 1);
+		sendInitialGauge();
 		if (instanceTimer == null) {
-			startTime = System.currentTimeMillis();
 		    instanceTimer = ThreadPoolManager.getInstance().schedule(new Runnable() {
 				/**
 				 * 处理 run。
@@ -292,7 +277,7 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 	private void startTrialsOfEternityTimer() {
 		// 书本被摧毁。 / The book was destroyed.
 		this.sendMessage(1404208, 10 * 60 * 1000);
-		fakeBook2Task = ThreadPoolManager.getInstance().schedule(new Runnable() {
+		ThreadPoolManager.getInstance().schedule(new Runnable() {
 			/**
 			 * 处理 run。
 			 * Handle run.
@@ -398,8 +383,9 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 				sendMsgByRace(1404257, Race.PC_ALL, 0);
 			break;
 			case 246440: //Boliag.
-			    final int dimensionBossVideo = videoRace == Race.ASMODIANS ? 956 : 954;
-				PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, dimensionBossVideo));
+			    // videoRace 从未赋值，实际始终使用天族影片。
+			    // videoRace was never assigned, so the Elyos movie was always used.
+				PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, 954));
 				final int Peregrine_Viola3 = spawnRace == Race.ASMODIANS ? 806578 : 806569;
                 spawn(Peregrine_Viola3, 234.02586f, 1025.4587f, 706.75494f, (byte) 60);
 				final int Zarik_Ostia3 = spawnRace == Race.ASMODIANS ? 806579 : 806570;
@@ -426,7 +412,6 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 	//Wave Before Boss Fight * *//
 	//============================//
 	protected void startInstanceTask() {
-    	instanceTime = System.currentTimeMillis();
 		trialsOfEternityTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
             /**
              * 处理 run。
@@ -581,7 +566,7 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
             @Override
             public void run() {
 				instance.doOnAllPlayers(member -> {
-					stopInstance(member);
+					stopInstance();
 					dimensionBoss01(member);
 					trialsOfEternityTaskA8.cancel(true);
 					if (member.isOnline()) {
@@ -592,7 +577,7 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
         }, 1020000)); //...17Min
     }
 
-	protected void stopInstance(Player player) {
+	private void stopInstance() {
 		cancelScheduledTasks(trialsOfEternityTask);
 		// sendMsg("[成功]：你活下来了！！！"); / sendMsg("[SUCCES]: You survived !!! :) ");
 	}
@@ -600,8 +585,9 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 	protected void dimensionBoss01(Player player) {
 		// 波利亚格。 / Boliag.
 		sp(246440, 189.53326f, 1025.3595f, 707.59015f, (byte) 0, 0, 40000, 0, null);
-		final int endVideo = videoRace == Race.ASMODIANS ? 964 : 953;
-		PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, endVideo));
+		// videoRace 从未赋值，实际始终使用天族影片。
+		// videoRace was never assigned, so the Elyos movie was always used.
+		PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, 953));
 	}
 
 	/**
@@ -615,7 +601,7 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 		switch (npc.getNpcId()) {
 			case 731736: //Restricted Library Entrance.
 			    if (player.getInventory().decreaseByItemId(185000297, 1)) {
-				    TrialsOfEternityTeleporter(player, 522.7508f, 1217.3593f, 724.3436f, (byte) 61);
+				    teleportToLibrary(player);
 				} else {
 					// 你需要限制图书馆入场券。 / You need a restricted library admission ticket.
 					PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1404075));
@@ -642,8 +628,8 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 		}
 	}
 
-	protected void TrialsOfEternityTeleporter(Player player, float x, float y, float z, byte h) {
-		TeleportService2.teleportTo(player, mapId, instanceId, x, y, z, h);
+	private void teleportToLibrary(Player player) {
+		TeleportService2.teleportTo(player, mapId, instanceId, 522.7508f, 1217.3593f, 724.3436f, (byte) 61);
 	}
 
 	private void SpawnTrialsOfEternityRace() {

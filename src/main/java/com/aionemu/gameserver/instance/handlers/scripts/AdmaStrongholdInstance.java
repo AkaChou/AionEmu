@@ -7,7 +7,6 @@ import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
-import com.aionemu.gameserver.model.gameobjects.VisibleObject;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.items.storage.Storage;
 import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
@@ -15,9 +14,6 @@ import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.spawnengine.SpawnEngine;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import java.util.LinkedHashMap;
-import java.util.Map;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -38,8 +34,6 @@ public class AdmaStrongholdInstance extends GeneralInstanceHandler
 		private Future<?> suspiciousPotTask;
 		/** suspicious pot / suspicious pot */
 		private final List<Npc> suspiciousPot = new ArrayList<>();
-		/** 对象 / objects */
-		private final Map<Integer, VisibleObject> objects = new LinkedHashMap<>();
 	/**
 	 * NPC 掉落表注册时处理。
 	 * Handle NPC drop-table registration.
@@ -242,7 +236,7 @@ public class AdmaStrongholdInstance extends GeneralInstanceHandler
 				// 成功逃脱消息（注释掉的调试输出）。 / sendMsg("[SUCCES]: You have finished <Adma Stronghold>");
 				SpawnTemplate wreckOfUnstableExit = SpawnEngine.addNewSingleTimeSpawn(320130000, 730176, 627.72888f, 745.44885f, 199.8019f, (byte) 0);
 			    wreckOfUnstableExit.setEntityId(66);
-			    objects.put(730176, SpawnEngine.spawnObject(wreckOfUnstableExit, instanceId));
+			    SpawnEngine.spawnObject(wreckOfUnstableExit, instanceId);
             break;
 		}
     }

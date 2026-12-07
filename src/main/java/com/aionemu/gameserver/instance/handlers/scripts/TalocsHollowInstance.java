@@ -32,7 +32,6 @@ import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 import com.aionemu.gameserver.world.geo.GeoService;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 import com.aionemu.gameserver.world.zone.ZoneInstance;
 import com.aionemu.gameserver.world.zone.ZoneName;
 
@@ -62,8 +61,6 @@ public class TalocsHollowInstance extends GeneralInstanceHandler
 		talocTask.add(task);
 		return task;
 	}
-		/** 对象 / objects */
-		private final Map<Integer, VisibleObject> objects = new LinkedHashMap<>();
 
 	/**
 	 * 副本创建时初始化逻辑。
@@ -266,7 +263,7 @@ public class TalocsHollowInstance extends GeneralInstanceHandler
 	private void spawnHugeInsectEgg() {
 	    SpawnTemplate IDElim2FEntity = SpawnEngine.addNewSingleTimeSpawn(300190000, 700738, 653.63f, 838.66998f, 1304.72f, (byte) 0);
 		IDElim2FEntity.setEntityId(90);
-		objects.put(700738, SpawnEngine.spawnObject(IDElim2FEntity, instanceId));
+		SpawnEngine.spawnObject(IDElim2FEntity, instanceId);
 	}
 
 	/**
