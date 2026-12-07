@@ -643,3 +643,43 @@ B0 已完成，可作为 B1 的干净起点：
 - 12 个副本实现共用 `TimedScoreInstance`。原名 `prepareTimerSeconds` 的字段实际传给毫秒调度器和计分包，统一为 `PREPARATION_DELAY_MS`。9 个实现为 60,000 毫秒，黑暗普埃塔与秘密军需工厂为 120,000 毫秒，污染地下通道普通版为 180,000 毫秒。准备任务正常完成后仍可从门开始正赛，取消后则不可。
 - 31 个副本类的 35 份私有取消方法合并为 `GeneralInstanceHandler.cancelScheduledTasks`，75 个调用点仍传入各自原有的任务集合。专项测试验证依登记顺序跳过 null，对已完成及重复登记的句柄仍调用 `cancel(true)`。天塔独有的 `!isDone()` 条件保留在其处理器中。
 - 最终版本经 IDEA MCP 检查 93 个改动的 Java 文件，error 级诊断为 0。34 个文件仍有 204 个疑似重复标记，计数含重叠位置。Maven 离线全量打包 `mvn -o -B package` 成功，当次 1,094 份 Surefire 报告共 4,452 项测试，失败 0、错误 0、跳过 9。产物为 `target/AionEmu.jar`。
+
+## 2026-12-07 收尾批次与最终验证
+
+上面的 4,452 项测试是 2026-12-02 的历史快照。当前分支从 `a931fd178` 累计 11 个提交，116 个 Java 文件发生变化，净减少 7,420 行（+6,758 / −14,178）。提交顺序如下。
+
+| 提交 | 范围 |
+|---|---|
+| `6afe2f7` | 共享线程池关闭、准备计时、任务取消与判空闸门 |
+| `a224b11` | `SM_INSTANCE_SCORE` writer、战场/阵营/评级/领奖奖励模型 |
+| `3acb492` | 11 个副本奖励与 11 个玩家奖励类共用基类 |
+| `8421a93` | `FactionBattlefieldInstance`、`FactionScoreInstance`、`DredgionInstance`、`EventDefenseInstance` |
+| `92ea0cf` | 7 个战场、4 个德雷得奇安及多张副本脚本的数据化 |
+| `8eea593` | 原生任务运行时、奖励窗口与放弃流程 |
+| `f9302a3` | `NpcMoveController` 巡逻朝向与地形修正拆分 |
+| `e11218d` | 全局 Java 优化规则 |
+| `000082c` | `AbstractShugoEmperorVaultInstance`，两个地图子类缩至 19/20 行 |
+| `1b73fcc` | 删除无引用字段、重复覆写与无用击杀者读取 |
+| `3b48127` | 防御战共享战利品表、活动奖励共享、局部 rank 与空回调清理 |
+
+### 奖励与地图脚本
+
+- 7 个阵营战场和 4 个德雷得奇安共用得分规则。击杀者的分数先于死亡者扣除，同地图、同副本且距离小于 `GROUP_MAX_DISTANCE` 的存活小队成员参与按人数整数平分。追分倍率在 1000 与 3000 分差处变为 1.5 与 10。常青峡谷的基础击杀分为 10，其余十张地图为 60。
+- 5 个战场在更新包后按分数封顶。常青峡谷与地标地图不封顶。德雷得奇安保留龙族个人击杀、仅个人 PvP 击杀、死亡动画与弹框、60 秒准备及 60 分钟结束。
+- `DredgionDefenseRewards` 用五档数据表替代伏魔殿与圣所各 50 行的奖励分支。普通补给箱依次为 `188055689..188055693`。主模块 `220866` 已摧毁时，五档分别追加 `188055699`×3 + `188055700`×2、`188055701`、`188055702`、`188055703`、`188055703`。两张地图仍使用各自的 950 与 949 过场。
+- `EventDefenseInstance` 的 S/A/B 档奖励统一为 25,000 / 15,000 / 10,000 点及 `188058265..188058267`，没有新增或删除等级。
+- 术古金库与皇帝保险箱共用 `AbstractShugoEmperorVaultInstance`。皇帝保险箱减少 `162002031..036`、查询 `162002079..084` 的历史映射被原样保留，没有按直觉修正。
+- 7 个副本中只服务单次计算的 `private int rank` 字段改为 `checkRank` 局部变量。石矛高地的空 `onDropRegistered` 与 12 个地图的空掉落回调一并删除。
+
+### 静态与动态验证
+
+- 最终源码用 IDEA MCP 复检 115 个此前改动的 Java 文件及本批新增文件。error 级诊断为 0。剩余 warning 主要是未使用告警的假阳性（`@InstanceID` 反射注册）、只读历史 API、单参数常量提醒，以及一定数量的弱重复标记。数量没有清零，不能把“无 error”表述为“无告警”。
+- 本批专项命令 `mvn -o -B -Dtest=StonespearReachInstanceTest,FissureOfOblivionInstanceTest,EventDefenseInstanceTest,SMInstanceScoreMapTest test` 通过 59 项，无失败、错误或跳过。
+- 最终全量命令 `mvn -o -B package` 为 `Tests run: 4464, Failures: 0, Errors: 0, Skipped: 9`，`BUILD SUCCESS`。本次 1,095 份 Surefire XML 汇总一致。产物为 `target/AionEmu.jar`，大小 64,715,132 字节。
+- 未启动或停止服务端进程，未创建 worktree。
+
+### 保留项
+
+- `FissureOfOblivionInstance` 与 `Opportunity_FissureOfOblivionInstance` 的 Boss 召唤链、warp 表、怪物等级表与掉落并不完全同构，仍有重复告警，尚未合并为同一基类。
+- `StonespearReachInstance` 的四段波次调度骨架、`BastionOfSoulsInstance` 的巡逻推进、`TheEternalBastionInstance` 的连续 `moveToForward` 行，以及 `Simple*Handler` 中的索引构建仍有弱重复或可继续收敛处。
+- `PandaemoniumInstance` / `SanctumInstance` 的长行与 1,000 分以下历史注释、以及 `DataDrivenNativeRuntime` 的若干接口约定参数，没有为追求零告警而删除。
