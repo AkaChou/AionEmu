@@ -535,7 +535,7 @@
 
 ### 2026-12-07 分批提交与验收
 
-本轮在 `dev` 分支按 15 个提交推进，没有合并成单个超大提交。129 个 Java 文件相对 `a931fd178` 变化，净减少 8,688 行。测试数字以本节为最新基线，4,452 / 1,094 报告是上一轮历史快照。
+本轮在 `dev` 分支按 16 个提交推进，没有合并成单个超大提交。132 个 Java 文件相对 `a931fd178` 变化，净减少 9,237 行。测试数字以本节为最新基线，4,452 / 1,094 报告是上一轮历史快照。
 
 | 提交 | 内容 |
 |---|---|
@@ -553,6 +553,7 @@
 | `a01cec45` | 遗忘裂隙生命周期、共用数据表与按等级刷怪序列 |
 | `a0815580` | 遗忘裂隙重构基线文档 |
 | `4f5655e5` | 副本冲锋调度共享与石矛高地四轮计划收敛 |
+| `6a24968` | 阿图拉姆天空要塞两版共用生命周期与坐标助手 |
 
 计分方面，7 个战场、4 个德雷得奇安、11 个奖励模型和 11 个玩家奖励模型已经有公共实现。`DredgionDefenseRewards` 用五档表替代伏魔殿和圣所的两份 50 行分支，`EventDefenseInstance` 统一了两张活动地图的 S/A/B 领奖流程。`AbstractShugoEmperorVaultInstance` 保留皇帝保险箱“减少一套物品、查询另一套物品”的历史映射。
 
@@ -566,4 +567,8 @@
 
 “延迟一秒冲向副本内每名玩家”的 13 份同构实现已上移到 `GeneralInstanceHandler.scheduleRushToPlayers`，覆盖苦难/普通龙主避难所、阿图拉姆活动与普通版、灵魂堡垒、龙脊深渊两版、德劳普尼尔洞穴、拉坎废墟、封印达努亚尔秘术馆、石矛高地、永恒试炼和辉耀方尖碑基类。各调用点只保留原有空值守卫，公共方法保持 `protected final`。新增 `SharedRushToPlayersTest` 锁定方法签名并审计全部 13 个调用点，防止再次复制。
 
-当前 15 个提交相对 `a931fd178` 改变 132 个文件（含文档），其中 129 个 Java 文件，净减少 8,688 行（+8,039 / −16,848）。最终专项 `SharedRushToPlayersTest,InstanceTaskCancellationTest,TimedScoreInstanceTest,IlluminaryObeliskRegistrationTest,ModelCollectionImplementationTest,FissureOfOblivionInstanceTest,FactionScoreInstanceTest,FactionBattlefieldInstanceTest,SMInstanceScoreMapTest` 为 101 项通过。最终全量 `mvn -o -B package` 为 4,466 项测试、0 失败、0 错误、9 跳过，`BUILD SUCCESS`，并生成 `target/AionEmu.jar`。
+阿图拉姆普通版和活动版共用 `AbstractAturamSkyFortressInstance`，覆盖首领掉落、死亡分派、三个飞行环、离场与登出清理、物品使用和过场动画。三个首领仍随机装备，普通版随后按 `Rnd.get(1,5)` 追加随从契约或 `190200000`，活动版通过 `dropsMinionContracts()` 返回 `false` 跳过第二次随机。原先两版各自只写不读的任务字段与 `trackScheduledTask` 覆写已删除，`onEnterInstance` 调用 `super.onInstanceCreate(instance)` 后重新取门的既有顺序保持不变。两个入口类分别只剩 17 和 18 行。
+
+`GeneralInstanceHandler.positionOf(Player, Npc)` 集中处理“有玩家归属时取玩家坐标，否则回退 NPC 坐标”，阿图拉姆基类和镜像庇护所共用。镜像庇护所同时删除未使用的箱子索引和恒为 `false` 的 `despawn` 参数。判空守卫识别到这两个文件通过 `positionOf` 安全接收可能为空的玩家，消费点总数因两版阿图拉姆合并从 68 降至 67。
+
+当前 16 个提交相对 `a931fd178` 改变 135 个文件（含文档），其中 132 个 Java 文件，净减少 9,237 行（+8,651 / −17,888）。本批专项 `AturamSkyFortressRegistrationTest,SharedRushToPlayersTest,InstanceTaskCancellationTest,TimedScoreInstanceTest,IlluminaryObeliskRegistrationTest,ModelCollectionImplementationTest,FissureOfOblivionInstanceTest,FactionScoreInstanceTest,FactionBattlefieldInstanceTest,SMInstanceScoreMapTest` 为 105 项通过。最终全量 `mvn -o -B package` 为 4,470 项测试、0 失败、0 错误、9 跳过，`BUILD SUCCESS`，并生成 `target/AionEmu.jar`。

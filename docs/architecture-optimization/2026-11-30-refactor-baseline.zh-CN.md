@@ -646,7 +646,7 @@ B0 已完成，可作为 B1 的干净起点：
 
 ## 2026-12-07 收尾批次与最终验证
 
-上面的 4,452 项测试是 2026-12-02 的历史快照。当前分支从 `a931fd178` 累计 15 个提交，129 个 Java 文件发生变化，净减少 8,688 行（+8,039 / −16,848）。提交顺序如下。
+上面的 4,452 项测试是 2026-12-02 的历史快照。当前分支从 `a931fd178` 累计 16 个提交，132 个 Java 文件发生变化，净减少 9,237 行（+8,651 / −17,888）。提交顺序如下。
 
 | 提交 | 范围 |
 |---|---|
@@ -664,9 +664,14 @@ B0 已完成，可作为 B1 的干净起点：
 | `a01cec4` | 遗忘裂隙两版共用生命周期、数据表与刷怪序列 |
 | `a081558` | 遗忘裂隙重构结果文档 |
 | `4f5655e` | 副本冲锋调度共享与石矛高地轮次收敛 |
+| `6a24968` | 阿图拉姆天空要塞两版共用生命周期与坐标助手 |
 
 ### 奖励与地图脚本
 
+- 阿图拉姆天空要塞普通版与活动版共用 `AbstractAturamSkyFortressInstance`。三个首领仍随机装备；普通版随后按 `Rnd.get(1,5)` 追加随从契约或 `190200000`，活动版在 `dropsMinionContracts()` 返回 `false` 时跳过第二次随机。两个入口类分别只剩 17 和 18 行。
+- `AbstractAturamSkyFortressInstance` 保留两版原共有的首领掉落、死亡分派、三个飞行环、离场与登出清理、物品使用和过场动画。原 `onEnterInstance` 先调用 `super.onInstanceCreate(instance)` 再重新取门的历史顺序没有改动。两版各自只写不读的任务字段和 `trackScheduledTask` 覆写已删除，销毁回调仍只设置销毁标记并清空 movies、doors。
+- `GeneralInstanceHandler.positionOf(Player, Npc)` 在玩家可归属时返回玩家坐标，否则回退 NPC 坐标。阿图拉姆基类和镜像庇护所共用该方法；镜像庇护所删除了未使用的箱子索引和恒为 `false` 的 `despawn` 参数。
+- 判空守卫 `GetMostPlayerDamageNullGateTest` 把 `positionOf` 登记为可空容忍方法。因两版阿图拉姆合并为一份死亡处理，`getMostPlayerDamage` 消费点从 68 降至 67，最低扫描数同步下调并在注释中记录原因。
 - 7 个阵营战场和 4 个德雷得奇安共用得分规则。击杀者的分数先于死亡者扣除，同地图、同副本且距离小于 `GROUP_MAX_DISTANCE` 的存活小队成员参与按人数整数平分。追分倍率在 1000 与 3000 分差处变为 1.5 与 10。常青峡谷的基础击杀分为 10，其余十张地图为 60。
 - 5 个战场在更新包后按分数封顶。常青峡谷与地标地图不封顶。德雷得奇安保留龙族个人击杀、仅个人 PvP 击杀、死亡动画与弹框、60 秒准备及 60 分钟结束。
 - `DredgionDefenseRewards` 用五档数据表替代伏魔殿与圣所各 50 行的奖励分支。普通补给箱依次为 `188055689..188055693`。主模块 `220866` 已摧毁时，五档分别追加 `188055699`×3 + `188055700`×2、`188055701`、`188055702`、`188055703`、`188055703`。两张地图仍使用各自的 950 与 949 过场。
@@ -677,8 +682,8 @@ B0 已完成，可作为 B1 的干净起点：
 ### 静态与动态验证
 
 - 最终源码用 IDEA MCP 复检 115 个此前改动的 Java 文件及本批新增文件。error 级诊断为 0。剩余 warning 主要是未使用告警的假阳性（`@InstanceID` 反射注册）、只读历史 API、单参数常量提醒，以及一定数量的弱重复标记。数量没有清零，不能把“无 error”表述为“无告警”。
-- 本批专项命令 `mvn -o -B -Dtest=StonespearReachInstanceTest,FissureOfOblivionInstanceTest,EventDefenseInstanceTest,SMInstanceScoreMapTest test` 通过 59 项，无失败、错误或跳过。
-- 最终全量命令 `mvn -o -B package` 为 `Tests run: 4464, Failures: 0, Errors: 0, Skipped: 9`，`BUILD SUCCESS`。本次 1,095 份 Surefire XML 汇总一致。产物为 `target/AionEmu.jar`，大小 64,715,132 字节。
+- 阿图拉姆批次专项命令 `mvn -o -B -Dtest=AturamSkyFortressRegistrationTest,SharedRushToPlayersTest,InstanceTaskCancellationTest,TimedScoreInstanceTest,IlluminaryObeliskRegistrationTest,ModelCollectionImplementationTest,FissureOfOblivionInstanceTest,FactionScoreInstanceTest,FactionBattlefieldInstanceTest,SMInstanceScoreMapTest test` 通过 105 项，无失败、错误或跳过。
+- 阿图拉姆批次全量命令 `mvn -o -B package` 为 `Tests run: 4470, Failures: 0, Errors: 0, Skipped: 9`，`BUILD SUCCESS`。产物为 `target/AionEmu.jar`，大小 64,649,588 字节。
 - 未启动或停止服务端进程，未创建 worktree。
 
 ### 保留项
