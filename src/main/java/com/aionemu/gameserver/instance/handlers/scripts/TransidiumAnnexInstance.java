@@ -434,12 +434,6 @@ public class TransidiumAnnexInstance extends GeneralInstanceHandler
 		effectController.removeEffect(21591);
 	}
 
-	private void deleteNpc(int npcId) {
-		if (getNpc(npcId) != null) {
-			getNpc(npcId).getController().onDelete();
-		}
-	}
-
 	/**
 	 * 玩家从该副本登出时处理。
 	 * Handle a player logging out from this instance.

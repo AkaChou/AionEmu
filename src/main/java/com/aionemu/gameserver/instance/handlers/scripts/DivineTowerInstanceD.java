@@ -219,12 +219,4 @@ public class DivineTowerInstanceD extends GeneralInstanceHandler
 		isInstanceDestroyed = true;
     }
 
-	private void deleteNpc(int npcId) {
-		if (getNpc(npcId) != null) {
-			getNpc(npcId).getController().onDelete();
-		}
-	}
-
-
-
 }

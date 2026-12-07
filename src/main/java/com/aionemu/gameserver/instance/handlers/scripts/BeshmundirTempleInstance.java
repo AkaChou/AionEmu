@@ -381,12 +381,6 @@ public class BeshmundirTempleInstance extends GeneralInstanceHandler
 		}
     }
 
-	private void deleteNpc(int npcId) {
-		if (getNpc(npcId) != null) {
-			getNpc(npcId).getController().onDelete();
-		}
-	}
-
 	private void sendMovie(Player player, int movie) {
 		if (player == null) {
 			return;

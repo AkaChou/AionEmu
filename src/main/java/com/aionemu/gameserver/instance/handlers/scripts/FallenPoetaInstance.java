@@ -629,12 +629,6 @@ public class FallenPoetaInstance extends GeneralInstanceHandler
 		isInstanceDestroyed = true;
 	}
 
-	private void deleteNpc(int npcId) {
-		if (getNpc(npcId) != null) {
-			getNpc(npcId).getController().onDelete();
-		}
-	}
-
 	/**
 	 * 处理 killNpc。
 	 * Handle killNpc.

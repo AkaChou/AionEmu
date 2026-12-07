@@ -245,6 +245,18 @@ public class GeneralInstanceHandler implements InstanceHandler {
 	}
 
 	/**
+	 * 按 NPC 模板 ID 删除当前实例中的 NPC；不存在时忽略。
+	 * Delete the NPC with the given template id from the current instance; ignore it when absent.
+	 * @param npcId NPC 模板 ID / NPC template id
+	 */
+	protected void deleteNpc(final int npcId) {
+		Npc npc = getNpc(npcId);
+		if (npc != null) {
+			npc.getController().onDelete();
+		}
+	}
+
+	/**
 	 * 安全删除 NPC；{@code null} 时忽略。
 	 * Safely despawn an NPC; {@code null} is ignored.
 	 * @param npc 目标 NPC / target NPC

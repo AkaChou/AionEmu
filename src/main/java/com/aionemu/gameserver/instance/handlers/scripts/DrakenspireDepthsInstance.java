@@ -1443,12 +1443,6 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 
 
 
-	private void deleteNpc(int npcId) {
-		if (getNpc(npcId) != null) {
-			getNpc(npcId).getController().onDelete();
-		}
-	}
-
 	/**
 	 * 副本销毁后不再补刷对象。
 	 * Suppresses spawns once the instance is destroyed.

@@ -582,12 +582,6 @@ public class TwilightBattlefieldStoreroomInstance extends GeneralInstanceHandler
 
 
 
-	private void deleteNpc(int npcId) {
-		if (getNpc(npcId) != null) {
-			getNpc(npcId).getController().onDelete();
-		}
-	}
-
 	/**
 	 * 玩家进入区域时处理。
 	 * Handle a player entering a zone.

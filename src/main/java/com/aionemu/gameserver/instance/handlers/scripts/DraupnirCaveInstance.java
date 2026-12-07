@@ -232,10 +232,4 @@ public class DraupnirCaveInstance extends GeneralInstanceHandler
 		scheduleRushToPlayers(npc);
 	}
 
-	private void deleteNpc(int npcId) {
-		if (getNpc(npcId) != null) {
-			getNpc(npcId).getController().onDelete();
-		}
-	}
-
 }

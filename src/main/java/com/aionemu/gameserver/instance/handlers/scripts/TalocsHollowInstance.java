@@ -376,15 +376,6 @@ public class TalocsHollowInstance extends GeneralInstanceHandler
 		effectController.removeEffect(10252); // 卡斯帕的果实 / Taloc Fruit.
 	}
 
-	private void deleteNpc(int npcId) {
-		if (getNpc(npcId) != null) {
-			getNpc(npcId).getController().onDelete();
-		}
-	}
-
-
-
-
 	/**
 	 * 副本销毁时清理资源。
 	 * Clean up resources when the instance is destroyed.

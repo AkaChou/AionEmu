@@ -745,12 +745,6 @@ public class DarkPoetaInstance extends TimedScoreInstance<DarkPoetaReward> {
 		}, 30000);
 	}
 
-	private void deleteNpc(int npcId) {
-		if (getNpc(npcId) != null) {
-			getNpc(npcId).getController().onDelete();
-		}
-	}
-
 	/**
 	 * 玩家离开副本时处理。
 	 * Handle a player leaving the instance.

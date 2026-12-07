@@ -545,12 +545,6 @@ public class NightmareCircusInstance extends GeneralInstanceHandler {
 		removeEffects(player);
 	}
 
-	private void deleteNpc(int npcId) {
-		if (getNpc(npcId) != null) {
-			getNpc(npcId).getController().onDelete();
-		}
-	}
-
 	/**
 	 * 处理 despawnNpcs。
 	 * Handle despawnNpcs.

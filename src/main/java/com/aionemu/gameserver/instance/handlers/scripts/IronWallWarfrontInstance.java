@@ -543,13 +543,6 @@ public class IronWallWarfrontInstance extends FactionBattlefieldInstance {
 		storage.decreaseByItemId(182006997, storage.getItemCountByItemId(182006997));
 	}
 
-	private void deleteNpc(int npcId) {
-		Npc npc = getNpc(npcId);
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
-	}
-
 	/**
 	 * 副本销毁时清理资源。
 	 * Clean up resources when the instance is destroyed.

@@ -471,12 +471,6 @@ public abstract class AbstractIlluminaryObeliskInstance extends GeneralInstanceH
 		}
 	}
 
-	private void deleteNpc(int npcId) {
-		if (getNpc(npcId) != null) {
-			getNpc(npcId).getController().onDelete();
-		}
-	}
-
 	private void killNpc(List<Npc> npcs) {
 		for (Npc npc : npcs) {
 			npc.getController().die();

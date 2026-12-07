@@ -964,12 +964,6 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 		doors.clear();
 	}
 
-	private void deleteNpc(int npcId) {
-		if (getNpc(npcId) != null) {
-			getNpc(npcId).getController().onDelete();
-		}
-	}
-
 	protected void killNpc(List<Npc> npcs) {
         for (Npc npc: npcs) {
             npc.getController().die();

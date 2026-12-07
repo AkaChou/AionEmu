@@ -345,14 +345,6 @@ public class OccupiedRentusBaseInstance extends GeneralInstanceHandler
 		removeEffects(player);
 	}
 
-	private void deleteNpc(int npcId) {
-		if (getNpc(npcId) != null) {
-			getNpc(npcId).getController().onDelete();
-		}
-	}
-
-
-
 	private boolean isDead(Npc npc) {
 		return (npc == null || npc.getLifeStats().isAlreadyDead());
 	}

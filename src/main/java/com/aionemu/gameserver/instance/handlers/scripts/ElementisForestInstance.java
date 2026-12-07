@@ -107,9 +107,4 @@ public class ElementisForestInstance extends GeneralInstanceHandler {
 		sendMsg(1500244, getNpc(282204).getObjectId(), false, 0, 8000);
 	}
 	
-	private void deleteNpc(int npcId) {
-		if (getNpc(npcId) != null) {
-			getNpc(npcId).getController().onDelete();
-		}
-	}
 }

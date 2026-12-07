@@ -482,12 +482,6 @@ public class EvergaleCanyonInstance extends FactionBattlefieldInstance {
 			0, CAPTURE_SPAWN_DELAY_MS, 0, null);
 	}
 
-	private void deleteNpc(int npcId) {
-		if (getNpc(npcId) != null) {
-			getNpc(npcId).getController().onDelete();
-		}
-	}
-
 	/**
 	 * 副本销毁时清理资源。
 	 * Clean up resources when the instance is destroyed.

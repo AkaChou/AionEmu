@@ -658,13 +658,6 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 		instanceReward.clear();
 	}
 
-	private void deleteNpc(int npcId) {
-		if (getNpc(npcId) != null) {
-			getNpc(npcId).getController().onDelete();
-		}
-	}
-
-
 	/**
 	 * 处理玩家复活事件。
 	 * Handle a player revive event.

@@ -521,12 +521,6 @@ abstract class EventDefenseInstance extends TimedScoreInstance<IDEventDefReward>
 	}
 
 
-	private void deleteNpc(int npcId) {
-		if (getNpc(npcId) != null) {
-			getNpc(npcId).getController().onDelete();
-		}
-	}
-
 	/**
 	 * 处理 killNpc。
 	 * Handle killNpc.

@@ -835,12 +835,6 @@ public class ShugoImperialTombInstance extends GeneralInstanceHandler {
 	}
 
 
-	private void deleteNpc(int npcId) {
-		if (getNpc(npcId) != null) {
-			getNpc(npcId).getController().onDelete();
-		}
-	}
-
 	/**
 	 * 玩家离开副本时处理。
 	 * Handle a player leaving the instance.

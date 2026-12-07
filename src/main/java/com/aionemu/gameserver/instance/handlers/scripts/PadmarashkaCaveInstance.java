@@ -230,16 +230,6 @@ public class PadmarashkaCaveInstance extends GeneralInstanceHandler
         }, 7200000);
     }
 
-	private void deleteNpc(int npcId) {
-		if (getNpc(npcId) != null) {
-			getNpc(npcId).getController().onDelete();
-		}
-	}
-
-
-
-
-
 	private void sendMovie(Player player, int movie) {
 		if (player == null) {
 			return;

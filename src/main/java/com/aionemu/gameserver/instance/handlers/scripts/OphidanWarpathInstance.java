@@ -724,12 +724,6 @@ public class OphidanWarpathInstance extends FactionBattlefieldInstance {
 		updateScore(player, npc, point, false);
 	}
 
-	private void deleteNpc(int npcId) {
-		if (getNpc(npcId) != null) {
-			getNpc(npcId).getController().onDelete();
-		}
-	}
-
 	/**
 	 * 副本销毁时清理资源。
 	 * Clean up resources when the instance is destroyed.
