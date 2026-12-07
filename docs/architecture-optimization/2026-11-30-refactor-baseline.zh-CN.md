@@ -122,14 +122,14 @@ PY
 | 1,500 | 114 | `instance.handlers.scripts.illuminaryObelisk.IlluminaryObeliskInstance` |
 | 1,500 | 114 | `instance.handlers.scripts.illuminaryObelisk.Infernal_IlluminaryObeliskInstance` |
 | 1,461 | 91 | `services.LegionService` |
-| 1,454 | 56 | `instance.handlers.scripts.FissureOfOblivionInstance` |
+| 273 | 15 | `instance.handlers.scripts.FissureOfOblivionInstance`（含共享基类 `AbstractFissureOfOblivionInstance` 1,079 行） |
 | 1,376 | 56 | `services.events.bg.Battleground` |
 | 1,374 | 48 | `services.QuestService` |
 | 1,371 | 74 | `dataholders.loadingutils.XmlDataLoader` |
 | 1,361 | 54 | `controllers.PlayerController`（保守） |
 | 1,349 | 112 | `instance.handlers.scripts.ShugoImperialTombInstance` |
 | 1,331 | 64 | `services.teleport.TeleportService2` |
-| 1,326 | 50 | `instance.handlers.scripts.event.Opportunity_FissureOfOblivionInstance` |
+| 116 | 5 | `instance.handlers.scripts.event.Opportunity_FissureOfOblivionInstance`（见上共享基类） |
 | 1,321 | 58 | `model.gameobjects.player.Equipment` |
 | 1,321 | 95 | `world.geo.path.PathService` |
 | 1,309 | 76 | `skillengine.model.Effect` |
@@ -680,6 +680,6 @@ B0 已完成，可作为 B1 的干净起点：
 
 ### 保留项
 
-- `FissureOfOblivionInstance` 与 `Opportunity_FissureOfOblivionInstance` 的 Boss 召唤链、warp 表、怪物等级表与掉落并不完全同构，仍有重复告警，尚未合并为同一基类。
+- `FissureOfOblivionInstance` 与 `Opportunity_FissureOfOblivionInstance` 已共用 `AbstractFissureOfOblivionInstance` 的生命周期、结算、房间进度、奖励怪刷新与 warp。两版奖励怪 ID 表形状、等级越界策略、主副本 Boss_Base 召唤链、消耗品掉落范围和最终 Boss 控制器清理范围仍按原样分开。IDEA 对这组四个文件复检为 0 条 warning/error。
 - `StonespearReachInstance` 的四段波次调度骨架、`BastionOfSoulsInstance` 的巡逻推进、`TheEternalBastionInstance` 的连续 `moveToForward` 行，以及 `Simple*Handler` 中的索引构建仍有弱重复或可继续收敛处。
 - `PandaemoniumInstance` / `SanctumInstance` 的长行与 1,000 分以下历史注释、以及 `DataDrivenNativeRuntime` 的若干接口约定参数，没有为追求零告警而删除。

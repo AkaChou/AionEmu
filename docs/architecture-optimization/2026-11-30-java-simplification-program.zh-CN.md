@@ -265,7 +265,7 @@
 | **B3** | XML 工具去重：`QuestXmlBlockExpander` 子块读取、`QuestDefinitionXmlCompiler`/`QuestDefinitionCatalogManifest` 属性读取、`RetailAiDefinitionLoader` 的 12 份 open/parse | 16 个近重复 helper/3 文件（11 个合为 5 个，5 个专用 helper 保留）；6 个相同 SAX override；`RetailAiDefinitionLoader.java` 12 个方法而非旧估 10 个；`QuestXmlBlockExpander.java:1522-1552`、`QuestDefinitionXmlCompiler.java:952-1003`、`QuestDefinitionCatalogManifest.java:379-398` | 提取类 / 移动方法 / 模板 | 低-中 | 任务 XML 编译前后对比 + 生产目录 OK=707/失败 0/白名单 0；异常文本逐字保留（fail code 不同：`MISSING_ATTRIBUTE`/`MISSING_CATALOG_ATTRIBUTE`/`INVALID_INTEGER` 等） |
 | **B4** | commons/persistence 去重：DAO `catch(DataAccessException)` 样板、空值归一化、`DaoSupport` | 317 处/74 文件；10 份 `intValue(Integer)` 同体（83 调用点）合并；`toInt(Object)` 实际仅 1 份单例（`LegionMemberDaoImpl:214`），不合并；`writeS` 4 份但 3 种契约（禁止合并）；247 `QueryWrapper`/69 文件、132 `UpdateChain`/46 文件 | 模板方法 / 委托 / 提取类 | 低-中 | 只做 `intValue(Integer)` 与 LS 精确重复 catch；`writeS` 3 种 null 契约、`CompetitionRankingDaoImpl:298` 与 `AbyssRankDaoImpl:389/398` 语义不同，均不合并；先 1 个 DAO 验证 I18n key/参数/fallback/cause/log level |
 | **B5** | `IlluminaryObeliskInstance` 同构对抽基类 | 各 1,442 行；43 hunks、247+/247−、1,195 行相同；独立数值 18 个 | 模板方法 + 数据表 | 中 | 差异清单 + 刷怪/消息 fixture |
-| **B6** | `FissureOfOblivionInstance` 同构对抽基类 | 1,390/1,262，diff 542；评估后跳过（Boss 召唤链/warp/表形状不同） | 模板方法 + 数据表 | 中 | 不同构，保留现状 |
+| **B6** | `FissureOfOblivionInstance` 同构对抽基类 | 1,454/1,326；已提取生命周期与共用数据表 | 模板方法 + 数据表 | 中 | 已完成（2026-12-07） |
 | **B7** | `DrakenspireDepths` 同构对抽基类 | 1,630/1,591，diff 65 hunks；评估后跳过（Q 版有种族入场/任务 NPC/onDie 分支差异） | 模板方法 + 策略 | 中-高 | 不同构，保留现状 |
 | **B8** | `AggressiveNpcAI2` 7,182 case 外置为数据表 | `handleSpawned:91–7349`，24 个顺序 switch；尾部 24 个 buff 方法各硬编码一个 skillId | 静态区间表 + `IntConsumer` 查询 | 中（机械但量大） | 解析覆盖率报告（机械匹配率 100% 才继续）+ 全量 npcId→skillId golden + 例外清单；**保留类 FQCN 与无参构造**（`AI2Engine` 反射扫描 `com.aionemu.gameserver.ai`） |
 | **B8b** | 职业 AI 生成技能表外置 | Invisible 6 组/Mage 7 组+Ranger 4 组+Priest 6 组，约 600 个 npcId；全部单技能 `useNoAnimationSkill` | 枚举 `Kind` + `SkillGroup` 记录 + 静态表 | 中（机械） | 全量 npcId→skillId 多重集与顺序 golden；保留类 FQCN、无参构造与 Mage/Priest 特例顺序 |
@@ -293,7 +293,7 @@
 
 > **B5 执行状态（2026-11-30）**：已完成并提交（见 `git log`）。新建 `src/main/java/com/aionemu/gameserver/instance/handlers/scripts/illuminaryObelisk/AbstractIlluminaryObeliskInstance.java`（510 行），承载原两个 1,442 行同构类的全部逻辑；只保留 `protected ObeliskVariant variant()` 钩子，`shieldAreas()` 默认返回静态四区域。嵌套 `SpawnPoint`/`ObeliskVariant`/`ShieldArea`/`Stage` records；区域按 East/West/South/North，`STAGES` 保持 120/240/360/480s 与 charge 索引；`startRegionTask`/`startShieldWave`/`spawnWave` 用循环与 offset 表替代 4 个 task + 16 个 shield 方法；`onDie`、`handleUseItemFinish`、`shieldControl` 均按区域表收敛。两个具体类缩为 18 行数据子类，仅保留各自 `@InstanceID` 与 `variant()`：A `(233720,233740,1402236,1402212)`，B `(234720,234686,1402424,1402429)`。保留 `onEnterInstance` 再调 `super.onInstanceCreate`、`videoRace` null、1s Future 被 30s 覆盖、`onInstanceDestroy` 不取消 wave Future、`onDie` 用模板 ID、`onExitInstance` 原缺 `@Override` 等 quirk。验证：IDEA build 通过；`IlluminaryObeliskInstanceDataTest` 3/3、`IlluminaryObeliskStagePlanTest` 1/1、`IlluminaryObeliskRegistrationTest` 3/3、`IlluminaryObeliskPairParityTest` 2/2、`ModelCollectionImplementationTest` 类级通过。相对原 2,884 行，两个子类 + 基类合计 546 行；新增 4 个测试与 `ModelCollectionImplementationTest.java:232` 的基类路径。
 
-> **B6 执行状态（2026-11-30）**：评估后跳过，不做强制抽象。A=`FissureOfOblivionInstance` 1,390 行、B=`event/Opportunity_FissureOfOblivionInstance` 1,262 行，实际 33 hunks/542 差异；A 独有 Boss 召唤链（`summonedBossTypes`/80% HP/30% 概率/5000ms/3 个 warp），B 独有 `DOOR_MOB_SPAWN` 与 3 个 warp 方法；A 的奖励怪为 40 个 `int`（246200–246239），B 为 10×4 `int[][]`（248037–248076），坐标表也不同。两者不是“除常量表外完全相同”的同构对，抽基类会引入行为风险，保留现状并记录为不同构。
+> **B6 执行状态（2026-12-07 重开完成）**：初版评估曾因差异较多而跳过，但逐项核对后确认生命周期、结算、4/8/12 房间进度、共用的 NPC/坐标表、warp 刷新和按等级刷怪序列完全同义，已提取 `AbstractFissureOfOblivionInstance`。两个具体类只保留地图 ID、奖励怪表形状（主副本 40 个 `int`，机遇副本 10×4 `int[][]`）、等级越界策略（主副本超出 66–75 直接不刷，机遇副本钳制）、主副本 Boss_Base 召唤链、消耗品掉落范围与最终 Boss 控制器清理范围。`killNpc` 的 null/死亡判定按两版原样保留；主副本 4/8/12 清理先击杀再删除全部同模板控制器，机遇副本只击杀。`FissureOfOblivionInstance` 从 1,454 缩到 273 行，`Opportunity_FissureOfOblivionInstance` 从 1,326 缩到 116 行，基类 1,079 行。
 
 > **B7 执行状态（2026-12-01）**：评估后跳过。`DrakenspireDepthsInstance` 1,630 行、`DrakenspireDepthsQInstance` 1,591 行，`diff -u` 65 hunks；Q 版增加种族分支入场刷怪（Kaisinel/Marchutan 两套 20+ NPC）、任务专用 NPC `237230/237231`、不同 `onDie` 模板 ID 与 `deathCharQ/sealSceneRaceQ` 状态，且入场计时从 20000ms 改为 0ms。不是纯常量/表差异，抽基类会改变任务副本行为；保留两文件现状。
 
@@ -550,9 +550,12 @@
 | `000082c` | 术古金库抽象基类 |
 | `1b73fcc` | 死字段、重复覆写与无用读取清理 |
 | `3b48127` | 防御战奖励共享与最后一轮脚本清理 |
+| `待提交` | 遗忘裂隙生命周期、共用数据表与按等级刷怪序列 |
 
 计分方面，7 个战场、4 个德雷得奇安、11 个奖励模型和 11 个玩家奖励模型已经有公共实现。`DredgionDefenseRewards` 用五档表替代伏魔殿和圣所的两份 50 行分支，`EventDefenseInstance` 统一了两张活动地图的 S/A/B 领奖流程。`AbstractShugoEmperorVaultInstance` 保留皇帝保险箱“减少一套物品、查询另一套物品”的历史映射。
 
 `StonespearReachInstance` 删除了空的 `onDropRegistered`，把三处延迟回合任务改为方法引用，内联 60 秒常量，并把只在一个方法里使用的 rank 字段收为局部变量。封印银之庄园、燃烧神殿、永恒堡垒、污染地下通道和秘密军需工厂同样收掉 rank 字段。伏魔殿与圣所删除了空的掉落回调、未使用的 `npcId` 读取和单个参数恒定的 `sendMovie` 参数。
 
-最终验证使用当前源码串行执行。专项 `StonespearReachInstanceTest,FissureOfOblivionInstanceTest,EventDefenseInstanceTest,SMInstanceScoreMapTest` 为 59 项通过。全量 `mvn -o -B package` 为 4,464 项测试、0 失败、0 错误、9 跳过，`BUILD SUCCESS`，并生成 `target/AionEmu.jar`。IDEA 对 115 个变更文件加新增文件的复检没有 error，仍存在 weak warning 与疑似重复；本方案不把告警清零作为完成条件，仍保留裂隙两版、石矛波次骨架、巴斯蒂安巡逻等下一轮候选。
+遗忘裂隙两版现共用 `AbstractFissureOfOblivionInstance`：准备计时、战斗计时、入场奖励登记、4/8/12 房间清理、warp 刷新、最终 Boss 结算、冻结记忆碎片发放和退出清理都已上移。两版完全相同的 NPC 表与坐标表、奖励怪随机掉落、主副本额外消耗品掉落、按等级刷怪序列也进入基类。两个子类共 389 行，基类 1,079 行，原两份脚本合计 2,780 行。
+
+最终验证使用当前源码串行执行。遗忘裂隙专项 `FissureOfOblivionInstanceTest,SMInstanceScoreFissureTest,ModelCollectionImplementationTest` 为 23 项通过。全量 `mvn -o -B package` 为 4,464 项测试、0 失败、0 错误、9 跳过，`BUILD SUCCESS`，并生成 `target/AionEmu.jar`。IDEA 对遗忘裂隙三个生产文件及测试复检为 0 条 warning/error。石矛波次骨架、巴斯蒂安巡逻等仍保留为下一轮候选。
