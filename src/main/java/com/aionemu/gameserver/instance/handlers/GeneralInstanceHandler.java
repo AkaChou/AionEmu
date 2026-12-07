@@ -1,16 +1,11 @@
 package com.aionemu.gameserver.instance.handlers;
 
-import java.util.List;
-import java.util.concurrent.Future;
-
+import com.aionemu.gameserver.ai2.AIState;
+import com.aionemu.gameserver.ai2.AbstractAI;
 import com.aionemu.gameserver.ai2.NpcAI2;
 import com.aionemu.gameserver.ai2.manager.WalkManager;
+import com.aionemu.gameserver.model.EmotionType;
 import com.aionemu.gameserver.model.Race;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
-import com.aionemu.gameserver.services.NpcShoutsService;
-import com.aionemu.gameserver.utils.PacketSendUtility;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
-
 import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.Gatherable;
 import com.aionemu.gameserver.model.gameobjects.Npc;
@@ -19,9 +14,17 @@ import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.instance.StageType;
 import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
 import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_EMOTION;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
+import com.aionemu.gameserver.services.NpcShoutsService;
 import com.aionemu.gameserver.spawnengine.SpawnEngine;
+import com.aionemu.gameserver.utils.PacketSendUtility;
+import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 import com.aionemu.gameserver.world.zone.ZoneInstance;
+
+import java.util.List;
+import java.util.concurrent.Future;
 
 /**
  * 通用副本处理器基类：提供空默认实现与常用刷怪/消息工具方法。
@@ -29,6 +32,8 @@ import com.aionemu.gameserver.world.zone.ZoneInstance;
  * @author ATracer
  */
 public class GeneralInstanceHandler implements InstanceHandler {
+	/** 冲锋调度延迟（毫秒） / rush schedule delay in milliseconds */
+	private static final int RUSH_DELAY_MS = 1_000;
 
 	/** 创建时间戳（毫秒） / creation timestamp (ms) */
 	protected final long creationTime;
@@ -169,6 +174,27 @@ public class GeneralInstanceHandler implements InstanceHandler {
 		SpawnTemplate template = SpawnEngine.addNewSingleTimeSpawn(mapId, npcId, x, y, z, heading);
 		template.setEntityId(entityId);
 		return SpawnEngine.spawnObject(template, instanceId);
+	}
+
+	/**
+	 * 延迟 1 秒让 NPC 依次冲向当前副本内的每名玩家。
+	 * After one second, make the NPC rush toward every player currently inside the instance.
+	 *
+	 * @param npc 冲锋的 NPC / NPC that will rush
+	 */
+	protected final void scheduleRushToPlayers(final Npc npc) {
+		ThreadPoolManager.getInstance().schedule(() -> {
+			if (!isInstanceDestroyed) {
+				for (Player player : instance.getPlayersInside()) {
+					npc.setTarget(player);
+					((AbstractAI) npc.getAi2()).setStateIfNot(AIState.WALKING);
+					npc.setState(1);
+					npc.getMoveController().moveToTargetObject();
+					PacketSendUtility.broadcastPacket(npc,
+						new SM_EMOTION(npc, EmotionType.START_EMOTE2, 0, npc.getObjectId()));
+				}
+			}
+		}, RUSH_DELAY_MS);
 	}
 
 	/**

@@ -2,18 +2,13 @@ package com.aionemu.gameserver.instance.handlers.scripts;
 
 
 import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.ai2.AIState;
-import com.aionemu.gameserver.ai2.AbstractAI;
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
-import com.aionemu.gameserver.model.EmotionType;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_EMOTION;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
-import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 
 import java.util.Set;
@@ -50,7 +45,7 @@ public class DraupnirCaveInstance extends GeneralInstanceHandler
 		sendMsgByRace(1400757, Race.PC_ALL, 10000);
 		ThreadPoolManager.getInstance().schedule(() -> {
 			spawn(237276, 495.48535f, 392.0867f, 616.5717f, (byte) 89); //Akhal's Phantasm.
-		
+
 		}, 10000);
 		if (spawnRace == null) {
 			spawnRace = player.getRace();
@@ -154,7 +149,7 @@ public class DraupnirCaveInstance extends GeneralInstanceHandler
 					spawnAkhal();
 					// 贝里特拉神谕室出现了强大龙族。 / A powerful Balaur has appeared in Beritra's Oracle Chamber.
 					sendMsgByRace(1403068, Race.PC_ALL, 0);
-				
+
 				}, 60000);
 			break;
 			case 236900: //Bakarma Charger.
@@ -182,13 +177,13 @@ public class DraupnirCaveInstance extends GeneralInstanceHandler
 				sendMsgByRace(1403064, Race.PC_ALL, 4000);
 				ThreadPoolManager.getInstance().schedule(() -> {
 					startAbyssGateRaid1();
-			    
+
 				}, 5000);
 				abyssGateTask = ThreadPoolManager.getInstance().schedule(() -> {
 					// 龙族蜂拥而至，保卫欧比斯之门增强器。 / Balaur are swarming to defend the Abyss Gate Enhancer.
 					sendMsgByRace(1403063, Race.PC_ALL, 0);
 					startAbyssGateRaid2();
-			    
+
 				}, 60000);
 			break;
 			case 702858: //Balaur Abyss Gate Booster.
@@ -234,18 +229,7 @@ public class DraupnirCaveInstance extends GeneralInstanceHandler
 	}
 
 	private void abyssGateRaid(final Npc npc) {
-		ThreadPoolManager.getInstance().schedule(() -> {
-			if (!isInstanceDestroyed) {
-				for (Player player: instance.getPlayersInside()) {
-					npc.setTarget(player);
-					((AbstractAI) npc.getAi2()).setStateIfNot(AIState.WALKING);
-					npc.setState(1);
-					npc.getMoveController().moveToTargetObject();
-					PacketSendUtility.broadcastPacket(npc, new SM_EMOTION(npc, EmotionType.START_EMOTE2, 0, npc.getObjectId()));
-				}
-			}
-		
-		}, 1000);
+		scheduleRushToPlayers(npc);
 	}
 
 	private void deleteNpc(int npcId) {

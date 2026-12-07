@@ -2,12 +2,9 @@ package com.aionemu.gameserver.instance.handlers.scripts;
 
 
 import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.ai2.AIState;
-import com.aionemu.gameserver.ai2.AbstractAI;
-import com.aionemu.gameserver.instance.handlers.TimedScoreInstance;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
+import com.aionemu.gameserver.instance.handlers.TimedScoreInstance;
 import com.aionemu.gameserver.model.DescriptionId;
-import com.aionemu.gameserver.model.EmotionType;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
@@ -16,7 +13,6 @@ import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
 import com.aionemu.gameserver.model.instance.instancereward.StonespearReachReward;
 import com.aionemu.gameserver.model.instance.playerreward.StonespearReachPlayerReward;
 import com.aionemu.gameserver.model.team2.group.PlayerGroupService;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_EMOTION;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_INSTANCE_SCORE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_QUESTION_WINDOW;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
@@ -52,6 +48,11 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 
 	private static final int PREPARATION_DELAY_MS = 60_000;
 	private static final int NEXT_ROUND_DELAY_MS = 60_000;
+	private static final int ROUND_OPEN_DELAY_MS = 60_000;
+	private static final int GUARDIAN_STONE_CLEAR_DELAY_MS = 120_000;
+	private static final int KEBABIT_REFRESH_DELAY_MS = 180_000;
+	private static final int BLASTSTONE_SPAWN_DELAY_MS = 240_000;
+	private static final int ROUND_CLOSE_DELAY_MS = 300_000;
 	// 副本持续计时。 / Duration Instance Time.
 	/**
 	 * stonespear task1 / stonespear task1
@@ -165,7 +166,6 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 	 *
 	 * @param player 玩家 / player
 	 */
-	@SuppressWarnings("unchecked")
 	protected void addPlayerReward(Player player) {
 		instanceReward.addPlayerReward(new StonespearReachPlayerReward(player.getObjectId()));
 	}
@@ -219,7 +219,15 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 	}
 
 	private void spawnRepeatingRaid(int npcId, List<Future<?>> taskList) {
-		int[] delays = {1000, 10000, 20000, 30000, 40000, 50000, 60000};
+		int[] delays = {
+			1_000,
+			10_000,
+			20_000,
+			30_000,
+			40_000,
+			50_000,
+			60_000
+		};
 		for (int delay : delays) {
 			spawnRaidWave(npcId, delay, taskList);
 		}
@@ -359,85 +367,7 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 	 */
 
 	protected void startInstanceTask1() {
-		stonespearTask1.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 玩家有 1 分钟准备！！！【红色计时】 / The player has 1 min to prepare !!! [Timer Red]
-				if (canStartBattleFromDoor()) {
-					// 开始副本计时！！！【白色计时】 / Start the instance time !!! [Timer White]
-					startCountDown();
-					startMainInstanceTimer();
-				}
-				deleteNpc(833284);
-				spawnGuardianStone();
-				// 奥德力场已停用。战斗现在开始！ / The Aetheric Field is deactivated. The battle will now begin!
-				sendMsgByRace(1402867, Race.PC_ALL, 0);
-				// 保护守护石 2 分钟。 / Protect the Guardian Stone for 2 minutes.
-				sendMsgByRace(1402924, Race.PC_ALL, 2000);
-				spawn(856305, 206.64789f, 263.70578f, 96.25f, (byte) 94); //Macadamic Jester.
-
-				startRaidRound(RaidType.ROUND_1, 0);
-			}
-		}, 60000)); //…1 分钟 / ...1Min
-
-		stonespearTask1.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				deleteNpc(855763);
-				deleteNpc(856466);
-				// 你成功保护了守护石，石块已消失。 / You have successfully protected the Guardian Stone and the stone has disappeared.
-				sendMsgByRace(1402925, Race.PC_ALL, 0);
-
-				startRaidRound(RaidType.ROUND_1, 1);
-				spawnKebabit();
-			}
-		}, 120000)); //...2Min
-
-		stonespearTask1.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				spawnKebabit();
-			}
-		}, 180000)); //...3Min
-
-		stonespearTask1.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				startRaidRound(RaidType.ROUND_1, 2);
-				spawnBlaststones(855764);
-				spawnKebabit();
-			}
-		}, 240000)); //...4Min
-
-		stonespearTask1.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				spawnBoss(855774, 855775, 855776);
-				deleteNpc(856305);
-				// 守护石及其攻击者均已消失！ / The Guardian Stone and its attackers have all disappeared!
-				sendMsgByRace(1402901, Race.PC_ALL, 0);
-			}
-		}, 300000)); //...5Min
+		startRaidSchedule(RaidType.ROUND_1, 855764, 855774, 855775, 855776);
 	}
 
 	/**
@@ -446,74 +376,7 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 	 */
 
 	protected void startInstanceTask2() {
-		stonespearTask2.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				spawnGuardianStone();
-				// 保护守护石 2 分钟。 / Protect the Guardian Stone for 2 minutes.
-				sendMsgByRace(1402924, Race.PC_ALL, 2000);
-				spawn(856305, 206.64789f, 263.70578f, 96.25f, (byte) 94); //Macadamic Jester.
-				startRaidRound(RaidType.ROUND_2, 0);
-			}
-		}, 60000)); //…1 分钟 / ...1Min
-
-		stonespearTask2.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				deleteNpc(855763);
-				deleteNpc(856466);
-				// 你成功保护了守护石，石块已消失。 / You have successfully protected the Guardian Stone and the stone has disappeared.
-				sendMsgByRace(1402925, Race.PC_ALL, 0);
-				startRaidRound(RaidType.ROUND_2, 1);
-				spawnKebabit();
-			}
-		}, 120000)); //...2Min
-
-		stonespearTask2.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				spawnKebabit();
-			}
-		}, 180000)); //...3Min
-
-		stonespearTask2.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				startRaidRound(RaidType.ROUND_2, 2);
-				spawnBlaststones(855787);
-				spawnKebabit();
-			}
-		}, 240000)); //...4Min
-
-		stonespearTask2.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				spawnBoss(855797, 855798, 855799);
-				deleteNpc(856305);
-				// 守护石及其攻击者均已消失！ / The Guardian Stone and its attackers have all disappeared!
-				sendMsgByRace(1402901, Race.PC_ALL, 0);
-			}
-		}, 300000)); //...5Min
+		startRaidSchedule(RaidType.ROUND_2, 855787, 855797, 855798, 855799);
 	}
 
 	/**
@@ -522,74 +385,7 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 	 */
 
 	protected void startInstanceTask3() {
-		stonespearTask3.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				spawnGuardianStone();
-				// 保护守护石 2 分钟。 / Protect the Guardian Stone for 2 minutes.
-				sendMsgByRace(1402924, Race.PC_ALL, 2000);
-				spawn(856305, 206.64789f, 263.70578f, 96.25f, (byte) 94); //Macadamic Jester.
-				startRaidRound(RaidType.ROUND_3, 0);
-			}
-		}, 60000)); //…1 分钟 / ...1Min
-
-		stonespearTask3.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				deleteNpc(855763);
-				deleteNpc(856466);
-				// 你成功保护了守护石，石块已消失。 / You have successfully protected the Guardian Stone and the stone has disappeared.
-				sendMsgByRace(1402925, Race.PC_ALL, 0);
-				startRaidRound(RaidType.ROUND_3, 1);
-				spawnKebabit();
-			}
-		}, 120000)); //...2Min
-
-		stonespearTask3.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				spawnKebabit();
-			}
-		}, 180000)); //...3Min
-
-		stonespearTask3.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				startRaidRound(RaidType.ROUND_3, 2);
-				spawnBlaststones(855810);
-				spawnKebabit();
-			}
-		}, 240000)); //...4Min
-
-		stonespearTask3.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				spawnBoss(855820, 855821, 855822);
-				deleteNpc(856305);
-				// 守护石及其攻击者均已消失！ / The Guardian Stone and its attackers have all disappeared!
-				sendMsgByRace(1402901, Race.PC_ALL, 0);
-			}
-		}, 300000)); //...5Min
+		startRaidSchedule(RaidType.ROUND_3, 855810, 855820, 855821, 855822);
 	}
 
 	/**
@@ -598,74 +394,62 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 	 */
 
 	protected void startInstanceTask4() {
-		stonespearTask4.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				spawnGuardianStone();
-				// 保护守护石 2 分钟。 / Protect the Guardian Stone for 2 minutes.
-				sendMsgByRace(1402924, Race.PC_ALL, 2000);
-				spawn(856305, 206.64789f, 263.70578f, 96.25f, (byte) 94); //Macadamic Jester.
-				startRaidRound(RaidType.ROUND_4, 0);
-			}
-		}, 60000)); //…1 分钟 / ...1Min
+		startRaidSchedule(RaidType.ROUND_4, 855833, 855843);
+	}
 
-		stonespearTask4.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				deleteNpc(855763);
-				deleteNpc(856466);
-				// 你成功保护了守护石，石块已消失。 / You have successfully protected the Guardian Stone and the stone has disappeared.
-				sendMsgByRace(1402925, Race.PC_ALL, 0);
-				startRaidRound(RaidType.ROUND_4, 1);
-				spawnKebabit();
+	private void startRaidSchedule(RaidType round, int blaststoneId, int... bossIds) {
+		List<Future<?>> tasks = getTaskListForRound(round);
+		tasks.add(ThreadPoolManager.getInstance().schedule(() -> {
+			if (round == RaidType.ROUND_1) {
+				// 玩家有 1 分钟准备！！！【红色计时】 / The player has 1 min to prepare !!! [Timer Red]
+				if (canStartBattleFromDoor()) {
+					// 开始副本计时！！！【白色计时】 / Start the instance time !!! [Timer White]
+					startCountDown();
+					startMainInstanceTimer();
+				}
+				deleteNpc(833284);
 			}
-		}, 120000)); //...2Min
-
-		stonespearTask4.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				spawnKebabit();
+			spawnGuardianStone();
+			if (round == RaidType.ROUND_1) {
+				// 奥德力场已停用。战斗现在开始！ / The Aetheric Field is deactivated. The battle will now begin!
+				sendMsgByRace(1402867, Race.PC_ALL, 0);
 			}
-		}, 180000)); //...3Min
+			// 保护守护石 2 分钟。 / Protect the Guardian Stone for 2 minutes.
+			sendMsgByRace(1402924, Race.PC_ALL, 2000);
+			spawn(856305, 206.64789f, 263.70578f, 96.25f, (byte) 94); //Macadamic Jester.
+			startRaidRound(round, 0);
+		}, ROUND_OPEN_DELAY_MS)); //…1 分钟 / ...1Min
 
-		stonespearTask4.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				startRaidRound(RaidType.ROUND_4, 2);
-				spawnBlaststones(855833);
-				spawnKebabit();
-			}
-		}, 240000)); //...4Min
+		tasks.add(ThreadPoolManager.getInstance().schedule(() -> {
+			deleteNpc(855763);
+			deleteNpc(856466);
+			// 你成功保护了守护石，石块已消失。 / You have successfully protected the Guardian Stone and the stone has disappeared.
+			sendMsgByRace(1402925, Race.PC_ALL, 0);
+			startRaidRound(round, 1);
+			spawnKebabit();
+		}, GUARDIAN_STONE_CLEAR_DELAY_MS)); //...2Min
 
-		stonespearTask4.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
+		tasks.add(ThreadPoolManager.getInstance().schedule(this::spawnKebabit, KEBABIT_REFRESH_DELAY_MS)); //...3Min
+
+		tasks.add(ThreadPoolManager.getInstance().schedule(() -> {
+			startRaidRound(round, 2);
+			spawnBlaststones(blaststoneId);
+			spawnKebabit();
+		}, BLASTSTONE_SPAWN_DELAY_MS)); //...4Min
+
+		tasks.add(ThreadPoolManager.getInstance().schedule(() -> {
+			if (round == RaidType.ROUND_4) {
 				deleteNpc(856305);
 				// 守护石及其攻击者均已消失！ / The Guardian Stone and its attackers have all disappeared!
 				sendMsgByRace(1402901, Race.PC_ALL, 0);
 				spawn(855843, 231.35631f, 264.5710f, 95.77810f, (byte) 58); //Vision Of Guardian General.
+			} else {
+				spawnBoss(bossIds);
+				deleteNpc(856305);
+				// 守护石及其攻击者均已消失！ / The Guardian Stone and its attackers have all disappeared!
+				sendMsgByRace(1402901, Race.PC_ALL, 0);
 			}
-		}, 300000)); //...5Min
+		}, ROUND_CLOSE_DELAY_MS)); //...5Min
 	}
 
 	private void startRaidRound(RaidType round, int waveIndex) {
@@ -712,17 +496,7 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 	}
 
 	private void stoneSpearRaid(final Npc npc) {
-		ThreadPoolManager.getInstance().schedule(() -> {
-			if (!isInstanceDestroyed) {
-				for (Player player : instance.getPlayersInside()) {
-					npc.setTarget(player);
-					((AbstractAI) npc.getAi2()).setStateIfNot(AIState.WALKING);
-					npc.setState(1);
-					npc.getMoveController().moveToTargetObject();
-					PacketSendUtility.broadcastPacket(npc, new SM_EMOTION(npc, EmotionType.START_EMOTE2, 0, npc.getObjectId()));
-				}
-			}
-		}, 1000);
+		scheduleRushToPlayers(npc);
 	}
 
 	private int getTime() {
