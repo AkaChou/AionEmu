@@ -1,29 +1,15 @@
 package com.aionemu.gameserver.instance.handlers.scripts.dredgionDefense;
 
 
-
 import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
-import com.aionemu.gameserver.dataholders.DataManager;
-import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
-import com.aionemu.gameserver.model.EmotionType;
 import com.aionemu.gameserver.model.Race;
-import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.network.aion.serverpackets.*;
-import com.aionemu.gameserver.services.teleport.TeleportService2;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.skillengine.SkillEngine;
-import com.aionemu.gameserver.skillengine.model.Effect;
-import com.aionemu.gameserver.skillengine.model.SkillTemplate;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
-import com.aionemu.gameserver.world.WorldMapInstance;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.Future;
 
 /**
  * 圣所防御副本事件处理器。
@@ -32,30 +18,13 @@ import java.util.concurrent.Future;
  */
 
 @InstanceID(302200000)
-public class SanctumInstance extends GeneralInstanceHandler
+public class SanctumInstance extends AbstractDredgionDefenseInstance
 {
-	/** barrier power core1 / barrier power core1 */
-		private int barrierPowerCore1;
-	/** barrier power core2 / barrier power core2 */
-		private int barrierPowerCore2;
-	/** dredgion main module / dredgion main module */
-		private int dredgionMainModule;
-	/** surkana shock cannon / surkana shock cannon */
-		private int surkanaShockCannon;
-	/** 已播放动画集合 / played-movie set */
-	private final List<Integer> movies = new ArrayList<>();
-	/** sanctum 任务 / sanctum task */
-		private final List<Future<?>> sanctumTask = new ArrayList<>();
-	/**
-	 * 登记延迟任务，供实例销毁时统一取消。
-	 * Registers delayed tasks so instance teardown can cancel them.
-	 * @param task 调度任务 / scheduled task
-	 * @return 同一任务 / the same task
-	 */
+	private static final int DESTRUCTION_MOVIE_ID = 949;
+
 	@Override
-	protected Future<?> trackScheduledTask(final Future<?> task) {
-		sanctumTask.add(task);
-		return task;
+	protected int destructionMovieId() {
+		return DESTRUCTION_MOVIE_ID;
 	}
 	/**
 	 * 处理死亡事件。
@@ -228,33 +197,18 @@ public class SanctumInstance extends GeneralInstanceHandler
 			case 220867:
 			case 220868:
 			    despawnNpc(npc);
-				dredgionMainModule++;
-				if (dredgionMainModule == 3) {
+				if (recordMainModuleDestruction()) {
 					sendMovie(player);
 					// 战舰已被摧毁。 / The Dredgion was destroyed.
-					sendMsgByRace(1403958, Race.PC_ALL, 0);
-					ThreadPoolManager.getInstance().schedule(new Runnable() {
-						/**
-						 * 处理 run。
-						 * Handle run.
-						 */
-						@Override
-						public void run() {
-							instance.doOnAllPlayers(member -> {
-								if (member.isOnline()) {
-									stopInstance(member);
-								}
-							});
-						}
-					}, 60000);
+					completeDredgionDefense();
 				}
 			break;
 			// === 战舰顶部 A === / === DREDGION ROOF A ===
 			case 220869: //Barrier Power Core 1.
 				despawnNpc(npc);
-				magicWardEnergy();
+				applyMagicWardEnergy();
 				barrierPowerCore1++;
-				dredgionMainModule1();
+				releaseFirstMainModuleBarrier();
 				// 激活石已就绪。 / Activation Stone ready.
 				sendMsgByRace(1403956, Race.PC_ALL, 0);
 				// 魔法结界已激活。攻击与移动速度提升！ / The magic ward was activated. Attack and movement speeds increased!
@@ -263,9 +217,9 @@ public class SanctumInstance extends GeneralInstanceHandler
 			break;
 			case 220870: //Barrier Power Core 2.
 				despawnNpc(npc);
-				magicWardEnergy();
+				applyMagicWardEnergy();
 				barrierPowerCore1++;
-				dredgionMainModule1();
+				releaseFirstMainModuleBarrier();
 				// 激活石已就绪。 / Activation Stone ready.
 				sendMsgByRace(1403956, Race.PC_ALL, 0);
 				// 魔法结界已激活。攻击与移动速度提升！ / The magic ward was activated. Attack and movement speeds increased!
@@ -274,9 +228,9 @@ public class SanctumInstance extends GeneralInstanceHandler
 			break;
 			case 220871: //Barrier Power Core 3.
 				despawnNpc(npc);
-				magicWardEnergy();
+				applyMagicWardEnergy();
 				barrierPowerCore1++;
-				dredgionMainModule1();
+				releaseFirstMainModuleBarrier();
 				// 激活石已就绪。 / Activation Stone ready.
 				sendMsgByRace(1403956, Race.PC_ALL, 0);
 				// 魔法结界已激活。攻击与移动速度提升！ / The magic ward was activated. Attack and movement speeds increased!
@@ -286,9 +240,9 @@ public class SanctumInstance extends GeneralInstanceHandler
 			// === 战舰顶部 B === / === DREDGION ROOF B ===
 			case 220872: //Barrier Power Core 1.
 				despawnNpc(npc);
-				magicWardEnergy();
+				applyMagicWardEnergy();
 				barrierPowerCore2++;
-				dredgionMainModule2();
+				releaseSecondMainModuleBarrier();
 				// 激活石已就绪。 / Activation Stone ready.
 				sendMsgByRace(1403956, Race.PC_ALL, 0);
 				// 魔法结界已激活。攻击与移动速度提升！ / The magic ward was activated. Attack and movement speeds increased!
@@ -297,9 +251,9 @@ public class SanctumInstance extends GeneralInstanceHandler
 			break;
 			case 220873: //Barrier Power Core 2.
 				despawnNpc(npc);
-				magicWardEnergy();
+				applyMagicWardEnergy();
 				barrierPowerCore2++;
-				dredgionMainModule2();
+				releaseSecondMainModuleBarrier();
 				// 激活石已就绪。 / Activation Stone ready.
 				sendMsgByRace(1403956, Race.PC_ALL, 0);
 				// 魔法结界已激活。攻击与移动速度提升！ / The magic ward was activated. Attack and movement speeds increased!
@@ -308,9 +262,9 @@ public class SanctumInstance extends GeneralInstanceHandler
 			break;
 			case 220874: //Barrier Power Core 3.
 				despawnNpc(npc);
-				magicWardEnergy();
+				applyMagicWardEnergy();
 				barrierPowerCore2++;
-				dredgionMainModule2();
+				releaseSecondMainModuleBarrier();
 				// 激活石已就绪。 / Activation Stone ready.
 				sendMsgByRace(1403956, Race.PC_ALL, 0);
 				// 魔法结界已激活。攻击与移动速度提升！ / The magic ward was activated. Attack and movement speeds increased!
@@ -450,7 +404,7 @@ public class SanctumInstance extends GeneralInstanceHandler
 			break;
 			case 834317: //Dredgion Fissure.
 			    if (player.getInventory().decreaseByItemId(185000282, 1)) {
-				    invadeIDLC1Dredgion(player, 1496.732f, 1557.6948f, 2032.4938f, (byte) 30);
+				    teleportToDredgion(player, 1496.732f, 1557.6948f);
 					// 船长室冲击加农已激活！ / The shock cannon at the Captains Cabin has been activated!
 					sendMsgByRace(1403954, Race.PC_ALL, 10000);
 				} else {
@@ -527,32 +481,9 @@ public class SanctumInstance extends GeneralInstanceHandler
 		}
 	}
 
-	private void dredgionMainModule1() {
-		Npc mainModule1 = instance.getNpc(220866); //Dredgion Main Module.
-		if (mainModule1 != null) {
-			if (barrierPowerCore1 == 3) {
-				// 战舰能量核心屏障。 / Dredgions Power Core Barrier.
-				mainModule1.getEffectController().removeEffect(18298);
-			}
-		}
-	}
-
-	private void dredgionMainModule2() {
-		Npc mainModule2 = instance.getNpc(220867); //Dredgion Main Module.
-		if (mainModule2 != null) {
-			if (barrierPowerCore2 == 3) {
-				// 战舰能量核心屏障。 / Dredgions Power Core Barrier.
-				mainModule2.getEffectController().removeEffect(18298);
-			}
-		}
-	}
-
-	protected void invadeIDLC1Dredgion(Player player, float x, float y, float z, byte h) {
-		TeleportService2.teleportTo(player, mapId, instanceId, x, y, z, h);
-	}
-
+	@Override
 	protected void startInstanceTask() {
-		sanctumTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		instanceTasks.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
             /**
              * 处理 run。
              * Handle run.
@@ -573,7 +504,7 @@ public class SanctumInstance extends GeneralInstanceHandler
 				sp(703406, 1865.9791f, 1510.8478f, 590.73645f, (byte) 106, 20000); //Frigida Drakan Commander [Flag].
             }
         }, 60000)); //1 Min.
-		sanctumTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		instanceTasks.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
             /**
              * 处理 run。
              * Handle run.
@@ -621,7 +552,7 @@ public class SanctumInstance extends GeneralInstanceHandler
 				}
             }
         }, 180000)); //3 Min.
-		sanctumTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		instanceTasks.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
             /**
              * 处理 run。
              * Handle run.
@@ -632,7 +563,7 @@ public class SanctumInstance extends GeneralInstanceHandler
 				spawn(703403, 1680.2438f, 1615.4294f, 566.652f, (byte) 61); //Sald [Flag].
             }
         }, 300000)); //5 Min.
-		sanctumTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		instanceTasks.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
             /**
              * 处理 run。
              * Handle run.
@@ -646,7 +577,7 @@ public class SanctumInstance extends GeneralInstanceHandler
 				spawn(703401, 1436.4160f, 1458.1833f, 572.87780f, (byte) 1); //Idorunerk [Flag].
             }
         }, 900000)); //15 Min.
-		sanctumTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		instanceTasks.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
             /**
              * 处理 run。
              * Handle run.
@@ -664,7 +595,7 @@ public class SanctumInstance extends GeneralInstanceHandler
 				spawn(834507, 1366.2908f, 1478.9144f, 569.04498f, (byte) 0, 234); //Turret Core 4.
             }
         }, 1200000)); //20 Min.
-		sanctumTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		instanceTasks.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
             /**
              * 处理 run。
              * Handle run.
@@ -716,7 +647,7 @@ public class SanctumInstance extends GeneralInstanceHandler
 				sp(220705, 1532.3103f, 1511.6292f, 565.8826f, (byte) 61, 52000); //Commander Zedas.
             }
         }, 1800000)); //30 Min.
-		sanctumTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		instanceTasks.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
             /**
              * 处理 run。
              * Handle run.
@@ -740,127 +671,4 @@ public class SanctumInstance extends GeneralInstanceHandler
         }, 2100000)); //35 Min.
     }
 
-	protected void stopInstance(Player player) {
-        cancelScheduledTasks(sanctumTask);
-		doReward(player);
-	}
-
-   /**
-	 * 奖励：高级弗里吉达军团战利品箱等。
-	 * Rewards: Premium Frigida Legion Loot Box (3 Generators destroyed) Major Frigida Legion Loot Box (2 Generators destroyed) Major Frigida Legion Supply Box Greater Frigida Legion Loot Box Greater Frigida Legion Supply Box Lesser Frigida Legion Loot Box Lesser Frigida Legion Supply Box Minor Frigida Legion Loot Box Minor Frigida Legion Supply Box
-	 * @param player 获得奖励的玩家 / player receiving rewards
-	 */
-	@Override
-	public void doReward(Player player) {
-		Npc mainModule = instance.getNpc(DredgionDefenseRewards.DREDGION_MAIN_MODULE_NPC_ID);
-		DredgionDefenseRewards.grant(player, mainModule);
-	}
-
-	/**
-	 * 副本创建时初始化逻辑。
-	 * Initialize logic when the instance is created.
-	 * @param instance 世界地图实例 / world-map instance
-	 */
-	@Override
-	public void onInstanceCreate(WorldMapInstance instance) {
-		super.onInstanceCreate(instance);
-		startInstanceTask();
-	}
-
-	/**
-	 * 副本销毁时清理资源。
-	 * Clean up resources when the instance is destroyed.
-	 */
-	@Override
-	public void onInstanceDestroy() {
-		cancelScheduledTasks(sanctumTask);
-		isInstanceDestroyed = true;
-		movies.clear();
-	}
-
-
-
-
-
-
-	protected void killNpc(List<Npc> npcs) {
-        for (Npc npc: npcs) {
-            npc.getController().die();
-        }
-    }
-
-	/**
-	 * 玩家从该副本登出时处理。
-	 * Handle a player logging out from this instance.
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onPlayerLogOut(Player player) {
-		removeEffects(player);
-		TeleportService2.moveToInstanceExit(player, mapId, player.getRace());
-	}
-
-	/**
-	 * 玩家请求退出副本时处理。
-	 * Handle a player exit request.
-	 * @param player 玩家 / player
-	 */
-	@Override
-    public void onExitInstance(Player player) {
-		removeEffects(player);
-        TeleportService2.moveToInstanceExit(player, mapId, player.getRace());
-    }
-
-	/**
-	 * 玩家离开副本时处理。
-	 * Handle a player leaving the instance.
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onLeaveInstance(Player player) {
-		removeEffects(player);
-		//“玩家名”已离开战斗。 / "Player Name" has left the battle.
-		PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1400255, player.getName()));
-	}
-
-	private void sendMovie(Player player) {
-		if (player == null) {
-			return;
-		}
-		final int movie = 949;
-		if (!movies.contains(movie)) {
-			movies.add(movie);
-			PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movie));
-		}
-	}
-
-	private void removeEffects(Player player) {
-		PlayerEffectController effectController = player.getEffectController();
-		effectController.removeEffect(18290); //? .
-		effectController.removeEffect(18300); //? .
-	}
-
-
-	private void magicWardEnergy() {
-		for (Player p: instance.getPlayersInside()) {
-			SkillTemplate st =  DataManager.SKILL_DATA.getSkillTemplate(18309); //Magic Ward Energy.
-			Effect e = new Effect(p, p, st, 1, st.getEffectsDuration(9));
-			e.initialize();
-			e.applyEffect();
-		}
-	}
-
-	/**
-	 * 处理死亡事件。
-	 * Handle a death event.
-	 * @param player 玩家 / player
-	 * @param lastAttacker 最后攻击者 / last attacker
-	 * @return 是否已处理死亡事件 / whether the death was handled
-	 */
-	@Override
-	public boolean onDie(final Player player, Creature lastAttacker) {
-		PacketSendUtility.broadcastPacket(player, new SM_EMOTION(player, EmotionType.DIE, 0, player.equals(lastAttacker) ? 0 : lastAttacker.getObjectId()), true);
-		PacketSendUtility.sendPacket(player, new SM_DIE(player.haveSelfRezEffect(), player.haveSelfRezItem(), 0, 8));
-		return true;
-	}
 }

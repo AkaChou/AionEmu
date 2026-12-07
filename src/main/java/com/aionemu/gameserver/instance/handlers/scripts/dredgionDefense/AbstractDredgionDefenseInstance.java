@@ -1,0 +1,306 @@
+package com.aionemu.gameserver.instance.handlers.scripts.dredgionDefense;
+
+import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
+import com.aionemu.gameserver.dataholders.DataManager;
+import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
+import com.aionemu.gameserver.model.EmotionType;
+import com.aionemu.gameserver.model.Race;
+import com.aionemu.gameserver.model.gameobjects.Creature;
+import com.aionemu.gameserver.model.gameobjects.Npc;
+import com.aionemu.gameserver.model.gameobjects.player.Player;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_DIE;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_EMOTION;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_PLAY_MOVIE;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
+import com.aionemu.gameserver.services.teleport.TeleportService2;
+import com.aionemu.gameserver.skillengine.model.Effect;
+import com.aionemu.gameserver.skillengine.model.SkillTemplate;
+import com.aionemu.gameserver.utils.PacketSendUtility;
+import com.aionemu.gameserver.utils.ThreadPoolManager;
+import com.aionemu.gameserver.world.WorldMapInstance;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Future;
+
+/**
+ * 圣所与伏魔殿防御战的共享事件处理器。
+ * Shared event handler for the Sanctum and Pandaemonium defenses.
+ * <p>
+ * 两张地图共享任务登记、战舰主模块屏障、炮塔增益、离场清理、玩家死亡界面
+ * 与奖励结算；子类只提供地图专属的波次、NPC、坐标与过场动画。
+ * Both maps share task registration, Dredgion main-module barriers, turret buffs,
+ * exit cleanup, the player death window and reward settlement; subclasses supply
+ * only their map-specific waves, NPCs, coordinates and cutscene.
+ */
+public abstract class AbstractDredgionDefenseInstance extends GeneralInstanceHandler {
+	private static final int FIRST_MAIN_MODULE_NPC_ID = 220866;
+	private static final int SECOND_MAIN_MODULE_NPC_ID = 220867;
+	private static final int POWER_CORE_BARRIER_EFFECT_ID = 18298;
+	private static final int POWER_CORE_COUNT = 3;
+	private static final int MAIN_MODULE_COUNT = 3;
+	private static final int ALL_MAIN_MODULES_DESTROYED_MESSAGE_ID = 1403958;
+	private static final int DEFENSE_COMPLETION_DELAY_MS = 60_000;
+	private static final int MAGIC_WARD_SKILL_ID = 18309;
+	private static final int MAGIC_WARD_SKILL_LEVEL = 9;
+	private static final int TURRET_EFFECT_ID = 18290;
+	private static final int SECOND_TURRET_EFFECT_ID = 18300;
+	private static final int LEAVE_BATTLE_MESSAGE_ID = 1400255;
+	private static final int PLAYER_DEATH_WINDOW = 8;
+	private static final float DREDGION_ENTRANCE_Z = 2032.4938f;
+	private static final byte DREDGION_ENTRANCE_HEADING = 30;
+
+	/** 已登记的延迟任务 / registered delayed tasks */
+	protected final List<Future<?>> instanceTasks = new ArrayList<>();
+	/** 第一组屏障能量核心计数 / first barrier power-core count */
+	protected int barrierPowerCore1;
+	/** 第二组屏障能量核心计数 / second barrier power-core count */
+	protected int barrierPowerCore2;
+	/** 已摧毁的战舰主模块数 / destroyed main-module count */
+	protected int dredgionMainModule;
+	/** 已摧毁的船长室冲击加农数 / destroyed captain-cabin shock-cannon count */
+	protected int surkanaShockCannon;
+
+	private final List<Integer> playedMovies = new ArrayList<>();
+
+	/**
+	 * 返回战舰被摧毁时播放的过场动画 ID。
+	 * Return the cutscene id played when the Dredgion is destroyed.
+	 *
+	 * @return 动画 ID / movie id
+	 */
+	protected abstract int destructionMovieId();
+
+	/**
+	 * 启动地图专属的波次与阶段性任务。
+	 * Start the map-specific waves and staged tasks.
+	 */
+	protected abstract void startInstanceTask();
+
+	/**
+	 * 登记延迟任务，供实例销毁时统一取消。
+	 * Registers delayed tasks so instance teardown can cancel them.
+	 *
+	 * @param task 调度任务 / scheduled task
+	 * @return 同一任务 / the same task
+	 */
+	@Override
+	protected final Future<?> trackScheduledTask(final Future<?> task) {
+		instanceTasks.add(task);
+		return task;
+	}
+
+	/**
+	 * 副本创建时启动地图专属任务。
+	 * Start the map-specific tasks when the instance is created.
+	 *
+	 * @param instance 世界地图实例 / world-map instance
+	 */
+	@Override
+	public final void onInstanceCreate(WorldMapInstance instance) {
+		super.onInstanceCreate(instance);
+		startInstanceTask();
+	}
+
+	/**
+	 * 副本销毁时取消全部任务并清理动画记录。
+	 * Cancel every task and clear the movie record when the instance is destroyed.
+	 */
+	@Override
+	public final void onInstanceDestroy() {
+		cancelScheduledTasks(instanceTasks);
+		isInstanceDestroyed = true;
+		playedMovies.clear();
+	}
+
+	/**
+	 * 停止防御战并发放奖励。
+	 * Stop the defense and grant rewards.
+	 *
+	 * @param player 玩家 / player
+	 */
+	protected final void stopInstance(Player player) {
+		cancelScheduledTasks(instanceTasks);
+		doReward(player);
+	}
+
+	/**
+	 * 按主模块状态发放防御战奖励。
+	 * Grant defense rewards according to the main-module state.
+	 *
+	 * @param player 获得奖励的玩家 / player receiving rewards
+	 */
+	@Override
+	public final void doReward(Player player) {
+		Npc mainModule = instance.getNpc(DredgionDefenseRewards.DREDGION_MAIN_MODULE_NPC_ID);
+		DredgionDefenseRewards.grant(player, mainModule);
+	}
+
+	/**
+	 * 第一组三枚能量核心全部摧毁后解除第一个主模块的屏障。
+	 * Remove the first main module's barrier once all three first-group cores are destroyed.
+	 */
+	protected final void releaseFirstMainModuleBarrier() {
+		releaseMainModuleBarrier(barrierPowerCore1, FIRST_MAIN_MODULE_NPC_ID);
+	}
+
+	/**
+	 * 第二组三枚能量核心全部摧毁后解除第二个主模块的屏障。
+	 * Remove the second main module's barrier once all three second-group cores are destroyed.
+	 */
+	protected final void releaseSecondMainModuleBarrier() {
+		releaseMainModuleBarrier(barrierPowerCore2, SECOND_MAIN_MODULE_NPC_ID);
+	}
+
+	private void releaseMainModuleBarrier(int destroyedCores, int mainModuleNpcId) {
+		if (destroyedCores != POWER_CORE_COUNT) {
+			return;
+		}
+		Npc mainModule = instance.getNpc(mainModuleNpcId);
+		if (mainModule != null) {
+			mainModule.getEffectController().removeEffect(POWER_CORE_BARRIER_EFFECT_ID);
+		}
+	}
+
+	/**
+	 * 向副本内玩家施加魔法结界能量。
+	 * Apply Magic Ward Energy to every player inside the instance.
+	 */
+	protected final void applyMagicWardEnergy() {
+		for (Player player : instance.getPlayersInside()) {
+			SkillTemplate template = DataManager.SKILL_DATA.getSkillTemplate(MAGIC_WARD_SKILL_ID);
+			Effect effect = new Effect(player, player, template, 1,
+				template.getEffectsDuration(MAGIC_WARD_SKILL_LEVEL));
+			effect.initialize();
+			effect.applyEffect();
+		}
+	}
+
+	/**
+	 * 记录一个战舰主模块的摧毁。
+	 * Record one destroyed main module.
+	 *
+	 * @return 三处主模块是否已全部摧毁 / whether all three main modules have been destroyed
+	 */
+	protected final boolean recordMainModuleDestruction() {
+		dredgionMainModule++;
+		return dredgionMainModule == MAIN_MODULE_COUNT;
+	}
+
+	/**
+	 * 广播战舰摧毁结果，并在延迟后结算防御战。
+	 * Broadcast the Dredgion destruction and settle the defense after a delay.
+	 */
+	protected final void completeDredgionDefense() {
+		sendMsgByRace(ALL_MAIN_MODULES_DESTROYED_MESSAGE_ID, Race.PC_ALL, 0);
+		ThreadPoolManager.getInstance().schedule(() -> instance.doOnAllPlayers(member -> {
+			if (member.isOnline()) {
+				stopInstance(member);
+			}
+		}), DEFENSE_COMPLETION_DELAY_MS);
+	}
+
+	/**
+	 * 将玩家传送到战舰入口。
+	 * Teleport a player to the Dredgion entrance.
+	 *
+	 * @param player 玩家 / player
+	 * @param x X 坐标 / X coordinate
+	 * @param y Y 坐标 / Y coordinate
+	 */
+	protected final void teleportToDredgion(Player player, float x, float y) {
+		TeleportService2.teleportTo(player, mapId, instanceId, x, y, DREDGION_ENTRANCE_Z,
+			DREDGION_ENTRANCE_HEADING);
+	}
+
+	/**
+	 * 让指定 NPC 集合直接死亡。
+	 * Kill every NPC in the given collection.
+	 *
+	 * @param npcs NPC 列表 / NPC list
+	 */
+	protected final void killNpc(List<Npc> npcs) {
+		for (Npc npc : npcs) {
+			npc.getController().die();
+		}
+	}
+
+	/**
+	 * 玩家从该副本登出时移除增益并送回副本出口。
+	 * Remove buffs and move the player to the instance exit on logout.
+	 *
+	 * @param player 玩家 / player
+	 */
+	@Override
+	public final void onPlayerLogOut(Player player) {
+		removeDredgionEffects(player);
+		TeleportService2.moveToInstanceExit(player, mapId, player.getRace());
+	}
+
+	/**
+	 * 玩家请求退出副本时移除增益并送回副本出口。
+	 * Remove buffs and move the player to the instance exit on exit request.
+	 *
+	 * @param player 玩家 / player
+	 */
+	@Override
+	public final void onExitInstance(Player player) {
+		removeDredgionEffects(player);
+		TeleportService2.moveToInstanceExit(player, mapId, player.getRace());
+	}
+
+	/**
+	 * 玩家离开副本时移除增益并广播离场消息。
+	 * Remove buffs and announce the departure when a player leaves the instance.
+	 *
+	 * @param player 玩家 / player
+	 */
+	@Override
+	public final void onLeaveInstance(Player player) {
+		removeDredgionEffects(player);
+		PacketSendUtility.sendPacket(player,
+			new SM_SYSTEM_MESSAGE(LEAVE_BATTLE_MESSAGE_ID, player.getName()));
+	}
+
+	private void removeDredgionEffects(Player player) {
+		PlayerEffectController effectController = player.getEffectController();
+		effectController.removeEffect(TURRET_EFFECT_ID);
+		effectController.removeEffect(SECOND_TURRET_EFFECT_ID);
+	}
+
+	/**
+	 * 首次播放地图专属的战舰摧毁动画。
+	 * Play the map-specific Dredgion destruction cutscene once.
+	 *
+	 * @param player 玩家 / player
+	 */
+	protected final void sendMovie(Player player) {
+		if (player == null) {
+			return;
+		}
+		int movieId = destructionMovieId();
+		if (!playedMovies.contains(movieId)) {
+			playedMovies.add(movieId);
+			PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movieId));
+		}
+	}
+
+	/**
+	 * 处理玩家死亡界面与死亡动作广播。
+	 * Handle the player death window and death-emotion broadcast.
+	 *
+	 * @param player 玩家 / player
+	 * @param lastAttacker 最后攻击者 / last attacker
+	 * @return 是否已处理 / whether the death was handled
+	 */
+	@Override
+	public final boolean onDie(final Player player, Creature lastAttacker) {
+		PacketSendUtility.broadcastPacket(player,
+			new SM_EMOTION(player, EmotionType.DIE, 0,
+				player.equals(lastAttacker) ? 0 : lastAttacker.getObjectId()),
+			true);
+		PacketSendUtility.sendPacket(player,
+			new SM_DIE(player.haveSelfRezEffect(), player.haveSelfRezItem(), 0, PLAYER_DEATH_WINDOW));
+		return true;
+	}
+}
