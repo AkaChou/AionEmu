@@ -890,24 +890,21 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 		});
 	}
 
-	private int activeWaveNpcId;
-
 	/**
 	 * 生成一个灵魂堡垒波次：延迟 1 秒派出四只怪，30 秒后再刷新一轮。
 	 * Spawn one Bastion wave after 1 second and refresh it after 30 seconds.
 	 * @param fourthNpcId 第四只怪的 NPC 模板 / NPC template for the fourth enemy
 	 */
 	private void startBastionSkirmish(int fourthNpcId) {
-		activeWaveNpcId = fourthNpcId;
-		ThreadPoolManager.getInstance().schedule(this::spawnBastionWave, WAVE_SPAWN_DELAY_MS);
-		ThreadPoolManager.getInstance().schedule(this::spawnBastionWave, WAVE_REINFORCEMENT_DELAY_MS);
+		ThreadPoolManager.getInstance().schedule(() -> spawnBastionWave(fourthNpcId), WAVE_SPAWN_DELAY_MS);
+		ThreadPoolManager.getInstance().schedule(() -> spawnBastionWave(fourthNpcId), WAVE_REINFORCEMENT_DELAY_MS);
 	}
 
-	private void spawnBastionWave() {
+	private void spawnBastionWave(int fourthNpcId) {
 		rushBastion((Npc) spawn(246523, 260.62317f, 753.64874f, 421.74033f, (byte) 67));
 		rushBastion((Npc) spawn(246524, 229.63022f, 773.9174f, 421.83142f, (byte) 94));
 		rushBastion((Npc) spawn(246525, 220.49199f, 743.5425f, 421.625f, (byte) 14));
-		rushBastion((Npc) spawn(activeWaveNpcId, 244.47363f, 733.99384f, 421.38748f, (byte) 33));
+		rushBastion((Npc) spawn(fourthNpcId, 244.47363f, 733.99384f, 421.38748f, (byte) 33));
 	}
 
 	private void rushBastion(final Npc npc) {

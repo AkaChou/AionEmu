@@ -56,10 +56,6 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 	 * 开始时间 / start time
 	 */
 	private long startTime;
-	/**
-	 * 副本计时器 / timer instance
-	 */
-	private Future<?> timerInstance;
 
 	private static final int PREPARATION_DELAY_MS = 60_000;
 	// 副本持续计时。 / Duration Instance Time.
@@ -180,10 +176,6 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 		instanceReward.addPlayerReward(new StonespearReachPlayerReward(player.getObjectId()));
 	}
 
-	private boolean containPlayer(Integer object) {
-		return instanceReward.containPlayer(object);
-	}
-
 	/**
 	 * 返回本副本奖励对象。
 	 * Return this instance's reward object.
@@ -260,8 +252,6 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 	@Override
 	public void onDie(Npc npc) {
 		int points = 0;
-		int npcId = npc.getNpcId();
-		Player player = npc.getAggroList().getMostPlayerDamage();
 
 		switch (npc.getObjectTemplate().getTemplateId()) {
 			case 856303: //Agitated Kebbit.
@@ -959,9 +949,6 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 	 */
 	@Override
 	public void onInstanceDestroy() {
-		if (timerInstance != null) {
-			timerInstance.cancel(false);
-		}
 		cancelPreparationOnDestroy();
 		cancelScheduledTasks(stonespearTask1);
 		cancelScheduledTasks(stonespearTask2);

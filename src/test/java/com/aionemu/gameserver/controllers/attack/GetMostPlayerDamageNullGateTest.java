@@ -66,10 +66,11 @@ class GetMostPlayerDamageNullGateTest {
 	 * 2026-10-11 死赋值清理（bc12be93c 移除 9 处未使用的局部读取）后实际 81 处，余量相应下调。
 	 * Minimum scanned call sites so the gate cannot silently degrade; 90 after the 2026-09-15 cleanup,
 	 * 81 after the 2026-10-11 dead-assignment cleanup (bc12be93c removed 9 unused local reads),
-	 * 2026-12-02 核对光之柱的两处无用读取已删除，两张活动防御地图合并一处调用，现为 76 处。
-	 * From 79 sites, two obsolete obelisk reads were removed and two event defense reads became one.
+	 * 2026-12-02 核对光之柱的两处无用读取已删除，两张活动防御地图合并一处调用，现为 76 处；
+	 * 2026-12-07 清理 8 处未使用的击杀者读取后为 68 处。
+	 * From 79 sites, obsolete reads were removed through the 2026-12-07 cleanup, leaving 68.
 	 */
-	private static final int MIN_CALL_SITES = 76;
+	private static final int MIN_CALL_SITES = 68;
 
 	/**
 	 * 闸门落地时的既有未判空站点基线：文件 → 允许的违规数。

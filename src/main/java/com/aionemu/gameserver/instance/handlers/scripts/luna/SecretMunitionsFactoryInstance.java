@@ -377,13 +377,6 @@ public class SecretMunitionsFactoryInstance extends TimedScoreInstance<SecretMun
 		}
 	}
 
-	protected List<Npc> getNpcs(int npcId) {
-		if (!isInstanceDestroyed) {
-			return instance.getNpcs(npcId);
-		}
-		return null;
-	}
-
 	/**
 	 * 玩家从该副本登出时处理。
 	 * Handle a player logging out from this instance.

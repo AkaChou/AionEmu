@@ -26,7 +26,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 伊吉尔穹顶副本事件处理器。
@@ -53,10 +52,6 @@ public class IdgelDomeInstance extends FactionBattlefieldInstance {
 	 * 已播放动画集合 / played-movie set
 	 */
 	private final List<Integer> movies = new ArrayList<>();
-	/**
-	 * 副本是否已开始 / whether the instance started
-	 */
-	protected AtomicBoolean isInstanceStarted = new AtomicBoolean(false);
 	/**
 	 * idgel 任务 / idgel task
 	 */

@@ -44,10 +44,6 @@ public class Opportunity_FissureOfOblivionInstance extends TimedScoreInstance<Fi
 	 * 开始时间 / start time
 	 */
 	private long startTime;
-	/**
-	 * 副本计时器 / timer instance
-	 */
-	private Future<?> timerInstance;
 
 	/**
 	 * kill counters / kill counters
@@ -60,7 +56,6 @@ public class Opportunity_FissureOfOblivionInstance extends TimedScoreInstance<Fi
 	private Map<Integer, StaticDoor> doors;
 
 	private static final int PREPARATION_DELAY_MS = 60_000;
-	/** 副本计时秒数 / instance timer seconds */
 	/**
 	 * oblivion 任务 / oblivion task
 	 */
@@ -615,10 +610,6 @@ public class Opportunity_FissureOfOblivionInstance extends TimedScoreInstance<Fi
 		instanceReward.addPlayerReward(new FissureOfOblivionPlayerReward(player.getObjectId()));
 	}
 
-	private boolean containPlayer(Integer object) {
-		return instanceReward.containPlayer(object);
-	}
-
 	/**
 	 * 返回本副本奖励对象。
 	 * Return this instance's reward object.
@@ -682,7 +673,6 @@ public class Opportunity_FissureOfOblivionInstance extends TimedScoreInstance<Fi
 	public void onDie(Npc npc) {
 		int points = 0;
 		int npcId = npc.getNpcId();
-		Player player = npc.getAggroList().getMostPlayerDamage();
 
 		int monsterLevel = -1;
 		if (npcId >= 244454 && npcId <= 244457) monsterLevel = 66;
@@ -1118,9 +1108,6 @@ public class Opportunity_FissureOfOblivionInstance extends TimedScoreInstance<Fi
 	 */
 	@Override
 	public void onInstanceDestroy() {
-		if (timerInstance != null) {
-			timerInstance.cancel(false);
-		}
 		cancelPreparationOnDestroy();
 		cancelScheduledTasks(oblivionTask);
 		isInstanceDestroyed = true;
@@ -1142,13 +1129,6 @@ public class Opportunity_FissureOfOblivionInstance extends TimedScoreInstance<Fi
 				npc.getController().die();
 			}
 		}
-	}
-
-	protected List<Npc> getNpcs(int npcId) {
-		if (!isInstanceDestroyed) {
-			return instance.getNpcs(npcId);
-		}
-		return null;
 	}
 
 	/**

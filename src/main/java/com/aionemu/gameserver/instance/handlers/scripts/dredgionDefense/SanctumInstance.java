@@ -863,13 +863,6 @@ public class SanctumInstance extends GeneralInstanceHandler
         }
     }
 
-	protected List<Npc> getNpcs(int npcId) {
-		if (!isInstanceDestroyed) {
-			return instance.getNpcs(npcId);
-		}
-		return null;
-	}
-
 	private boolean isDead(Npc npc) {
 		return (npc == null || npc.getLifeStats().isAlreadyDead());
 	}

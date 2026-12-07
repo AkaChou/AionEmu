@@ -25,7 +25,6 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 奥菲丹战径副本事件处理器。
@@ -48,10 +47,6 @@ public class OphidanWarpathInstance extends FactionBattlefieldInstance {
 	 * engulfed ophidan bridge reward / engulfed ophidan bridge reward
 	 */
 	protected EngulfedOphidanBridgeReward engulfedOphidanBridgeReward;
-	/**
-	 * 副本是否已开始 / whether the instance started
-	 */
-	protected AtomicBoolean isInstanceStarted = new AtomicBoolean(false);
 	/**
 	 * warpath 任务 / warpath task
 	 */

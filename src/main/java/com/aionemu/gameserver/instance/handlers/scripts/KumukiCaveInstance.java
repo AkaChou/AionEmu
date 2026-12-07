@@ -34,6 +34,7 @@ import java.util.concurrent.Future;
 
 @InstanceID(302330000)
 public class KumukiCaveInstance extends GeneralInstanceHandler {
+	private static final int KUMUKI_MOVIE_ID = 951;
 	/**
 	 * poppy saved / poppy saved
 	 */
@@ -76,7 +77,6 @@ public class KumukiCaveInstance extends GeneralInstanceHandler {
 	public void onDropRegistered(Npc npc) {
 		Set<DropItem> dropItems = DropRegistrationService.getInstance().getCurrentDropMap().get(npc.getObjectId());
 		int npcId = npc.getNpcId();
-		int index = dropItems.size() + 1;
 		switch (npcId) {
 			case 246294: //Key Chest.
 			case 246327: //Key Chest.
@@ -117,10 +117,10 @@ public class KumukiCaveInstance extends GeneralInstanceHandler {
 	 */
 	@Override
 	public void onEnterInstance(Player player) {
-		if (movies.contains(951)) {
+		if (movies.contains(KUMUKI_MOVIE_ID)) {
 			return;
 		}
-		sendMovie(player, 951);
+		sendMovie(player);
 	}
 
 	private void poppy() {
@@ -369,13 +369,13 @@ public class KumukiCaveInstance extends GeneralInstanceHandler {
 		removeEffects(player);
 	}
 
-	private void sendMovie(Player player, int movie) {
+	private void sendMovie(Player player) {
 		if (player == null) {
 			return;
 		}
-		if (!movies.contains(movie)) {
-			movies.add(movie);
-			PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movie));
+		if (!movies.contains(KUMUKI_MOVIE_ID)) {
+			movies.add(KUMUKI_MOVIE_ID);
+			PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, KUMUKI_MOVIE_ID));
 		}
 	}
 

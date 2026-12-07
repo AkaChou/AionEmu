@@ -49,10 +49,6 @@ public class SealedArgentManorInstance extends TimedScoreInstance<SealedArgentMa
 	 */
 	private long startTime;
 	/**
-	 * 副本计时器 / timer instance
-	 */
-	private Future<?> timerInstance;
-	/**
 	 * 门映射 / door map
 	 */
 	private Map<Integer, StaticDoor> doors;
@@ -84,10 +80,6 @@ public class SealedArgentManorInstance extends TimedScoreInstance<SealedArgentMa
 	@SuppressWarnings("unchecked")
 	protected void addPlayerReward(Player player) {
 		instanceReward.addPlayerReward(new SealedArgentManorPlayerReward(player.getObjectId()));
-	}
-
-	private boolean containPlayer(Integer object) {
-		return instanceReward.containPlayer(object);
 	}
 
 	/**
@@ -195,8 +187,6 @@ public class SealedArgentManorInstance extends TimedScoreInstance<SealedArgentMa
 	@Override
 	public void onDie(Npc npc) {
 		int points = 0;
-		int npcId = npc.getNpcId();
-		Player player = npc.getAggroList().getMostPlayerDamage();
 		switch (npc.getObjectTemplate().getTemplateId()) {
 			case 282208: //Eldritch Surkana.
 				despawnNpc(npc);
@@ -418,9 +408,6 @@ public class SealedArgentManorInstance extends TimedScoreInstance<SealedArgentMa
 	 */
 	@Override
 	public void onInstanceDestroy() {
-		if (timerInstance != null) {
-			timerInstance.cancel(false);
-		}
 		cancelPreparationOnDestroy();
 		cancelScheduledTasks(sealedTask);
 		isInstanceDestroyed = true;

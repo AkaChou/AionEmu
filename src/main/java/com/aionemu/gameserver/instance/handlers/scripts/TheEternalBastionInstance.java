@@ -59,10 +59,6 @@ public class TheEternalBastionInstance extends TimedScoreInstance<EternalBastion
 	 */
 	private long startTime;
 	/**
-	 * 副本计时器 / timer instance
-	 */
-	private Future<?> timerInstance;
-	/**
 	 * 门映射 / door map
 	 */
 	private Map<Integer, StaticDoor> doors;
@@ -94,10 +90,6 @@ public class TheEternalBastionInstance extends TimedScoreInstance<EternalBastion
 	@SuppressWarnings("unchecked")
 	protected void addPlayerReward(Player player) {
 		instanceReward.addPlayerReward(new EternalBastionPlayerReward(player.getObjectId()));
-	}
-
-	private boolean containPlayer(Integer object) {
-		return instanceReward.containPlayer(object);
 	}
 
 	/**
@@ -180,7 +172,6 @@ public class TheEternalBastionInstance extends TimedScoreInstance<EternalBastion
 	public void onDie(Npc npc) {
 		int points = 0;
 		int npcId = npc.getNpcId();
-		Player player = npc.getAggroList().getMostPlayerDamage();
 		switch (npc.getObjectTemplate().getTemplateId()) {
 			case 233313: //Pashid Siege Combatant.
 				points = 20;
@@ -912,9 +903,6 @@ public class TheEternalBastionInstance extends TimedScoreInstance<EternalBastion
 	 */
 	@Override
 	public void onInstanceDestroy() {
-		if (timerInstance != null) {
-			timerInstance.cancel(false);
-		}
 		cancelPreparationOnDestroy();
 		isInstanceDestroyed = true;
 		instanceReward.clear();

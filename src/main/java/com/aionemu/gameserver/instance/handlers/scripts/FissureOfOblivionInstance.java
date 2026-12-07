@@ -44,10 +44,6 @@ public class FissureOfOblivionInstance extends TimedScoreInstance<FissureOfObliv
 	 * 开始时间 / start time
 	 */
 	private long startTime;
-	/**
-	 * 副本计时器 / timer instance
-	 */
-	private Future<?> timerInstance;
 
 	/**
 	 * kill counters / kill counters
@@ -64,7 +60,6 @@ public class FissureOfOblivionInstance extends TimedScoreInstance<FissureOfObliv
 	private Map<Integer, StaticDoor> doors;
 
 	private static final int PREPARATION_DELAY_MS = 60_000;
-	/** 副本计时秒数 / instance timer seconds */
 	/**
 	 * oblivion 任务 / oblivion task
 	 */
@@ -623,26 +618,6 @@ public class FissureOfOblivionInstance extends TimedScoreInstance<FissureOfObliv
 		new SpawnPoint(667.2f, 510.0f, 338.24844f, (byte) 1, 2000)
 	};
 
-	private void spawnGroup(int[][] npcIds, SpawnPoint[] points, int level, int classIndex) {
-		int idx = getLevelIndexByLevel(level);
-		int npcId = npcIds[idx][classIndex];
-		for (SpawnPoint point : points) {
-			if (point.delay > 0) {
-				sp(npcId, point.x, point.y, point.z, point.heading, point.delay);
-			} else {
-				spawn(npcId, point.x, point.y, point.z, point.heading);
-			}
-		}
-	}
-
-	private void spawnGroup(int[] npcIds, SpawnPoint[] points, int level, int offset) {
-		int idx = getLevelIndexByLevel(level);
-		int npcId = npcIds[idx * 4 + offset];
-		for (SpawnPoint point : points) {
-			spawn(npcId, point.x, point.y, point.z, point.heading);
-		}
-	}
-
 	private int getLevelIndexByLevel(int level) {
 		return level - 66;
 	}
@@ -653,10 +628,6 @@ public class FissureOfOblivionInstance extends TimedScoreInstance<FissureOfObliv
 
 	protected void addPlayerReward(Player player) {
 		instanceReward.addPlayerReward(new FissureOfOblivionPlayerReward(player.getObjectId()));
-	}
-
-	private boolean containPlayer(Integer object) {
-		return instanceReward.containPlayer(object);
 	}
 
 	/**
@@ -751,7 +722,6 @@ public class FissureOfOblivionInstance extends TimedScoreInstance<FissureOfObliv
 	public void onDie(Npc npc) {
 		int points = 0;
 		int npcId = npc.getNpcId();
-		Player player = npc.getAggroList().getMostPlayerDamage();
 
 		final int monsterLevel;
 		if (npcId >= 244454 && npcId <= 244457) monsterLevel = 66;
@@ -1235,9 +1205,6 @@ public class FissureOfOblivionInstance extends TimedScoreInstance<FissureOfObliv
 	 */
 	@Override
 	public void onInstanceDestroy() {
-		if (timerInstance != null) {
-			timerInstance.cancel(false);
-		}
 		cancelPreparationOnDestroy();
 		cancelScheduledTasks(oblivionTask);
 		isInstanceDestroyed = true;
@@ -1265,13 +1232,6 @@ public class FissureOfOblivionInstance extends TimedScoreInstance<FissureOfObliv
 		for (Npc npc : npcs) {
 			npc.getController().die();
 		}
-	}
-
-	protected List<Npc> getNpcs(int npcId) {
-		if (!isInstanceDestroyed) {
-			return instance.getNpcs(npcId);
-		}
-		return null;
 	}
 
 	/**

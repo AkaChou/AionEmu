@@ -25,7 +25,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 伊吉尔穹顶地标副本事件处理器。
@@ -44,10 +43,6 @@ public class IdgelDomeLandmarkInstance extends FactionBattlefieldInstance {
 	 * 地标奖励 / landmark reward
 	 */
 	protected LandMarkReward landMarkReward;
-	/**
-	 * 副本是否已开始 / whether the instance started
-	 */
-	protected AtomicBoolean isInstanceStarted = new AtomicBoolean(false);
 	/**
 	 * 地标任务 / landmark task
 	 */

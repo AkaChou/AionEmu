@@ -25,7 +25,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 卡玛尔战场副本事件处理器。
@@ -48,10 +47,6 @@ public class KamarBattlefieldInstance extends FactionBattlefieldInstance {
 	 * kamar battlefield reward / kamar battlefield reward
 	 */
 	protected KamarBattlefieldReward kamarBattlefieldReward;
-	/**
-	 * 副本是否已开始 / whether the instance started
-	 */
-	protected AtomicBoolean isInstanceStarted = new AtomicBoolean(false);
 	/**
 	 * kamar 任务 / kamar task
 	 */

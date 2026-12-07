@@ -53,10 +53,6 @@ public class SmolderingFireTempleInstance extends TimedScoreInstance<SmolderingR
 	 */
 	private int vengefulObscura;
 	/**
-	 * 副本计时器 / timer instance
-	 */
-	private Future<?> timerInstance;
-	/**
 	 * 门映射 / door map
 	 */
 	private Map<Integer, StaticDoor> doors;
@@ -88,10 +84,6 @@ public class SmolderingFireTempleInstance extends TimedScoreInstance<SmolderingR
 	@SuppressWarnings("unchecked")
 	protected void addPlayerReward(Player player) {
 		instanceReward.addPlayerReward(new SmolderingPlayerReward(player.getObjectId()));
-	}
-
-	private boolean containPlayer(Integer object) {
-		return instanceReward.containPlayer(object);
 	}
 
 	/**
@@ -171,8 +163,6 @@ public class SmolderingFireTempleInstance extends TimedScoreInstance<SmolderingR
 	@Override
 	public void onDie(Npc npc) {
 		int points = 0;
-		int npcId = npc.getNpcId();
-		Player player = npc.getAggroList().getMostPlayerDamage();
 		switch (npc.getObjectTemplate().getTemplateId()) {
 			case 244084: //Flame Spirit.
 			case 244085: //Fire Spirit.
@@ -509,9 +499,6 @@ public class SmolderingFireTempleInstance extends TimedScoreInstance<SmolderingR
 	 */
 	@Override
 	public void onInstanceDestroy() {
-		if (timerInstance != null) {
-			timerInstance.cancel(false);
-		}
 		cancelPreparationOnDestroy();
 		cancelScheduledTasks(smolderingTask);
 		isInstanceDestroyed = true;

@@ -52,10 +52,9 @@ public class DrakenseerLairInstance extends GeneralInstanceHandler
         Set<DropItem> dropItems = DropRegistrationService.getInstance().getCurrentDropMap().get(npc.getObjectId());
 		int npcId = npc.getNpcId();
 		int index = dropItems.size() + 1;
-        switch (npcId) {
-			case 220450: //Akhal The Oracle.
-                for (Player player: instance.getPlayersInside()) {
-                    if (player.isOnline()) {
+		if (npcId == 220450) { //Akhal The Oracle.
+			for (Player player : instance.getPlayersInside()) {
+				if (player.isOnline()) {
 						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 166030005, 5)); //淬炼溶液。 / Tempering Solution.
 						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 166040001, 1)); //Essence Core Solution.
 						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188058413, 1)); //? ?  ??.
@@ -80,11 +79,10 @@ public class DrakenseerLairInstance extends GeneralInstanceHandler
 				                dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188054911, 1)); //Akhal's Armor Box.
 				            break;
 						}
-					}
-                }
-            break;
-        }
-    }
+				}
+			}
+		}
+	}
 
 	/**
 	 * 副本创建时初始化逻辑。
@@ -147,7 +145,7 @@ public class DrakenseerLairInstance extends GeneralInstanceHandler
 		// 你还剩 1 分钟摧毁剩余护盾导管。 / You have one minute left to destroy the remaining Shielding Conduits.
 		this.sendMessage(1403382, 9 * 60 * 1000);
 		drakenseerLairTask.add(ThreadPoolManager.getInstance().schedule(() -> {
-			instance.doOnAllPlayers(participant -> onExitInstance(participant));
+			instance.doOnAllPlayers(this::onExitInstance);
 			onInstanceDestroy();
 		}, 600000)); //10 Minutes.
     }

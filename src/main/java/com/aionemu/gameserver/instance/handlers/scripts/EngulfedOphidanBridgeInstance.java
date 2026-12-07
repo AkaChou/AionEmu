@@ -29,7 +29,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 淹没的奥菲丹桥副本事件处理器。
@@ -190,10 +189,6 @@ public class EngulfedOphidanBridgeInstance extends FactionBattlefieldInstance {
 	 * engulfed ophidan bridge reward / engulfed ophidan bridge reward
 	 */
 	protected EngulfedOphidanBridgeReward engulfedOphidanBridgeReward;
-	/**
-	 * 副本是否已开始 / whether the instance started
-	 */
-	protected AtomicBoolean isInstanceStarted = new AtomicBoolean(false);
 	/**
 	 * ophidan 任务 / ophidan task
 	 */

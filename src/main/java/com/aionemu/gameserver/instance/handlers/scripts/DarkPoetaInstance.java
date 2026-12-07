@@ -53,10 +53,6 @@ public class DarkPoetaInstance extends TimedScoreInstance<DarkPoetaReward> {
 	 */
 	private int powerGenerator;
 	/**
-	 * 副本计时器 / timer instance
-	 */
-	private Future<?> timerInstance;
-	/**
 	 * 门映射 / door map
 	 */
 	private Map<Integer, StaticDoor> doors;
@@ -634,9 +630,6 @@ public class DarkPoetaInstance extends TimedScoreInstance<DarkPoetaReward> {
 	 */
 	@Override
 	public void onInstanceDestroy() {
-		if (timerInstance != null) {
-			timerInstance.cancel(false);
-		}
 		cancelPreparationOnDestroy();
 		cancelScheduledTasks(darkPoetaTask);
 		isInstanceDestroyed = true;

@@ -5,7 +5,6 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
@@ -38,9 +37,7 @@ public class HallOfTenacityInstance extends GeneralInstanceHandler {
 	private long instanceTime;
 	/** 副本奖励对象 / instance reward object */
 	protected HallOfTenacityReward instanceReward;
-        /** 副本是否已开始 / whether the instance started */
-        protected AtomicBoolean isInstanceStarted = new AtomicBoolean(false);
-        /** hot 任务 / hot task */
+	/** hot 任务 / hot task */
         private final List<Future<?>> hotTask = new ArrayList<>();
     /**
      * 返回玩家奖励记录。

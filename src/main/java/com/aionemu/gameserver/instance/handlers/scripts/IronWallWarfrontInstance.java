@@ -24,7 +24,6 @@ import com.aionemu.gameserver.world.zone.ZoneName;
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiConsumer;
 
 /**
@@ -53,10 +52,6 @@ public class IronWallWarfrontInstance extends FactionBattlefieldInstance {
 	 * iron wall warfront reward / iron wall warfront reward
 	 */
 	protected IronWallWarfrontReward ironWallWarfrontReward;
-	/**
-	 * 副本是否已开始 / whether the instance started
-	 */
-	protected AtomicBoolean isInstanceStarted = new AtomicBoolean(false);
 	/**
 	 * ironwall 任务 / iron wall task
 	 */
