@@ -646,7 +646,7 @@ B0 已完成，可作为 B1 的干净起点：
 
 ## 2026-12-07 收尾批次与最终验证
 
-上面的 4,452 项测试是 2026-12-02 的历史快照。当前分支从 `a931fd178` 累计 11 个提交，116 个 Java 文件发生变化，净减少 7,420 行（+6,758 / −14,178）。提交顺序如下。
+上面的 4,452 项测试是 2026-12-02 的历史快照。当前分支从 `a931fd178` 累计 15 个提交，129 个 Java 文件发生变化，净减少 8,688 行（+8,039 / −16,848）。提交顺序如下。
 
 | 提交 | 范围 |
 |---|---|
@@ -661,6 +661,9 @@ B0 已完成，可作为 B1 的干净起点：
 | `000082c` | `AbstractShugoEmperorVaultInstance`，两个地图子类缩至 19/20 行 |
 | `1b73fcc` | 删除无引用字段、重复覆写与无用击杀者读取 |
 | `3b48127` | 防御战共享战利品表、活动奖励共享、局部 rank 与空回调清理 |
+| `a01cec4` | 遗忘裂隙两版共用生命周期、数据表与刷怪序列 |
+| `a081558` | 遗忘裂隙重构结果文档 |
+| `4f5655e` | 副本冲锋调度共享与石矛高地轮次收敛 |
 
 ### 奖励与地图脚本
 
@@ -681,5 +684,7 @@ B0 已完成，可作为 B1 的干净起点：
 ### 保留项
 
 - `FissureOfOblivionInstance` 与 `Opportunity_FissureOfOblivionInstance` 已共用 `AbstractFissureOfOblivionInstance` 的生命周期、结算、房间进度、奖励怪刷新与 warp。两版奖励怪 ID 表形状、等级越界策略、主副本 Boss_Base 召唤链、消耗品掉落范围和最终 Boss 控制器清理范围仍按原样分开。IDEA 对这组四个文件复检为 0 条 warning/error。
-- `StonespearReachInstance` 的四段波次调度骨架、`BastionOfSoulsInstance` 的巡逻推进、`TheEternalBastionInstance` 的连续 `moveToForward` 行，以及 `Simple*Handler` 中的索引构建仍有弱重复或可继续收敛处。
+- `StonespearReachInstance` 的四段波次已完成参数化，四个入口共用 `startRaidSchedule`，第一轮开门、倒计时、删门与守护石消息顺序保持不变；六段调度延迟使用具名常量。该文件从 918 行降至 692 行。
+- 13 个副本的“延迟一秒冲向副本内每名玩家”已上移为 `GeneralInstanceHandler.scheduleRushToPlayers`，各调用点保留自己的空值守卫。`SharedRushToPlayersTest` 锁定 `protected final` 契约并审计 13 个调用点不再直接操作 `setTarget` 或 `moveToTargetObject`。
+- `BastionOfSoulsInstance` 的巡逻推进、`TheEternalBastionInstance` 的连续 `moveToForward` 行，以及 `Simple*Handler` 中的索引构建仍有弱重复或可继续收敛处。
 - `PandaemoniumInstance` / `SanctumInstance` 的长行与 1,000 分以下历史注释、以及 `DataDrivenNativeRuntime` 的若干接口约定参数，没有为追求零告警而删除。

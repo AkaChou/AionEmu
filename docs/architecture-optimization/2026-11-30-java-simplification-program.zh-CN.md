@@ -535,7 +535,7 @@
 
 ### 2026-12-07 分批提交与验收
 
-本轮在 `dev` 分支按 11 个提交推进，没有合并成单个超大提交。116 个 Java 文件相对 `a931fd178` 变化，净减少 7,420 行。测试数字以本节为最新基线，4,452 / 1,094 报告是上一轮历史快照。
+本轮在 `dev` 分支按 15 个提交推进，没有合并成单个超大提交。129 个 Java 文件相对 `a931fd178` 变化，净减少 8,688 行。测试数字以本节为最新基线，4,452 / 1,094 报告是上一轮历史快照。
 
 | 提交 | 内容 |
 |---|---|
@@ -550,7 +550,9 @@
 | `000082c` | 术古金库抽象基类 |
 | `1b73fcc` | 死字段、重复覆写与无用读取清理 |
 | `3b48127` | 防御战奖励共享与最后一轮脚本清理 |
-| `待提交` | 遗忘裂隙生命周期、共用数据表与按等级刷怪序列 |
+| `a01cec45` | 遗忘裂隙生命周期、共用数据表与按等级刷怪序列 |
+| `a0815580` | 遗忘裂隙重构基线文档 |
+| `4f5655e5` | 副本冲锋调度共享与石矛高地四轮计划收敛 |
 
 计分方面，7 个战场、4 个德雷得奇安、11 个奖励模型和 11 个玩家奖励模型已经有公共实现。`DredgionDefenseRewards` 用五档表替代伏魔殿和圣所的两份 50 行分支，`EventDefenseInstance` 统一了两张活动地图的 S/A/B 领奖流程。`AbstractShugoEmperorVaultInstance` 保留皇帝保险箱“减少一套物品、查询另一套物品”的历史映射。
 
@@ -558,4 +560,10 @@
 
 遗忘裂隙两版现共用 `AbstractFissureOfOblivionInstance`：准备计时、战斗计时、入场奖励登记、4/8/12 房间清理、warp 刷新、最终 Boss 结算、冻结记忆碎片发放和退出清理都已上移。两版完全相同的 NPC 表与坐标表、奖励怪随机掉落、主副本额外消耗品掉落、按等级刷怪序列也进入基类。两个子类共 389 行，基类 1,079 行，原两份脚本合计 2,780 行。
 
-最终验证使用当前源码串行执行。遗忘裂隙专项 `FissureOfOblivionInstanceTest,SMInstanceScoreFissureTest,ModelCollectionImplementationTest` 为 23 项通过。全量 `mvn -o -B package` 为 4,464 项测试、0 失败、0 错误、9 跳过，`BUILD SUCCESS`，并生成 `target/AionEmu.jar`。IDEA 对遗忘裂隙三个生产文件及测试复检为 0 条 warning/error。石矛波次骨架、巴斯蒂安巡逻等仍保留为下一轮候选。
+遗忘裂隙专项 `FissureOfOblivionInstanceTest,SMInstanceScoreFissureTest,ModelCollectionImplementationTest` 为 23 项通过，当时全量 `mvn -o -B package` 为 4,464 项测试、0 失败、0 错误、9 跳过。IDEA 对遗忘裂隙三个生产文件及测试复检为 0 条 warning/error。
+
+石矛高地作为下一批继续收敛。四个 `startInstanceTask1..4` 保留为入口，共用一个按 `RaidType` 参数化的五步调度。第一步仍先处理开门与倒计时，再刷新守护石并广播；第二轮清理两种阵营守护石，第三轮刷新 Kebabit，第四轮刷出当轮 Blaststone，第五轮前三场刷 Boss、终场刷 `855843`，顺序与原实现一致。六段延迟改为具名常量，文件从 918 行降至 692 行。
+
+“延迟一秒冲向副本内每名玩家”的 13 份同构实现已上移到 `GeneralInstanceHandler.scheduleRushToPlayers`，覆盖苦难/普通龙主避难所、阿图拉姆活动与普通版、灵魂堡垒、龙脊深渊两版、德劳普尼尔洞穴、拉坎废墟、封印达努亚尔秘术馆、石矛高地、永恒试炼和辉耀方尖碑基类。各调用点只保留原有空值守卫，公共方法保持 `protected final`。新增 `SharedRushToPlayersTest` 锁定方法签名并审计全部 13 个调用点，防止再次复制。
+
+当前 15 个提交相对 `a931fd178` 改变 132 个文件（含文档），其中 129 个 Java 文件，净减少 8,688 行（+8,039 / −16,848）。最终专项 `SharedRushToPlayersTest,InstanceTaskCancellationTest,TimedScoreInstanceTest,IlluminaryObeliskRegistrationTest,ModelCollectionImplementationTest,FissureOfOblivionInstanceTest,FactionScoreInstanceTest,FactionBattlefieldInstanceTest,SMInstanceScoreMapTest` 为 101 项通过。最终全量 `mvn -o -B package` 为 4,466 项测试、0 失败、0 错误、9 跳过，`BUILD SUCCESS`，并生成 `target/AionEmu.jar`。
