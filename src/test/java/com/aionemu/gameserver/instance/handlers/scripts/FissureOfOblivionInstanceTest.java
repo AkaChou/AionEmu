@@ -2,6 +2,7 @@ package com.aionemu.gameserver.instance.handlers.scripts;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.InputStream;
@@ -24,6 +25,8 @@ class FissureOfOblivionInstanceTest {
 
 	private static final Path INSTANCE_SOURCE = Path.of(
 			"src/main/java/com/aionemu/gameserver/instance/handlers/scripts/FissureOfOblivionInstance.java");
+	private static final Path ABSTRACT_INSTANCE_SOURCE = Path.of(
+			"src/main/java/com/aionemu/gameserver/instance/handlers/scripts/AbstractFissureOfOblivionInstance.java");
 	private static final Path FIRST_ROOM_AI_SOURCE = Path.of(
 			"src/main/java/com/aionemu/gameserver/ai/instance/fissureOfOblivion/IDTransformTransRoom01AI2.java");
 	private static final Path FOURTH_ROOM_AI_SOURCE = Path.of(
@@ -32,21 +35,24 @@ class FissureOfOblivionInstanceTest {
 			"src/main/resources/aion/data/static_data/spawns/Instances/302100000_Fissure_Of_Oblivion.xml");
 	private static final Path NPC_TEMPLATES = Path.of(
 		"src/main/resources/aion/data/static_data/npcs");
-	private static final Path PORTAL_TEMPLATES = Path.of(
-			"src/main/resources/aion/data/static_data/portals/portal_template2.xml");
 
 	@Test
 	void fourthMinionKillDeletesEveryFirstRoomAirWallController() throws Exception {
-		String onDie = methodBody(Files.readString(INSTANCE_SOURCE), "public void onDie(Npc npc)");
-		int firstStageStart = onDie.indexOf("if (killCounters[idx] == 4)");
+		String handleKill = methodBody(Files.readString(ABSTRACT_INSTANCE_SOURCE),
+				"protected final void handleMonsterKill(int monsterLevel)");
+		int firstStageStart = handleKill.indexOf("if (kills == 4)");
 		assertTrue(firstStageStart >= 0, "the fourth minion kill must trigger the first-stage cleanup");
-		String firstStage = blockBody(onDie, firstStageStart);
-		int killControllers = firstStage.indexOf("killNpc(getNpcs(245402));");
-		int deleteControllers = firstStage.indexOf("deleteNpcs(245402);");
+		String firstStage = blockBody(handleKill, firstStageStart);
+		assertTrue(firstStage.contains("clearRoomController(245402);"),
+				"the first stage must clear controller 245402");
 
-		assertTrue(killControllers >= 0, "the first stage must kill controller 245402");
-		assertTrue(deleteControllers > killControllers, "every 245402 controller must be deleted after it is killed");
-		assertTrue(onDie.contains("else if (killCounters[idx] == 12)"),
+		String clearController = methodBody(Files.readString(INSTANCE_SOURCE),
+				"protected void clearRoomController(int controllerId)");
+		int killControllers = clearController.indexOf("super.clearRoomController(controllerId);");
+		int deleteControllers = clearController.indexOf("deleteNpcs(controllerId);");
+		assertTrue(killControllers >= 0, "the override must kill controller 245402 through the base implementation");
+		assertTrue(deleteControllers > killControllers, "every controller must be deleted after it is killed");
+		assertTrue(handleKill.contains("else if (kills == 12)"),
 				"the three room gates must keep their 4/8/12 progression");
 	}
 
@@ -80,12 +86,14 @@ class FissureOfOblivionInstanceTest {
 	void hiddenRoomControllersCannotInterceptBossAttacks() throws Exception {
 		for (int npcId = 245402; npcId <= 245405; npcId++) {
 			Element controller = npcTemplate(npcId);
+			assertNotNull(controller, "hidden room controller " + npcId + " must have a template");
 			assertEquals("NON_ATTACKABLE", controller.getAttribute("npc_type"),
 					"hidden room controller " + npcId + " must not become a hostile client target");
 		}
 
 		for (int npcId = 244490; npcId <= 244494; npcId++) {
 			Element boss = npcTemplate(npcId);
+			assertNotNull(boss, "Shadow of Oblivion form " + npcId + " must have a template");
 			assertEquals("ATTACKABLE", boss.getAttribute("npc_type"),
 					"Shadow of Oblivion form " + npcId + " must remain attackable");
 		}
