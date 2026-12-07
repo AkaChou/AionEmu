@@ -47,10 +47,6 @@ import java.util.concurrent.Future;
 @InstanceID(300540000)
 public class TheEternalBastionInstance extends TimedScoreInstance<EternalBastionReward> {
 	/**
-	 * 军阶 / rank
-	 */
-	private int rank;
-	/**
 	 * 刷怪种族 / spawn race
 	 */
 	private Race spawnRace;
@@ -409,7 +405,7 @@ public class TheEternalBastionInstance extends TimedScoreInstance<EternalBastion
 			public void run() {
 				startAssaultPod1();
 				doors.get(311).setOpen(true);
-				deleteNpc(831334); //Outer Water Gate.
+				deleteNpc(getNpc(831334)); //Outer Water Gate.
 				// 成员招募窗口已过，无法再招募成员。 / The member recruitment window has passed. You cannot recruit any more members.
 				sendMsgByRace(1401181, Race.PC_ALL, 5000);
 				// 玩家有 1 分钟准备！！！【红色计时】 / The player has 1 min to prepare !!! [Timer Red]
@@ -735,6 +731,7 @@ public class TheEternalBastionInstance extends TimedScoreInstance<EternalBastion
 	}
 
 	private int checkRank(int totalPoints) {
+		int rank;
 		if (totalPoints >= EternalBastionReward.RANK_S_POINTS) { //Rank S.
 			rank = 1;
 		} else if (totalPoints >= 82000) { //Rank A.
@@ -891,9 +888,9 @@ public class TheEternalBastionInstance extends TimedScoreInstance<EternalBastion
 		sendPacket(0, 0);
 	}
 
-	private void deleteNpc(int npcId) {
-		if (getNpc(npcId) != null) {
-			getNpc(npcId).getController().onDelete();
+	private void deleteNpc(Npc npc) {
+		if (npc != null) {
+			npc.getController().onDelete();
 		}
 	}
 

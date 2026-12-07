@@ -42,10 +42,6 @@ import java.util.concurrent.Future;
 @InstanceID(301630000)
 public class ContaminatedUnderpathInstance extends TimedScoreInstance<ContaminatedUnderpathReward> {
 	/**
-	 * 排名 / rank
-	 */
-	private int rank;
-	/**
 	 * 开始时间 / start time
 	 */
 	private long startTime;
@@ -212,6 +208,7 @@ public class ContaminatedUnderpathInstance extends TimedScoreInstance<Contaminat
 	}
 
 	private int checkRank(int totalPoints) {
+		int rank;
 		if (totalPoints >= ContaminatedUnderpathReward.RANK_S_POINTS) { // S 级 / Rank S.
 			rank = 1;
 		} else if (totalPoints >= 544000) { // A 级 / Rank A.

@@ -41,10 +41,6 @@ import java.util.concurrent.Future;
 @InstanceID(301510000)
 public class SealedArgentManorInstance extends TimedScoreInstance<SealedArgentManorReward> {
 	/**
-	 * 军阶 / rank
-	 */
-	private int rank;
-	/**
 	 * 开始时间 / start time
 	 */
 	private long startTime;
@@ -193,7 +189,7 @@ public class SealedArgentManorInstance extends TimedScoreInstance<SealedArgentMa
 				break;
 			case 237195: //Elemental Iron Prison.
 				despawnNpc(npc);
-				deleteNpc(701000); //Nameless Wall.
+					deleteNpc(getNpc(701000)); //Nameless Wall.
 				break;
 			case 237180: //Sturdy Hetgolem.
 			case 237181: //Agile Hetgolem.
@@ -247,6 +243,7 @@ public class SealedArgentManorInstance extends TimedScoreInstance<SealedArgentMa
 	}
 
 	private int checkRank(int totalPoints) {
+		int rank;
 		if (totalPoints >= SealedArgentManorReward.RANK_S_POINTS) { //Rank S.
 			rank = 1;
 		} else if (totalPoints >= SealedArgentManorReward.RANK_A_POINTS) { //Rank A.
@@ -447,9 +444,9 @@ public class SealedArgentManorInstance extends TimedScoreInstance<SealedArgentMa
 	}
 
 
-	private void deleteNpc(int npcId) {
-		if (getNpc(npcId) != null) {
-			getNpc(npcId).getController().onDelete();
+	private void deleteNpc(Npc npc) {
+		if (npc != null) {
+			npc.getController().onDelete();
 		}
 	}
 

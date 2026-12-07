@@ -9,7 +9,6 @@ import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.EmotionType;
 import com.aionemu.gameserver.model.Race;
-import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.instance.InstanceScoreType;
@@ -21,7 +20,6 @@ import com.aionemu.gameserver.network.aion.serverpackets.SM_EMOTION;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_INSTANCE_SCORE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_QUESTION_WINDOW;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
-import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.services.player.PlayerReviveService;
 import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.utils.PacketSendUtility;
@@ -32,7 +30,6 @@ import lombok.Getter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 import java.util.concurrent.Future;
 
 /**
@@ -45,10 +42,6 @@ import java.util.concurrent.Future;
 @InstanceID(301500000)
 public class StonespearReachInstance extends TimedScoreInstance<StonespearReachReward> {
 	/**
-	 * 排名 / rank
-	 */
-	private int rank;
-	/**
 	 * 刷怪种族 / spawn race
 	 */
 	private Race spawnRace;
@@ -58,6 +51,7 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 	private long startTime;
 
 	private static final int PREPARATION_DELAY_MS = 60_000;
+	private static final int NEXT_ROUND_DELAY_MS = 60_000;
 	// 副本持续计时。 / Duration Instance Time.
 	/**
 	 * stonespear task1 / stonespear task1
@@ -187,18 +181,6 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 		return instanceReward;
 	}
 
-	/**
-	 * NPC 掉落表注册时处理。
-	 * Handle NPC drop-table registration.
-	 *
-	 * @param npc NPC / npc
-	 */
-
-	public void onDropRegistered(Npc npc) {
-		Set<DropItem> dropItems = DropRegistrationService.getInstance().getCurrentDropMap().get(npc.getObjectId());
-		int npcId = npc.getNpcId();
-	}
-
 	private void spawnTerritoryManager() {
 		final int territoryManager = spawnRace == Race.ASMODIANS ? 833489 : 833488; //Legion Territory Manager.
 		spawn(territoryManager, 165.91524f, 264.50375f, 97.454155f, (byte) 0);
@@ -251,7 +233,7 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 	 */
 	@Override
 	public void onDie(Npc npc) {
-		int points = 0;
+		int points;
 
 		switch (npc.getObjectTemplate().getTemplateId()) {
 			case 856303: //Agitated Kebbit.
@@ -283,16 +265,7 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 				cancelScheduledTasks(stonespearTask1);
 				// 第二场战斗将在 2 分钟后开始。 / The second battle will begin in 2 minutes.
 				sendMsgByRace(1402868, Race.PC_ALL, 2000);
-				scheduleNextRound(60000, new Runnable() {
-					/**
-					 * 处理 run。
-					 * Handle run.
-					 */
-					@Override
-					public void run() {
-						startInstanceTask2();
-					}
-				});
+				scheduleNextRound(this::startInstanceTask2);
 				break;
 
 			//** ROUND 2  / ROUND 2 * *//
@@ -317,16 +290,7 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 				cancelScheduledTasks(stonespearTask2);
 				// 第三场战斗将在 3 分钟后开始。 / The third battle will begin in 3 minutes.
 				sendMsgByRace(1402869, Race.PC_ALL, 2000);
-				scheduleNextRound(60000, new Runnable() {
-					/**
-					 * 处理 run。
-					 * Handle run.
-					 */
-					@Override
-					public void run() {
-						startInstanceTask3();
-					}
-				});
+				scheduleNextRound(this::startInstanceTask3);
 				break;
 
 			//** ROUND 3  / ROUND 3 * *//
@@ -351,16 +315,7 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 				cancelScheduledTasks(stonespearTask3);
 				// 第四场战斗将在 4 分钟后开始。 / The fourth battle will begin in 4 minutes.
 				sendMsgByRace(1402870, Race.PC_ALL, 2000);
-				scheduleNextRound(60000, new Runnable() {
-					/**
-					 * 处理 run。
-					 * Handle run.
-					 */
-					@Override
-					public void run() {
-						startInstanceTask4();
-					}
-				});
+				scheduleNextRound(this::startInstanceTask4);
 				break;
 
 			//** ROUND 4  / ROUND 4 * *//
@@ -380,18 +335,7 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 				break;
 			case 855843: //Vision Of Guardian General.
 				points = 42000;
-				ThreadPoolManager.getInstance().schedule(new Runnable() {
-					/**
-					 * 处理 run。
-					 * Handle run.
-					 */
-					@Override
-					public void run() {
-						instance.doOnAllPlayers(member -> {
-							stopInstance(member);
-						});
-					}
-				}, 5000);
+				ThreadPoolManager.getInstance().schedule(() -> instance.doOnAllPlayers(this::stopInstance), 5000);
 				break;
 			default:
 				points = 0;
@@ -405,8 +349,8 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 		}
 	}
 
-	private void scheduleNextRound(long delay, Runnable task) {
-		ThreadPoolManager.getInstance().schedule(task, delay);
+	private void scheduleNextRound(Runnable task) {
+		ThreadPoolManager.getInstance().schedule(task, NEXT_ROUND_DELAY_MS);
 	}
 
 	/**
@@ -740,19 +684,16 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 				return;
 		}
 		int npcId = npcIds[Rnd.get(0, npcIds.length - 1)];
-		spawnRepeatingRaid(npcId, getTaskListForRound(round, waveIndex));
+		spawnRepeatingRaid(npcId, getTaskListForRound(round));
 	}
 
-	private List<Future<?>> getTaskListForRound(RaidType round, int waveIndex) {
-		if (round == RaidType.ROUND_1) {
-			return stonespearTask1;
-		} else if (round == RaidType.ROUND_2) {
-			return stonespearTask2;
-		} else if (round == RaidType.ROUND_3) {
-			return stonespearTask3;
-		} else {
-			return stonespearTask4;
-		}
+	private List<Future<?>> getTaskListForRound(RaidType round) {
+		return switch (round) {
+			case ROUND_1 -> stonespearTask1;
+			case ROUND_2 -> stonespearTask2;
+			case ROUND_3 -> stonespearTask3;
+			case ROUND_4 -> stonespearTask4;
+		};
 	}
 
 	private void spawnBoss(int... bossIds) {
@@ -766,36 +707,19 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 	 */
 
 	protected void startCountDown() {
-		stonespearTask5.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				instance.doOnAllPlayers(member -> {
-					stopInstance(member);
-				});
-			}
-		}, 1800000));
+		stonespearTask5.add(ThreadPoolManager.getInstance()
+			.schedule(() -> instance.doOnAllPlayers(this::stopInstance), 1800000));
 	}
 
 	private void stoneSpearRaid(final Npc npc) {
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				if (!isInstanceDestroyed) {
-					for (Player player : instance.getPlayersInside()) {
-						npc.setTarget(player);
-						((AbstractAI) npc.getAi2()).setStateIfNot(AIState.WALKING);
-						npc.setState(1);
-						npc.getMoveController().moveToTargetObject();
-						PacketSendUtility.broadcastPacket(npc, new SM_EMOTION(npc, EmotionType.START_EMOTE2, 0, npc.getObjectId()));
-					}
+		ThreadPoolManager.getInstance().schedule(() -> {
+			if (!isInstanceDestroyed) {
+				for (Player player : instance.getPlayersInside()) {
+					npc.setTarget(player);
+					((AbstractAI) npc.getAi2()).setStateIfNot(AIState.WALKING);
+					npc.setState(1);
+					npc.getMoveController().moveToTargetObject();
+					PacketSendUtility.broadcastPacket(npc, new SM_EMOTION(npc, EmotionType.START_EMOTE2, 0, npc.getObjectId()));
 				}
 			}
 		}, 1000);
@@ -816,6 +740,7 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 	}
 
 	private int checkRank(int totalPoints) {
+		int rank;
 		if (totalPoints >= 71600) { //Rank S.
 			rank = 1;
 		} else if (totalPoints >= 41000) { //Rank A.

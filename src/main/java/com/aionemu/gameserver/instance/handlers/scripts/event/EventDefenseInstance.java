@@ -46,10 +46,6 @@ abstract class EventDefenseInstance extends TimedScoreInstance<IDEventDefReward>
 	private static final int WAVE_INTERVAL_MS = 30_000;
 
 	/**
-	 * 军阶 / rank
-	 */
-	private int rank;
-	/**
 	 * 开始时间 / start time
 	 */
 	private long battleStartedAtMs;
@@ -346,6 +342,7 @@ abstract class EventDefenseInstance extends TimedScoreInstance<IDEventDefReward>
 	}
 
 	private int checkRank(int totalPoints) {
+		int rank;
 		if (totalPoints >= IDEventDefReward.RANK_S_POINTS) { //Rank S.
 			rank = 1;
 		} else if (totalPoints >= IDEventDefReward.RANK_A_POINTS) { //Rank A.
@@ -472,28 +469,28 @@ abstract class EventDefenseInstance extends TimedScoreInstance<IDEventDefReward>
 	@Override
 	public void doReward(Player player) {
 		IDEventDefPlayerReward playerReward = getPlayerReward(player.getObjectId());
-		if (!playerReward.isRewarded()) {
-			playerReward.setRewarded();
-			int IDEventDefRank = instanceReward.getRank();
-			switch (IDEventDefRank) {
-				case 1: //Rank S
-					playerReward.setScoreAP(25000);
-					playerReward.setWrapCashIDEventDefLiveSRank(1);
-					ItemService.addItem(player, 188058265, 1); // S 级宝箱 / S-rank box.
-					break;
-				case 2: //Rank A
-					playerReward.setScoreAP(15000);
-					playerReward.setWrapCashIDEventDefLiveARank(1);
-					ItemService.addItem(player, 188058266, 1); // A 级宝箱 / A-rank box.
-					break;
-				case 3: //Rank B
-					playerReward.setScoreAP(10000);
-					playerReward.setWrapCashIDEventDefLiveBRank(1);
-					ItemService.addItem(player, 188058267, 1); // B 级宝箱 / B-rank box.
-					break;
-			}
-			AbyssPointsService.addAp(player, playerReward.getScoreAP());
+		if (playerReward.isRewarded()) {
+			return;
 		}
+		playerReward.setRewarded();
+		switch (instanceReward.getRank()) {
+			case 1 -> grantRankReward(player, playerReward, 25_000, 188058265,
+				() -> playerReward.setWrapCashIDEventDefLiveSRank(1));
+			case 2 -> grantRankReward(player, playerReward, 15_000, 188058266,
+				() -> playerReward.setWrapCashIDEventDefLiveARank(1));
+			case 3 -> grantRankReward(player, playerReward, 10_000, 188058267,
+				() -> playerReward.setWrapCashIDEventDefLiveBRank(1));
+			default -> {
+			}
+		}
+		AbyssPointsService.addAp(player, playerReward.getScoreAP());
+	}
+
+	private void grantRankReward(Player player, IDEventDefPlayerReward playerReward,
+		int abyssPoints, int chestItemId, Runnable rankMarker) {
+		playerReward.setScoreAP(abyssPoints);
+		rankMarker.run();
+		ItemService.addItem(player, chestItemId, 1);
 	}
 
 	/**

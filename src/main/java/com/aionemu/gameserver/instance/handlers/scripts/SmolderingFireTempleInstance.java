@@ -41,10 +41,6 @@ import java.util.concurrent.Future;
 @InstanceID(302000000)
 public class SmolderingFireTempleInstance extends TimedScoreInstance<SmolderingReward> {
 	/**
-	 * 军阶 / rank
-	 */
-	private int rank;
-	/**
 	 * 开始时间 / start time
 	 */
 	private long startTime;
@@ -343,6 +339,7 @@ public class SmolderingFireTempleInstance extends TimedScoreInstance<SmolderingR
 	}
 
 	private int checkRank(int totalPoints) {
+		int rank;
 		if (totalPoints >= 878600) { //Rank S.
 			rank = 1;
 		} else if (totalPoints >= 463800) { //Rank A.

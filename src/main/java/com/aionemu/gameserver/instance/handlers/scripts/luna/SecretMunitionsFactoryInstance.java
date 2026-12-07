@@ -45,10 +45,6 @@ import java.util.concurrent.Future;
 @InstanceID(301640000)
 public class SecretMunitionsFactoryInstance extends TimedScoreInstance<SecretMunitionsFactoryReward> {
 	/**
-	 * 军阶 / rank
-	 */
-	private int rank;
-	/**
 	 * 开始时间 / start time
 	 */
 	private long startTime;
@@ -215,6 +211,7 @@ public class SecretMunitionsFactoryInstance extends TimedScoreInstance<SecretMun
 	}
 
 	private int checkRank(int totalPoints) {
+		int rank;
 		if (totalPoints >= SecretMunitionsFactoryReward.MIN_REWARD_POINTS) {
 			int elapsedSeconds = (int) ((System.currentTimeMillis() - startTime) / 1000);
 			if (elapsedSeconds <= 780) { // S 级：耗时 <= 13分钟 (780s) / Rank S: <= 13 mins.

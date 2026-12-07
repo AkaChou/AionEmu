@@ -9,13 +9,10 @@ import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.EmotionType;
 import com.aionemu.gameserver.model.Race;
-import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.network.aion.serverpackets.*;
-import com.aionemu.gameserver.services.drop.DropRegistrationService;
-import com.aionemu.gameserver.services.item.ItemService;
 import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.skillengine.model.Effect;
@@ -26,7 +23,6 @@ import com.aionemu.gameserver.world.WorldMapInstance;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.concurrent.Future;
 
 /**
@@ -62,28 +58,12 @@ public class SanctumInstance extends GeneralInstanceHandler
 		return task;
 	}
 	/**
-	 * NPC 掉落表注册时处理。
-	 * Handle NPC drop-table registration.
-	 * @param npc NPC / npc
-	 */
-
-	public void onDropRegistered(Npc npc) {
-		Set<DropItem> dropItems = DropRegistrationService.getInstance().getCurrentDropMap().get(npc.getObjectId());
-		int npcId = npc.getNpcId();
-		switch (npcId) {
-			case 0:
-			break;
-		}
-	}
-
-	/**
 	 * 处理死亡事件。
 	 * Handle a death event.
 	 * @param npc NPC / npc
 	 */
 	@Override
 	public void onDie(Npc npc) {
-		int npcId = npc.getNpcId();
 		Player player = npc.getAggroList().getMostPlayerDamage();
 		switch (npc.getObjectTemplate().getTemplateId()) {
 			case 220729: //弗里吉达龙族监督者。 / Frigida Drakan Overseer.
@@ -250,7 +230,7 @@ public class SanctumInstance extends GeneralInstanceHandler
 			    despawnNpc(npc);
 				dredgionMainModule++;
 				if (dredgionMainModule == 3) {
-					sendMovie(player, 949);
+					sendMovie(player);
 					// 战舰已被摧毁。 / The Dredgion was destroyed.
 					sendMsgByRace(1403958, Race.PC_ALL, 0);
 					ThreadPoolManager.getInstance().schedule(new Runnable() {
@@ -772,56 +752,8 @@ public class SanctumInstance extends GeneralInstanceHandler
 	 */
 	@Override
 	public void doReward(Player player) {
-		Npc module = instance.getNpc(220866);
-		switch (Rnd.get(1, 5)) {
-			case 1:
-				// 高级弗里吉达军团补给箱。 / Premium Frigida Legion Supply Box.
-				ItemService.addItem(player, 188055689, 1);
-				// 对战舰最终一击的额外补偿。 / Additional Compensation for the final attack on the Dredgion.
-				if (isDead(module)) {
-					// 高级弗里吉达军团战利品箱。 / Premium Frigida Legion Loot Box.
-					ItemService.addItem(player, 188055699, 3);
-					// 大型弗里吉达军团战利品箱。 / Major Frigida Legion Loot Box.
-					ItemService.addItem(player, 188055700, 2);
-				}
-			break;
-			case 2:
-				// 大型弗里吉达军团补给箱。 / Major Frigida Legion Supply Box.
-				ItemService.addItem(player, 188055690, 1);
-				// 对战舰最终一击的额外补偿。 / Additional Compensation for the final attack on the Dredgion.
-				if (isDead(module)) {
-					// 高级弗里吉达军团战利品箱。 / Greater Frigida Legion Loot Box.
-					ItemService.addItem(player, 188055701, 1);
-				}
-			break;
-			case 3:
-				// 高级弗里吉达军团补给箱。 / Greater Frigida Legion Supply Box.
-				ItemService.addItem(player, 188055691, 1);
-				// 对战舰最终一击的额外补偿。 / Additional Compensation for the final attack on the Dredgion.
-				if (isDead(module)) {
-					// 低级弗里吉达军团战利品箱。 / Lesser Frigida Legion Loot Box.
-					ItemService.addItem(player, 188055702, 1);
-				}
-			break;
-			case 4:
-				// 低级弗里吉达军团补给箱。 / Lesser Frigida Legion Supply Box.
-				ItemService.addItem(player, 188055692, 1);
-				// 对战舰最终一击的额外补偿。 / Additional Compensation for the final attack on the Dredgion.
-				if (isDead(module)) {
-					// 小型弗里吉达军团战利品箱。 / Minor Frigida Legion Loot Box.
-					ItemService.addItem(player, 188055703, 1);
-				}
-			break;
-			case 5:
-				// 小型弗里吉达军团补给箱。 / Minor Frigida Legion Supply Box.
-				ItemService.addItem(player, 188055693, 1);
-				// 对战舰最终一击的额外补偿。 / Additional Compensation for the final attack on the Dredgion.
-				if (isDead(module)) {
-					// 小型弗里吉达军团战利品箱。 / Minor Frigida Legion Loot Box.
-					ItemService.addItem(player, 188055703, 1);
-				}
-			break;
-		}
+		Npc mainModule = instance.getNpc(DredgionDefenseRewards.DREDGION_MAIN_MODULE_NPC_ID);
+		DredgionDefenseRewards.grant(player, mainModule);
 	}
 
 	/**
@@ -863,10 +795,6 @@ public class SanctumInstance extends GeneralInstanceHandler
         }
     }
 
-	private boolean isDead(Npc npc) {
-		return (npc == null || npc.getLifeStats().isAlreadyDead());
-	}
-
 	/**
 	 * 玩家从该副本登出时处理。
 	 * Handle a player logging out from this instance.
@@ -901,10 +829,11 @@ public class SanctumInstance extends GeneralInstanceHandler
 		PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1400255, player.getName()));
 	}
 
-	private void sendMovie(Player player, int movie) {
+	private void sendMovie(Player player) {
 		if (player == null) {
 			return;
 		}
+		final int movie = 949;
 		if (!movies.contains(movie)) {
 			movies.add(movie);
 			PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movie));
