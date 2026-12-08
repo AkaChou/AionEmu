@@ -1,10 +1,5 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-
 import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
@@ -18,14 +13,15 @@ import com.aionemu.gameserver.model.items.storage.Storage;
 import com.aionemu.gameserver.model.templates.flyring.FlyRingTemplate;
 import com.aionemu.gameserver.model.utils3d.Point3D;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_ATTACK_STATUS;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_PLAY_MOVIE;
 import com.aionemu.gameserver.services.abyss.AbyssPointsService;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.services.item.ItemService;
 import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.skillengine.effect.AbnormalState;
-import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.world.WorldMapInstance;
+
+import java.util.Map;
+import java.util.Set;
 
 /**
  * 阿图拉姆天空要塞普通版与活动版的共享事件处理器。
@@ -78,7 +74,6 @@ public abstract class AbstractAturamSkyFortressInstance extends GeneralInstanceH
 	private int drakanChiefOfStaff;
 	private int drakanPettyOfficer;
 	private Map<Integer, StaticDoor> doors;
-	private final List<Integer> movies = new ArrayList<>();
 
 	/**
 	 * 返回本版本是否追加三名首领的随从契约掉落。
@@ -114,7 +109,7 @@ public abstract class AbstractAturamSkyFortressInstance extends GeneralInstanceH
 	 */
 	@Override
 	public void onEnterInstance(Player player) {
-		if (movies.contains(ENTRY_MOVIE_ID)) {
+		if (hasPlayedMovie(ENTRY_MOVIE_ID)) {
 			return;
 		}
 		sendEntryMovie(player);
@@ -433,7 +428,7 @@ public abstract class AbstractAturamSkyFortressInstance extends GeneralInstanceH
 	@Override
 	public void onInstanceDestroy() {
 		isInstanceDestroyed = true;
-		movies.clear();
+		clearPlayedMovies();
 		doors.clear();
 	}
 
@@ -502,12 +497,6 @@ public abstract class AbstractAturamSkyFortressInstance extends GeneralInstanceH
 	}
 
 	private void sendEntryMovie(Player player) {
-		if (player == null) {
-			return;
-		}
-		if (!movies.contains(ENTRY_MOVIE_ID)) {
-			movies.add(ENTRY_MOVIE_ID);
-			PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, ENTRY_MOVIE_ID));
-		}
+		sendMovieOnce(player, ENTRY_MOVIE_ID);
 	}
 }

@@ -1,16 +1,15 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
 
-import java.util.*;
-
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
-import com.aionemu.gameserver.model.*;
-import com.aionemu.gameserver.model.gameobjects.*;
+import com.aionemu.gameserver.model.Race;
+import com.aionemu.gameserver.model.gameobjects.Npc;
+import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.network.aion.serverpackets.*;
-import com.aionemu.gameserver.utils.*;
 import com.aionemu.gameserver.world.WorldMapInstance;
+
+import java.util.Map;
 
 /**
  * 永恒档案库任务副本事件处理器。
@@ -31,9 +30,6 @@ public class ArchivesOfEternityQInstance extends GeneralInstanceHandler
 		private int IDEternityQSadoWi65An02;
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
-	/** 已播放动画集合 / played-movie set */
-	private final List<Integer> movies = new ArrayList<>();
-
 	/**
 	 * 玩家进入副本时处理。
 	 * Handle a player entering the instance.
@@ -41,7 +37,7 @@ public class ArchivesOfEternityQInstance extends GeneralInstanceHandler
 	 */
 	@Override
 	public void onEnterInstance(Player player) {
-		sendMovie(player, 935);
+		sendMovieOnce(player, 935);
 	}
 
 	/**
@@ -144,7 +140,7 @@ public class ArchivesOfEternityQInstance extends GeneralInstanceHandler
 			case 857785: //Archdaeva Of Eternal Flames.
 			    despawnNpc(npc);
 				deleteNpc(703130);
-				sendMovie(player, 927);
+				sendMovieOnce(player, 927);
 				doors.get(90).setOpen(true);
 				spawn(806179, 222.71474f, 511.98355f, 468.78000f, (byte) 0, 35); //Eternity Rift.
 				// 永恒裂隙已开启，你可离开永恒档案。 / An Eternity Rift has opened, allowing you to leave the Archives of Eternity.
@@ -169,7 +165,7 @@ public class ArchivesOfEternityQInstance extends GeneralInstanceHandler
 			case 857792: //Archdaeva Of Eternal Flames.
 			    despawnNpc(npc);
 				deleteNpc(703130);
-				sendMovie(player, 928);
+				sendMovieOnce(player, 928);
 				doors.get(90).setOpen(true);
 				spawn(806179, 222.71474f, 511.98355f, 468.78000f, (byte) 0, 35); //Eternity Rift.
 				// 永恒裂隙已开启，你可离开永恒档案。 / An Eternity Rift has opened, allowing you to leave the Archives of Eternity.
@@ -194,7 +190,7 @@ public class ArchivesOfEternityQInstance extends GeneralInstanceHandler
 			case 857796: //Archdaeva Of Eternal Flames.
 			    despawnNpc(npc);
 				deleteNpc(703130);
-				sendMovie(player, 927);
+				sendMovieOnce(player, 927);
 				doors.get(90).setOpen(true);
 				spawn(806180, 222.71474f, 511.98355f, 468.78000f, (byte) 0, 35); //Eternity Rift.
 				// 永恒裂隙已开启，你可离开永恒档案。 / An Eternity Rift has opened, allowing you to leave the Archives of Eternity.
@@ -219,7 +215,7 @@ public class ArchivesOfEternityQInstance extends GeneralInstanceHandler
 			case 857800: //Archdaeva Of Eternal Flames.
 			    despawnNpc(npc);
 				deleteNpc(703130);
-				sendMovie(player, 928);
+				sendMovieOnce(player, 928);
 				doors.get(90).setOpen(true);
 				spawn(806180, 222.71474f, 511.98355f, 468.78000f, (byte) 0, 35); //Eternity Rift.
 				// 永恒裂隙已开启，你可离开永恒档案。 / An Eternity Rift has opened, allowing you to leave the Archives of Eternity.
@@ -229,17 +225,7 @@ public class ArchivesOfEternityQInstance extends GeneralInstanceHandler
 	}
 
 
-	private void sendMovie(Player player, int movie) {
-		if (player == null) {
-			return;
-		}
-		if (!movies.contains(movie)) {
-			movies.add(movie);
-			PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movie));
-		}
-	}
-
-	/**
+		/**
 	 * 副本销毁时清理资源。
 	 * Clean up resources when the instance is destroyed.
 	 */

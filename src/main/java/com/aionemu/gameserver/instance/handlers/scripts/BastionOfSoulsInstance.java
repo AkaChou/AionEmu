@@ -54,8 +54,6 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 	private int bridgeDrakanHigh;
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
-	/** 已播放动画集合 / played-movie set */
-	private final List<Integer> movies = new ArrayList<>();
 	/** 灵魂堡垒任务 / bastion task */
 	private final List<Future<?>> bastionTask = new ArrayList<>();
 
@@ -309,7 +307,7 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 	private void bastionToStartRoom(Player player) {
 		ThreadPoolManager.getInstance().schedule(() -> instance.doOnAllPlayers(member -> {
 			if (member.isOnline()) {
-				sendMovie(member);
+				sendMovieOnce(member, ENTRY_MOVIE_ID);
 			}
 		}), 3000);
 		ThreadPoolManager.getInstance().schedule(this::startRescueDaevaTimer, 60000);
@@ -890,18 +888,8 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 	public void onInstanceDestroy() {
 		isInstanceDestroyed = true;
 		cancelScheduledTasks(bastionTask);
-		movies.clear();
+		clearPlayedMovies();
 		doors.clear();
-	}
-
-	private void sendMovie(Player player) {
-		if (player == null) {
-			return;
-		}
-		if (!movies.contains(ENTRY_MOVIE_ID)) {
-			movies.add(ENTRY_MOVIE_ID);
-			PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, ENTRY_MOVIE_ID));
-		}
 	}
 
 }

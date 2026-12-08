@@ -1,9 +1,5 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
-import com.aionemu.gameserver.services.NpcShoutsService;
-
-
-
 import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.dataholders.DataManager;
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
@@ -13,17 +9,14 @@ import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.network.aion.serverpackets.*;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_ATTACK_STATUS;
+import com.aionemu.gameserver.services.NpcShoutsService;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.skillengine.model.Effect;
 import com.aionemu.gameserver.skillengine.model.SkillTemplate;
-import com.aionemu.gameserver.utils.PacketSendUtility;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -40,8 +33,6 @@ public class RentusBaseInstance extends GeneralInstanceHandler
 	private Race spawnRace;
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
-	/** 已播放动画集合 / played-movie set */
-	private final List<Integer> movies = new ArrayList<>();
 	/**
 	 * NPC 掉落表注册时处理。
 	 * Handle NPC drop-table registration.
@@ -163,7 +154,7 @@ public class RentusBaseInstance extends GeneralInstanceHandler
 			case 217313: //Brigade General Vasharti.
                 boostMorale();
 				reianSecureBridge();
-				sendMovie(player, 481);
+				sendMovieOnce(player, 481);
 				// 成功逃脱消息（注释掉的调试输出）。 / sendMsg("[SUCCES]: You have finished <Rentus Base>");
 				spawn(730520, 193.6f, 436.5f, 262f, (byte) 86); //Rentus Base Exit.
 			break;
@@ -188,34 +179,12 @@ public class RentusBaseInstance extends GeneralInstanceHandler
 				despawnNpc(npc);
 			break;
 			case 217292: //Exhausted Vasharti Pagati Combatant.
-				replaceCombatant(npc, 217293, 2_000, 1_000);
+				scheduleNpcReplacement(npc, 217293);
 			break;
 			case 217299: //Elite Vasharti Pagati Combatant.
-				replaceCombatant(npc, 217300, 2_000, 1_000);
+				scheduleNpcReplacement(npc, 217300);
 			break;
 		}
-	}
-
-	/**
-	 * 把倒地的瓦沙蒂战斗员在下一次刷新时替换为对应怪物。
-	 * Replace a fallen Vasharti combatant with the corresponding NPC on the next spawn.
-	 *
-	 * @param npc 倒地的战斗员 / fallen combatant
-	 * @param replacementNpcId 替换 NPC / replacement NPC
-	 * @param spawnDelayMs 替换延迟 / replacement delay
-	 * @param despawnDelayMs 清理延迟 / cleanup delay
-	 */
-	private void replaceCombatant(Npc npc, int replacementNpcId, int spawnDelayMs, int despawnDelayMs) {
-		float x = npc.getX();
-		float y = npc.getY();
-		float z = npc.getZ();
-		byte heading = npc.getHeading();
-		ThreadPoolManager.getInstance().schedule(() -> {
-			if (!isInstanceDestroyed && x > 0 && y > 0 && z > 0) {
-				spawn(replacementNpcId, x, y, z, heading);
-			}
-		}, spawnDelayMs);
-		ThreadPoolManager.getInstance().schedule(() -> despawnNpc(npc), despawnDelayMs);
 	}
 
 	private void spawnDirectFiringGunIDYun() {
@@ -292,17 +261,7 @@ public class RentusBaseInstance extends GeneralInstanceHandler
 		}
 	}
 
-	private void sendMovie(Player player, int movie) {
-		if (player == null) {
-			return;
-		}
-		if (!movies.contains(movie)) {
-			movies.add(movie);
-			PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movie));
-		}
-	}
-
-	private boolean isDead(Npc npc) {
+		private boolean isDead(Npc npc) {
 		return (npc == null || npc.getLifeStats().isAlreadyDead());
 	}
 

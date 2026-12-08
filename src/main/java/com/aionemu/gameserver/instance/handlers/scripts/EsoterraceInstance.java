@@ -10,13 +10,9 @@ import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.items.storage.Storage;
-import com.aionemu.gameserver.network.aion.serverpackets.*;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
-import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -33,9 +29,6 @@ public class EsoterraceInstance extends GeneralInstanceHandler
 		private int labManagerKilled;
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
-	/** 已播放动画集合 / played-movie set */
-	private final List<Integer> movies = new ArrayList<>();
-
 	/**
 	 * 副本创建时初始化逻辑。
 	 * Initialize logic when the instance is created.
@@ -97,12 +90,10 @@ public class EsoterraceInstance extends GeneralInstanceHandler
 	 */
 	@Override
 	public void handleUseItemFinish(Player player, Npc npc) {
-		switch (npc.getNpcId()) {
-			case 282295: //Command Gate Control.
-				doors.get(39).setOpen(true);
-				//某处沉重的门已打开。 / A heavy door has opened somewhere.
-				sendMsgByRace(1401839, Race.PC_ALL, 0);
-			break;
+		if (npc.getNpcId() == 282295) { //Command Gate Control.
+			doors.get(39).setOpen(true);
+			//某处沉重的门已打开。 / A heavy door has opened somewhere.
+			sendMsgByRace(1401839, Race.PC_ALL, 0);
 		}
 	}
 
@@ -202,7 +193,7 @@ public class EsoterraceInstance extends GeneralInstanceHandler
             break;
 			case 217205: //Kexkra Prototype.
 			    despawnNpc(npc);
-				sendMovie(player, 472);
+				sendMovieOnce(player, 472);
 				spawn(217206, 1315.99f, 1170.77f, 51.8004f, (byte) 87); //Warden Surama.
 				spawn(701047, 1316.5045f, 1171.0127f, 52.589924f, (byte) 0, 180); //Flame Wall.
             break;
@@ -234,24 +225,14 @@ public class EsoterraceInstance extends GeneralInstanceHandler
 		removeItems(player);
 	}
 
-	private void sendMovie(Player player, int movie) {
-		if (player == null) {
-			return;
-		}
-		if (!movies.contains(movie)) {
-			movies.add(movie);
-			PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movie));
-		}
-	}
-
-    /**
+	    /**
      * 副本销毁时清理资源。
      * Clean up resources when the instance is destroyed.
      */
     @Override
     public void onInstanceDestroy() {
         doors.clear();
-		movies.clear();
+		clearPlayedMovies();
     }
 
 	private void removeItems(Player player) {

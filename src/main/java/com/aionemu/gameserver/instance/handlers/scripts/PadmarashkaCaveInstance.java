@@ -1,7 +1,6 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
 
-
 import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
@@ -9,7 +8,7 @@ import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.network.aion.serverpackets.*;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_QUEST_ACTION;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.skillengine.effect.AbnormalState;
@@ -19,8 +18,6 @@ import com.aionemu.gameserver.world.WorldMapInstance;
 import com.aionemu.gameserver.world.zone.ZoneInstance;
 import com.aionemu.gameserver.world.zone.ZoneName;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Set;
 import java.util.concurrent.Future;
 
@@ -39,9 +36,6 @@ public class PadmarashkaCaveInstance extends GeneralInstanceHandler
 		private int dramataFi55Ae;
 		/** dramata 任务 / dramata task */
 		private Future<?> dramataTask;
-	/** 已播放动画集合 / played-movie set */
-	private final List<Integer> movies = new ArrayList<>();
-
 	/**
 	 * 玩家进入副本时处理。
 	 * Handle a player entering the instance.
@@ -84,8 +78,7 @@ public class PadmarashkaCaveInstance extends GeneralInstanceHandler
         Set<DropItem> dropItems = DropRegistrationService.getInstance().getCurrentDropMap().get(npc.getObjectId());
 		int npcId = npc.getNpcId();
 		int index = dropItems.size() + 1;
-        switch (npcId) {
-			case 218756: //Padmarashka.
+        if (npcId == 218756) { //Padmarashka.
 			    for (Player player: instance.getPlayersInside()) {
 				    if (player.isOnline()) {
 						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053789, 1)); //大型烙印之石支援包。 / Major Stigma Support Bundle.
@@ -141,7 +134,6 @@ public class PadmarashkaCaveInstance extends GeneralInstanceHandler
 					    break;
 					}
 				}
-			break;
         }
     }
 
@@ -152,7 +144,6 @@ public class PadmarashkaCaveInstance extends GeneralInstanceHandler
      */
     @Override
     public void onDie(Npc npc) {
-        Player player = npc.getAggroList().getMostPlayerDamage();
 		switch (npc.getObjectTemplate().getTemplateId()) {
 			case 218756: //Padmarashka.
 			    dramataTask.cancel(true);
@@ -229,17 +220,7 @@ public class PadmarashkaCaveInstance extends GeneralInstanceHandler
         }, 7200000);
     }
 
-	private void sendMovie(Player player, int movie) {
-		if (player == null) {
-			return;
-		}
-        if (!movies.contains(movie)) {
-            movies.add(movie);
-            PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movie));
-        }
-    }
-
-	/**
+		/**
 	 * 玩家进入区域时处理。
 	 * Handle a player entering a zone.
 	 * @param player 玩家 / player
@@ -248,7 +229,7 @@ public class PadmarashkaCaveInstance extends GeneralInstanceHandler
 	@Override
     public void onEnterZone(Player player, ZoneInstance zone) {
         if (zone.getAreaTemplate().getZoneName() == ZoneName.get("PADMARASHKAS_NEST_320150000")) {
-			sendMovie(player, 488);
+			sendMovieOnce(player, 488);
 	    }
     }
 
@@ -258,6 +239,6 @@ public class PadmarashkaCaveInstance extends GeneralInstanceHandler
 	 */
 	@Override
     public void onInstanceDestroy() {
-		movies.clear();
+		clearPlayedMovies();
     }
 }

@@ -10,7 +10,6 @@ import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.VisibleObject;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_PLAY_MOVIE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_QUEST_ACTION;
 import com.aionemu.gameserver.services.NpcShoutsService;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
@@ -20,8 +19,6 @@ import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Future;
@@ -45,9 +42,6 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 		private Future<?> drakenspireTask;
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
-	/** 已播放动画集合 / played-movie set */
-	private final List<Integer> movies = new ArrayList<>();
-
 	/**
 	 * 副本创建时初始化逻辑。
 	 * Initialize logic when the instance is created.
@@ -469,7 +463,7 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 				if (player != null) {
 				    switch (player.getRace()) {
 					    case ELYOS:
-							sendMovie(player, 914);
+							sendMovieOnce(player, 914);
 							ThreadPoolManager.getInstance().schedule(new Runnable() {
 							    /**
 							     * 处理 run。
@@ -547,7 +541,7 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 							}, 50000);
 						break;
 						case ASMODIANS:
-							sendMovie(player, 914);
+							sendMovieOnce(player, 914);
 							ThreadPoolManager.getInstance().schedule(new Runnable() {
 							    /**
 							     * 处理 run。
@@ -1107,7 +1101,7 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 	 * @param sceneNpcId 场景 NPC ID / scene NPC id
 	 */
 	private void playDrakenspireEnding(Player player, int sceneNpcId) {
-		sendMovie(player, 916);
+		sendMovieOnce(player, 916);
 		scheduleInstanceTask(() -> {
 			spawnIDSealSceneEnding();
 			if (drakenspireTask != null) {
@@ -1400,13 +1394,4 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 		TeleportService2.moveToInstanceExit(player, mapId, player.getRace());
 	}
 
-	private void sendMovie(Player player, int movie) {
-		if (player == null) {
-			return;
-		}
-        if (!movies.contains(movie)) {
-             movies.add(movie);
-             PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movie));
-        }
-    }
-}
+	}

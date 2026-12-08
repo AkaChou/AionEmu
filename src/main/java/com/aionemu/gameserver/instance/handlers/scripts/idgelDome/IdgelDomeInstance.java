@@ -11,7 +11,6 @@ import com.aionemu.gameserver.model.instance.InstanceScoreType;
 import com.aionemu.gameserver.model.instance.instancereward.IdgelDomeReward;
 import com.aionemu.gameserver.model.instance.playerreward.IdgelDomePlayerReward;
 import com.aionemu.gameserver.model.items.storage.Storage;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_PLAY_MOVIE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.services.item.ItemService;
@@ -48,10 +47,6 @@ public class IdgelDomeInstance extends FactionBattlefieldInstance {
 	 * idgel dome reward / idgel dome reward
 	 */
 	protected IdgelDomeReward idgelDomeReward;
-	/**
-	 * 已播放动画集合 / played-movie set
-	 */
-	private final List<Integer> movies = new ArrayList<>();
 	/**
 	 * idgel 任务 / idgel task
 	 */
@@ -199,10 +194,10 @@ public class IdgelDomeInstance extends FactionBattlefieldInstance {
 		}
 		switch (player.getRace()) {
 			case ELYOS:
-				sendMovie(player, 901);
+				sendMovieOnce(player, 901);
 				break;
 			case ASMODIANS:
-				sendMovie(player, 902);
+				sendMovieOnce(player, 902);
 				break;
 		}
 		sendBattlefieldEntry(player);
@@ -416,17 +411,7 @@ public class IdgelDomeInstance extends FactionBattlefieldInstance {
 		removeItems(player);
 	}
 
-	private void sendMovie(Player player, int movie) {
-		if (player == null) {
-			return;
-		}
-		if (!movies.contains(movie)) {
-			movies.add(movie);
-			PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movie));
-		}
-	}
-
-	/**
+		/**
 	 * 玩家登录到该副本时处理。
 	 * Handle a player logging into this instance.
 	 *

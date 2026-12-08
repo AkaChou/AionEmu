@@ -1,6 +1,6 @@
 package com.aionemu.gameserver.instance.handlers;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -10,7 +10,8 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 实例脚本 {@code sendMovie(Player, int)} 的空值守卫闸门。
@@ -28,15 +29,9 @@ class InstanceMovieNullGuardTest {
 	 * Matches any sendMovie declaration regardless of access modifier or void/boolean return type.
 	 */
 	private static final Pattern DECLARATION = Pattern.compile(
-			"(?:private|protected|public)\\s+(?:void|boolean)\\s+sendMovie\\(Player\\s+\\w+,");
-	/**
-	 * 至少应检查到的实例脚本数量，防止包路径变动导致闸门静默失效。
-	 * Minimum number of inspected scripts so a package move cannot silently disable the gate.
-	 * <p>2026-12-08 两版达努亚尔圣所合并到共享基类后，两个重复助手收敛为一个，现为 19 个。
-	 * After both Danuar Sanctuary variants were merged into one shared base on 2026-12-08,
-	 * their two duplicate helpers collapsed into one, leaving 19.</p>
-	 */
-	private static final int MIN_INSPECTED_SCRIPTS = 19;
+			"(?:private|protected|public)\\s+(?:final\\s+)?(?:void|boolean)\\s+sendMovie\\(Player\\s+\\w+,");
+	/** 允许的共享助手声明数 / allowed shared-helper declarations */
+	private static final int EXPECTED_DECLARATIONS = 1;
 
 	@Test
 	void everyInstanceSendMovieGuardsAgainstNullPlayer() throws IOException {
@@ -54,9 +49,8 @@ class InstanceMovieNullGuardTest {
 			}
 		}
 		offenders.sort(String::compareTo);
-		assertTrue(inspected >= MIN_INSPECTED_SCRIPTS,
-				"Expected at least " + MIN_INSPECTED_SCRIPTS + " instance scripts declaring sendMovie(Player, int), "
-						+ "found " + inspected + " — the gate may have stopped matching after a package change");
+		assertEquals(EXPECTED_DECLARATIONS, inspected,
+				"sendMovie(Player, int) must have exactly one shared declaration in GeneralInstanceHandler");
 		assertTrue(offenders.isEmpty(),
 				"Instance sendMovie must ignore a null player (AggroList#getMostPlayerDamage may be null):\n"
 						+ String.join("\n", offenders));

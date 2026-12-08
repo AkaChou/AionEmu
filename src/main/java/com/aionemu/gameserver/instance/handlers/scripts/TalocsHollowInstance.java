@@ -1,38 +1,38 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
 
-
-import java.util.*;
-import java.util.concurrent.Future;
-
-
-
-import com.aionemu.gameserver.ai.RetailPatternAI2;
 import com.aionemu.gameserver.ai.RetailConditionSpawnEngine;
 import com.aionemu.gameserver.ai.RetailDynamicAreaEngine;
+import com.aionemu.gameserver.ai.RetailPatternAI2;
 import com.aionemu.gameserver.cache.HTMLCache;
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.Race;
-import com.aionemu.gameserver.model.summons.*;
 import com.aionemu.gameserver.model.drop.DropItem;
-import com.aionemu.gameserver.model.gameobjects.*;
-import com.aionemu.gameserver.model.items.storage.Storage;
+import com.aionemu.gameserver.model.gameobjects.Npc;
+import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
+import com.aionemu.gameserver.model.items.storage.Storage;
+import com.aionemu.gameserver.model.summons.UnsummonType;
 import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
-import com.aionemu.gameserver.network.aion.serverpackets.*;
-import com.aionemu.gameserver.services.drop.DropRegistrationService;
-import com.aionemu.gameserver.spawnengine.SpawnEngine;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_ATTACK_STATUS;
 import com.aionemu.gameserver.services.HTMLService;
+import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.services.item.ItemService;
 import com.aionemu.gameserver.services.summons.SummonsService;
-import com.aionemu.gameserver.utils.PacketSendUtility;
+import com.aionemu.gameserver.spawnengine.SpawnEngine;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 import com.aionemu.gameserver.world.geo.GeoService;
 import com.aionemu.gameserver.world.zone.ZoneInstance;
 import com.aionemu.gameserver.world.zone.ZoneName;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.Future;
 
 /**
  * 塔洛克空洞副本事件处理器。
@@ -45,8 +45,6 @@ public class TalocsHollowInstance extends GeneralInstanceHandler
 {
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
-	/** 已播放动画集合 / played-movie set */
-	private final List<Integer> movies = new ArrayList<>();
 		/** taloc 任务 / taloc task */
 		private final List<Future<?>> talocTask = new ArrayList<>();
 	/**
@@ -88,7 +86,7 @@ public class TalocsHollowInstance extends GeneralInstanceHandler
 				}
 				addTalocFruitE(player);
 				addTalocTearsE(player);
-				sendMovie(player, 434);
+				sendMovieOnce(player, 434);
 			break;
 			case ASMODIANS:
 				if (player.getInventory().isFull()) {
@@ -96,7 +94,7 @@ public class TalocsHollowInstance extends GeneralInstanceHandler
 				}
 				addTalocFruitA(player);
 				addTalocTearsA(player);
-			    sendMovie(player, 438);
+			    sendMovieOnce(player, 438);
 		    break;
 		}
 		// 你必须消灭塔洛克的敌人，才能获得强大物品。 / You must destroy the enemies of Taloc. It allows you to acquire objects with great power.
@@ -205,7 +203,7 @@ public class TalocsHollowInstance extends GeneralInstanceHandler
 			break;
 			case 215480, 246240: //Queen Mosqua / special-server Queen Mosqua.
                 deleteNpc(700738); //Huge Insect Egg.
-				sendMovie(player, 435);
+				sendMovieOnce(player, 435);
 				// 解除召唤“恩盖乌斯与阿比拉”：无玩家归属时无法判定召唤主人，跳过但不阻断后续刷卵。
 				// Release Summon "Engeius & Abyla": without a player attribution the owner is unknown, so skip it without
 				// blocking the cracked-egg spawn below.
@@ -276,27 +274,17 @@ public class TalocsHollowInstance extends GeneralInstanceHandler
 	@Override
     public void onEnterZone(Player player, ZoneInstance zone) {
         if (zone.getAreaTemplate().getZoneName() == ZoneName.get("KINQUIDS_DEN_300190000")) {
-            sendMovie(player, 463);
+            sendMovieOnce(player, 463);
 			// 烟雾正在释放。接触烟雾将破坏金奎德的屏障。 / Smoke is being discharged. Exposure to smoke will destroy Kinquid's Barrier.
 			sendMsgByRace(1400660, Race.PC_ALL, 0);
 	    } else if (zone.getAreaTemplate().getZoneName() == ZoneName.get("MOSQUAS_NEST_300190000")) {
-			sendMovie(player, 464);
+			sendMovieOnce(player, 464);
 		} else if (zone.getAreaTemplate().getZoneName() == ZoneName.get("COCCOONING_CHAMBER_300190000")) {
 			// 茧在蠕动——里面有东西！ / The cocoons are wriggling--something's inside!
 			sendMsgByRace(1400475, Race.PC_ALL, 2000);
 			// 你可救出茧中两名雷安之一。 / You can save one of the two Reians imprisoned in the cocoon.
 			sendMsgByRace(1400630, Race.PC_ALL, 8000);
 		}
-    }
-
-    private void sendMovie(Player player, int movie) {
-        if (player == null) {
-            return;
-        }
-        if (!movies.contains(movie)) {
-             movies.add(movie);
-             PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movie));
-        }
     }
 
 	/**
@@ -366,7 +354,7 @@ public class TalocsHollowInstance extends GeneralInstanceHandler
 		isInstanceDestroyed = true;
 		talocTask.forEach(task -> task.cancel(false));
 		talocTask.clear();
-		movies.clear();
+		clearPlayedMovies();
 		doors.clear();
 	}
 }

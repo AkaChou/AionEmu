@@ -1,7 +1,6 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
 
-
 import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
@@ -11,7 +10,6 @@ import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_PLAY_MOVIE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_QUESTION_WINDOW;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
@@ -22,8 +20,6 @@ import com.aionemu.gameserver.spawnengine.SpawnEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Set;
 
 /**
@@ -39,11 +35,6 @@ public class NightmareCircusInstance extends GeneralInstanceHandler {
 	 * 狂乱梦魇击杀数 / frenetic nightmare killed
 	 */
 	private int freneticNightmareKilled;
-	/**
-	 * 已播放动画集合 / played-movie set
-	 */
-	private final List<Integer> movies = new ArrayList<>();
-
 	/**
 	 * 副本创建时初始化逻辑。
 	 * Initialize logic when the instance is created.
@@ -155,7 +146,7 @@ public class NightmareCircusInstance extends GeneralInstanceHandler {
 			case 233161:
 				/* case 233161：梦魇领主海拉穆内 / case 233161: Nightmare Lord Heiramune */
 				spawnIUFriendDance();
-				sendMovie(player, 982);
+				sendMovieOnce(player, 982);
 				deleteNpc(831572); //Bird Cage Chain.
 				deleteNpc(831627); //Bird Cage Closed.
 				deleteNpc(831573); //IU In The Cage.
@@ -172,7 +163,7 @@ public class NightmareCircusInstance extends GeneralInstanceHandler {
 				break;
 			case 831572: //Solid Iron Chain.
 				startNightmareWave();
-				instance.doOnAllPlayers(member -> sendMovie(member, 981));
+				instance.doOnAllPlayers(member -> sendMovieOnce(member, 981));
 				break;
 		}
 	}
@@ -281,17 +272,7 @@ public class NightmareCircusInstance extends GeneralInstanceHandler {
 		PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1400255, player.getName()));
 	}
 
-	private void sendMovie(Player player, int movie) {
-		if (player == null) {
-			return;
-		}
-		if (!movies.contains(movie)) {
-			movies.add(movie);
-			PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movie));
-		}
-	}
-
-	/**
+		/**
 	 * 玩家从该副本登出时处理。
 	 * Handle a player logging out from this instance.
 	 *
@@ -325,6 +306,6 @@ public class NightmareCircusInstance extends GeneralInstanceHandler {
 	 */
 	@Override
 	public void onInstanceDestroy() {
-		movies.clear();
+		clearPlayedMovies();
 	}
 }

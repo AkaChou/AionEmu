@@ -1,16 +1,14 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import com.aionemu.gameserver.questEngine.model.QuestState;
 import com.aionemu.gameserver.questEngine.model.QuestStatus;
+import org.junit.jupiter.api.Test;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 class KromedesTrialInstanceTest {
 
@@ -37,7 +35,7 @@ class KromedesTrialInstanceTest {
 
 		int finalBossCase = onDie.indexOf("case 217005:");
 		int playerGuard = onDie.indexOf("if (player != null)", finalBossCase);
-		int sendMovie = onDie.indexOf("sendMovie(player, 455);", finalBossCase);
+		int sendMovie = onDie.indexOf("sendMovieOnce(player, 455);", finalBossCase);
 
 		assertTrue(finalBossCase >= 0);
 		assertTrue(playerGuard > finalBossCase);

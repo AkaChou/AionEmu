@@ -17,6 +17,7 @@ import com.aionemu.gameserver.model.instance.StageType;
 import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
 import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_EMOTION;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_PLAY_MOVIE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.NpcShoutsService;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
@@ -26,6 +27,7 @@ import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 import com.aionemu.gameserver.world.zone.ZoneInstance;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.Future;
@@ -38,6 +40,8 @@ import java.util.concurrent.Future;
 public class GeneralInstanceHandler implements InstanceHandler {
 	/** 冲锋调度延迟（毫秒） / rush schedule delay in milliseconds */
 	private static final int RUSH_DELAY_MS = 1_000;
+	/** 本副本已播放的过场动画 / movies already played in this instance */
+	private final Set<Integer> playedMovies = new HashSet<>();
 
 	/**
 	 * 三维刷怪坐标。
@@ -283,6 +287,53 @@ public class GeneralInstanceHandler implements InstanceHandler {
 	}
 
 	/**
+	 * 向玩家播放一次过场动画，同一副本内同一动画只播放一次。
+	 * Play a movie once per instance and player.
+	 *
+	 * @param player 目标玩家 / target player
+	 * @param movie 过场动画 ID / movie id
+	 * @return 实际发送时为 true / true when the packet was sent
+	 */
+	protected final boolean sendMovie(Player player, int movie) {
+		if (player == null || !playedMovies.add(movie)) {
+			return false;
+		}
+		PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movie));
+		return true;
+	}
+
+	/**
+	 * 向玩家播放一次过场动画，同一副本内同一动画只播放一次。
+	 * Play a movie once per instance and player.
+	 *
+	 * @param player 目标玩家 / target player
+	 * @param movie 过场动画 ID / movie id
+	 * @return 实际发送时为 true / true when the packet was sent
+	 */
+	protected final boolean sendMovieOnce(Player player, int movie) {
+		return sendMovie(player, movie);
+	}
+
+	/**
+	 * 判断过场动画是否已在当前副本播放。
+	 * Test whether a movie has already played in this instance.
+	 *
+	 * @param movie 过场动画 ID / movie id
+	 * @return 是否已播放 / whether already played
+	 */
+	protected final boolean hasPlayedMovie(int movie) {
+		return playedMovies.contains(movie);
+	}
+
+	/**
+	 * 清空已播放动画记录。
+	 * Clear the played-movie record.
+	 */
+	protected final void clearPlayedMovies() {
+		playedMovies.clear();
+	}
+
+	/**
 	 * 让 NPC 走向指定坐标并广播迈步表情。
 	 * Make the NPC walk toward the given point and broadcast its step emotion.
 	 * @param npc 移动的 NPC / moving NPC
@@ -379,6 +430,26 @@ public class GeneralInstanceHandler implements InstanceHandler {
 		if (npc != null) {
 			npc.getController().onDelete();
 		}
+	}
+
+	/**
+	 * 在 2 秒后把倒地的 NPC 替换为指定 NPC，并在 1 秒后清理原 NPC。
+	 * Replace a fallen NPC with the given NPC after two seconds and remove the original after one second.
+	 *
+	 * @param npc 倒地的 NPC / fallen NPC
+	 * @param replacementNpcId 替换 NPC / replacement NPC
+	 */
+	protected final void scheduleNpcReplacement(final Npc npc, final int replacementNpcId) {
+		float x = npc.getX();
+		float y = npc.getY();
+		float z = npc.getZ();
+		byte heading = npc.getHeading();
+		ThreadPoolManager.getInstance().schedule(() -> {
+			if (!isInstanceDestroyed && x > 0 && y > 0 && z > 0) {
+				spawn(replacementNpcId, x, y, z, heading);
+			}
+		}, 2_000);
+		ThreadPoolManager.getInstance().schedule(() -> despawnNpc(npc), 1_000);
 	}
 
 	/**

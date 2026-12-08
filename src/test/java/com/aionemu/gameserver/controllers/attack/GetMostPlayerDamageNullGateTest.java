@@ -1,19 +1,15 @@
 package com.aionemu.gameserver.controllers.attack;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * {@code AggroList#getMostPlayerDamage()} 与 {@code #getMostPlayerDamageOfMembers} 全部消费点的判空闸门。
@@ -58,7 +54,8 @@ class GetMostPlayerDamageNullGateTest {
 	/**
 	 * 成对的 null 容忍方法：即使玩家为 null 也安全。 / Paired null-tolerant methods: safe when the player is null.
 	 */
-	private static final List<String> NULL_TOLERANT_CALLEES = List.of("sendMovie", "sendPacket", "sendMessage", "broadcastPacket",
+	private static final List<String> NULL_TOLERANT_CALLEES = List.of("sendMovie", "sendMovieOnce",
+		"sendDestructionMovie", "sendPacket", "sendMessage", "broadcastPacket",
 		"finishBastion", "positionOf");
 
 	/**
@@ -77,7 +74,7 @@ class GetMostPlayerDamageNullGateTest {
 	 * and the Steel Rake cabin are also gone, leaving 62. Removing the unused reads from both Ophidan Bridge variants
 	 * and both Danuar Sanctuary variants leaves 57.
 	 */
-	private static final int MIN_CALL_SITES = 57;
+	private static final int MIN_CALL_SITES = 56;
 
 	/**
 	 * 闸门落地时的既有未判空站点基线：文件 → 允许的违规数。

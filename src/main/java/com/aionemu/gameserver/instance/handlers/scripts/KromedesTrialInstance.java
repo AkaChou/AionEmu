@@ -1,8 +1,6 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
 
-
-
 import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.cache.HTMLCache;
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
@@ -15,7 +13,6 @@ import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.items.storage.Storage;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_PLAY_MOVIE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.questEngine.model.QuestState;
 import com.aionemu.gameserver.questEngine.model.QuestStatus;
@@ -30,7 +27,6 @@ import com.aionemu.gameserver.world.WorldMapInstance;
 import com.aionemu.gameserver.world.zone.ZoneInstance;
 import com.aionemu.gameserver.world.zone.ZoneName;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -59,8 +55,6 @@ public class KromedesTrialInstance extends GeneralInstanceHandler
 	private static final float INSTANCE_ROBSTIN_Z = 200.362244f;
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
-	/** 已播放动画集合 / played-movie set */
-	private final List<Integer> movies = new ArrayList<>();
 	/** 遗物钥匙来源是否已在本实例被击杀 / whether the relic-key source has been killed in this instance */
 	private boolean relicKeySourceConsumed;
 	/**
@@ -79,7 +73,7 @@ public class KromedesTrialInstance extends GeneralInstanceHandler
 		synchronizeRobstinNpc(player);
 		restoreRelicKey(player);
 		applyKromedeTransformation(player);
-		sendMovie(player, 453);
+		sendMovieOnce(player, 453);
 		HTMLService.showHTML(player, HTMLCache.getInstance().getHTML("instances/kromedeTrial.xhtml"));
 	}
 
@@ -524,7 +518,7 @@ public class KromedesTrialInstance extends GeneralInstanceHandler
 			case 217005: //Shadow Judge Kaliga.
 			case 217006: //Kaliga The Unjust.
 				if (player != null) {
-					sendMovie(player, 455);
+					sendMovieOnce(player, 455);
 					ItemService.addItem(player, 188900010, 1); //Secret Remedy Of Growth IV.
 				}
             break;
@@ -697,11 +691,11 @@ public class KromedesTrialInstance extends GeneralInstanceHandler
 	@Override
     public void onEnterZone(Player player, ZoneInstance zone) {
         if (zone.getAreaTemplate().getZoneName() == ZoneName.get("MANOR_ENTRANCE_300230000")) {
-            sendMovie(player, 462);
+            sendMovieOnce(player, 462);
 			// 附近有强大物品。 / There is an object of great power nearby.
 			sendMsgByRace(1400653, Race.PC_ALL, 0);
 		} else if (zone.getAreaTemplate().getZoneName() == ZoneName.get("KALIGA_DUNGEONS_300230000")) {
-			sendMovie(player, 454);
+			sendMovieOnce(player, 454);
 			rageOfKromede();
         }
     }
@@ -713,22 +707,12 @@ public class KromedesTrialInstance extends GeneralInstanceHandler
 	@Override
     public void onInstanceDestroy() {
         doors.clear();
-		movies.clear();
+		clearPlayedMovies();
 		relicKeySourceConsumed = false;
 		relicKeyRecoveryPlayers.clear();
     }
 
-	private void sendMovie(Player player, int movie) {
-		if (player == null) {
-			return;
-		}
-		if (!movies.contains(movie)) {
-			movies.add(movie);
-			PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movie));
-		}
-	}
-
-	private void rageOfKromede() {
+		private void rageOfKromede() {
 		for (Player p: instance.getPlayersInside()) {
 			SkillTemplate st =  DataManager.SKILL_DATA.getSkillTemplate(19288); //Rage Of Kromede.
 			Effect e = new Effect(p, p, st, 1, st.getEffectsDuration(9));

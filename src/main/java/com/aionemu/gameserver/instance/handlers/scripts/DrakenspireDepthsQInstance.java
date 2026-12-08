@@ -12,7 +12,6 @@ import com.aionemu.gameserver.model.gameobjects.VisibleObject;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.items.storage.Storage;
 import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_PLAY_MOVIE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_QUEST_ACTION;
 import com.aionemu.gameserver.services.NpcShoutsService;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
@@ -24,8 +23,6 @@ import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Future;
@@ -51,9 +48,6 @@ public class DrakenspireDepthsQInstance extends GeneralInstanceHandler {
 	private static final int IMMORTAL_ORISSAN_NPC_ID = 237230;
 	/** 虚脱的奥里萨（任务 15300/25300 唯一认可的击杀目标）/ Exhausted Orissan (the only accepted quest kill target). */
 	private static final int EXHAUSTED_ORISSAN_NPC_ID = 237231;
-	/** 已播放动画集合 / played-movie set */
-	private final List<Integer> movies = new ArrayList<>();
-
 	/**
 	 * 副本创建时初始化逻辑。
 	 * Initialize logic when the instance is created.
@@ -447,7 +441,7 @@ public class DrakenspireDepthsQInstance extends GeneralInstanceHandler {
 				if (sealSceneRaceQ != null || player != null) {
 				    switch (resolveSceneRace(player)) {
 					    case ELYOS:
-						    sendMovie(player, 920);
+						    sendMovieOnce(player, 920);
 							ThreadPoolManager.getInstance().schedule(new Runnable() {
 							    /**
 							     * 处理 run。
@@ -518,7 +512,7 @@ public class DrakenspireDepthsQInstance extends GeneralInstanceHandler {
 							}, 10000);
 						break;
 						case ASMODIANS:
-						    sendMovie(player, 917);
+						    sendMovieOnce(player, 917);
 							ThreadPoolManager.getInstance().schedule(new Runnable() {
 							    /**
 							     * 处理 run。
@@ -1017,7 +1011,7 @@ public class DrakenspireDepthsQInstance extends GeneralInstanceHandler {
 	 * @param sceneNpcId 场景 NPC ID / scene NPC id
 	 */
 	private void playDrakenspireEnding(Player player, int movieId, int sceneNpcId) {
-		sendMovie(player, movieId);
+		sendMovieOnce(player, movieId);
 		scheduleInstanceTask(() -> {
 			spawnIDSealSceneEnding();
 			if (drakenspireQTask != null) {
@@ -1404,13 +1398,4 @@ public class DrakenspireDepthsQInstance extends GeneralInstanceHandler {
 		TeleportService2.moveToInstanceExit(player, mapId, player.getRace());
 	}
 
-	private void sendMovie(Player player, int movie) {
-		if (player == null) {
-			return;
-		}
-        if (!movies.contains(movie)) {
-             movies.add(movie);
-             PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movie));
-        }
-    }
-}
+	}

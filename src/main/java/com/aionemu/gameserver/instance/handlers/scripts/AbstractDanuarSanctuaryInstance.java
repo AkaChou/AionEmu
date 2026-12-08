@@ -7,14 +7,11 @@ import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_PLAY_MOVIE;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.services.item.ItemService;
 import com.aionemu.gameserver.spawnengine.SpawnEngine;
-import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -93,7 +90,6 @@ public abstract class AbstractDanuarSanctuaryInstance extends GeneralInstanceHan
 
 	private Race spawnRace;
 	private Map<Integer, StaticDoor> doors;
-	private final List<Integer> movies = new ArrayList<>();
 
 	/**
 	 * 单个地图的掉落与完成条件。
@@ -173,10 +169,10 @@ public abstract class AbstractDanuarSanctuaryInstance extends GeneralInstanceHan
 		sendMsgByRace(1401861, Race.PC_ALL, NOTICE_STEP_MS * 7);
 		switch (player.getRace()) {
 			case ELYOS:
-				sendMovie(player, 910);
+				sendMovieOnce(player, 910);
 				break;
 			case ASMODIANS:
-				sendMovie(player, 911);
+				sendMovieOnce(player, 911);
 				break;
 			default:
 				break;
@@ -358,14 +354,6 @@ public abstract class AbstractDanuarSanctuaryInstance extends GeneralInstanceHan
 		spawn(SANCTUARY_EXIT, SANCTUARY_EXIT_X, SANCTUARY_EXIT_Y, SANCTUARY_EXIT_Z, SANCTUARY_EXIT_HEADING);
 	}
 
-	private void sendMovie(Player player, int movie) {
-		if (player == null || movies.contains(movie)) {
-			return;
-		}
-		movies.add(movie);
-		PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movie));
-	}
-
 	/**
 	 * 移除玩家的圣所钥匙。
 	 * Remove the player's sanctuary keys.
@@ -401,6 +389,6 @@ public abstract class AbstractDanuarSanctuaryInstance extends GeneralInstanceHan
 	@Override
 	public void onInstanceDestroy() {
 		doors.clear();
-		movies.clear();
+		clearPlayedMovies();
 	}
 }

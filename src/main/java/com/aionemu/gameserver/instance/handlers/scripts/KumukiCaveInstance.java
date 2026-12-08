@@ -1,7 +1,6 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
 
-
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
@@ -11,7 +10,8 @@ import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.items.storage.Storage;
-import com.aionemu.gameserver.network.aion.serverpackets.*;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_QUEST_ACTION;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.skillengine.SkillEngine;
@@ -47,10 +47,6 @@ public class KumukiCaveInstance extends GeneralInstanceHandler {
 	 * poppy / poppy
 	 */
 	private final List<Npc> Poppy = new ArrayList<>();
-	/**
-	 * 已播放动画集合 / played-movie set
-	 */
-	private final List<Integer> movies = new ArrayList<>();
 	/**
 	 * kumukicave 任务 / kumuki cave task
 	 */
@@ -117,10 +113,7 @@ public class KumukiCaveInstance extends GeneralInstanceHandler {
 	 */
 	@Override
 	public void onEnterInstance(Player player) {
-		if (movies.contains(KUMUKI_MOVIE_ID)) {
-			return;
-		}
-		sendMovie(player);
+		sendMovieOnce(player, KUMUKI_MOVIE_ID);
 	}
 
 	private void poppy() {
@@ -154,7 +147,7 @@ public class KumukiCaveInstance extends GeneralInstanceHandler {
 					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 900)); //15 Minutes.
 				}
 			});
-		
+
 		}, 10000));
 		kumukiCaveTask.add(ThreadPoolManager.getInstance().schedule(() -> {
 			// 第一只波古斯烤得很成功！还剩 3 只波古斯。 / The first Porgus made for a fine barbecue! There are 3 Porguses left.
@@ -162,7 +155,7 @@ public class KumukiCaveInstance extends GeneralInstanceHandler {
 			// 库穆基们正在享用烤波比！ / The Kumukis are enjoying their barbecued Poppy!
 			sendMsgByRace(1403993, Race.PC_ALL, 3000);
 			Poppy.getFirst().getController().onDelete();
-		
+
 		}, 225000));
 		kumukiCaveTask.add(ThreadPoolManager.getInstance().schedule(() -> {
 			// 第二只波古斯闻起来很香！还剩 2 只波古斯。 / The second Porgus smells delicious! There are 2 Porguses left.
@@ -173,7 +166,7 @@ public class KumukiCaveInstance extends GeneralInstanceHandler {
 			// 格蕾特尔已出现。她能帮你更快到达库穆基基地。 / Gretel has appeared. She can help you get to the Kumuki base faster.
 			sendMsgByRace(1404023, Race.PC_ALL, 6000);
 			sp(835130, 142.37743f, 19.93851f, 144.2455f, (byte) 5, 0, 0, null);
-		
+
 		}, 450000));
 		kumukiCaveTask.add(ThreadPoolManager.getInstance().schedule(() -> {
 			// 第三只波古斯涂满烧烤酱！还剩 1 只波古斯。 / The third Porgus is slathered in barbecue sauce! There is 1 Porgus left.
@@ -181,7 +174,7 @@ public class KumukiCaveInstance extends GeneralInstanceHandler {
 			// 库穆基们正在享用烤波比！ / The Kumukis are enjoying their barbecued Poppy!
 			sendMsgByRace(1403993, Race.PC_ALL, 3000);
 			Poppy.get(2).getController().onDelete();
-		
+
 		}, 675000));
 		kumukiCaveTask.add(ThreadPoolManager.getInstance().schedule(
 			() -> instance.doOnAllPlayers(member -> {
@@ -367,13 +360,6 @@ public class KumukiCaveInstance extends GeneralInstanceHandler {
 		removeEffects(player);
 	}
 
-	private void sendMovie(Player player) {
-		if (!movies.contains(KUMUKI_MOVIE_ID)) {
-			movies.add(KUMUKI_MOVIE_ID);
-			PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, KUMUKI_MOVIE_ID));
-		}
-	}
-
 	/**
 	 * 玩家请求退出副本时处理。
 	 * Handle a player exit request.
@@ -409,7 +395,7 @@ public class KumukiCaveInstance extends GeneralInstanceHandler {
 	public void onInstanceDestroy() {
 		isInstanceDestroyed = true;
 		cancelScheduledTasks(kumukiCaveTask);
-		movies.clear();
+		clearPlayedMovies();
 		doors.clear();
 	}
 }

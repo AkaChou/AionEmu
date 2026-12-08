@@ -5,12 +5,8 @@ import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.network.aion.serverpackets.*;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
-import com.aionemu.gameserver.utils.PacketSendUtility;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Set;
 
 /**
@@ -22,9 +18,6 @@ import java.util.Set;
 @InstanceID(320120000)
 public class ShadowCourtInstance extends GeneralInstanceHandler
 {
-    /** 已播放动画集合 / played-movie set */
-    private final List<Integer> movies = new ArrayList<>();
-
 	/**
 	 * 玩家进入副本时处理。
 	 * Handle a player entering the instance.
@@ -32,10 +25,7 @@ public class ShadowCourtInstance extends GeneralInstanceHandler
 	 */
 	@Override
     public void onEnterInstance(Player player) {
-		if (movies.contains(423)) {
-            return;
-        }
-		sendMovie(player, 423);
+		sendMovieOnce(player, 423);
     }
 	/**
 	 * NPC 掉落表注册时处理。
@@ -46,7 +36,6 @@ public class ShadowCourtInstance extends GeneralInstanceHandler
 	public void onDropRegistered(Npc npc) {
 		Set<DropItem> dropItems = DropRegistrationService.getInstance().getCurrentDropMap().get(npc.getObjectId());
 		int npcId = npc.getNpcId();
-		int index = dropItems.size() + 1;
 		switch (npcId) {
 			case 214347: //Unfest Guard Captain.
 				dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 185000014, 1)); //Arena Basement Level 3 Key 1.
@@ -72,22 +61,12 @@ public class ShadowCourtInstance extends GeneralInstanceHandler
 		}
 	}
 
-	private void sendMovie(Player player, int movie) {
-		if (player == null) {
-			return;
-		}
-        if (!movies.contains(movie)) {
-             movies.add(movie);
-             PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movie));
-        }
-    }
-
-	/**
+		/**
 	 * 副本销毁时清理资源。
 	 * Clean up resources when the instance is destroyed.
 	 */
 	@Override
     public void onInstanceDestroy() {
-        movies.clear();
+        clearPlayedMovies();
 	}
 }

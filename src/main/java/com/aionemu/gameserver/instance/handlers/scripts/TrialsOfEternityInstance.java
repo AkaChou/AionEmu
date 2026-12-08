@@ -67,8 +67,6 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 		private Future<?> trialsOfEternityTaskA7;
 		/** trialseternity 任务 A8 / trials of eternity task a8 */
 		private Future<?> trialsOfEternityTaskA8;
-	/** 已播放动画集合 / played-movie set */
-	private final List<Integer> movies = new ArrayList<>();
 		/** scattered energy book / scattered energy book */
 		private final List<Npc> ScatteredEnergyBook = new ArrayList<>();
 		/** trialseternity 任务 / trials of eternity task */
@@ -345,7 +343,7 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 			case 246425: //Kontesius.
 			case 246426: //Ostia.
 			    despawnNpc(npc);
-				sendMovie(player, 955);
+				sendMovieOnce(player, 955);
 				startInstanceTask();
 				// 天族皇家卫队长正在撤退。 / The Elyos Royal Guard Captain is retreating.
 				sendMsgByRace(1404258, Race.PC_ALL, 0);
@@ -353,7 +351,7 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 			case 246431: //Gampt.
 			case 246432: //Zarik.
 			    despawnNpc(npc);
-				sendMovie(player, 952);
+				sendMovieOnce(player, 952);
 				startInstanceTask();
 				// 魔族皇家卫队长正在撤退。 / The Asmodian Royal Guard Captain is retreating.
 				sendMsgByRace(1404257, Race.PC_ALL, 0);
@@ -912,17 +910,8 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 	public void onInstanceDestroy() {
 		isInstanceDestroyed = true;
 		cancelScheduledTasks(trialsOfEternityTask);
-		movies.clear();
+		clearPlayedMovies();
 		doors.clear();
 	}
 
-	private void sendMovie(Player player, int movie) {
-		if (player == null) {
-			return;
-		}
-		if (!movies.contains(movie)) {
-			movies.add(movie);
-			PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movie));
-		}
 	}
-}

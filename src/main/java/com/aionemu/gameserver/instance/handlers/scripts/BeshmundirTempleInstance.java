@@ -1,24 +1,25 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
 
-import java.util.*;
-import java.util.concurrent.Future;
-
 import com.aionemu.commons.utils.Rnd;
-
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
-import com.aionemu.gameserver.model.gameobjects.*;
+import com.aionemu.gameserver.model.gameobjects.Npc;
+import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.items.storage.Storage;
-import com.aionemu.gameserver.network.aion.serverpackets.*;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_QUEST_ACTION;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.questEngine.model.QuestState;
 import com.aionemu.gameserver.questEngine.model.QuestStatus;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.world.WorldMapInstance;
+
+import java.util.Map;
+import java.util.Set;
 
 /**
  * 贝斯蒙迪尔神殿副本事件处理器。
@@ -31,21 +32,6 @@ public class BeshmundirTempleInstance extends GeneralInstanceHandler
 {
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
-	/** 已播放动画集合 / played-movie set */
-	private final List<Integer> movies = new ArrayList<>();
-		/** beshmundir 任务 / beshmundir task */
-		private final List<Future<?>> beshmundirTask = new ArrayList<>();
-	/**
-	 * 登记延迟任务，供实例销毁时统一取消。
-	 * Registers delayed tasks so instance teardown can cancel them.
-	 * @param task 调度任务 / scheduled task
-	 * @return 同一任务 / the same task
-	 */
-	@Override
-	protected Future<?> trackScheduledTask(final Future<?> task) {
-		beshmundirTask.add(task);
-		return task;
-	}
 	/**
 	 * NPC 掉落表注册时处理。
 	 * Handle NPC drop-table registration.
@@ -344,7 +330,7 @@ public class BeshmundirTempleInstance extends GeneralInstanceHandler
 			// (condition-spawns#5010-#5016).
 
 			case 216586: //Temadaro.
-			    sendMovie(player, 445);
+			    sendMovieOnce(player, 445);
 				doors.get(467).setOpen(true);
 				//某处沉重的门已打开。 / A heavy door has opened somewhere.
 				sendMsgByRace(1401839, Race.PC_ALL, 0);
@@ -363,7 +349,7 @@ public class BeshmundirTempleInstance extends GeneralInstanceHandler
 			break;
 
             case 216263: //Isbariya The Resolute.
-				sendMovie(player, 439);
+				sendMovieOnce(player, 439);
 				// 封印守护者已倒下。裂隙宝珠发光，封印削弱。 / The Seal Protector has fallen. The Rift Orb shines while the seal weakens.
 				sendMsgByRace(1400480, Race.PC_ALL, 0);
 				deleteNpc(281645); //Sacrificial Soul.
@@ -381,26 +367,14 @@ public class BeshmundirTempleInstance extends GeneralInstanceHandler
 		}
     }
 
-	private void sendMovie(Player player, int movie) {
-		if (player == null) {
-			return;
-		}
-        if (!movies.contains(movie)) {
-             movies.add(movie);
-             PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movie));
-        }
-    }
-
-
-
-    /**
+	    /**
      * 副本销毁时清理资源。
      * Clean up resources when the instance is destroyed.
      */
     @Override
     public void onInstanceDestroy() {
         isInstanceDestroyed = true;
-		movies.clear();
+		clearPlayedMovies();
 		doors.clear();
     }
 

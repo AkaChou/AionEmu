@@ -1,7 +1,6 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
 
-
 import com.aionemu.gameserver.cache.HTMLCache;
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
@@ -9,14 +8,10 @@ import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.network.aion.serverpackets.*;
 import com.aionemu.gameserver.services.HTMLService;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.services.item.ItemService;
-import com.aionemu.gameserver.utils.PacketSendUtility;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Set;
 
 /**
@@ -30,9 +25,6 @@ public class HaramelInstance extends GeneralInstanceHandler
 {
 	/** 进入副本时哈梅伦击杀过场动画 ID / Hamerun defeat movie id */
 	private static final int HAMERUN_DEFEAT_MOVIE_ID = 457;
-	/** 已播放动画集合 / played-movie set */
-	private final List<Integer> movies = new ArrayList<>();
-
 	/**
 	 * 玩家进入副本时处理。
 	 * Handle a player entering the instance.
@@ -80,7 +72,7 @@ public class HaramelInstance extends GeneralInstanceHandler
 			break;
 			case 216922: //Hamerun The Bleeder.
                 despawnNpc(npc);
-				sendMovie(player, HAMERUN_DEFEAT_MOVIE_ID);
+				sendMovieOnce(player, HAMERUN_DEFEAT_MOVIE_ID);
 				// 哈梅伦掉落了宝箱。 / Hamerun has dropped a treasure chest.
 				sendMsgByRace(1400713, Race.PC_ALL, 0);
 			    spawn(700829, 224.137f, 268.608f, 144.898f, (byte) 90); //Ancient Treasure Box.
@@ -93,29 +85,11 @@ public class HaramelInstance extends GeneralInstanceHandler
     }
 
 	/**
-	 * 向玩家播放一次指定过场动画。
-	 * Play the given movie once to the player.
-	 *
-	 * @param player 目标玩家 / target player
-	 * @param movie 过场动画 ID / movie id
-	 * @return 实际发送时为 true / true when the packet was sent
-	 */
-	private boolean sendMovie(Player player, int movie) {
-		if (player == null || movies.contains(movie)) {
-			return false;
-		}
-		movies.add(movie);
-		PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movie));
-		return true;
-	}
-
-
-	/**
 	 * 副本销毁时清理资源。
 	 * Clean up resources when the instance is destroyed.
 	 */
 	@Override
     public void onInstanceDestroy() {
-		movies.clear();
+		clearPlayedMovies();
     }
 }

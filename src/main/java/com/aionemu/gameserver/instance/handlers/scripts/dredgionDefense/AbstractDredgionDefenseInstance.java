@@ -10,7 +10,6 @@ import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_DIE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_EMOTION;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_PLAY_MOVIE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.skillengine.SkillEngine;
@@ -92,8 +91,6 @@ public abstract class AbstractDredgionDefenseInstance extends GeneralInstanceHan
 	/** 已摧毁的船长室冲击加农数 / destroyed captain-cabin shock-cannon count */
 	protected int surkanaShockCannon;
 
-	private final List<Integer> playedMovies = new ArrayList<>();
-
 	/**
 	 * 返回战舰被摧毁时播放的过场动画 ID。
 	 * Return the cutscene id played when the Dredgion is destroyed.
@@ -157,7 +154,7 @@ public abstract class AbstractDredgionDefenseInstance extends GeneralInstanceHan
 	public final void onInstanceDestroy() {
 		cancelScheduledTasks(instanceTasks);
 		isInstanceDestroyed = true;
-		playedMovies.clear();
+		clearPlayedMovies();
 	}
 
 	/**
@@ -264,7 +261,7 @@ public abstract class AbstractDredgionDefenseInstance extends GeneralInstanceHan
 		} else if (npcId >= FIRST_MAIN_MODULE_NPC_ID && npcId <= FIRST_MAIN_MODULE_NPC_ID + 2) {
 			despawnNpc(npc);
 			if (recordMainModuleDestruction()) {
-				sendMovie(npc.getAggroList().getMostPlayerDamage());
+				sendDestructionMovie(npc.getAggroList().getMostPlayerDamage());
 				completeDredgionDefense();
 			}
 		} else if (npcId >= FIRST_BARRIER_CORE_NPC_ID && npcId < SECOND_BARRIER_CORE_START_NPC_ID) {
@@ -695,15 +692,8 @@ public abstract class AbstractDredgionDefenseInstance extends GeneralInstanceHan
 	 *
 	 * @param player 玩家 / player
 	 */
-	protected final void sendMovie(Player player) {
-		if (player == null) {
-			return;
-		}
-		int movieId = destructionMovieId();
-		if (!playedMovies.contains(movieId)) {
-			playedMovies.add(movieId);
-			PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movieId));
-		}
+	protected final void sendDestructionMovie(Player player) {
+		sendMovieOnce(player, destructionMovieId());
 	}
 
 	/**

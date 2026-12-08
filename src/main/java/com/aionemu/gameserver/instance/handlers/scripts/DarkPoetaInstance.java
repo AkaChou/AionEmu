@@ -2,8 +2,8 @@ package com.aionemu.gameserver.instance.handlers.scripts;
 
 
 import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.instance.handlers.TimedScoreInstance;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
+import com.aionemu.gameserver.instance.handlers.TimedScoreInstance;
 import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
@@ -15,7 +15,6 @@ import com.aionemu.gameserver.model.instance.InstanceScoreType;
 import com.aionemu.gameserver.model.instance.instancereward.DarkPoetaReward;
 import com.aionemu.gameserver.model.team2.group.PlayerGroupService;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_INSTANCE_SCORE;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_PLAY_MOVIE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.services.instance.InstanceService;
@@ -54,10 +53,6 @@ public class DarkPoetaInstance extends TimedScoreInstance<DarkPoetaReward> {
 	private Map<Integer, StaticDoor> doors;
 	private static final int PREPARATION_DELAY_MS = 120_000;
 	// 副本持续计时。 / Duration Instance Time.
-	/**
-	 * 已播放动画集合 / played-movie set
-	 */
-	private final List<Integer> movies = new ArrayList<>();
 	/**
 	 * darkpoeta 任务 / dark poeta task
 	 */
@@ -388,7 +383,7 @@ public class DarkPoetaInstance extends TimedScoreInstance<DarkPoetaReward> {
 				points = 789;
 				break;
 			case 214894: //Telepathy Controller.
-				sendMovie(player, 426);
+				sendMovieOnce(player, 426);
 				deleteNpc(281121); //Controller Protection Device.
 				points = 789;
 				break;
@@ -435,7 +430,7 @@ public class DarkPoetaInstance extends TimedScoreInstance<DarkPoetaReward> {
 			case 214897: //Emergency Generator.
 				powerGenerator++;
 				if (powerGenerator == 3) {
-					sendMovie(player, 427);
+					sendMovieOnce(player, 427);
 					spawn(214904, 275.34537f, 323.02072f, 130.9302f, (byte) 52); //Brigade General Anuhart.
 				}
 				break;
@@ -611,7 +606,7 @@ public class DarkPoetaInstance extends TimedScoreInstance<DarkPoetaReward> {
 		cancelScheduledTasks(darkPoetaTask);
 		isInstanceDestroyed = true;
 		doors.clear();
-		movies.clear();
+		clearPlayedMovies();
 	}
 
 	/**
@@ -750,15 +745,4 @@ public class DarkPoetaInstance extends TimedScoreInstance<DarkPoetaReward> {
 			TeleportService2.moveToInstanceExit(player, mapId, player.getRace());
 		}
 	}
-
-	private void sendMovie(Player player, int movie) {
-		if (player == null) {
-			return;
-		}
-		if (!movies.contains(movie)) {
-			movies.add(movie);
-			PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movie));
-		}
-	}
-
 }

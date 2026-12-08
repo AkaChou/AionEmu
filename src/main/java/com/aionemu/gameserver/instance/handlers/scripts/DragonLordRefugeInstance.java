@@ -8,7 +8,6 @@ import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_PLAY_MOVIE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.NpcShoutsService;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
@@ -20,8 +19,6 @@ import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Set;
 
 /**
@@ -35,9 +32,6 @@ public class DragonLordRefugeInstance extends GeneralInstanceHandler
 {
 		/** tiamat buff / tiamat buff */
 		private int tiamatBuff;
-	/** 已播放动画集合 / played-movie set */
-	private final List<Integer> movies = new ArrayList<>();
-
 	/**
 	 * 副本创建时初始化逻辑。
 	 * Initialize logic when the instance is created.
@@ -298,7 +292,7 @@ public class DragonLordRefugeInstance extends GeneralInstanceHandler
 				if (player != null) {
 				    switch (player.getRace()) {
 			            case ELYOS:
-				            sendMovie(player, 883);
+				            sendMovieOnce(player, 883);
 							spawn(800350, 504.4801f, 515.12964f, 417.40436f, (byte) 60); //Kaisinel.
 							Npc godKaisinel2 = getNpc(800350);
 							// 终于结束了。 / It is finally over.
@@ -323,7 +317,7 @@ public class DragonLordRefugeInstance extends GeneralInstanceHandler
 							NpcShoutsService.getInstance().sendMsg(godKaisinel2, 1500632, godKaisinel2.getObjectId(), 0, 95000);
 				        break;
 			            case ASMODIANS:
-				            sendMovie(player, 885);
+				            sendMovieOnce(player, 885);
 				            spawn(800356, 504.4801f, 515.12964f, 417.40436f, (byte) 60); //Marchutan.
 							Npc godMarchutan2 = getNpc(800356);
 							// 终于，提亚马特死了。 / Finally, Tiamat is dead.
@@ -380,7 +374,7 @@ public class DragonLordRefugeInstance extends GeneralInstanceHandler
 		boolean elyos = player.getRace() == Race.ELYOS;
 		Race sceneRace = player.getRace();
 		spawnFissurefang();
-		sendMovie(player, elyos ? 882 : 884);
+		sendMovieOnce(player, elyos ? 882 : 884);
 		// 进入内部通道，在凯希内尔对付提亚马特时摧毁其化身。 / Enter the Internal Passage and destroy Tiamat's Incarnations while Kaisinel is dealing with Tiamat.
 		sendMsgByRace(elyos ? 1401531 : 1401532, sceneRace, 0);
 		// 与提亚马特的战斗将在 30 分钟后自动结束。 / The battle with Tiamat will automatically end in 30 minutes.
@@ -600,24 +594,14 @@ public class DragonLordRefugeInstance extends GeneralInstanceHandler
 		}
 		return null;
 	}
-	private void sendMovie(Player player, int movie) {
-		if (player == null) {
-			return;
-		}
-		if (!movies.contains(movie)) {
-			movies.add(movie);
-			PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movie));
-		}
-	}
-
-	/**
+		/**
 	 * 副本销毁时清理资源。
 	 * Clean up resources when the instance is destroyed.
 	 */
 	@Override
 	public void onInstanceDestroy() {
 		isInstanceDestroyed = true;
-		movies.clear();
+		clearPlayedMovies();
 	}
 	/**
 	 * 玩家请求退出副本时处理。
