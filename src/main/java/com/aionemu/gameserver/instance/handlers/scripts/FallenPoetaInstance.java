@@ -55,8 +55,8 @@ public class FallenPoetaInstance extends GeneralInstanceHandler
 
 	/** 刷怪种族 / spawn race */
 	private Race spawnRace;
-	/** anuhart 任务 A1 / anuhart task a1 */
-	private Future<?> anuhartTaskA1;
+	/** 阿努哈特刷出任务 / Anuhart spawn task */
+	private Future<?> anuhartTask;
 	/** fallen 任务 / fallen task */
 	private final List<Future<?>> fallenTask = new ArrayList<>();
 	/** 四道暗孢之路铁栅的连锁。 / Chains for the four Dark Spore Road fences. */
@@ -86,7 +86,7 @@ public class FallenPoetaInstance extends GeneralInstanceHandler
 	public void onEnterInstance(Player player) {
 		if (spawnRace == null) {
 			spawnRace = player.getRace();
-			SpawnFallenPoetaRace();
+			spawnFallenPoetaRace();
 		}
 	}
 
@@ -175,32 +175,18 @@ public class FallenPoetaInstance extends GeneralInstanceHandler
 	 */
 
 	protected void startInstanceTask() {
-		fallenTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-				startAnuhartPath();
-				// 你现在可夺取并登上孢子路龙族奥德加农。 / You can now steal and board the Spore Road Balaur Aether Cannon.
-				sendMsgByRace(1403427, Race.PC_ALL, 0);
-				spawn(703345, 285.35428f, 998.8121f, 112.34111f, (byte) 85); //Lieutenant Anuhart [Flag].
-            }
-        }, 180000)); //...3Min
+		fallenTask.add(ThreadPoolManager.getInstance().schedule(() -> {
+			startAnuhartPath();
+			// 你现在可夺取并登上孢子路龙族奥德加农。 / You can now steal and board the Spore Road Balaur Aether Cannon.
+			sendMsgByRace(1403427, Race.PC_ALL, 0);
+			spawn(703345, 285.35428f, 998.8121f, 112.34111f, (byte) 85); //Lieutenant Anuhart [Flag].
+		}, 180000)); //...3Min
 	}
 
 	private void startAnuhartPath() {
-		anuhartTaskA1 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				sp(243682, 285.35428f, 998.8121f, 112.34111f, (byte) 85, 0, "3016600001"); //Lieutenant Anuhart.
-			}
-		}, 1000);
+		anuhartTask = ThreadPoolManager.getInstance().schedule(
+			() -> sp(243682, 285.35428f, 998.8121f, 112.34111f, (byte) 85, 0, "3016600001"),
+			1000); //Lieutenant Anuhart.
 	}
 
 	/**
@@ -259,7 +245,9 @@ public class FallenPoetaInstance extends GeneralInstanceHandler
 
 	protected void stopInstance() {
 		cancelScheduledTasks(fallenTask);
-		anuhartTaskA1.cancel(true);
+		if (anuhartTask != null) {
+			anuhartTask.cancel(true);
+		}
 		// 阿努哈特中尉放弃追击并消失。 / Lieutenant Anuhart has given up the pursuit and has disappeared.
 		sendMsgByRace(1403444, Race.PC_ALL, 0);
 		killNpcs(getNpcs(243682)); //Lieutenant Anuhart.
@@ -562,32 +550,37 @@ public class FallenPoetaInstance extends GeneralInstanceHandler
         spawn(243952, 226.95226f, 522.12164f, 110.36903f, (byte) 62);
 	}
 
-	private void SpawnFallenPoetaRace() {
-		final int Kantil_Animar = spawnRace == Race.ASMODIANS ? 833844 : 833843;
-		final int RoadAethercannon1 = spawnRace == Race.ASMODIANS ? 703306 : 703302;
-		final int RoadAethercannon2 = spawnRace == Race.ASMODIANS ? 703307 : 703303;
-		final int RoadAethercannon3 = spawnRace == Race.ASMODIANS ? 703308 : 703304;
-		final int Flag03 = spawnRace == Race.ASMODIANS ? 703348 : 703347;
-		final int IDF6LF1NPCRa = spawnRace == Race.ASMODIANS ? 834035 : 834034;
-		final int IDF6LF1NPCRa01 = spawnRace == Race.ASMODIANS ? 834038 : 834037;
-		final int IDF6LF1NPCRa02 = spawnRace == Race.ASMODIANS ? 834047 : 834046;
-		final int IDF6LF1NPCRa03 = spawnRace == Race.ASMODIANS ? 834156 : 834155;
-		spawn(Kantil_Animar, 299.75082f, 916.8568f, 105.5561f, (byte) 106);
-		spawn(RoadAethercannon1, 215.5626f, 916.3464f, 101.32052f, (byte) 59);
-		spawn(RoadAethercannon2, 234.21844f, 792.85767f, 104.19027f, (byte) 108);
-		spawn(RoadAethercannon3, 222.37325f, 627.35815f, 104.743256f, (byte) 3);
-		spawn(Flag03, 278.63245f, 857.02380f, 105.71810f, (byte) 0);
-	    spawn(Flag03, 226.86122f, 999.90332f, 102.10678f, (byte) 0);
-		spawn(Flag03, 140.48065f, 618.59387f, 112.05079f, (byte) 0);
-	    spawn(Flag03, 158.39459f, 527.29999f, 113.84072f, (byte) 0);
-		spawn(IDF6LF1NPCRa, 301.74518f, 911.5706f, 105.5561f, (byte) 1);
-		spawn(IDF6LF1NPCRa01, 286.70276f, 940.32965f, 104.82129f, (byte) 65);
-		spawn(IDF6LF1NPCRa02, 276.9987f, 959.0241f, 104.63086f, (byte) 24);
-        spawn(IDF6LF1NPCRa02, 285.81726f, 959.1506f, 105.89383f, (byte) 31);
-        spawn(IDF6LF1NPCRa02, 273.9784f, 960.7828f, 104.69299f, (byte) 21);
-        spawn(IDF6LF1NPCRa02, 288.9933f, 958.93866f, 106.11733f, (byte) 30);
-		spawn(IDF6LF1NPCRa03, 287.49606f, 961.96747f, 106.27848f, (byte) 31);
-        spawn(IDF6LF1NPCRa03, 277.42953f, 962.95776f, 105.60828f, (byte) 21);
+	/**
+	 * 按玩家阵营刷出副本初始 NPC。
+	 * Spawns the instance's initial NPCs for the player's race.
+	 */
+	private void spawnFallenPoetaRace() {
+		final int kantilAnimar = spawnRace == Race.ASMODIANS ? 833844 : 833843;
+		final int firstRoadAethercannon = spawnRace == Race.ASMODIANS ? 703306 : 703302;
+		final int secondRoadAethercannon = spawnRace == Race.ASMODIANS ? 703307 : 703303;
+		final int thirdRoadAethercannon = spawnRace == Race.ASMODIANS ? 703308 : 703304;
+		final int flag = spawnRace == Race.ASMODIANS ? 703348 : 703347;
+		final int kantilGuard = spawnRace == Race.ASMODIANS ? 834035 : 834034;
+		final int firstKantilSoldier = spawnRace == Race.ASMODIANS ? 834038 : 834037;
+		final int kantilRavager = spawnRace == Race.ASMODIANS ? 834047 : 834046;
+		final int kantilSoldier = spawnRace == Race.ASMODIANS ? 834156 : 834155;
+		spawn(kantilAnimar, KANTIL_ANIMAR_SPAWN_X, KANTIL_ANIMAR_SPAWN_Y, KANTIL_ANIMAR_SPAWN_Z,
+			KANTIL_ANIMAR_SPAWN_HEADING);
+		spawn(firstRoadAethercannon, 215.5626f, 916.3464f, 101.32052f, (byte) 59);
+		spawn(secondRoadAethercannon, 234.21844f, 792.85767f, 104.19027f, (byte) 108);
+		spawn(thirdRoadAethercannon, 222.37325f, 627.35815f, 104.743256f, (byte) 3);
+		spawn(flag, 278.63245f, 857.02380f, 105.71810f, (byte) 0);
+	    spawn(flag, 226.86122f, 999.90332f, 102.10678f, (byte) 0);
+		spawn(flag, 140.48065f, 618.59387f, 112.05079f, (byte) 0);
+	    spawn(flag, 158.39459f, 527.29999f, 113.84072f, (byte) 0);
+		spawn(kantilGuard, 301.74518f, 911.5706f, 105.5561f, (byte) 1);
+		spawn(firstKantilSoldier, 286.70276f, 940.32965f, 104.82129f, (byte) 65);
+		spawn(kantilRavager, 276.9987f, 959.0241f, 104.63086f, (byte) 24);
+        spawn(kantilRavager, 285.81726f, 959.1506f, 105.89383f, (byte) 31);
+        spawn(kantilRavager, 273.9784f, 960.7828f, 104.69299f, (byte) 21);
+        spawn(kantilRavager, 288.9933f, 958.93866f, 106.11733f, (byte) 30);
+		spawn(kantilSoldier, 287.49606f, 961.96747f, 106.27848f, (byte) 31);
+        spawn(kantilSoldier, 277.42953f, 962.95776f, 105.60828f, (byte) 21);
 	}
 
 

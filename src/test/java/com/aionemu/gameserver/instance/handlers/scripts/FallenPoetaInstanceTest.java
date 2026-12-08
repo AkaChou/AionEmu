@@ -42,6 +42,14 @@ class FallenPoetaInstanceTest {
 		assertEquals(0, countOccurrences(source, "spawn(Kantil_Animar1"));
 	}
 
+	@Test
+	void cancelledAnuhartTaskToleratesAnUnstartedSchedule() throws IOException {
+		String source = Files.readString(SOURCE);
+
+		assertTrue(source.contains("if (anuhartTask != null)"));
+		assertEquals(0, countOccurrences(source, "anuhartTaskA1"));
+	}
+
 	private static int countOccurrences(String source, String needle) {
 		int count = 0;
 		int index = source.indexOf(needle);
