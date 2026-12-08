@@ -183,15 +183,13 @@ public class KumukiCaveInstance extends GeneralInstanceHandler {
 			Poppy.get(2).getController().onDelete();
 		
 		}, 675000));
-		kumukiCaveTask.add(ThreadPoolManager.getInstance().schedule(() -> {
-			instance.doOnAllPlayers(member -> {
+		kumukiCaveTask.add(ThreadPoolManager.getInstance().schedule(
+			() -> instance.doOnAllPlayers(member -> {
 				stopInstance1(member);
 				// 库穆基烤完了所有波古斯。 / The Kumukis barbecued all the Porguses.
 				sendMsgByRace(1404019, Race.PC_ALL, 0);
 				Poppy.get(3).getController().onDelete();
-			});
-		
-		}, 900000)); //15 Minutes.
+			}), 900000)); //15 Minutes.
 	}
 
 	private void startKumukiCaveTimer() {
@@ -370,9 +368,6 @@ public class KumukiCaveInstance extends GeneralInstanceHandler {
 	}
 
 	private void sendMovie(Player player) {
-		if (player == null) {
-			return;
-		}
 		if (!movies.contains(KUMUKI_MOVIE_ID)) {
 			movies.add(KUMUKI_MOVIE_ID);
 			PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, KUMUKI_MOVIE_ID));

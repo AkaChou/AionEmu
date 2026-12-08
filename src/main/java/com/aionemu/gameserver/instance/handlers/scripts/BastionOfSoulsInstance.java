@@ -314,31 +314,13 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
     }
 
 	private void bastionToStartRoom(Player player) {
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				instance.doOnAllPlayers(member -> {
-					if (member.isOnline()) {
-						sendMovie(member);
-					}
-				});
+		ThreadPoolManager.getInstance().schedule(() -> instance.doOnAllPlayers(member -> {
+			if (member.isOnline()) {
+				sendMovie(member);
 			}
-		}, 3000);
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				startRescueDaevaTimer();
-			}
-		}, 60000);
-		teleport(player, 1183.3602f, 734.0874f, 433.22742f, (byte) 90);
+		}), 3000);
+		ThreadPoolManager.getInstance().schedule(this::startRescueDaevaTimer, 60000);
+		TeleportService2.teleportTo(player, mapId, instanceId, 1183.3602f, 734.0874f, 433.22742f, (byte) 90);
 	}
 
 	/**
@@ -929,7 +911,4 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 		}
 	}
 
-	protected void teleport(Player player, float x, float y, float z, byte h) {
-		TeleportService2.teleportTo(player, mapId, instanceId, x, y, z, h);
-	}
 }
