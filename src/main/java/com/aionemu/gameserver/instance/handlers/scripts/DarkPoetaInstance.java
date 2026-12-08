@@ -4,7 +4,6 @@ package com.aionemu.gameserver.instance.handlers.scripts;
 import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.instance.handlers.TimedScoreInstance;
-import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Gatherable;
@@ -14,7 +13,6 @@ import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.instance.InstanceScoreType;
 import com.aionemu.gameserver.model.instance.instancereward.DarkPoetaReward;
 import com.aionemu.gameserver.model.team2.group.PlayerGroupService;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_INSTANCE_SCORE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.services.instance.InstanceService;
@@ -48,6 +46,7 @@ public class DarkPoetaInstance extends TimedScoreInstance<DarkPoetaReward> {
 	 */
 	private Map<Integer, StaticDoor> doors;
 	private static final int PREPARATION_DELAY_MS = 120_000;
+	private static final int INSTANCE_DURATION_MS = 14_400_000;
 	// 副本持续计时。 / Duration Instance Time.
 	/**
 	 * darkpoeta 任务 / dark poeta task
@@ -467,18 +466,8 @@ public class DarkPoetaInstance extends TimedScoreInstance<DarkPoetaReward> {
 		}
 	}
 
-	private int getTime() {
-		long result = elapsedSinceBattleStart();
-		return 14400000 - (int) result;
-	}
-
 	private void sendPacket(final int nameId, final int point) {
-		instance.doOnAllPlayers(member -> {
-			if (nameId != 0) {
-				PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(nameId * 2 + 1), point));
-			}
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(getTime(), instanceReward, null));
-		});
+		sendKillScore(INSTANCE_DURATION_MS, nameId, point);
 	}
 
 	private int checkRank(int totalPoints) {

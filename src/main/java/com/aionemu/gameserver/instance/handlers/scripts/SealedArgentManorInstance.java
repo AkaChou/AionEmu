@@ -5,7 +5,6 @@ import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
 import com.aionemu.gameserver.instance.handlers.TimedScoreInstance;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
-import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
@@ -15,7 +14,6 @@ import com.aionemu.gameserver.model.instance.InstanceScoreType;
 import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
 import com.aionemu.gameserver.model.instance.instancereward.SealedArgentManorReward;
 import com.aionemu.gameserver.model.instance.playerreward.SealedArgentManorPlayerReward;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_INSTANCE_SCORE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.abyss.AbyssPointsService;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
@@ -45,6 +43,7 @@ public class SealedArgentManorInstance extends TimedScoreInstance<SealedArgentMa
 	 */
 	private Map<Integer, StaticDoor> doors;
 	private static final int PREPARATION_DELAY_MS = 60_000;
+	private static final int INSTANCE_DURATION_MS = 900_000;
 	// 副本持续计时。 / Duration Instance Time.
 	/**
 	 * sealed 任务 / sealed task
@@ -204,21 +203,8 @@ public class SealedArgentManorInstance extends TimedScoreInstance<SealedArgentMa
 		}
 	}
 
-	/**
-	 * @return 你：have up to 15min to finish the instance。 / You have up to 15min to finish the instance
-	 */
-	private int getTime() {
-		long result = elapsedSinceBattleStart();
-		return 900000 - (int) result;
-	}
-
 	private void sendPacket(final int nameId, final int point) {
-		instance.doOnAllPlayers(member -> {
-			if (nameId != 0) {
-				PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(nameId * 2 + 1), point));
-			}
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(getTime(), instanceReward, null));
-		});
+		sendKillScore(INSTANCE_DURATION_MS, nameId, point);
 	}
 
 	private int checkRank(int totalPoints) {

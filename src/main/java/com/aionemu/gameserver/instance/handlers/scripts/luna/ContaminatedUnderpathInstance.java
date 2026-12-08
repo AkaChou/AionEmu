@@ -4,7 +4,6 @@ import com.aionemu.gameserver.ai.RetailConditionSpawnEngine;
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
 import com.aionemu.gameserver.instance.handlers.TimedScoreInstance;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
-import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
@@ -15,12 +14,9 @@ import com.aionemu.gameserver.model.instance.instancereward.ContaminatedUnderpat
 import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
 import com.aionemu.gameserver.model.instance.playerreward.ContaminatedUnderpathPlayerReward;
 import com.aionemu.gameserver.model.items.storage.Storage;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_INSTANCE_SCORE;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.services.item.ItemService;
 import com.aionemu.gameserver.skillengine.SkillEngine;
-import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
@@ -45,6 +41,7 @@ public class ContaminatedUnderpathInstance extends TimedScoreInstance<Contaminat
 	 */
 	private Map<Integer, StaticDoor> doors;
 	private static final int PREPARATION_DELAY_MS = 180_000;
+	private static final int INSTANCE_DURATION_MS = 3_600_000;
 
 	protected ContaminatedUnderpathPlayerReward getPlayerReward(Integer object) {
 		return (ContaminatedUnderpathPlayerReward) instanceReward.getPlayerReward(object);
@@ -187,18 +184,8 @@ public class ContaminatedUnderpathInstance extends TimedScoreInstance<Contaminat
 		}
 	}
 
-	private int getTime() {
-		long result = elapsedSinceBattleStart();
-		return 3600000 - (int) result;
-	}
-
 	private void sendPacket(final int nameId, final int point) {
-		instance.doOnAllPlayers(member -> {
-			if (nameId != 0) {
-				PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(nameId * 2 + 1), point));
-			}
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(getTime(), instanceReward, null));
-		});
+		sendKillScore(INSTANCE_DURATION_MS, nameId, point);
 	}
 
 	private int checkRank(int totalPoints) {

@@ -5,7 +5,6 @@ import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
 import com.aionemu.gameserver.instance.handlers.TimedScoreInstance;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
-import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
@@ -17,7 +16,6 @@ import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
 import com.aionemu.gameserver.model.instance.playerreward.EternalBastionPlayerReward;
 import com.aionemu.gameserver.model.items.storage.Storage;
 import com.aionemu.gameserver.model.team2.group.PlayerGroupService;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_INSTANCE_SCORE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.abyss.AbyssPointsService;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
@@ -51,6 +49,7 @@ public class TheEternalBastionInstance extends TimedScoreInstance<EternalBastion
 	 */
 	private Map<Integer, StaticDoor> doors;
 	private static final int PREPARATION_DELAY_MS = 60_000;
+	private static final int INSTANCE_DURATION_MS = 1_800_000;
 	// 副本持续计时。 / Duration Instance Time.
 	/**
 	 * 灵魂堡垒任务 / bastion task
@@ -702,18 +701,8 @@ public class TheEternalBastionInstance extends TimedScoreInstance<EternalBastion
 		removeEffects(player);
 	}
 
-	private int getTime() {
-		long result = elapsedSinceBattleStart();
-		return 1800000 - (int) result;
-	}
-
 	private void sendPacket(final int nameId, final int point) {
-		instance.doOnAllPlayers(member -> {
-			if (nameId != 0) {
-				PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(nameId * 2 + 1), point));
-			}
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(getTime(), instanceReward, null));
-		});
+		sendKillScore(INSTANCE_DURATION_MS, nameId, point);
 	}
 
 	private int checkRank(int totalPoints) {

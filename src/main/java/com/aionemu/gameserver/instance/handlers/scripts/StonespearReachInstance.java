@@ -4,7 +4,6 @@ package com.aionemu.gameserver.instance.handlers.scripts;
 import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.instance.handlers.TimedScoreInstance;
-import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
@@ -13,7 +12,6 @@ import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
 import com.aionemu.gameserver.model.instance.instancereward.StonespearReachReward;
 import com.aionemu.gameserver.model.instance.playerreward.StonespearReachPlayerReward;
 import com.aionemu.gameserver.model.team2.group.PlayerGroupService;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_INSTANCE_SCORE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_QUESTION_WINDOW;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.player.PlayerReviveService;
@@ -43,6 +41,7 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 	private Race spawnRace;
 
 	private static final int PREPARATION_DELAY_MS = 60_000;
+	private static final int INSTANCE_DURATION_MS = 1_800_000;
 	private static final int NEXT_ROUND_DELAY_MS = 60_000;
 	private static final int ROUND_OPEN_DELAY_MS = 60_000;
 	private static final int GUARDIAN_STONE_CLEAR_DELAY_MS = 120_000;
@@ -495,18 +494,8 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 		scheduleRushToPlayers(npc);
 	}
 
-	private int getTime() {
-		long result = elapsedSinceBattleStart();
-		return 1800000 - (int) result;
-	}
-
 	private void sendPacket(final int nameId, final int point) {
-		instance.doOnAllPlayers(member -> {
-			if (nameId != 0) {
-				PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(nameId * 2 + 1), point));
-			}
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(getTime(), instanceReward, null));
-		});
+		sendKillScore(INSTANCE_DURATION_MS, nameId, point);
 	}
 
 	private int checkRank(int totalPoints) {

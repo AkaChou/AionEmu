@@ -50,4 +50,16 @@ class TimedScoreInstanceTest {
 		assertTrue(instance.elapsedSinceBattleStart() >= 0);
 		assertEquals(InstanceScoreType.START_PROGRESS, instance.instanceReward.getInstanceScoreType());
 	}
+
+	@Test
+	void remainingTimeUsesTheInstanceDuration() {
+		var instance = new DarkPoetaInstance();
+		instance.instanceReward = new DarkPoetaReward(300040000, 1);
+		instance.beginBattleClock();
+
+		int remaining = instance.remainingTime(14_400_000);
+
+		assertTrue(remaining <= 14_400_000);
+		assertTrue(remaining > 14_399_000);
+	}
 }

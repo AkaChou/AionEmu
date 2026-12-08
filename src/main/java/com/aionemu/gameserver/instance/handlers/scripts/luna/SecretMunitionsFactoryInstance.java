@@ -5,7 +5,6 @@ import com.aionemu.gameserver.ai.RetailConditionSpawnEngine;
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.instance.handlers.TimedScoreInstance;
-import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
@@ -17,12 +16,9 @@ import com.aionemu.gameserver.model.instance.instancereward.SecretMunitionsFacto
 import com.aionemu.gameserver.model.instance.playerreward.SecretMunitionsFactoryPlayerReward;
 import com.aionemu.gameserver.model.items.storage.Storage;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_ATTACK_STATUS;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_INSTANCE_SCORE;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.services.item.ItemService;
 import com.aionemu.gameserver.skillengine.SkillEngine;
-import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
@@ -49,6 +45,7 @@ public class SecretMunitionsFactoryInstance extends TimedScoreInstance<SecretMun
 	 */
 	private Map<Integer, StaticDoor> doors;
 	private static final int PREPARATION_DELAY_MS = 120_000; // 真端等待 120 秒。 / Retail wait_time is 120 seconds.
+	private static final int INSTANCE_DURATION_MS = 3_600_000;
 	/**
 	 * factory task2 / factory task2
 	 */
@@ -189,18 +186,8 @@ public class SecretMunitionsFactoryInstance extends TimedScoreInstance<SecretMun
 		}
 	}
 
-	private int getTime() {
-		long result = elapsedSinceBattleStart();
-		return 3600000 - (int) result;
-	}
-
 	private void sendPacket(final int nameId, final int point) {
-		instance.doOnAllPlayers(member -> {
-			if (nameId != 0) {
-				PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(1400237, new DescriptionId(nameId * 2 + 1), point));
-			}
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(getTime(), instanceReward, null));
-		});
+		sendKillScore(INSTANCE_DURATION_MS, nameId, point);
 	}
 
 	private int checkRank(int totalPoints) {
