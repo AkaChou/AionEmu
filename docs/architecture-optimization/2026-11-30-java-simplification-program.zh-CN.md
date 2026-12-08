@@ -572,3 +572,29 @@
 `GeneralInstanceHandler.positionOf(Player, Npc)` 集中处理“有玩家归属时取玩家坐标，否则回退 NPC 坐标”，阿图拉姆基类和镜像庇护所共用。镜像庇护所同时删除未使用的箱子索引和恒为 `false` 的 `despawn` 参数。判空守卫识别到这两个文件通过 `positionOf` 安全接收可能为空的玩家，消费点总数因两版阿图拉姆合并从 68 降至 67。
 
 当前 16 个提交相对 `a931fd178` 改变 135 个文件（含文档），其中 132 个 Java 文件，净减少 9,237 行（+8,651 / −17,888）。本批专项 `AturamSkyFortressRegistrationTest,SharedRushToPlayersTest,InstanceTaskCancellationTest,TimedScoreInstanceTest,IlluminaryObeliskRegistrationTest,ModelCollectionImplementationTest,FissureOfOblivionInstanceTest,FactionScoreInstanceTest,FactionBattlefieldInstanceTest,SMInstanceScoreMapTest` 为 105 项通过。最终全量 `mvn -o -B package` 为 4,470 项测试、0 失败、0 错误、9 跳过，`BUILD SUCCESS`，并生成 `target/AionEmu.jar`。
+
+### 2026-12-08 全目录复查与后续批次
+
+这一轮对 `src/main/java/com/aionemu/gameserver/instance/handlers` 下 138 个 Java 文件分批运行 IDEA 诊断，处理了诊断中确认可安全收敛的重复、死字段、死读取和命名问题。以下提交按顺序落在 `dev`。
+
+| 提交 | 内容 |
+|---|---|
+| `2c2c4f093` | 遗忘裂隙两版共享按模板删除 NPC，删除重复覆写 |
+| `5e729d80c` | 伦图斯基地两版共用倒地战斗员替换 |
+| `48e0387e1` | 14 个入场钩子删除重复的 `onInstanceCreate` 调用 |
+| `af17aca0d` | 23 个副本脚本共用 `GeneralInstanceHandler` 的动画去重与空值守卫 |
+| `2d52c7632` | 清理 8 处未使用击杀者读取、死任务字段，并引入 `addPlayerDrop` 顺序索引 |
+| `f205e0299` | 锁定 `addPlayerDrop` 契约和两版神性之塔的调用点 |
+| `fdae9844e` | 保留神性之塔首领包的共享、无归属登记语义 |
+| `aac188169` | 抽取 `AbstractDivineTowerInstance`，两版入口缩至 12 行 |
+
+神性之塔光明版与黑暗版在重构前的差异只有实例 ID、类名和最终首领 NPC。四波突击舱、女巫刷新、四道门计数、首领掉落和销毁清理全部进入 `AbstractDivineTowerInstance`，两版只实现 `bossNpcId()`。新增 `DivineTowerInstanceTest` 覆盖注册、基类抽象状态、两个首领 ID、四个门计数以及两个入口不再声明死亡与掉落回调。
+
+`addPlayerDrop` 统一登记玩家归属掉落并返回下一个索引。神性之塔原先 5 段重复的掉落登记改为连续调用，并保留首个 `188058413` 的无归属登记。`GetMostPlayerDamageNullGateTest` 的最低扫描数从 57 调到 47，同时在注释中记录本批清理的文件。
+
+全目录复查还确认以下重复不属于可直接合并的语义：
+- `DrakenspireDepthsInstance` 与 `DrakenspireDepthsQInstance` 的入场流程、种族场景、任务怪与 NPC ID 均不同，抽公共基类会重新引入条件分支，本轮保留。
+- `RentusBaseInstance` 与 `OccupiedRentusBaseInstance` 的首领掉落、清理范围和部分 NPC ID 不同，只保留了已经共享的 NPC 替换助手。
+- `ShugoImperialTombInstance` 的 40 余处弱重复集中在按轮次错开的调度任务，合并会改变取消语义；`BastionOfSoulsInstance` 的波次已由 `BASTION_WAVES` 表驱动。
+
+本批专项测试包含 `DivineTowerInstanceTest`、`SharedRandomDropTest`、`SharedDeleteNpcTest`、`ModelCollectionImplementationTest`、`FissureOfOblivionInstanceTest`、`DredgionDefenseInstanceTest`、`FallenPoetaInstanceTest`、`BastionOfSoulsInstanceTest`、`HaramelInstanceTest`、`InstanceMovieNullGuardTest`、`KromedesTrialInstanceTest` 与 `GetMostPlayerDamageNullGateTest`。最终全量 `mvn -o -B package` 为 4,518 项测试、0 失败、0 错误、9 跳过，`BUILD SUCCESS`，产物 `target/AionEmu.jar`。
