@@ -2,15 +2,12 @@ package com.aionemu.gameserver.instance.handlers.scripts.dredgion;
 
 import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
-import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.instance.InstanceScoreType;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
-import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 
 import java.util.Set;
@@ -25,18 +22,6 @@ import java.util.Set;
 
 @InstanceID(300210000)
 public class ChantraDredgionInstance extends DredgionInstance {
-	/**
-	 * 隔板 / bulkhead
-	 */
-	private int bulkhead;
-	/**
-	 * 秘密缓存 / secret cache
-	 */
-	private int secretCache;
-	/**
-	 * 苏卡纳击杀 / surkana kills
-	 */
-	private int surkanaKills;
 	/**
 	 * NPC 掉落表注册时处理。
 	 * Handle NPC drop-table registration.
@@ -53,8 +38,7 @@ public class ChantraDredgionInstance extends DredgionInstance {
 				for (Player player : instance.getPlayersInside()) {
 					if (player.isOnline()) {
 						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053788, 1)); //Greater Stigma Support Bundle.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188052582, 1)); //龙之征服者印记箱。 / Dragon's Conquerer Mark Box.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053083, 1)); //淬炼溶液箱。 / Tempering Solution Chest.
+						index = addCommonRewardDrops(dropItems, npcId, player.getObjectId(), index);
 					}
 				}
 				break;
@@ -73,16 +57,14 @@ public class ChantraDredgionInstance extends DredgionInstance {
 			case 216888: //Quartermaster Bhati.
 				for (Player player : instance.getPlayersInside()) {
 					if (player.isOnline()) {
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188052582, 1)); //龙之征服者印记箱。 / Dragon's Conquerer Mark Box.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053083, 1)); //淬炼溶液箱。 / Tempering Solution Chest.
+						index = addCommonRewardDrops(dropItems, npcId, player.getObjectId(), index);
 					}
 				}
 				break;
 			case 216889: //Rajaya The Inquisitor.
 				for (Player player : instance.getPlayersInside()) {
 					if (player.isOnline()) {
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188052582, 1)); //龙之征服者印记箱。 / Dragon's Conquerer Mark Box.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053083, 1)); //淬炼溶液箱。 / Tempering Solution Chest.
+						index = addCommonRewardDrops(dropItems, npcId, player.getObjectId(), index);
 						switch (Rnd.get(1, 4)) {
 							case 1:
 								dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 123001097, 1)); //Rajaya's Belt.
@@ -103,8 +85,7 @@ public class ChantraDredgionInstance extends DredgionInstance {
 			case 216890: //Windfinder Kumar.
 				for (Player player : instance.getPlayersInside()) {
 					if (player.isOnline()) {
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188052582, 1)); //龙之征服者印记箱。 / Dragon's Conquerer Mark Box.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053083, 1)); //淬炼溶液箱。 / Tempering Solution Chest.
+						index = addCommonRewardDrops(dropItems, npcId, player.getObjectId(), index);
 						switch (Rnd.get(1, 4)) {
 							case 1:
 								dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 123001096, 1)); //Kumar's Belt.
@@ -127,8 +108,7 @@ public class ChantraDredgionInstance extends DredgionInstance {
 					dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 185000105, 1)); //Captain's Cabin Passage Key.
 					dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 185000189, 1)); //Secret Cache Key.
 					if (player.isOnline()) {
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188052582, 1)); //龙之征服者印记箱。 / Dragon's Conquerer Mark Box.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053083, 1)); //淬炼溶液箱。 / Tempering Solution Chest.
+						index = addCommonRewardDrops(dropItems, npcId, player.getObjectId(), index);
 					}
 				}
 				break;
@@ -136,19 +116,11 @@ public class ChantraDredgionInstance extends DredgionInstance {
 	}
 
 	private void onDieSurkan(Npc npc, Player mostPlayerDamage, int points) {
-		Race race = mostPlayerDamage.getRace();
-		captureRoom(race, npc.getNpcId() + 14 - 700851); //Captain's Cabin Power Surkana.
-		for (Player player : instance.getPlayersInside()) {
-			PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1400199, new DescriptionId(race.equals(Race.ASMODIANS) ? 1800483 : 1800481), new DescriptionId(npc.getObjectTemplate().getNameId() * 2 + 1)));
-		}
-		if (++surkanaKills == 5) {
+		handleSurkanaDeath(npc, mostPlayerDamage, points, 700851, () -> {
 			// 扎纳塔船长已出现在船长室。 / Captain Zanata has appeared in the Captain's Cabin.
 			sendMsgByRace(1400632, Race.PC_ALL, 0);
 			spawn(216886, 485.47916f, 812.4957f, 416.68475f, (byte) 31); //Captain Zanata.
-		}
-		getPlayerReward(mostPlayerDamage).captureZone();
-		updateScore(mostPlayerDamage, npc, points, false);
-		npc.getController().onDelete();
+		});
 	}
 
 	/**

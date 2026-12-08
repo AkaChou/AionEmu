@@ -2,13 +2,11 @@ package com.aionemu.gameserver.instance.handlers.scripts.dredgion;
 
 import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
-import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.instance.InstanceScoreType;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.abyss.AbyssPointsService;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.utils.PacketSendUtility;
@@ -27,18 +25,6 @@ import java.util.Set;
 @InstanceID(301650000)
 public class AshunatalDredgionInstance extends DredgionInstance {
 	/**
-	 * 隔板 / bulkhead
-	 */
-	private int bulkhead;
-	/**
-	 * 秘密缓存 / secret cache
-	 */
-	private int secretCache;
-	/**
-	 * 苏卡纳击杀 / surkana kills
-	 */
-	private int surkanaKills;
-	/**
 	 * NPC 掉落表注册时处理。
 	 * Handle NPC drop-table registration.
 	 *
@@ -54,8 +40,7 @@ public class AshunatalDredgionInstance extends DredgionInstance {
 				for (Player player : instance.getPlayersInside()) {
 					if (player.isOnline()) {
 						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053789, 1)); //大型烙印之石支援包。 / Major Stigma Support Bundle.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188052582, 1)); //龙之征服者印记箱。 / Dragon's Conquerer Mark Box.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053083, 1)); //淬炼溶液箱。 / Tempering Solution Chest.
+						index = addCommonRewardDrops(dropItems, npcId, player.getObjectId(), index);
 					}
 				}
 				break;
@@ -75,8 +60,7 @@ public class AshunatalDredgionInstance extends DredgionInstance {
 			case 243852: //Auditor Agwe.
 				for (Player player : instance.getPlayersInside()) {
 					if (player.isOnline()) {
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188052582, 1)); //龙之征服者印记箱。 / Dragon's Conquerer Mark Box.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053083, 1)); //淬炼溶液箱。 / Tempering Solution Chest.
+						index = addCommonRewardDrops(dropItems, npcId, player.getObjectId(), index);
 					}
 				}
 				break;
@@ -84,8 +68,7 @@ public class AshunatalDredgionInstance extends DredgionInstance {
 			case 243823: //Lieutenant Renuka.
 				for (Player player : instance.getPlayersInside()) {
 					if (player.isOnline()) {
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188052582, 1)); //龙之征服者印记箱。 / Dragon's Conquerer Mark Box.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053083, 1)); //淬炼溶液箱。 / Tempering Solution Chest.
+						index = addCommonRewardDrops(dropItems, npcId, player.getObjectId(), index);
 					}
 				}
 				break;
@@ -93,8 +76,7 @@ public class AshunatalDredgionInstance extends DredgionInstance {
 				for (Player player : instance.getPlayersInside()) {
 					dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 185000189, 1)); //Secret Cache Key.
 					if (player.isOnline()) {
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188052582, 1)); //龙之征服者印记箱。 / Dragon's Conquerer Mark Box.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053083, 1)); //淬炼溶液箱。 / Tempering Solution Chest.
+						index = addCommonRewardDrops(dropItems, npcId, player.getObjectId(), index);
 					}
 				}
 				break;
@@ -102,20 +84,12 @@ public class AshunatalDredgionInstance extends DredgionInstance {
 	}
 
 	private void onDieSurkan(Npc npc, Player mostPlayerDamage, int points) {
-		Race race = mostPlayerDamage.getRace();
-		captureRoom(race, npc.getNpcId() + 14 - 801987); //Basic Systems Surkana.
-		for (Player player : instance.getPlayersInside()) {
-			PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1400199, new DescriptionId(race.equals(Race.ASMODIANS) ? 1800483 : 1800481), new DescriptionId(npc.getObjectTemplate().getNameId() * 2 + 1)));
-		}
-		if (++surkanaKills == 5) {
+		handleSurkanaDeath(npc, mostPlayerDamage, points, 801987, () -> {
 			// 护卫舰指挥官阿舒纳塔尔现已在船长室。 / Frigate Commander Ashunatal is now in the Captain's Cabin.
 			PacketSendUtility.sendSys3Message(mostPlayerDamage,
 				"\uE050", "<Frigate Commander Ashunatal> is now in the Captain's Cabin");
 			spawn(243816, 485.47916f, 812.4957f, 416.68475f, (byte) 31); //Frigate Commander Ashunatal.
-		}
-		getPlayerReward(mostPlayerDamage).captureZone();
-		updateScore(mostPlayerDamage, npc, points, false);
-		npc.getController().onDelete();
+		});
 	}
 
 	/**

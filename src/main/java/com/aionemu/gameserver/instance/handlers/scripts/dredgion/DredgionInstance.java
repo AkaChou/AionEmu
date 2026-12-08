@@ -2,9 +2,11 @@ package com.aionemu.gameserver.instance.handlers.scripts.dredgion;
 
 import com.aionemu.gameserver.configs.main.RateConfig;
 import com.aionemu.gameserver.instance.handlers.FactionScoreInstance;
+import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.EmotionType;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.actions.PlayerActions;
+import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.StaticDoor;
@@ -27,6 +29,7 @@ import com.aionemu.gameserver.world.WorldMapInstance;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Future;
 
 /** 德雷得奇安副本共用的死亡、复活与计分同步。 / Shared death, revival and score updates for Dredgions. */
@@ -34,7 +37,14 @@ public abstract class DredgionInstance extends FactionScoreInstance {
 	private static final int PREPARATION_MS = 60_000;
 	private static final int BATTLE_DURATION_MS = 3_600_000;
 	private static final int REWARD_EXIT_DELAY_MS = 120_000;
+	private static final int CONQUEROR_MARK_BOX_ITEM_ID = 188052582;
+	private static final int TEMPERING_SOLUTION_CHEST_ITEM_ID = 188053083;
 	protected DredgionReward dredgionReward;
+	protected int bulkhead;
+	protected int secretCache;
+	protected int surkanaKills;
+	/** 第五个苏卡纳触发船长召唤 / the fifth surkana triggers the captain summon */
+	protected static final int SURKANA_KILLS_TO_SUMMON_CAPTAIN = 5;
 	private final List<Future<?>> dredgionTasks = new ArrayList<>();
 	private Map<Integer, StaticDoor> doors;
 	private long battleStartedAtMs;
@@ -60,6 +70,48 @@ public abstract class DredgionInstance extends FactionScoreInstance {
 
 	protected void captureRoom(Race race, int roomId) {
 		dredgionReward.getDredgionRoomById(roomId).captureRoom(race);
+	}
+
+	/**
+	 * 为一名玩家登记龙之征服者印记箱与淬炼溶液箱。
+	 * Registers the Conqueror Mark Box and Tempering Solution Chest for one player.
+	 *
+	 * @param dropItems 掉落集合 / drop set
+	 * @param npcId 掉落 NPC 模板 / dropper NPC template
+	 * @param playerObjId 玩家对象 ID / player object id
+	 * @param index 下一个可用索引 / next available index
+	 * @return 下一个可用索引 / the next available index
+	 */
+	protected final int addCommonRewardDrops(Set<DropItem> dropItems, int npcId, int playerObjId, int index) {
+		int nextIndex = addPlayerDrop(dropItems, npcId, index, playerObjId, CONQUEROR_MARK_BOX_ITEM_ID, 1);
+		return addPlayerDrop(dropItems, npcId, nextIndex, playerObjId, TEMPERING_SOLUTION_CHEST_ITEM_ID, 1);
+	}
+
+	/**
+	 * 处理苏卡纳（能量房）死亡：占领房间、广播归属，并在第五个苏卡纳后执行船长召唤。
+	 * Handles a surkana death: capture its room, announce ownership and run the captain summon on the fifth kill.
+	 *
+	 * @param npc 死亡的苏卡纳 / dying surkana
+	 * @param killer 最后一击玩家 / last-hitting player
+	 * @param points 击杀积分 / kill points
+	 * @param roomIdBase 房间 ID 换算基数 / room-id base
+	 * @param captainSummon 第五个苏卡纳后执行的船长召唤 / captain summon to run on the fifth kill
+	 */
+	protected final void handleSurkanaDeath(Npc npc, Player killer, int points, int roomIdBase,
+		Runnable captainSummon) {
+		Race race = killer.getRace();
+		captureRoom(race, npc.getNpcId() + 14 - roomIdBase);
+		for (Player player : instance.getPlayersInside()) {
+			PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1400199,
+				new DescriptionId(race.equals(Race.ASMODIANS) ? 1800483 : 1800481),
+				new DescriptionId(npc.getObjectTemplate().getNameId() * 2 + 1)));
+		}
+		if (++surkanaKills == SURKANA_KILLS_TO_SUMMON_CAPTAIN) {
+			captainSummon.run();
+		}
+		getPlayerReward(killer).captureZone();
+		updateScore(killer, npc, points, false);
+		npc.getController().onDelete();
 	}
 
 	@Override
