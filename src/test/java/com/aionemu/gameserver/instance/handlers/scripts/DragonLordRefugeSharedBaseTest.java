@@ -73,4 +73,31 @@ class DragonLordRefugeSharedBaseTest {
 		assertTrue(story.contains("extends AbstractDragonLordRefugeInstance"));
 		assertTrue(anguished.contains("extends AbstractDragonLordRefugeInstance"));
 	}
+
+	@Test
+	void theArrivalSceneIsOwnedByTheBase() throws IOException {
+		String shared = Files.readString(SHARED);
+		String story = Files.readString(STORY);
+		String anguished = Files.readString(ANGUISHED);
+
+		assertTrue(shared.contains("protected final void playEmpyreanLordArrivalScene(Player player)"));
+		assertTrue(shared.contains("private static final int LORD_SUMMON_DELAY_MS = 15_000;"));
+		assertEquals(1, countElyosMovieCalls(shared));
+		for (String source : new String[] {story, anguished}) {
+			assertFalse(source.contains("sendMovieOnce(player, elyos ? 882 : 884)"));
+			assertFalse(source.contains("sendMsgByRace(1401547"));
+			assertTrue(source.contains("playEmpyreanLordArrivalScene(player);"));
+		}
+	}
+
+	private static int countElyosMovieCalls(String source) {
+		String needle = "sendMovieOnce(player, elyos ? ELYOS_ARRIVAL_MOVIE_ID";
+		int count = 0;
+		int index = source.indexOf(needle);
+		while (index >= 0) {
+			count++;
+			index = source.indexOf(needle, index + needle.length());
+		}
+		return count;
+	}
 }

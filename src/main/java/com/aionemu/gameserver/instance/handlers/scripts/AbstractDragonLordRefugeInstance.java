@@ -3,6 +3,7 @@ package com.aionemu.gameserver.instance.handlers.scripts;
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
 import com.aionemu.gameserver.dataholders.DataManager;
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
+import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.teleport.TeleportService2;
@@ -22,6 +23,25 @@ public abstract class AbstractDragonLordRefugeInstance extends GeneralInstanceHa
 	private static final int KAISINEL_LIGHT_SKILL_ID = 20932;
 	private static final int MARCHUTAN_GRACE_SKILL_ID = 20936;
 	private static final long ENCOUNTER_EXIT_DELAY_MILLIS = 10000L;
+	private static final int ELYOS_ARRIVAL_MOVIE_ID = 882;
+	private static final int ASMODIANS_ARRIVAL_MOVIE_ID = 884;
+	private static final int ELYOS_INNER_PASSAGE_MESSAGE = 1401531;
+	private static final int ASMODIANS_INNER_PASSAGE_MESSAGE = 1401532;
+	private static final int BATTLE_END_MESSAGE = 1401547;
+	private static final int ELYOS_LORD_ATTACK_MESSAGE = 1401538;
+	private static final int ASMODIANS_LORD_ATTACK_MESSAGE = 1401539;
+	private static final int SPIRITUALIST_MESSAGE = 1401550;
+	private static final int ELYOS_LORD_NPC_ID = 283175;
+	private static final int ASMODIANS_LORD_NPC_ID = 283176;
+	private static final int SPIRITUALIST_NPC_ID = 283166;
+	private static final float LORD_X = 551.78796f;
+	private static final float LORD_Y = 514.75494f;
+	private static final float LORD_Z = 417.40436f;
+	private static final float SPIRITUALIST_X = 463f;
+	private static final float SPIRITUALIST_Y = 461f;
+	private static final float SPIRITUALIST_Z = 417.405f;
+	private static final int LORD_SUMMON_DELAY_MS = 15_000;
+	private static final int RUSH_START_DELAY_MS = 25_000;
 
 	/**
 	 * 返回本图在提亚马特战斗收尾时需要清理的 NPC 模板。
@@ -101,6 +121,60 @@ public abstract class AbstractDragonLordRefugeInstance extends GeneralInstanceHa
 			effect.applyEffect();
 		}
 	}
+
+	/**
+	 * 播放主神现身迎战提亚马特的开场场景。
+	 * Play the opening scene where the Empyrean Lord joins the fight against Tiamat.
+	 *
+	 * @param player 击杀者 / killer
+	 */
+	protected final void playEmpyreanLordArrivalScene(Player player) {
+		boolean elyos = player.getRace() == Race.ELYOS;
+		Race sceneRace = player.getRace();
+		spawnCalindiDefeatRelic();
+		sendMovieOnce(player, elyos ? ELYOS_ARRIVAL_MOVIE_ID : ASMODIANS_ARRIVAL_MOVIE_ID);
+		// 进入内部通道，在凯希内尔对付提亚马特时摧毁其化身。 / Enter the Internal Passage and destroy Tiamat's Incarnations while Kaisinel is dealing with Tiamat.
+		sendMsgByRace(elyos ? ELYOS_INNER_PASSAGE_MESSAGE : ASMODIANS_INNER_PASSAGE_MESSAGE, sceneRace, 0);
+		// 与提亚马特的战斗将在 30 分钟后自动结束。 / The battle with Tiamat will automatically end in 30 minutes.
+		sendMsgByRace(BATTLE_END_MESSAGE, sceneRace, 10_000);
+		// 主神凯希内尔/玛尔库坦正全力进攻。 / Empyrean Lord Kaisinel/Marchutan is attacking with all his might.
+		sendMsgByRace(elyos ? ELYOS_LORD_ATTACK_MESSAGE : ASMODIANS_LORD_ATTACK_MESSAGE, sceneRace, 15_000);
+		// 消灭龙族通灵师，为主神施加增益。 / Eliminate the Balaur Spiritualist to grant a beneficial effect to the Empyrean Lord.
+		sendMsgByRace(SPIRITUALIST_MESSAGE, sceneRace, 25_000);
+		scheduleInstanceTask(() -> {
+			startEmpyreanLordEvent(elyos);
+			spawn(elyos ? ELYOS_LORD_NPC_ID : ASMODIANS_LORD_NPC_ID, LORD_X, LORD_Y, LORD_Z, (byte) 60);
+		}, LORD_SUMMON_DELAY_MS);
+		scheduleInstanceTask(() -> {
+			startRushWalkEvent1();
+			spawnInitialPassagePortal();
+			spawn(SPIRITUALIST_NPC_ID, SPIRITUALIST_X, SPIRITUALIST_Y, SPIRITUALIST_Z, (byte) 17);
+		}, RUSH_START_DELAY_MS);
+	}
+
+	/**
+	 * 召唤第四阶段的首只龙族。
+	 * Spawn the first phase-four dragon.
+	 */
+	protected abstract void spawnCalindiDefeatRelic();
+
+	/**
+	 * 召唤提亚马特内部通道的初始传送门。
+	 * Spawn the first Tiamat internal-passage portal.
+	 */
+	protected abstract void spawnInitialPassagePortal();
+
+	/**
+	 * 启动本图的主神现身事件。
+	 * Start this map's Empyrean-Lord arrival event.
+	 */
+	protected abstract void startEmpyreanLordEvent(boolean elyos);
+
+	/**
+	 * 启动第一波突击。
+	 * Start the first rush wave.
+	 */
+	protected abstract void startRushWalkEvent1();
 
 	/**
 	 * 副本销毁时清理资源。
