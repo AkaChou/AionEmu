@@ -64,21 +64,6 @@ public class AetherogeneticsLabInstance extends GeneralInstanceHandler {
 
 
 	/**
-	 * 处理死亡事件。
-	 * Handle a death event.
-	 *
-	 * @param npc NPC / npc
-	 */
-	@Override
-	public void onDie(Npc npc) {
-		Player player = npc.getAggroList().getMostPlayerDamage();
-		switch (npc.getObjectTemplate().getTemplateId()) {
-			case 212211: //RM-78C.
-				break;
-		}
-	}
-
-	/**
 	 * 移除相关物品。
 	 * Remove related items.
 	 *

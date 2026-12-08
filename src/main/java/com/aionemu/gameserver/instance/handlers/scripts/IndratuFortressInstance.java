@@ -6,8 +6,6 @@ import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
-import com.aionemu.gameserver.world.WorldMapInstance;
-
 import java.util.Set;
 
 /**
@@ -20,16 +18,6 @@ import java.util.Set;
 public class IndratuFortressInstance extends GeneralInstanceHandler
 {
 	/**
-	 * 副本创建时初始化逻辑。
-	 * Initialize logic when the instance is created.
-	 * @param instance 世界地图实例 / world-map instance
-	 */
-	@Override
-    public void onInstanceCreate(WorldMapInstance instance) {
-        super.onInstanceCreate(instance);
-    }
-	
-	/**
 	 * NPC 掉落表注册时处理。
 	 * Handle NPC drop-table registration.
 	 * @param npc NPC / npc
@@ -38,15 +26,14 @@ public class IndratuFortressInstance extends GeneralInstanceHandler
     public void onDropRegistered(Npc npc) {
         Set<DropItem> dropItems = DropRegistrationService.getInstance().getCurrentDropMap().get(npc.getObjectId());
 		int npcId = npc.getNpcId();
+		if (npcId != 214159) { //Brigadier Indratu.
+			return;
+		}
 		int index = dropItems.size() + 1;
-        switch (npcId) {
-            case 214159: //Brigadier Indratu.
-                for (Player player: instance.getPlayersInside()) {
-                    if (player.isOnline()) {
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053787, 1)); //烙印之石支援包。 / Stigma Support Bundle.
-                    }
-                }
-            break;
-        }
+		for (Player player : instance.getPlayersInside()) {
+			if (player.isOnline()) {
+				addPlayerDrop(dropItems, npcId, index++, player.getObjectId(), 188053787, 1);
+			}
+		}
     }
 }

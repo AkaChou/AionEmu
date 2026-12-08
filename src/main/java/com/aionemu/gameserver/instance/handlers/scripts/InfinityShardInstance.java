@@ -87,7 +87,6 @@ public class InfinityShardInstance extends GeneralInstanceHandler
 	 */
 	@Override
 	public void onDie(Npc npc) {
-		Player player = npc.getAggroList().getMostPlayerDamage();
 		switch (npc.getObjectTemplate().getTemplateId()) {
 			case 231096: //Hyperion Defense Combatant.
 			case 231097: //Hyperion Defense Scout.

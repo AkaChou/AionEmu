@@ -2,6 +2,7 @@ package com.aionemu.gameserver.instance.handlers.scripts;
 
 
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Future;
 
@@ -30,10 +31,16 @@ import com.aionemu.gameserver.world.WorldMapInstance;
 
 @InstanceID(301700000)
 public class TreasureIslandOfCourageInstance extends GeneralInstanceHandler {
+	private static final int DOOR_OPEN_DELAY_MS = 60_000;
+	private static final int UNICORN_ITEM_ID = 190100295;
+	private static final int HERO_MIGHT_ITEM_ID = 169300017;
+	private static final int RELIC_EFFECT_DURATION_MS = 4_000;
+	private static final List<RelicReward> RELIC_REWARDS = List.of(
+		new RelicReward(835544, 835592, 11277),
+		new RelicReward(835545, 835593, 11278),
+		new RelicReward(835546, 835594, 11279),
+		new RelicReward(835547, 835794, 11280));
 
-    /** 开始时间 / start time */
-    @SuppressWarnings("unused")
-	private long startTime;
     /** 门映射 / door map */
     private Map<Integer, StaticDoor> doors;
         /** 副本计时器 / instance timer */
@@ -59,18 +66,7 @@ public class TreasureIslandOfCourageInstance extends GeneralInstanceHandler {
 	public void onEnterInstance(final Player player) {
 		super.onInstanceCreate(instance);
 		if (instanceTimer == null) {
-			startTime = System.currentTimeMillis();
-			instanceTimer = ThreadPoolManager.getInstance().schedule(new Runnable() {
-
-				/**
-				 * 处理 run。
-				 * Handle run.
-				 */
-				@Override
-				public void run() {
-					openFirstDoors();
-				}
-			}, 60000);
+			instanceTimer = ThreadPoolManager.getInstance().schedule(this::openFirstDoors, DOOR_OPEN_DELAY_MS);
 		}
 	}
 	/**
@@ -103,42 +99,25 @@ public class TreasureIslandOfCourageInstance extends GeneralInstanceHandler {
 	 */
 	@Override
 	public void handleUseItemFinish(Player player, Npc npc) {
-		switch (npc.getNpcId()) {
-			case 835544: // Ancient Hero's Shoe
-			case 835592:
-				SkillEngine.getInstance().applyEffectDirectly(11277, player, player, 4000);
-				ItemService.addItem(player, 190100295, 1); // Unicorn
-				ItemService.addItem(player, 169300017, 1); // Hero`s Might
-				break;
-			case 835545: // 古代英雄之盾 / Ancient Hero's Shield
-			case 835593:
-				SkillEngine.getInstance().applyEffectDirectly(11278, player, player, 4000);
-				ItemService.addItem(player, 190100295, 1); // Unicorn
-				ItemService.addItem(player, 169300017, 1); // Hero`s Might
-				break;
-			case 835546: // Ancient Hero's Trap
-			case 835594:
-				SkillEngine.getInstance().applyEffectDirectly(11279, player, player, 4000);
-				ItemService.addItem(player, 190100295, 1); // Unicorn
-				ItemService.addItem(player, 169300017, 1); // Hero`s Might
-				break;
-			case 835547: // Ancient Hero's Hook
-			case 835794:
-				SkillEngine.getInstance().applyEffectDirectly(11280, player, player, 4000);
-				ItemService.addItem(player, 190100295, 1); // Unicorn
-				ItemService.addItem(player, 169300017, 1); // Hero`s Might
-				break;
+		int npcId = npc.getNpcId();
+		for (RelicReward reward : RELIC_REWARDS) {
+			if (reward.matches(npcId)) {
+				SkillEngine.getInstance().applyEffectDirectly(reward.effectId(), player, player,
+					RELIC_EFFECT_DURATION_MS);
+				ItemService.addItem(player, UNICORN_ITEM_ID, 1);
+				ItemService.addItem(player, HERO_MIGHT_ITEM_ID, 1);
+				return;
+			}
 		}
 	}
 
 	private void removeItems(Player player) {
 		Storage storage = player.getInventory();
-		storage.decreaseByItemId(190100295, 1);
-		storage.decreaseByItemId(169300017, 1);
-		player.getEffectController().removeEffect(11277);
-		player.getEffectController().removeEffect(11278);
-		player.getEffectController().removeEffect(11279);
-		player.getEffectController().removeEffect(11280);
+		storage.decreaseByItemId(UNICORN_ITEM_ID, 1);
+		storage.decreaseByItemId(HERO_MIGHT_ITEM_ID, 1);
+		for (RelicReward reward : RELIC_REWARDS) {
+			player.getEffectController().removeEffect(reward.effectId());
+		}
 	}
 
 	private void stopInstanceTask() {
@@ -192,5 +171,19 @@ public class TreasureIslandOfCourageInstance extends GeneralInstanceHandler {
 		PacketSendUtility.broadcastPacket(player, new SM_EMOTION(player, EmotionType.DIE, 0, player.equals(lastAttacker) ? 0 : lastAttacker.getObjectId()), true);
 		PacketSendUtility.sendPacket(player, new SM_DIE(player.haveSelfRezEffect(), player.haveSelfRezItem(), 0, 8));
 		return true;
+	}
+
+	/**
+	 * 古代遗物及其对应的守护效果。
+	 * Ancient relic and its matching ward effect.
+	 *
+	 * @param elyosNpcId 天族遗物模板 / Elyos relic template
+	 * @param asmodianNpcId 魔族遗物模板 / Asmodian relic template
+	 * @param effectId 守护效果 ID / ward effect id
+	 */
+	private record RelicReward(int elyosNpcId, int asmodianNpcId, int effectId) {
+		private boolean matches(int npcId) {
+			return npcId == elyosNpcId || npcId == asmodianNpcId;
+		}
 	}
 }

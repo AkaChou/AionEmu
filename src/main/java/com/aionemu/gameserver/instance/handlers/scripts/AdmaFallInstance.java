@@ -93,7 +93,6 @@ public class AdmaFallInstance extends GeneralInstanceHandler
 	 */
 	@Override
 	public void onDie(Npc npc) {
-		Player player = npc.getAggroList().getMostPlayerDamage();
 		switch (npc.getObjectTemplate().getTemplateId()) {
 			case 220417: //Steward Zeetrum.
 			    doors.get(1).setOpen(true);

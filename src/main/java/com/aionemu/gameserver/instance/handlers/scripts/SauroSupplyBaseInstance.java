@@ -160,7 +160,6 @@ public class SauroSupplyBaseInstance extends GeneralInstanceHandler
      */
     @Override
     public void onDie(Npc npc) {
-        Player player = npc.getAggroList().getMostPlayerDamage();
 		switch (npc.getObjectTemplate().getTemplateId()) {
             case 230849: //Guard Captain Rohuka.
 				doors.get(383).setOpen(true);

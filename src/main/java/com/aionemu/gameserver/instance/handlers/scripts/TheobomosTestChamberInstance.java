@@ -96,7 +96,6 @@ public class TheobomosTestChamberInstance extends GeneralInstanceHandler
 	 */
 	@Override
 	public void onDie(Npc npc) {
-		Player player = npc.getAggroList().getMostPlayerDamage();
 		switch (npc.getObjectTemplate().getTemplateId()) {
 			case 220424: //Blood-Swollen Arachne.
 			    doors.get(129).setOpen(true);
