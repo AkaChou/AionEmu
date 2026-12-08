@@ -5,7 +5,6 @@ import com.aionemu.gameserver.services.NpcShoutsService;
 
 
 import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
 import com.aionemu.gameserver.dataholders.DataManager;
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
@@ -22,7 +21,6 @@ import com.aionemu.gameserver.skillengine.model.SkillTemplate;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -205,36 +203,31 @@ public class OccupiedRentusBaseInstance extends GeneralInstanceHandler
 				despawnNpc(npc);
 			break;
 			case 236267: //Exhausted Vasharti Pagati Combatant.
-			    final float x = npc.getX();
-			    final float y = npc.getY();
-			    final float z = npc.getZ();
-			    final byte h = npc.getHeading();
-			    ThreadPoolManager.getInstance().schedule(new Runnable() {
-				    /**
-				     * 处理 run。
-				     * Handle run.
-				     */
-				    @Override
-				    public void run() {
-					    if (!isInstanceDestroyed) {
-						    if (x > 0 && y > 0 && z > 0) {
-							   spawn(236268, x, y, z, h); //Exhausted Vasharti Combatant.
-						    }
-					    }
-				    }
-			    }, 2000);
-			    ThreadPoolManager.getInstance().schedule(new Runnable() {
-				    /**
-				     * 处理 run。
-				     * Handle run.
-				     */
-				    @Override
-				    public void run() {
-					    despawnNpc(npc);
-				    }
-			    }, 1000);
+				replaceCombatant(npc, 236268, 2_000, 1_000);
 			break;
 		}
+	}
+
+	/**
+	 * 把倒地的瓦沙蒂战斗员在下一次刷新时替换为对应怪物。
+	 * Replace a fallen Vasharti combatant with the corresponding NPC on the next spawn.
+	 *
+	 * @param npc 倒地的战斗员 / fallen combatant
+	 * @param replacementNpcId 替换 NPC / replacement NPC
+	 * @param spawnDelayMs 替换延迟 / replacement delay
+	 * @param despawnDelayMs 清理延迟 / cleanup delay
+	 */
+	private void replaceCombatant(Npc npc, int replacementNpcId, int spawnDelayMs, int despawnDelayMs) {
+		float x = npc.getX();
+		float y = npc.getY();
+		float z = npc.getZ();
+		byte heading = npc.getHeading();
+		ThreadPoolManager.getInstance().schedule(() -> {
+			if (!isInstanceDestroyed && x > 0 && y > 0 && z > 0) {
+				spawn(replacementNpcId, x, y, z, heading);
+			}
+		}, spawnDelayMs);
+		ThreadPoolManager.getInstance().schedule(() -> despawnNpc(npc), despawnDelayMs);
 	}
 
 	private void spawnOccupiedDirectFiringGunIDYun() {
@@ -265,10 +258,6 @@ public class OccupiedRentusBaseInstance extends GeneralInstanceHandler
 		spawn(800229, 190.90623f, 425.9276f, 260.5716f, (byte) 0); // 鸢族居民 / Imprisoned Reian.
 		spawn(800230, 193.46213f, 426.45123f, 260.57156f, (byte) 0); // 鸢族居民 / Imprisoned Reian.
 		spawn(833048, 188.27031f, 414.384f, 260.75488f, (byte) 83); //Rentus Quality Supplies Storage Box.
-	}
-
-	private void removeEffects(Player player) {
-		PlayerEffectController effectController = player.getEffectController();
 	}
 
 	/**
@@ -319,30 +308,10 @@ public class OccupiedRentusBaseInstance extends GeneralInstanceHandler
 		if (player == null) {
 			return;
 		}
-        if (!movies.contains(movie)) {
-             movies.add(movie);
-             PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movie));
-        }
-    }
-
-	/**
-	 * 玩家离开副本时处理。
-	 * Handle a player leaving the instance.
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onLeaveInstance(Player player) {
-		removeEffects(player);
-	}
-
-	/**
-	 * 玩家从该副本登出时处理。
-	 * Handle a player logging out from this instance.
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onPlayerLogOut(Player player) {
-		removeEffects(player);
+		if (!movies.contains(movie)) {
+			movies.add(movie);
+			PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movie));
+		}
 	}
 
 	private boolean isDead(Npc npc) {

@@ -5,7 +5,6 @@ import com.aionemu.gameserver.services.NpcShoutsService;
 
 
 import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
 import com.aionemu.gameserver.dataholders.DataManager;
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
@@ -22,7 +21,6 @@ import com.aionemu.gameserver.skillengine.model.SkillTemplate;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -191,42 +189,34 @@ public class RentusBaseInstance extends GeneralInstanceHandler
 				despawnNpc(npc);
 			break;
 			case 217292: //Exhausted Vasharti Pagati Combatant.
-			    final float x1 = npc.getX();
-			    final float y1 = npc.getY();
-			    final float z1 = npc.getZ();
-			    final byte h1 = npc.getHeading();
-			    ThreadPoolManager.getInstance().schedule(() -> {
-				    if (!isInstanceDestroyed) {
-					    if (x1 > 0 && y1 > 0 && z1 > 0) {
-						   spawn(217293, x1, y1, z1, h1); //Exhausted Vasharti Combatant.
-					    }
-				    }
-			    
-			    }, 2000);
-			    ThreadPoolManager.getInstance().schedule(() -> {
-				    despawnNpc(npc);
-			    
-			    }, 1000);
+				replaceCombatant(npc, 217293, 2_000, 1_000);
 			break;
 			case 217299: //Elite Vasharti Pagati Combatant.
-			    final float x2 = npc.getX();
-			    final float y2 = npc.getY();
-			    final float z2 = npc.getZ();
-			    final byte h2 = npc.getHeading();
-			    ThreadPoolManager.getInstance().schedule(() -> {
-				    if (!isInstanceDestroyed) {
-					    if (x2 > 0 && y2 > 0 && z2 > 0) {
-						   spawn(217300, x2, y2, z2, h2); //Vasharti Butcher.
-					    }
-				    }
-			    
-			    }, 2000);
-			    ThreadPoolManager.getInstance().schedule(() -> {
-				    despawnNpc(npc);
-			    
-			    }, 1000);
+				replaceCombatant(npc, 217300, 2_000, 1_000);
 			break;
 		}
+	}
+
+	/**
+	 * 把倒地的瓦沙蒂战斗员在下一次刷新时替换为对应怪物。
+	 * Replace a fallen Vasharti combatant with the corresponding NPC on the next spawn.
+	 *
+	 * @param npc 倒地的战斗员 / fallen combatant
+	 * @param replacementNpcId 替换 NPC / replacement NPC
+	 * @param spawnDelayMs 替换延迟 / replacement delay
+	 * @param despawnDelayMs 清理延迟 / cleanup delay
+	 */
+	private void replaceCombatant(Npc npc, int replacementNpcId, int spawnDelayMs, int despawnDelayMs) {
+		float x = npc.getX();
+		float y = npc.getY();
+		float z = npc.getZ();
+		byte heading = npc.getHeading();
+		ThreadPoolManager.getInstance().schedule(() -> {
+			if (!isInstanceDestroyed && x > 0 && y > 0 && z > 0) {
+				spawn(replacementNpcId, x, y, z, heading);
+			}
+		}, spawnDelayMs);
+		ThreadPoolManager.getInstance().schedule(() -> despawnNpc(npc), despawnDelayMs);
 	}
 
 	private void spawnDirectFiringGunIDYun() {
@@ -257,10 +247,6 @@ public class RentusBaseInstance extends GeneralInstanceHandler
 		spawn(800229, 190.90623f, 425.9276f, 260.5716f, (byte) 0); // 鸢族居民 / Imprisoned Reian.
 		spawn(800230, 193.46213f, 426.45123f, 260.57156f, (byte) 0); // 鸢族居民 / Imprisoned Reian.
 		spawn(833047, 188.27031f, 414.384f, 260.75488f, (byte) 83); //Rentus Supplies Storage Box.
-	}
-
-	private void removeEffects(Player player) {
-		PlayerEffectController effectController = player.getEffectController();
 	}
 
 	/**
@@ -311,30 +297,10 @@ public class RentusBaseInstance extends GeneralInstanceHandler
 		if (player == null) {
 			return;
 		}
-        if (!movies.contains(movie)) {
-             movies.add(movie);
-             PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movie));
-        }
-    }
-
-	/**
-	 * 玩家离开副本时处理。
-	 * Handle a player leaving the instance.
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onLeaveInstance(Player player) {
-		removeEffects(player);
-	}
-
-	/**
-	 * 玩家从该副本登出时处理。
-	 * Handle a player logging out from this instance.
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onPlayerLogOut(Player player) {
-		removeEffects(player);
+		if (!movies.contains(movie)) {
+			movies.add(movie);
+			PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, movie));
+		}
 	}
 
 	private boolean isDead(Npc npc) {
