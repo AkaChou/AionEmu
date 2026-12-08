@@ -1,156 +1,33 @@
 package com.aionemu.gameserver.instance.handlers.scripts.danuarReliquary;
 
-
-import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
-import com.aionemu.gameserver.model.Race;
-import com.aionemu.gameserver.model.drop.DropItem;
-import com.aionemu.gameserver.model.gameobjects.Npc;
-import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.network.aion.serverpackets.*;
-import com.aionemu.gameserver.services.drop.DropRegistrationService;
-import com.aionemu.gameserver.services.teleport.TeleportService2;
-import com.aionemu.gameserver.utils.PacketSendUtility;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
-
-import java.util.Set;
-import java.util.concurrent.Future;
 
 /**
  * 炼狱达努亚尔圣物匣副本事件处理器。
  * Instance event handler for Infernal Danuar Reliquary.
  * @author Encom
  */
-
 @InstanceID(301360000)
-public class Infernal_DanuarReliquaryInstance extends GeneralInstanceHandler
-{
-	/** 理念击杀 / idean killed */
-		private int ideanKilled;
-	/** 克隆莫多尔已击杀 / clone modor killed */
-		private int cloneModorKilled;
-	/** infernalreliquary 任务 / infernal reliquary task */
-		private Future<?> infernalReliquaryTask;
+public class Infernal_DanuarReliquaryInstance extends AbstractDanuarReliquaryInstance {
+	private static final int[] BOX_ITEMS = { 188053789, 188052388, 188053083, 188053099 };
 
-	/**
-	 * NPC 掉落表注册时处理。
-	 * Handle NPC drop-table registration.
-	 * @param npc 注册掉落的 NPC / registered NPC
-	 */
 	@Override
-    public void onDropRegistered(Npc npc) {
-        Set<DropItem> dropItems = DropRegistrationService.getInstance().getCurrentDropMap().get(npc.getObjectId());
-		int npcId = npc.getNpcId();
-		int index = dropItems.size() + 1;
-        switch (npcId) {
-            case 701795: //[Infernal] Danuar Reliquary Box.
-                for (Player player: instance.getPlayersInside()) {
-                    if (player.isOnline()) {
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053789, 1)); //大型烙印之石支援包。 / Major Stigma Support Bundle.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188052388, 1)); //Modor's Equipment Box.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053083, 1)); //淬炼溶液箱。 / Tempering Solution Chest.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053099, 1)); //Pure Modor's Equipment Crux Box.
-                    }
-                }
-            break;
-        }
-    }
-
-   /**
-	 * 莫多尔启动了达努亚怨念炸弹 / Modor activated the Danuar Bomb of grudge
-	 */
-	private void startInfernalReliquaryTimer() {
-		// 莫多尔激活了怨恨的达努阿尔炸弹。你有 15 分钟击败她。 / Modor activated the Danuar Bomb of grudge. You have 15 minutes to defeat her.
-		sendMsgByRace(1401676, Race.PC_ALL, 5000);
-		this.sendMessage(1401677, 10 * 60 * 1000); //10 minutes elapsed.
-		this.sendMessage(1401678, 15 * 60 * 1000); //The bomb has detonated.
-		instance.doOnAllPlayers(member -> {
-			if (!member.isOnline()) {
-				return;
-			}
-			infernalReliquaryTask = ThreadPoolManager.getInstance().schedule(() -> {
-				instance.doOnAllPlayers(player -> onExitInstance(player));
-				onInstanceDestroy();
-			}, 900000); //15 Minutes.
-		});
-    }
-
-	/**
-	 * 处理死亡事件。
-	 * Handle a death event.
-	 * @param npc 死亡的 NPC / dead NPC
-	 */
-	@Override
-	public void onDie(Npc npc) {
-		Player player = npc.getAggroList().getMostPlayerDamage();
-		switch (npc.getObjectTemplate().getTemplateId()) {
-			case 284380:
-			case 284381:
-			case 284382:
-			case 284659:
-			case 284660:
-			case 284662:
-			case 284663:
-			case 284664:
-			    despawnNpc(npc);
-			break;
-			case 284377: //Danuar Reliquary Novun.
-			case 284378: //Idean Lapilima.
-			case 284379: //Idean Obscura.
-				ideanKilled ++;
-				if (ideanKilled == 3) {
-				    spawn(234690, 256.45197f, 257.91986f, 241.78688f, (byte) 90); //Vengeful Modor.
-					instance.doOnAllPlayers(member -> {
-						if (member.isOnline()) {
-							startInfernalReliquaryTimer();
-							PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 900)); //15 Minutes.
-						}
-					});
-				}
-				despawnNpc(npc);
-			break;
-			case 855244: //Clone's Modor.
-				cloneModorKilled ++;
-				if (cloneModorKilled == 4) {
-				} else if (cloneModorKilled == 5) {
-				    spawn(234691, 256.45197f, 257.91986f, 241.78688f, (byte) 90); //Crazed Modor.
-				}
-				despawnNpc(npc);
-			break;
-			case 234691: //Crazed Modor.
-				infernalReliquaryTask.cancel(true);
-				// 成功逃脱消息（注释掉的调试输出）。 / sendMsg("[SUCCES]: You have finished <[Infernal] Danuar Reliquary>");
-				spawn(730843, 256.45197f, 257.91986f, 241.78688f, (byte) 90); //[Infernal] Danuar Reliquary Exit.
-				spawn(701795, 256.39725f, 255.52034f, 241.78006f, (byte) 90); //[Infernal] Danuar Reliquary Box.
-				instance.doOnAllPlayers(member -> {
-					if (member.isOnline()) {
-						PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 0));
-					}
-				});
-			break;
-		}
+	protected int firstBossNpcId() {
+		return 234690;
 	}
 
-
-
-
-
-	/**
-	 * 副本销毁时清理资源。
-	 * Clean up resources when the instance is destroyed.
-	 */
 	@Override
-	public void onInstanceDestroy() {
-		isInstanceDestroyed = true;
+	protected FinalBoss finalBoss() {
+		return new FinalBoss(855244, 234691);
 	}
 
-	/**
-	 * 玩家请求退出副本时处理。
-	 * Handle a player exit request.
-	 * @param player 玩家 / player
-	 */
+	@Override
+	protected int[] rewardedBoxItems() {
+		return BOX_ITEMS;
+	}
 
-	public void onExitInstance(Player player) {
-		TeleportService2.moveToInstanceExit(player, mapId, player.getRace());
+	@Override
+	protected int exitNpcId() {
+		return 730843;
 	}
 }
