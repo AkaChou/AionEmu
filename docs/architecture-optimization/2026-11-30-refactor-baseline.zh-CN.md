@@ -732,3 +732,40 @@ B0 已完成，可作为 B1 的干净起点：
 ### 本轮编辑方式披露
 
 `af17aca0d` 批次中的部分 `movies` 字段删除与 `sendMovie` 调用替换，以及更早 Dredgion 批次的四个子类结构清理，曾使用临时 Python 脚本直接改写 Java 文件，违反了“只用 `apply_patch` 或 IDEA 原生编辑”的仓库约束。后续批次已经回到 `apply_patch`。最终回复也需要披露这一点。
+
+## 2026-12-08 第二批：计分时钟、击杀广播与储藏室
+
+第二轮从 `9cf272da7` 继续到 `5a8d569`，共 16 个提交，60 个 Java 文件变更（+2,100 / −2,696）。本批没有启动或停止服务端，也没有创建 worktree。
+
+### 计分副本公共时钟
+
+`TimedScoreInstance` 现在持有唯一的开战时刻字段 `battleStartedAtMs`，并提供：
+
+- `beginBattleClock()`：取消准备任务、记录开战时刻并切换到 `START_PROGRESS`。
+- `elapsedSinceBattleStart()` 与 `remainingTime(int)`：统一的已过时长和剩余时长算术。
+- `hasBattleStarted()`：供污染暗道和秘密军需工厂保留“只开始一次”的入口。
+- `sendKillScore(int, int, int)`：统一的 `1400237` 击杀提示与实例分数广播。
+
+黑暗波埃塔、封印银之庄园、术古皇帝宝库、燃烧神殿、石矛高地、永恒堡垒、污染暗道、秘密军需工厂、遗忘裂隙两版和活动防御都删除了本地 `startTime`/`battleStartedAtMs` 及重复的 `sendPacket`，保留各自的总时长和结算顺序。`TimedScoreInstanceTest` 3 项覆盖开战时取消准备、总分时长和剩余时间；`RetailLunaPatternSupportTest` 的反射读取改到基类字段，7/7 通过。
+
+### PVP 与掉落共享
+
+PVP 竞技场的三套奖励循环保留原系数、名次折扣和奖章档位，破坏性重复的遍历、参与率、玩家倍率和得分占比收进 `forEachUnrewardedReward`。欧比斯、荣耀、坩埚、勇气和无限五类写入各保留一个静态助手；`taperedRanking` 负责“名次大于零才扣减”的历史公式。专项 `PvPArenaRewardFormulaTest,HarmonyArenaSettlementTest` 8 项通过。
+
+机遇包裹的四件无归属掉落统一由 `GeneralInstanceHandler.addOpportunityBundleDrops` 登记，覆盖苦难与普通龙主避难所、提亚马特要塞、永恒堡垒、无限碎片、索罗补给基地、达努亚尔圣物室与两版奥菲丹桥。`SharedRandomDropTest` 新增源码扫描，禁止调用方再次内联 `186000051, 30`。
+
+### 储藏室共享流程
+
+`AbstractRingStartedStoreroomInstance` 承接卡普斯岛与哈马特岛储藏室的飞行环启动、三只宝箱的十五分钟清理、`STR_MSG_INSTANCE_START_IDABRE` 结界提示、按守卫表发放钥匙以及离场和登出清理。两个具体类只实现 `flyingRingName()`、`flyingRing()`、`treasureChests()`、`guardKeyDrops()` 和 `removedKeyItemIds()`；哈马特岛额外保留三组随机守卫刷新。实例 ID、宝箱 NPC、守卫 ID 与三类钥匙 ID 全部按原值保留。
+
+`RingStartedStoreroomTest` 4 项覆盖继承关系、两个 `@InstanceID`、三只宝箱的 NPC 列表、六个守卫钥匙映射、900 秒计时与 `1400244` 清理提示；`SharedInstanceNpcDeletionTest` 改为同时审计共享基类。
+
+### 验证与剩余诊断
+
+- `TimedScoreInstanceTest,FactionBattlefieldInstanceTest,FactionScoreInstanceTest,SMInstanceScoreMapTest`：75 项通过。
+- `PvPArenaRewardFormulaTest,HarmonyArenaSettlementTest`：8 项通过。
+- `RingStartedStoreroomTest,SharedInstanceNpcDeletionTest,ModelCollectionImplementationTest`：23 项通过。
+- 最终全量 `mvn -o -B package`：4,563 项测试、0 失败、0 错误、9 跳过，`BUILD SUCCESS`，`target/AionEmu.jar` 已重新生成。
+- IDEA MCP 对副本处理器分批运行诊断和告警复核；error 为 0。剩余提示主要是 `@InstanceID` 反射注册造成的“类从未使用”假阳性，以及 `PvPArenaInstance` 公式循环中系数不同带来的弱重复标记，重复诊断没有全部清零。
+
+本批所有 Java 编辑均通过 `apply_patch` 完成。此前 `af17aca0d` 和更早 Dredgion 批次使用 Python 直接改写 Java 的问题仍然存在，没有回填修正。共享 `killNpcs` 在销毁期把 `null` 集合当作空集合处理，这是有意的安全性归一。

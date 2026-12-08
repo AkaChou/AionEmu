@@ -598,3 +598,34 @@
 - `ShugoImperialTombInstance` 的 40 余处弱重复集中在按轮次错开的调度任务，合并会改变取消语义；`BastionOfSoulsInstance` 的波次已由 `BASTION_WAVES` 表驱动。
 
 本批专项测试包含 `DivineTowerInstanceTest`、`SharedRandomDropTest`、`SharedDeleteNpcTest`、`ModelCollectionImplementationTest`、`FissureOfOblivionInstanceTest`、`DredgionDefenseInstanceTest`、`FallenPoetaInstanceTest`、`BastionOfSoulsInstanceTest`、`HaramelInstanceTest`、`InstanceMovieNullGuardTest`、`KromedesTrialInstanceTest` 与 `GetMostPlayerDamageNullGateTest`。最终全量 `mvn -o -B package` 为 4,518 项测试、0 失败、0 错误、9 跳过，`BUILD SUCCESS`，产物 `target/AionEmu.jar`。
+
+### 2026-12-08 第二批：计分时钟、击杀广播与储藏室
+
+这一批从 `9cf272da7` 继续，共 16 个提交，60 个 Java 文件变更（+2,100 / −2,696）。所有改动继续使用 IDEA MCP 做编译、诊断和告警复核。
+
+| 提交 | 内容 |
+|---|---|
+| `4af5c159d` | PVP 竞技场共用奖励结算入口 |
+| `31e8dec80` | 保留被占领的伦图斯基地离场场景顺序 |
+| `7036594ea` | 删除试炼塔死塔与竞技场状态 |
+| `401c3e341` | 和谐竞技场共用分组结算与飞行环 |
+| `9ec7090a2` | 为瓦沙提击杀者读取补空值守卫 |
+| `b0cfd50fb` | 共享避难所到达场景 |
+| `1c2500303` | 德雷得奇安共用苏卡纳与奖励掉落流程 |
+| `285d418e4` | 八个副本共用“机遇包裹”四件掉落助手 |
+| `12a84dbe9` | 计分副本的 `startTime` 与开战登记上移到 `TimedScoreInstance` |
+| `957a18918` | 孤独竞技场消息调度改为表达式 lambda |
+| `e3a7f087a` | 九个计分副本共用击杀提示与剩余时长广播 |
+| `de356170d` | PVP 竞技场共用未领奖遍历、名次折扣和分类奖励写入 |
+| `a3aa0b4ef` | 永恒试炼匿名任务改为具名回调，种族刷怪局部按 NPC 角色命名 |
+| `4e2fd16cc` | 堕落波埃塔具名刷怪回调，修正安努哈特任务未创建时的取消空指针 |
+| `baaa6b3a2` | 卢娜反射测试改读基类 `battleStartedAtMs` |
+| `5a8d569` | 卡普斯岛与哈马特岛共用 `AbstractRingStartedStoreroomInstance` |
+
+`TimedScoreInstance` 现在集中保存开战时刻，提供 `beginBattleClock()`、`elapsedSinceBattleStart()`、`remainingTime(int)` 与 `sendKillScore(...)`。黑暗波埃塔、封印银之庄园、术古皇帝宝库、燃烧神殿、石矛高地、永恒堡垒、污染暗道、秘密军需工厂、遗忘裂隙两版和活动防御都保留各自的总时长与结算顺序。黑暗波埃塔、秘密军需工厂与污染暗道的“只开始一次”守卫改用 `hasBattleStarted()`；`cancelRunningPreparation()` 同时容忍尚未登记准备任务的情况，测试覆盖了这条入口。
+
+PVP 竞技场三套公式仍保留原系数与奖章档位，只把共同部分收为 `forEachUnrewardedReward`、`taperedRanking` 和按类别写入的五个静态助手。机遇包裹四件 `186000051×30`、`186000052×30`、`186000236×50`、`186000237×50` 统一由 `GeneralInstanceHandler.addOpportunityBundleDrops` 登记，八个调用点不再各自复制四行掉落。
+
+卡普斯岛与哈马特岛储藏室共用飞行环保留、十五分钟宝箱清理、结界提示、守卫钥匙掉落和离场清理；两图仍使用各自的飞行环几何、宝箱 NPC 与坐标、守卫随机刷新和钥匙 ID。`RingStartedStoreroomTest` 4 项锁定共享继承、实例 ID、宝箱与守卫掉落表以及 900 秒常量。
+
+验证方面，专项 `TimedScoreInstanceTest,FactionBattlefieldInstanceTest,FactionScoreInstanceTest,SMInstanceScoreMapTest` 为 75 项通过；`PvPArenaRewardFormulaTest,HarmonyArenaSettlementTest` 为 8 项；`RingStartedStoreroomTest,SharedInstanceNpcDeletionTest,ModelCollectionImplementationTest` 为 23 项。最终全量 `mvn -o -B package` 为 4,563 项测试、0 失败、0 错误、9 跳过，`BUILD SUCCESS`，产物 `target/AionEmu.jar`。IDEA 全目录复检的 error 为 0，剩余弱重复和 `@InstanceID` 反射注册假阳性没有清零。
