@@ -13,6 +13,7 @@ import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Future;
@@ -59,6 +60,59 @@ public class RaksangRuinsInstance extends GeneralInstanceHandler {
 	private Race spawnRace;
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
+
+	/**
+	 * 突袭波次中的单个刷怪点。
+	 * One spawn point in a raid wave.
+	 * @param npcId NPC 模板 / NPC template
+	 * @param x X 坐标 / X coordinate
+	 * @param y Y 坐标 / Y coordinate
+	 * @param z Z 坐标 / Z coordinate
+	 * @param heading 朝向 / heading
+	 */
+	private record RaidSpawn(int npcId, float x, float y, float z, byte heading) {
+	}
+
+	private static final List<RaidSpawn> RAID_A1 = List.of(
+		new RaidSpawn(236010, 581.06055f, 224.19353f, 927.9906f, (byte) 42),
+		new RaidSpawn(236010, 581.06055f, 224.19353f, 927.9906f, (byte) 42),
+		new RaidSpawn(236010, 581.06055f, 224.19353f, 927.9906f, (byte) 42),
+		new RaidSpawn(236011, 596.07947f, 241.60663f, 927.9906f, (byte) 57),
+		new RaidSpawn(236011, 596.07947f, 241.60663f, 927.9906f, (byte) 57),
+		new RaidSpawn(236011, 596.07947f, 241.60663f, 927.9906f, (byte) 57));
+	private static final List<RaidSpawn> RAID_A2 = List.of(
+		new RaidSpawn(236012, 581.06055f, 224.19353f, 927.9906f, (byte) 42),
+		new RaidSpawn(236013, 581.06055f, 224.19353f, 927.9906f, (byte) 42),
+		new RaidSpawn(236014, 581.06055f, 224.19353f, 927.9906f, (byte) 42),
+		new RaidSpawn(236012, 596.07947f, 241.60663f, 927.9906f, (byte) 57),
+		new RaidSpawn(236013, 596.07947f, 241.60663f, 927.9906f, (byte) 57),
+		new RaidSpawn(236014, 596.07947f, 241.60663f, 927.9906f, (byte) 57));
+	private static final List<RaidSpawn> RAID_B1 = List.of(
+		new RaidSpawn(236074, 963.0322f, 791.4068f, 734.0461f, (byte) 53),
+		new RaidSpawn(236075, 963.0322f, 791.4068f, 734.0461f, (byte) 53),
+		new RaidSpawn(236076, 963.0322f, 791.4068f, 734.0461f, (byte) 53));
+	private static final List<RaidSpawn> RAID_B2 = List.of(
+		new RaidSpawn(236074, 962.4403f, 775.7848f, 734.05475f, (byte) 38),
+		new RaidSpawn(236075, 962.4403f, 775.7848f, 734.05475f, (byte) 38),
+		new RaidSpawn(236076, 962.4403f, 775.7848f, 734.05475f, (byte) 38));
+	private static final List<RaidSpawn> RAID_B3 = List.of(
+		new RaidSpawn(236074, 941.6077f, 774.7897f, 734.0187f, (byte) 30),
+		new RaidSpawn(236075, 941.6077f, 774.7897f, 734.0187f, (byte) 30),
+		new RaidSpawn(236076, 941.6077f, 774.7897f, 734.0187f, (byte) 30));
+	private static final List<RaidSpawn> RAID_B4 = List.of(
+		new RaidSpawn(236077, 989.6738f, 877.95856f, 762.55774f, (byte) 8),
+		new RaidSpawn(236078, 989.6738f, 877.95856f, 762.55774f, (byte) 8),
+		new RaidSpawn(236079, 989.6738f, 877.95856f, 762.55774f, (byte) 8));
+	private static final List<RaidSpawn> RAID_B5 = List.of(
+		new RaidSpawn(236077, 995.08215f, 899.61633f, 762.55774f, (byte) 102),
+		new RaidSpawn(236078, 995.08215f, 899.61633f, 762.55774f, (byte) 102),
+		new RaidSpawn(236079, 995.08215f, 899.61633f, 762.55774f, (byte) 102));
+	private static final List<RaidSpawn> RAID_B6 = List.of(
+		new RaidSpawn(236077, 1006.8747f, 894.7426f, 762.55774f, (byte) 81),
+		new RaidSpawn(236078, 1006.8747f, 894.7426f, 762.55774f, (byte) 81),
+		new RaidSpawn(236079, 1006.8747f, 894.7426f, 762.55774f, (byte) 81));
+	private static final List<List<RaidSpawn>> RAID_B_WAVES = List.of(
+		RAID_B1, RAID_B2, RAID_B3, RAID_B4, RAID_B5, RAID_B6);
 
 	/**
 	 * 副本创建时初始化逻辑。
@@ -110,49 +164,48 @@ public class RaksangRuinsInstance extends GeneralInstanceHandler {
 	public void onDropRegistered(Npc npc) {
 		Set<DropItem> dropItems = DropRegistrationService.getInstance().getCurrentDropMap().get(npc.getObjectId());
 		int npcId = npc.getNpcId();
-		switch (npcId) {
-			//http://aion.power.plaync.com/wiki/%EB%A6%AC%EB%A9%98%ED%88%AC+-+%EB%93%9C%EB%A1%AD+%EC%95%84%EC%9D%B4%ED%85%9C
-			case 236306: //Reviver Nasto.
-				dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053789, 1)); //大型烙印之石支援包。 / Major Stigma Support Bundle.
-				switch (Rnd.get(1, 7)) {
-				    case 1:
-				        dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053678, 1)); //Nasto's Unique Weapon Box.
-				    break;
-					case 2:
-				        dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053679, 1)); //Nasto's Unique Jacket Box.
-				    break;
-					case 3:
-				        dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053680, 1)); //Nasto's Unique Pants Box.
-				    break;
-					case 4:
-				        dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053681, 1)); //Nasto's Unique Pauldrons Box.
-				    break;
-					case 5:
-				        dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053682, 1)); //Nasto's Unique Gloves Box.
-				    break;
-					case 6:
-				        dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053683, 1)); //Nasto's Unique Shoes Chest.
-				    break;
-					case 7:
-				        dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053684, 1)); //Nasto's Hero Accessory Box.
-				    break;
-				} switch (Rnd.get(1, 5)) {
-					case 1:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080005, 2)); //低级随从契约。 / Lesser Minion Contract.
-					break;
-					case 2:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080006, 2)); //高级随从契约。 / Greater Minion Contract.
-					break;
-					case 3:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080007, 2)); //大型随从契约。 / Major Minion Contract.
-					break;
-					case 4:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080008, 2)); //可爱随从契约。 / Cute Minion Contract.
-					break;
-					case 5:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190200000, 50)); //Minium.
-					break;
-				}
+		if (npcId != 236306) { //Reviver Nasto.
+			return;
+		}
+		dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053789, 1)); //大型烙印之石支援包。 / Major Stigma Support Bundle.
+		switch (Rnd.get(1, 7)) {
+		    case 1:
+		        dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053678, 1)); //Nasto's Unique Weapon Box.
+		    break;
+			case 2:
+		        dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053679, 1)); //Nasto's Unique Jacket Box.
+		    break;
+			case 3:
+		        dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053680, 1)); //Nasto's Unique Pants Box.
+		    break;
+			case 4:
+		        dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053681, 1)); //Nasto's Unique Pauldrons Box.
+		    break;
+			case 5:
+		        dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053682, 1)); //Nasto's Unique Gloves Box.
+		    break;
+			case 6:
+		        dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053683, 1)); //Nasto's Unique Shoes Chest.
+		    break;
+			case 7:
+		        dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053684, 1)); //Nasto's Hero Accessory Box.
+		    break;
+		}
+		switch (Rnd.get(1, 5)) {
+			case 1:
+				dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080005, 2)); //低级随从契约。 / Lesser Minion Contract.
+			break;
+			case 2:
+				dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080006, 2)); //高级随从契约。 / Greater Minion Contract.
+			break;
+			case 3:
+				dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080007, 2)); //大型随从契约。 / Major Minion Contract.
+			break;
+			case 4:
+				dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080008, 2)); //可爱随从契约。 / Cute Minion Contract.
+			break;
+			case 5:
+				dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190200000, 50)); //Minium.
 			break;
 		}
 	}
@@ -164,7 +217,6 @@ public class RaksangRuinsInstance extends GeneralInstanceHandler {
 	 */
 	@Override
 	public void onDie(Npc npc) {
-		Player player = npc.getAggroList().getMostPlayerDamage();
 		switch (npc.getObjectTemplate().getTemplateId()) {
 		    case 236010: //Trained Porgus.
 			    rakshaSoloSpakleA161An++;
@@ -261,72 +313,16 @@ public class RaksangRuinsInstance extends GeneralInstanceHandler {
 	 * Terror's Vault Raid A1/A2
 	 */
 	private void startRaksangRaidA1() {
-		raksangRaidTaskA1 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-		        raksangRaid((Npc)spawn(236010, 581.06055f, 224.19353f, 927.9906f, (byte) 42));
-				raksangRaid((Npc)spawn(236010, 581.06055f, 224.19353f, 927.9906f, (byte) 42));
-				raksangRaid((Npc)spawn(236010, 581.06055f, 224.19353f, 927.9906f, (byte) 42));
-				raksangRaid((Npc)spawn(236011, 596.07947f, 241.60663f, 927.9906f, (byte) 57));
-				raksangRaid((Npc)spawn(236011, 596.07947f, 241.60663f, 927.9906f, (byte) 57));
-				raksangRaid((Npc)spawn(236011, 596.07947f, 241.60663f, 927.9906f, (byte) 57));
-			}
-		}, 20000);
+		raksangRaidTaskA1 = scheduleRaidWave(RAID_A1);
 	}
 	private void startRaksangRaidA1Bis() {
-		raksangRaidTaskA1 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-		        raksangRaid((Npc)spawn(236010, 581.06055f, 224.19353f, 927.9906f, (byte) 42));
-				raksangRaid((Npc)spawn(236010, 581.06055f, 224.19353f, 927.9906f, (byte) 42));
-				raksangRaid((Npc)spawn(236010, 581.06055f, 224.19353f, 927.9906f, (byte) 42));
-				raksangRaid((Npc)spawn(236011, 596.07947f, 241.60663f, 927.9906f, (byte) 57));
-				raksangRaid((Npc)spawn(236011, 596.07947f, 241.60663f, 927.9906f, (byte) 57));
-				raksangRaid((Npc)spawn(236011, 596.07947f, 241.60663f, 927.9906f, (byte) 57));
-			}
-		}, 20000);
+		startRaksangRaidA1();
 	}
 	private void startRaksangRaidA2() {
-		raksangRaidTaskA2 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-		        raksangRaid((Npc)spawn(236012, 581.06055f, 224.19353f, 927.9906f, (byte) 42));
-				raksangRaid((Npc)spawn(236013, 581.06055f, 224.19353f, 927.9906f, (byte) 42));
-				raksangRaid((Npc)spawn(236014, 581.06055f, 224.19353f, 927.9906f, (byte) 42));
-				raksangRaid((Npc)spawn(236012, 596.07947f, 241.60663f, 927.9906f, (byte) 57));
-				raksangRaid((Npc)spawn(236013, 596.07947f, 241.60663f, 927.9906f, (byte) 57));
-				raksangRaid((Npc)spawn(236014, 596.07947f, 241.60663f, 927.9906f, (byte) 57));
-			}
-		}, 20000);
+		raksangRaidTaskA2 = scheduleRaidWave(RAID_A2);
 	}
 	private void startRaksangRaidA2Bis() {
-		raksangRaidTaskA2 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-		        raksangRaid((Npc)spawn(236012, 581.06055f, 224.19353f, 927.9906f, (byte) 42));
-				raksangRaid((Npc)spawn(236013, 581.06055f, 224.19353f, 927.9906f, (byte) 42));
-				raksangRaid((Npc)spawn(236014, 581.06055f, 224.19353f, 927.9906f, (byte) 42));
-				raksangRaid((Npc)spawn(236012, 596.07947f, 241.60663f, 927.9906f, (byte) 57));
-				raksangRaid((Npc)spawn(236013, 596.07947f, 241.60663f, 927.9906f, (byte) 57));
-				raksangRaid((Npc)spawn(236014, 596.07947f, 241.60663f, 927.9906f, (byte) 57));
-			}
-		}, 20000);
+		startRaksangRaidA2();
 	}
 
 	/**
@@ -528,108 +524,107 @@ public class RaksangRuinsInstance extends GeneralInstanceHandler {
 	 * Torment's Forge Raid B
 	 */
 	public void startRaksangRaidB1() {
-	    raksangRaid((Npc)spawn(236074, 963.0322f, 791.4068f, 734.0461f, (byte) 53));
-		raksangRaid((Npc)spawn(236075, 963.0322f, 791.4068f, 734.0461f, (byte) 53));
-		raksangRaid((Npc)spawn(236076, 963.0322f, 791.4068f, 734.0461f, (byte) 53));
+		startRaidWave(RAID_B_WAVES.getFirst());
 	}
 	/**
 	 * 处理 startRaksangRaidB1Bis。
 	 * Handle startRaksangRaidB1Bis.
 	 */
 	public void startRaksangRaidB1Bis() {
-	    raksangRaid((Npc)spawn(236074, 963.0322f, 791.4068f, 734.0461f, (byte) 53));
-		raksangRaid((Npc)spawn(236075, 963.0322f, 791.4068f, 734.0461f, (byte) 53));
-		raksangRaid((Npc)spawn(236076, 963.0322f, 791.4068f, 734.0461f, (byte) 53));
+		startRaksangRaidB1();
 	}
 	/**
 	 * 处理 startRaksangRaidB2。
 	 * Handle startRaksangRaidB2.
 	 */
 	public void startRaksangRaidB2() {
-	    raksangRaid((Npc)spawn(236074, 962.4403f, 775.7848f, 734.05475f, (byte) 38));
-		raksangRaid((Npc)spawn(236075, 962.4403f, 775.7848f, 734.05475f, (byte) 38));
-		raksangRaid((Npc)spawn(236076, 962.4403f, 775.7848f, 734.05475f, (byte) 38));
+		startRaidWave(RAID_B_WAVES.get(1));
 	}
 	/**
 	 * 处理 startRaksangRaidB2Bis。
 	 * Handle startRaksangRaidB2Bis.
 	 */
 	public void startRaksangRaidB2Bis() {
-	    raksangRaid((Npc)spawn(236074, 962.4403f, 775.7848f, 734.05475f, (byte) 38));
-		raksangRaid((Npc)spawn(236075, 962.4403f, 775.7848f, 734.05475f, (byte) 38));
-		raksangRaid((Npc)spawn(236076, 962.4403f, 775.7848f, 734.05475f, (byte) 38));
+		startRaksangRaidB2();
 	}
 	/**
 	 * 处理 startRaksangRaidB3。
 	 * Handle startRaksangRaidB3.
 	 */
 	public void startRaksangRaidB3() {
-	    raksangRaid((Npc)spawn(236074, 941.6077f, 774.7897f, 734.0187f, (byte) 30));
-		raksangRaid((Npc)spawn(236075, 941.6077f, 774.7897f, 734.0187f, (byte) 30));
-		raksangRaid((Npc)spawn(236076, 941.6077f, 774.7897f, 734.0187f, (byte) 30));
+		startRaidWave(RAID_B_WAVES.get(2));
 	}
 	/**
 	 * 处理 startRaksangRaidB3Bis。
 	 * Handle startRaksangRaidB3Bis.
 	 */
 	public void startRaksangRaidB3Bis() {
-	    raksangRaid((Npc)spawn(236074, 941.6077f, 774.7897f, 734.0187f, (byte) 30));
-		raksangRaid((Npc)spawn(236075, 941.6077f, 774.7897f, 734.0187f, (byte) 30));
-		raksangRaid((Npc)spawn(236076, 941.6077f, 774.7897f, 734.0187f, (byte) 30));
+		startRaksangRaidB3();
 	}
 	/**
 	 * 处理 startRaksangRaidB4。
 	 * Handle startRaksangRaidB4.
 	 */
 	public void startRaksangRaidB4() {
-	    raksangRaid((Npc)spawn(236077, 989.6738f, 877.95856f, 762.55774f, (byte) 8));
-		raksangRaid((Npc)spawn(236078, 989.6738f, 877.95856f, 762.55774f, (byte) 8));
-		raksangRaid((Npc)spawn(236079, 989.6738f, 877.95856f, 762.55774f, (byte) 8));
+		startRaidWave(RAID_B_WAVES.get(3));
 	}
 	/**
 	 * 处理 startRaksangRaidB4Bis。
 	 * Handle startRaksangRaidB4Bis.
 	 */
 	public void startRaksangRaidB4Bis() {
-	    raksangRaid((Npc)spawn(236077, 989.6738f, 877.95856f, 762.55774f, (byte) 8));
-		raksangRaid((Npc)spawn(236078, 989.6738f, 877.95856f, 762.55774f, (byte) 8));
-		raksangRaid((Npc)spawn(236079, 989.6738f, 877.95856f, 762.55774f, (byte) 8));
+		startRaksangRaidB4();
 	}
 	/**
 	 * 处理 startRaksangRaidB5。
 	 * Handle startRaksangRaidB5.
 	 */
 	public void startRaksangRaidB5() {
-	    raksangRaid((Npc)spawn(236077, 995.08215f, 899.61633f, 762.55774f, (byte) 102));
-		raksangRaid((Npc)spawn(236078, 995.08215f, 899.61633f, 762.55774f, (byte) 102));
-		raksangRaid((Npc)spawn(236079, 995.08215f, 899.61633f, 762.55774f, (byte) 102));
+		startRaidWave(RAID_B_WAVES.get(4));
 	}
 	/**
 	 * 处理 startRaksangRaidB5Bis。
 	 * Handle startRaksangRaidB5Bis.
 	 */
 	public void startRaksangRaidB5Bis() {
-	    raksangRaid((Npc)spawn(236077, 995.08215f, 899.61633f, 762.55774f, (byte) 102));
-		raksangRaid((Npc)spawn(236078, 995.08215f, 899.61633f, 762.55774f, (byte) 102));
-		raksangRaid((Npc)spawn(236079, 995.08215f, 899.61633f, 762.55774f, (byte) 102));
+		startRaksangRaidB5();
 	}
 	/**
 	 * 处理 startRaksangRaidB6。
 	 * Handle startRaksangRaidB6.
 	 */
 	public void startRaksangRaidB6() {
-	    raksangRaid((Npc)spawn(236077, 1006.8747f, 894.7426f, 762.55774f, (byte) 81));
-		raksangRaid((Npc)spawn(236078, 1006.8747f, 894.7426f, 762.55774f, (byte) 81));
-		raksangRaid((Npc)spawn(236079, 1006.8747f, 894.7426f, 762.55774f, (byte) 81));
+		startRaidWave(RAID_B_WAVES.get(5));
 	}
 	/**
 	 * 处理 startRaksangRaidB6Bis。
 	 * Handle startRaksangRaidB6Bis.
 	 */
 	public void startRaksangRaidB6Bis() {
-	    raksangRaid((Npc)spawn(236077, 1006.8747f, 894.7426f, 762.55774f, (byte) 81));
-		raksangRaid((Npc)spawn(236078, 1006.8747f, 894.7426f, 762.55774f, (byte) 81));
-		raksangRaid((Npc)spawn(236079, 1006.8747f, 894.7426f, 762.55774f, (byte) 81));
+		startRaksangRaidB6();
+	}
+
+	/**
+	 * 在当前副本刷出一组突袭怪。
+	 * Spawns one raid group in the current instance.
+	 *
+	 * @param wave 波次配置 / wave configuration
+	 */
+	private void startRaidWave(List<RaidSpawn> wave) {
+		for (RaidSpawn spawn : wave) {
+			raksangRaid((Npc) spawn(spawn.npcId(), spawn.x(), spawn.y(), spawn.z(), spawn.heading()));
+		}
+	}
+
+	/**
+	 * 延迟刷出一组恐怖宝库突袭怪。
+	 * Schedules one Terror's Vault raid wave.
+	 *
+	 * @param wave 波次配置 / wave configuration
+	 * @return 调度任务 / scheduled task
+	 */
+	private Future<?> scheduleRaidWave(List<RaidSpawn> wave) {
+		return ThreadPoolManager.getInstance().schedule(() -> startRaidWave(wave), 20000);
 	}
 
 	/**
