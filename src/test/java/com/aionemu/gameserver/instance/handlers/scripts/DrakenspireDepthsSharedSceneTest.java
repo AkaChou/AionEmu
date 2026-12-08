@@ -86,7 +86,7 @@ class DrakenspireDepthsSharedSceneTest {
 		assertTrue(source.contains("private static final int WAVE_FOUR_DOOR_WEST_ID = 310;"));
 		assertTrue(source.contains("private static final int WAVE_FIVE_DOOR_EAST_ID = 210;"));
 		assertTrue(source.contains("private static final int WAVE_FIVE_DOOR_WEST_ID = 312;"));
-		assertEquals(6, count(source, "openDoor(WAVE_"));
+		assertEquals(6, countSharedDoorOpenings(source));
 	}
 
 	@Test
@@ -115,12 +115,12 @@ class DrakenspireDepthsSharedSceneTest {
 		assertTrue(Files.readString(SHARED_SOURCE).contains("sendMsgByRace(1402707, race, 0);"));
 	}
 
-	private static int count(String source, String text) {
+	private static int countSharedDoorOpenings(String source) {
 		int count = 0;
 		int index = 0;
-		while ((index = source.indexOf(text, index)) >= 0) {
+		while ((index = source.indexOf("openDoor(WAVE_", index)) >= 0) {
 			count++;
-			index += text.length();
+			index += "openDoor(WAVE_".length();
 		}
 		return count;
 	}
