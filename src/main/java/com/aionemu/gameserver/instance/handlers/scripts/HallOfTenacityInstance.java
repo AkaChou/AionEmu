@@ -1,7 +1,5 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
-import lombok.extern.slf4j.Slf4j;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Future;
@@ -31,7 +29,6 @@ import com.aionemu.gameserver.world.WorldMapInstance;
  */
 
 @InstanceID(302320000)
-@Slf4j
 public class HallOfTenacityInstance extends GeneralInstanceHandler {
 	/** 副本时间戳 / instance timestamp */
 	private long instanceTime;
@@ -133,28 +130,41 @@ public class HallOfTenacityInstance extends GeneralInstanceHandler {
      * Start instance timer/tasks.
      */
 
-    protected void startInstanceTask() {
+	protected void startInstanceTask() {
 	instanceTime = System.currentTimeMillis();
-	hotTask.add(ThreadPoolManager.getInstance().schedule(() -> {
-            if (!instanceReward.isRewarded()) {
-instanceReward.setInstanceStartTime();
-instanceReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
-instanceReward.setCoupleSlotForBattle32();
-instanceReward.sendLog("Hall Of Tenacity got "+instance.getPlayersInside().size()+" player(s)");
-                instance.doOnAllPlayers(member -> {
-		PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(0, getTime(), instanceReward, instance.getPlayersInside(), true));
-		PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(9, getTime(), instanceReward, instance.getPlayersInside(), true));
-	});
-			}
-        
-	}, 60000));//after enter 1 min will show versus board
-	hotTask.add(ThreadPoolManager.getInstance().schedule(() -> {
-            if (!instanceReward.isRewarded()) {
-			    instance.doOnAllPlayers(member -> sendRequest(member));
-			}
-        
-	}, 150000));//after enter 1 min 30s will show enter battle window
-    }
+		hotTask.add(ThreadPoolManager.getInstance().schedule(this::showVersusBoard, 60_000));
+		hotTask.add(ThreadPoolManager.getInstance().schedule(this::requestBattle, 150_000));
+	}
+
+	/**
+	 * 向副本内所有玩家展示对战面板。
+	 * Show the versus board to every player in the instance.
+	 */
+	private void showVersusBoard() {
+		if (instanceReward.isRewarded()) {
+			return;
+		}
+		instanceReward.setInstanceStartTime();
+		instanceReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
+		instanceReward.setCoupleSlotForBattle32();
+		instanceReward.sendLog("Hall Of Tenacity got " + instance.getPlayersInside().size() + " player(s)");
+		instance.doOnAllPlayers(member -> {
+			PacketSendUtility.sendPacket(member,
+				new SM_INSTANCE_SCORE(0, getTime(), instanceReward, instance.getPlayersInside(), true));
+			PacketSendUtility.sendPacket(member,
+				new SM_INSTANCE_SCORE(9, getTime(), instanceReward, instance.getPlayersInside(), true));
+		});
+	}
+
+	/**
+	 * 向副本内所有玩家发送进入战场确认。
+	 * Request battle entry from every player in the instance.
+	 */
+	private void requestBattle() {
+		if (!instanceReward.isRewarded()) {
+			instance.doOnAllPlayers(this::sendRequest);
+		}
+	}
     /**
      * 处理 sendRequest。
      * Handle sendRequest.
@@ -217,13 +227,10 @@ instanceReward.sendLog("Hall Of Tenacity got "+instance.getPlayersInside().size(
      */
 
     protected void sendMsg(final int msg, final Race race, int time) {
-	hotTask.add(ThreadPoolManager.getInstance().schedule(() -> {
-            instance.doOnAllPlayers(member -> {
-                if (member.getRace().equals(race) || race.equals(Race.PC_ALL)) {
-                    PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(msg));
-                }
-            });
-        
-	}, time));
+		hotTask.add(ThreadPoolManager.getInstance().schedule(() -> instance.doOnAllPlayers(member -> {
+			if (member.getRace().equals(race) || race.equals(Race.PC_ALL)) {
+				PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(msg));
+			}
+		}), time));
     }
 }

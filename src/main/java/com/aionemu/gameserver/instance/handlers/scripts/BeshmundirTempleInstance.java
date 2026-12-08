@@ -1,7 +1,6 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
 
-import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.Race;
@@ -18,6 +17,7 @@ import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -30,6 +30,41 @@ import java.util.Set;
 @InstanceID(300170000)
 public class BeshmundirTempleInstance extends GeneralInstanceHandler
 {
+	private static final int BLOOD_MARK_BOX_ITEM_ID = 188054283;
+	private static final int STIGMA_SUPPORT_ITEM_ID = 188053789;
+	private static final int TEMPERING_SOLUTION_ITEM_ID = 188053083;
+	private static final List<DropChoice> FLARESTORM_BELTS = List.of(
+		dropChoice(123001032, 1),
+		dropChoice(123001033, 1));
+	private static final List<DropChoice> FLARESTORM_WEAPONS = List.of(
+		dropChoice(100001081, 1),
+		dropChoice(100200954, 1),
+		dropChoice(101800869, 1),
+		dropChoice(102100758, 1));
+	private static final List<DropChoice> VIRHANA_WEAPONS = List.of(
+		dropChoice(100001006, 1),
+		dropChoice(100200900, 1),
+		dropChoice(101800868, 1),
+		dropChoice(102100757, 1));
+	private static final List<DropChoice> ISBARIYA_ARMOR = List.of(
+		dropChoice(188051388, 1),
+		dropChoice(188051393, 1));
+	private static final List<DropChoice> STORMWING_ARMOR = List.of(
+		dropChoice(188051389, 1),
+		dropChoice(188051394, 1),
+		dropChoice(188051395, 1));
+	private static final List<DropChoice> STORMWING_SOUVENIRS = List.of(
+		dropChoice(170030043, 1),
+		dropChoice(170490002, 1));
+	private static final List<DropChoice> STORMWING_EGGS = List.of(
+		dropChoice(190000079, 1),
+		dropChoice(190020133, 1),
+		dropChoice(190020138, 1));
+	private static final List<DropChoice> STORMWING_SCROLL_PIECES = List.of(
+		dropChoice(188100013, 1),
+		dropChoice(188100034, 1),
+		dropChoice(188100035, 1),
+		dropChoice(188100036, 1));
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
 	/**
@@ -50,34 +85,9 @@ public class BeshmundirTempleInstance extends GeneralInstanceHandler
 				dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 120001039, 1)); //Plaguebearer's Earrings.
 		    break;
 			case 216168: //Flarestorm.
-			    for (Player player: instance.getPlayersInside()) {
-				    if (player.isOnline()) {
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188054283, 1)); //Blood Mark Box.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053789, 1)); //大型烙印之石支援包。 / Major Stigma Support Bundle.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053083, 1)); //淬炼溶液箱。 / Tempering Solution Chest.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188051387, 1)); //Flarestorm's Fabled Headgear Chest.
-					} switch (Rnd.get(1, 2)) {
-				        case 1:
-				            dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 123001032, 1)); //Flarestorm's Leather Belt.
-				        break;
-					    case 2:
-				            dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 123001033, 1)); //Flarestorm's Sash.
-				        break;
-					} switch (Rnd.get(1, 4)) {
-				        case 1:
-				            dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 100001081, 1)); //Flarestorm's Sword.
-				        break;
-					    case 2:
-				            dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 100200954, 1)); //Flarestorm's Dagger.
-				        break;
-					    case 3:
-				            dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 101800869, 1)); //Flarestorm's Pistol.
-				        break;
-						case 4:
-				            dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 102100758, 1)); //Flarestorm's Cipher-Blade.
-				        break;
-					}
-				}
+				registerBossDrops(dropItems, npcId, index, 188051387);
+				addRandomDrop(dropItems, npcId, FLARESTORM_BELTS);
+				addRandomDrop(dropItems, npcId, FLARESTORM_WEAPONS);
 			break;
 			case 216248: //Taros Lifebane.
 				dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 185000092, 1)); //Temple Of Eternity Key.
@@ -95,136 +105,59 @@ public class BeshmundirTempleInstance extends GeneralInstanceHandler
 				dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 185000096, 1)); //Petition Chamber Key.
 		    break;
 			case 216238: //Captain Lakhara.
-			    for (Player player: instance.getPlayersInside()) {
-				    if (player.isOnline()) {
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188054283, 1)); //Blood Mark Box.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053789, 1)); //大型烙印之石支援包。 / Major Stigma Support Bundle.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053083, 1)); //淬炼溶液箱。 / Tempering Solution Chest.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 122001163, 1)); //Lakhara's Ring.
-					}
-				}
+				registerBossDrops(dropItems, npcId, index, 122001163);
 			break;
 			case 216239: //Ahbana The Wicked.
-			    for (Player player: instance.getPlayersInside()) {
-				    if (player.isOnline()) {
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188054283, 1)); //Blood Mark Box.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053789, 1)); //大型烙印之石支援包。 / Major Stigma Support Bundle.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053083, 1)); //淬炼溶液箱。 / Tempering Solution Chest.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188051390, 1)); //Ahbana's Eternal Shoes Chest.
-					}
-				}
+				registerBossDrops(dropItems, npcId, index, 188051390);
 			break;
 			case 216241: //The Plaguebearer.
 				dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 120001040, 1)); //Manadar's Earrings.
 		    break;
 			case 216245: //Macunbello.
-			    for (Player player: instance.getPlayersInside()) {
-				    if (player.isOnline()) {
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188054283, 1)); //Blood Mark Box.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053789, 1)); //大型烙印之石支援包。 / Major Stigma Support Bundle.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053083, 1)); //淬炼溶液箱。 / Tempering Solution Chest.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188051391, 1)); //Macunbello's Eternal Gloves Chest.
-					}
-				}
+				registerBossDrops(dropItems, npcId, index, 188051391);
 			break;
 			case 216246: //The Great Virhana.
-			    for (Player player: instance.getPlayersInside()) {
-				    if (player.isOnline()) {
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188054283, 1)); //Blood Mark Box.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053789, 1)); //大型烙印之石支援包。 / Major Stigma Support Bundle.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053083, 1)); //淬炼溶液箱。 / Tempering Solution Chest.
-					} switch (Rnd.get(1, 4)) {
-				        case 1:
-				            dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 100001006, 1)); //Virhana's Sword.
-				        break;
-					    case 2:
-				            dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 100200900, 1)); //Virhana's Dagger.
-				        break;
-					    case 3:
-				            dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 101800868, 1)); //Virhana's Pistol.
-				        break;
-						case 4:
-				            dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 102100757, 1)); //Virhana's Cipher-Blade.
-				        break;
-					}
-				}
+				registerBossDrops(dropItems, npcId, index, 0);
+				addRandomDrop(dropItems, npcId, VIRHANA_WEAPONS);
 			break;
 			case 216250: //Dorakiki The Bold.
-			    for (Player player: instance.getPlayersInside()) {
-				    if (player.isOnline()) {
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188054283, 1)); //Blood Mark Box.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053789, 1)); //大型烙印之石支援包。 / Major Stigma Support Bundle.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053083, 1)); //淬炼溶液箱。 / Tempering Solution Chest.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188051392, 1)); //Dorakiki The Bold's Eternal Shoulder Armor Chest.
-					}
-				}
+				registerBossDrops(dropItems, npcId, index, 188051392);
 			break;
 			case 216263: //Isbariya The Resolute.
-			    for (Player player: instance.getPlayersInside()) {
-				    if (player.isOnline()) {
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188054283, 1)); //Blood Mark Box.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053789, 1)); //大型烙印之石支援包。 / Major Stigma Support Bundle.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053083, 1)); //淬炼溶液箱。 / Tempering Solution Chest.
-					} switch (Rnd.get(1, 2)) {
-				        case 1:
-				            dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188051388, 1)); //Isbariya's Fabled Jacket Chest.
-				        break;
-					    case 2:
-				            dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188051393, 1)); //Isbariya's Eternal Pants Chest.
-				        break;
-					}
-				}
+				registerBossDrops(dropItems, npcId, index, 0);
+				addRandomDrop(dropItems, npcId, ISBARIYA_ARMOR);
 			break;
 			case 216264: //Stormwing.
-			    for (Player player: instance.getPlayersInside()) {
-				    if (player.isOnline()) {
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188054283, 1)); //Blood Mark Box.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053789, 1)); //大型烙印之石支援包。 / Major Stigma Support Bundle.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053083, 1)); //淬炼溶液箱。 / Tempering Solution Chest.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 186000099, 1)); //Vorpal Essence.
-					} switch (Rnd.get(1, 3)) {
-				        case 1:
-				            dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188051389, 1)); //Stormwing's Fabled Weapon Chest.
-				        break;
-						case 2:
-				            dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188051394, 1)); //Stormwing's Eternal Jacket Chest.
-				        break;
-					    case 3:
-				            dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188051395, 1)); //Stormwing's Eternal Weapon Chest.
-				        break;
-					} switch (Rnd.get(1, 2)) {
-				        case 1:
-				            dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 170030043, 1)); //[Souvenir] Stormwing Wall-Mount Trophy.
-				        break;
-					    case 2:
-				            dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 170490002, 1)); //[Souvenir] Stormwing Statue.
-				        break;
-					} switch (Rnd.get(1, 3)) {
-				        case 1:
-				            dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190000079, 1)); //Golden Stormwing Egg.
-				        break;
-					    case 2:
-				            dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190020133, 1)); //[Event] Stormwing Egg.
-				        break;
-					    case 3:
-				            dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190020138, 1)); //Stormwing Egg.
-				        break;
-					} switch (Rnd.get(1, 4)) {
-				        case 1:
-				            dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188100013, 1)); //[Souvenir] Stormwing's Scroll Piece.
-				        break;
-					    case 2:
-				            dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188100034, 1)); //[Souvenir] Stormwing's Head.
-				        break;
-					    case 3:
-				            dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188100035, 1)); //[Souvenir] Stormwing's Skeleton.
-				        break;
-						case 4:
-				            dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188100036, 1)); //[Souvenir] Stormwing's Wing.
-				        break;
-					}
-				}
+				registerBossDrops(dropItems, npcId, index, 186000099);
+				addRandomDrop(dropItems, npcId, STORMWING_ARMOR);
+				addRandomDrop(dropItems, npcId, STORMWING_SOUVENIRS);
+				addRandomDrop(dropItems, npcId, STORMWING_EGGS);
+				addRandomDrop(dropItems, npcId, STORMWING_SCROLL_PIECES);
 			break;
+		}
+	}
+
+	/**
+	 * 为每名在线玩家登记血痕箱、烙印支援包、淬炼箱和可选专属物品。
+	 * Registers the Blood Mark Box, Stigma Support Bundle, Tempering Chest and optional unique item per online player.
+	 *
+	 * @param dropItems 掉落集合 / drop set
+	 * @param npcId 首领模板 / boss template
+	 * @param index 下一个可用索引 / next available index
+	 * @param uniqueItemId 专属物品，0 表示没有 / unique item, or 0 when absent
+	 */
+	private void registerBossDrops(Set<DropItem> dropItems, int npcId, int index, int uniqueItemId) {
+		for (Player player : instance.getPlayersInside()) {
+			if (player.isOnline()) {
+				dropItems.add(DropRegistrationService.getInstance()
+					.regDropItem(1, 0, npcId, BLOOD_MARK_BOX_ITEM_ID, 1));
+				dropItems.add(DropRegistrationService.getInstance()
+					.regDropItem(1, 0, npcId, STIGMA_SUPPORT_ITEM_ID, 1));
+				index = addPlayerDrop(dropItems, npcId, index, player.getObjectId(), TEMPERING_SOLUTION_ITEM_ID, 1);
+				if (uniqueItemId != 0) {
+					addPlayerDrop(dropItems, npcId, index, player.getObjectId(), uniqueItemId, 1);
+				}
+			}
 		}
 	}
 
