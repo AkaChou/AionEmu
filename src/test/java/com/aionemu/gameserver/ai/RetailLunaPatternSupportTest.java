@@ -393,24 +393,24 @@ class RetailLunaPatternSupportTest {
 		Object factory = factoryClass.getDeclaredConstructor().newInstance();
 		Method checkFactoryRank = factoryClass.getDeclaredMethod("checkRank", int.class);
 		checkFactoryRank.setAccessible(true);
-		var startTimeField = factoryClass.getDeclaredField("startTime");
-		startTimeField.setAccessible(true);
+		var battleStartedAtField = factoryClass.getSuperclass().getDeclaredField("battleStartedAtMs");
+		battleStartedAtField.setAccessible(true);
 
 		long now = System.currentTimeMillis();
 		// S 级：耗时 <= 780s
-		startTimeField.set(factory, now - 700_000L);
+		battleStartedAtField.set(factory, now - 700_000L);
 		assertEquals(1, checkFactoryRank.invoke(factory, 878600), "军工厂 700s 通关应为 S 级");
 
 		// A 级：耗时 <= 1140s
-		startTimeField.set(factory, now - 1000_000L);
+		battleStartedAtField.set(factory, now - 1000_000L);
 		assertEquals(2, checkFactoryRank.invoke(factory, 878600), "军工厂 1000s 通关应为 A 级");
 
 		// B 级：耗时 <= 5000s
-		startTimeField.set(factory, now - 3000_000L);
+		battleStartedAtField.set(factory, now - 3000_000L);
 		assertEquals(3, checkFactoryRank.invoke(factory, 878600), "军工厂 3000s 通关应为 B 级");
 
 		// F 级：超时或未击杀首领
-		startTimeField.set(factory, now - 6000_000L);
+		battleStartedAtField.set(factory, now - 6000_000L);
 		assertEquals(6, checkFactoryRank.invoke(factory, 878600), "军工厂超过 5000s 通关应为 F 级");
 		assertEquals(6, checkFactoryRank.invoke(factory, 500000), "军工厂未达成 878600 分应为 F 级");
 	}
