@@ -3,10 +3,6 @@ package com.aionemu.gameserver.instance.handlers.scripts.event;
 
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.instance.handlers.scripts.AbstractFissureOfOblivionInstance;
-import com.aionemu.gameserver.model.gameobjects.Npc;
-
-import java.util.List;
-
 /**
  * 机遇·遗忘裂隙副本事件处理器。
  * Instance event handler for Opportunity Fissure Of Oblivion.
@@ -69,20 +65,7 @@ public class Opportunity_FissureOfOblivionInstance extends AbstractFissureOfObli
 
 	@Override
 	protected void deleteFinalBossControllers() {
-		Npc controller = getNpc(245405);
-		if (controller != null) {
-			controller.getController().onDelete();
-		}
-	}
-
-	@Override
-	protected void killNpcs(List<Npc> npcs) {
-		if (npcs == null) return;
-		for (Npc npc : npcs) {
-			if (npc != null && !npc.getLifeStats().isAlreadyDead()) {
-				npc.getController().die();
-			}
-		}
+		deleteNpc(245405);
 	}
 
 }

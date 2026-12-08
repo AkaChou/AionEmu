@@ -382,8 +382,9 @@ public class GeneralInstanceHandler implements InstanceHandler {
 	}
 
 	/**
-	 * 让指定 NPC 集合直接死亡；{@code null} 集合忽略。
-	 * Kill every NPC in the given collection; a {@code null} collection is ignored.
+	 * 让指定 NPC 集合直接死亡；{@code null} 集合、{@code null} 元素与已死亡 NPC 忽略。
+	 * Kill every NPC in the given collection; a {@code null} collection, {@code null} elements and dead NPCs
+	 * are ignored.
 	 * @param npcs NPC 列表 / NPC list
 	 */
 	protected void killNpcs(List<Npc> npcs) {
@@ -391,7 +392,9 @@ public class GeneralInstanceHandler implements InstanceHandler {
 			return;
 		}
 		for (Npc npc : npcs) {
-			npc.getController().die();
+			if (npc != null && !npc.getLifeStats().isAlreadyDead()) {
+				npc.getController().die();
+			}
 		}
 	}
 

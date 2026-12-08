@@ -211,11 +211,4 @@ public class FissureOfOblivionInstance extends AbstractFissureOfOblivionInstance
 		}
 	}
 
-	@Override
-	protected void killNpcs(List<Npc> npcs) {
-		for (Npc npc : npcs) {
-			npc.getController().die();
-		}
-	}
-
 }
