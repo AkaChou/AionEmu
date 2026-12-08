@@ -22,7 +22,7 @@ class DrakenspireDepthsQTwinSceneTest {
 
 	private static final Path SOURCE = Path.of(
 			"src/main/java/com/aionemu/gameserver/instance/handlers/scripts/DrakenspireDepthsQInstance.java");
-	private static final String INSTANCE_RACE = "sealSceneRaceQ != null ? sealSceneRaceQ : player.getRace()";
+	private static final String INSTANCE_RACE = "resolveSceneRace(player)";
 
 	@Test
 	void postTwinSceneSpawnsQuestNpcWithoutKillerPlayer() throws IOException {
@@ -41,7 +41,7 @@ class DrakenspireDepthsQTwinSceneTest {
 
 		assertFalse(onDie.contains("if (player != null) {"));
 		assertFalse(onDie.contains("switch (player.getRace()) {"));
-		assertEquals(12, occurrences(onDie));
+		assertEquals(8, occurrences(onDie));
 	}
 
 	private static String twinScene(String onDie) {

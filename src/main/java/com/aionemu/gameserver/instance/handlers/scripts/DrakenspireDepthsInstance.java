@@ -1,11 +1,8 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
 import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.ai2.AIState;
-import com.aionemu.gameserver.ai2.AbstractAI;
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
-import com.aionemu.gameserver.model.EmotionType;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
@@ -13,7 +10,6 @@ import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.VisibleObject;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_EMOTION;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_PLAY_MOVIE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_QUEST_ACTION;
 import com.aionemu.gameserver.services.NpcShoutsService;
@@ -100,7 +96,6 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 	public void onDropRegistered(Npc npc) {
 		Set<DropItem> dropItems = DropRegistrationService.getInstance().getCurrentDropMap().get(npc.getObjectId());
 		int npcId = npc.getNpcId();
-		int index = dropItems.size() + 1;
  		if (npcId == 236223) {
  			//Fetid Phantomscorch Chimera.
  			dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 185000219, 1));
@@ -865,119 +860,38 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 			break;
 			case 236235: //Flamesquelch Command Destroyer.
 				despawnNpc(npc);
-				if (player != null) {
-				    switch (player.getRace()) {
-					    case ELYOS:
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-							    /**
-							     * 处理 run。
-							     * Handle run.
-							     */
-							    @Override
-								public void run() {
-									startRaidSeal4();
-									startRaidSeal5();
-									openDoor(7);
-									openDoor(310);
-									// 古赫纳军团第四波进攻开始。还将有一波。 / The Guhena Legion's fourth wave of attack has started. There will be one more attack wave.
-									sendMsgByRace(1402709, Race.PC_ALL, 0);
-								}
-							}, 15000);
-						break;
-						case ASMODIANS:
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-							    /**
-							     * 处理 run。
-							     * Handle run.
-							     */
-							    @Override
-								public void run() {
-									startRaidSeal4();
-									startRaidSeal5();
-									openDoor(7);
-									openDoor(310);
-									// 古赫纳军团第四波进攻开始。还将有一波。 / The Guhena Legion's fourth wave of attack has started. There will be one more attack wave.
-									sendMsgByRace(1402709, Race.PC_ALL, 0);
-								}
-							}, 15000);
-						break;
-					}
+				if (player != null && (player.getRace() == Race.ELYOS || player.getRace() == Race.ASMODIANS)) {
+					scheduleInstanceTask(() -> {
+						startRaidSeal4();
+						startRaidSeal5();
+						openDoor(7);
+						openDoor(310);
+						// 古赫纳军团第四波进攻开始。还将有一波。 / The Guhena Legion's fourth wave of attack has started. There will be one more attack wave.
+						sendMsgByRace(1402709, Race.PC_ALL, 0);
+					}, 15000);
 				}
 			break;
 			case 236236: //Flamesquelch Command Destroyer.
 				despawnNpc(npc);
-				if (player != null) {
-				    switch (player.getRace()) {
-					    case ELYOS:
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-							    /**
-							     * 处理 run。
-							     * Handle run.
-							     */
-							    @Override
-								public void run() {
-									startRaidSeal6();
-									openDoor(210);
-									openDoor(312);
-									// 分遣队损失惨重，无法再提供协助。 / The Detachment has suffered severe losses and will not be able to assist any further.
-									sendMsgByRace(1402712, Race.PC_ALL, 0);
-								}
-							}, 15000);
-						break;
-						case ASMODIANS:
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-							    /**
-							     * 处理 run。
-							     * Handle run.
-							     */
-							    @Override
-								public void run() {
-									startRaidSeal6();
-									openDoor(210);
-									openDoor(312);
-									// 分遣队损失惨重，无法再提供协助。 / The Detachment has suffered severe losses and will not be able to assist any further.
-									sendMsgByRace(1402712, Race.PC_ALL, 0);
-								}
-							}, 15000);
-						break;
-					}
+				if (player != null && (player.getRace() == Race.ELYOS || player.getRace() == Race.ASMODIANS)) {
+					scheduleInstanceTask(() -> {
+						startRaidSeal6();
+						openDoor(210);
+						openDoor(312);
+						// 分遣队损失惨重，无法再提供协助。 / The Detachment has suffered severe losses and will not be able to assist any further.
+						sendMsgByRace(1402712, Race.PC_ALL, 0);
+					}, 15000);
 				}
 			break;
 			case 236237: //Flamesquelch Command Sorcerer.
 				despawnNpc(npc);
-				if (player != null) {
-				    switch (player.getRace()) {
-					    case ELYOS:
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-							    /**
-							     * 处理 run。
-							     * Handle run.
-							     */
-							    @Override
-								public void run() {
-									startRaidSeal3();
-									startRaidSeal4();
-									// 分遣队损失严重，仅能有限协助。 / The Detachment has suffered heavy losses and can only assist in limited capacity.
-									sendMsgByRace(1402713, Race.PC_ALL, 0);
-								}
-							}, 15000);
-						break;
-						case ASMODIANS:
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-							    /**
-							     * 处理 run。
-							     * Handle run.
-							     */
-							    @Override
-								public void run() {
-									startRaidSeal3();
-									startRaidSeal4();
-									// 分遣队损失严重，仅能有限协助。 / The Detachment has suffered heavy losses and can only assist in limited capacity.
-									sendMsgByRace(1402713, Race.PC_ALL, 0);
-								}
-							}, 15000);
-						break;
-					}
+				if (player != null && (player.getRace() == Race.ELYOS || player.getRace() == Race.ASMODIANS)) {
+					scheduleInstanceTask(() -> {
+						startRaidSeal3();
+						startRaidSeal4();
+						// 分遣队损失严重，仅能有限协助。 / The Detachment has suffered heavy losses and can only assist in limited capacity.
+						sendMsgByRace(1402713, Race.PC_ALL, 0);
+					}, 15000);
 				}
 			break;
 			case 236238: //Flamesquelch Command Burnsmark.
@@ -1176,80 +1090,51 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 			break;
 			case 236247: //Beritra [Dragon Form]
 				despawnNpc(npc);
-			    if (player != null) {
-				    switch (player.getRace()) {
-				        case ELYOS:
-						    sendMovie(player, 916);
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-								/**
-								 * 处理 run。
-								 * Handle run.
-								 */
-								@Override
-								public void run() {
-									spawnIDSealSceneEnding();
-									drakenspireTask.cancel(true);
-									// 黑暗封印已被摧毁。 / The Seal of Darkness has been destroyed.
-									sendMsgByRace(1403008, Race.PC_ALL, 0);
-									// 代理人的武器内部正在发生反应。 / A reaction is taking place within the agent's weapon.
-									sendMsgByRace(1403012, Race.PC_ALL, 5000);
-									sendMsg("[Congratulation]: you finish <Drakenspire Depths>");
-									spawn(731548, 147.01088f, 517.9374f, 1749.5007f, (byte) 2); //Drakenspire Depths Exit.
-									spawn(702769, 152.10716f, 518.6436f, 1749.5945f, (byte) 68); //Ominous Darkness.
-									spawn(731578, 152.10033f, 518.63507f, 1749.605f, (byte) 0, 211);
-									spawn(833012, 152.30666f, 522.0088f, 1749.5466f, (byte) 88); //Cloak Of Balaur Lord Beritra.
-									spawn(833015, 161.93251f, 518.47626f, 1749.4482f, (byte) 59); //Sacred Beast Of Balaur Lord Beritra.
-									Npc Masionel = getNpc(209739);
-									// 贝里特拉或许逃脱了，但我们已拿下龙脊深渊。干得好。 / Beritra may have gotten away, but we've taken Drakenspire Depths. You've done an excellent job.
-									NpcShoutsService.getInstance().sendMsg(Masionel, 1501326, Masionel.getObjectId(), 0, 12000);
-									// 贝里特拉逃走了！他或许逃脱，但我们给他留下了深刻印象！ / Beritra has fled! He may have escaped, but we gave him something to remember us by!
-									NpcShoutsService.getInstance().sendMsg(Masionel, 1501327, Masionel.getObjectId(), 0, 22000);
-									instance.doOnAllPlayers(member -> {
-										if (member.isOnline()) {
-											PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 0));
-										}
-									});
-								}
-							}, 10000);
-						break;
-						case ASMODIANS:
-						    sendMovie(player, 916);
-						    ThreadPoolManager.getInstance().schedule(new Runnable() {
-								/**
-								 * 处理 run。
-								 * Handle run.
-								 */
-								@Override
-								public void run() {
-									spawnIDSealSceneEnding();
-									drakenspireTask.cancel(true);
-									// 黑暗封印已被摧毁。 / The Seal of Darkness has been destroyed.
-									sendMsgByRace(1403008, Race.PC_ALL, 0);
-									// 代理人的武器内部正在发生反应。 / A reaction is taking place within the agent's weapon.
-									sendMsgByRace(1403012, Race.PC_ALL, 5000);
-									sendMsg("[Congratulation]: you finish <Drakenspire Depths>");
-									spawn(731548, 147.01088f, 517.9374f, 1749.5007f, (byte) 2); //Drakenspire Depths Exit.
-									spawn(702769, 152.10716f, 518.6436f, 1749.5945f, (byte) 68); //Ominous Darkness.
-									spawn(731578, 152.10033f, 518.63507f, 1749.605f, (byte) 0, 211);
-									spawn(833012, 152.30666f, 522.0088f, 1749.5466f, (byte) 88); //Cloak Of Balaur Lord Beritra.
-									spawn(833015, 161.93251f, 518.47626f, 1749.4482f, (byte) 59); //Sacred Beast Of Balaur Lord Beritra.
-									Npc Parsia = getNpc(209804);
-									// 贝里特拉或许逃脱了，但我们已拿下龙脊深渊。干得好。 / Beritra may have gotten away, but we've taken Drakenspire Depths. You've done an excellent job.
-									NpcShoutsService.getInstance().sendMsg(Parsia, 1501326, Parsia.getObjectId(), 0, 12000);
-									// 贝里特拉逃走了！他或许逃脱，但我们给他留下了深刻印象！ / Beritra has fled! He may have escaped, but we gave him something to remember us by!
-									NpcShoutsService.getInstance().sendMsg(Parsia, 1501327, Parsia.getObjectId(), 0, 22000);
-									instance.doOnAllPlayers(member -> {
-										if (member.isOnline()) {
-											PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 0));
-										}
-									});
-								}
-							}, 10000);
-						break;
+				if (player != null) {
+					Race sceneRace = player.getRace();
+					if (sceneRace == Race.ELYOS || sceneRace == Race.ASMODIANS) {
+						playDrakenspireEnding(player, sceneRace == Race.ASMODIANS ? 209804 : 209739);
 					}
 				}
 			break;
 		}
+	}
+
+	/**
+	 * 播放龙脊深渊击败贝里特拉后的结束场景。
+	 * Play the Drakenspire Depths ending scene after Beritra is defeated.
+	 *
+	 * @param player 击杀者 / killer
+	 * @param sceneNpcId 场景 NPC ID / scene NPC id
+	 */
+	private void playDrakenspireEnding(Player player, int sceneNpcId) {
+		sendMovie(player, 916);
+		scheduleInstanceTask(() -> {
+			spawnIDSealSceneEnding();
+			if (drakenspireTask != null) {
+				drakenspireTask.cancel(true);
+			}
+			// 黑暗封印已被摧毁。 / The Seal of Darkness has been destroyed.
+			sendMsgByRace(1403008, Race.PC_ALL, 0);
+			// 代理人的武器内部正在发生反应。 / A reaction is taking place within the agent's weapon.
+			sendMsgByRace(1403012, Race.PC_ALL, 5000);
+			sendMsg("[Congratulation]: you finish <Drakenspire Depths>");
+			spawn(731548, 147.01088f, 517.9374f, 1749.5007f, (byte) 2); //Drakenspire Depths Exit.
+			spawn(702769, 152.10716f, 518.6436f, 1749.5945f, (byte) 68); //Ominous Darkness.
+			spawn(731578, 152.10033f, 518.63507f, 1749.605f, (byte) 0, 211);
+			spawn(833012, 152.30666f, 522.0088f, 1749.5466f, (byte) 88); //Cloak Of Balaur Lord Beritra.
+			spawn(833015, 161.93251f, 518.47626f, 1749.4482f, (byte) 59); //Sacred Beast Of Balaur Lord Beritra.
+			Npc sceneNpc = getNpc(sceneNpcId);
+			// 贝里特拉或许逃脱了，但我们已拿下龙脊深渊。干得好。 / Beritra may have gotten away, but we've taken Drakenspire Depths. You've done an excellent job.
+			NpcShoutsService.getInstance().sendMsg(sceneNpc, 1501326, sceneNpc.getObjectId(), 0, 12000);
+			// 贝里特拉逃走了！他或许逃脱，但我们给他留下了深刻印象！ / Beritra has fled! He may have escaped, but we gave him something to remember us by!
+			NpcShoutsService.getInstance().sendMsg(sceneNpc, 1501327, sceneNpc.getObjectId(), 0, 22000);
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 0));
+				}
+			});
+		}, 10000);
 	}
 
 	private void startDrakenspireTimer() {
@@ -1270,7 +1155,7 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 				return;
 			}
 			drakenspireTask = ThreadPoolManager.getInstance().schedule(() -> {
-				instance.doOnAllPlayers(player -> onExitInstance(player));
+				instance.doOnAllPlayers(this::onExitInstance);
 				onInstanceDestroy();
 			}, 420000); //7 Min.
 		});
@@ -1327,28 +1212,33 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 		SpawnEngine.spawnObject(AionFXPostGlow, instanceId);
 	}
 
-	private void moveToSealForward(final Npc npc, float x, float y, float z, boolean despawn) {
+	private void moveToSealForward(final Npc npc, float x, float y, float z) {
 		if (npc == null) {
 			return;
 		}
-		((AbstractAI) npc.getAi2()).setStateIfNot(AIState.WALKING);
-		npc.setState(1);
-		npc.getMoveController().moveToPoint(x, y, z);
-		PacketSendUtility.broadcastPacket(npc, new SM_EMOTION(npc, EmotionType.START_EMOTE2, 0, npc.getObjectId()));
+		moveNpcToPoint(npc, x, y, z);
 	}
 
 	private void spawnIDSeal4ThStageElyos() {
-		moveToSealForward((Npc)spawn(209722, 636.07764f, 846.96954f, 1599.9142f, (byte) 30), 632.21173f, 887.62164f, 1600.698f, false);
-		moveToSealForward((Npc)spawn(209722, 636.07764f, 846.96954f, 1599.9142f, (byte) 30), 638.4854f, 889.0385f, 1600.6517f, false);
-		moveToSealForward((Npc)spawn(209722, 636.07764f, 846.96954f, 1599.9142f, (byte) 30), 638.0168f, 896.49756f, 1600.4114f, false);
-		moveToSealForward((Npc)spawn(209722, 636.07764f, 846.96954f, 1599.9142f, (byte) 30), 631.50134f, 895.16174f, 1600.5238f, false);
+		spawnSealWave(209722);
 	}
 
 	private void spawnIDSeal4ThStageAsmodians() {
-		moveToSealForward((Npc)spawn(209787, 636.07764f, 846.96954f, 1599.9142f, (byte) 30), 632.21173f, 887.62164f, 1600.698f, false);
-		moveToSealForward((Npc)spawn(209787, 636.07764f, 846.96954f, 1599.9142f, (byte) 30), 638.4854f, 889.0385f, 1600.6517f, false);
-		moveToSealForward((Npc)spawn(209787, 636.07764f, 846.96954f, 1599.9142f, (byte) 30), 638.0168f, 896.49756f, 1600.4114f, false);
-		moveToSealForward((Npc)spawn(209787, 636.07764f, 846.96954f, 1599.9142f, (byte) 30), 631.50134f, 895.16174f, 1600.5238f, false);
+		spawnSealWave(209787);
+	}
+
+	private static final float[][] SEAL_WAVE_TARGETS = {
+		{632.21173f, 887.62164f, 1600.698f},
+		{638.4854f, 889.0385f, 1600.6517f},
+		{638.0168f, 896.49756f, 1600.4114f},
+		{631.50134f, 895.16174f, 1600.5238f}
+	};
+
+	private void spawnSealWave(int npcId) {
+		for (float[] target : SEAL_WAVE_TARGETS) {
+			moveToSealForward((Npc) spawn(npcId, 636.07764f, 846.96954f, 1599.9142f, (byte) 30),
+				target[0], target[1], target[2]);
+		}
 	}
 
 	private void raidSeal(final Npc npc) {

@@ -68,7 +68,7 @@ class DrakenspireDepthsInstanceTeardownGuardTest {
 
 			assertEquals(1, occurrences(source, "doors.get("),
 				path + " must resolve doors only inside the guarded helper");
-			assertEquals(13, occurrences(source, "openDoor("),
+			assertEquals(9, occurrences(source, "openDoor("),
 				path + " must route every delayed door opening through openDoor");
 			assertTrue(source.contains("private void openDoor(int doorId) {"));
 			assertTrue(source.contains("if (isInstanceDestroyed || doors == null) {"));

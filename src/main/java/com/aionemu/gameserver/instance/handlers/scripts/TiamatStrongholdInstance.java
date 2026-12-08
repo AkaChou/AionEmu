@@ -4,22 +4,16 @@ import com.aionemu.gameserver.services.NpcShoutsService;
 
 
 import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.ai2.AIState;
-import com.aionemu.gameserver.ai2.AbstractAI;
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
-import com.aionemu.gameserver.model.EmotionType;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_EMOTION;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
-import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 import com.aionemu.gameserver.world.zone.ZoneInstance;
 import com.aionemu.gameserver.world.zone.ZoneName;
 
@@ -77,10 +71,7 @@ public class TiamatStrongholdInstance extends GeneralInstanceHandler {
 				spawn(219364, 893.3504f, 1446.1143f, 495.64215f, (byte) 91);
 			break;
 		}
-		ThreadPoolManager.getInstance().schedule(() -> {
-			protectorateFirstWave();
-		
-		}, 60000);
+		ThreadPoolManager.getInstance().schedule(this::protectorateFirstWave, 60000);
 	}
 	/**
 	 * NPC 掉落表注册时处理。
@@ -177,7 +168,6 @@ public class TiamatStrongholdInstance extends GeneralInstanceHandler {
 	 */
 	@Override
 	public void onDie(Npc npc) {
-		Player player = npc.getAggroList().getMostPlayerDamage();
 		switch (npc.getObjectTemplate().getTemplateId()) {
 			case 219369: //Protectorate Elite Fighter.
 			case 219370: //Protectorate Elite Infantryman.
@@ -304,39 +294,30 @@ public class TiamatStrongholdInstance extends GeneralInstanceHandler {
 		spawn(701527, 1074.0504f, 1068.9313f, 785.9529f, (byte) 118);
 	}
 
-	private void raidProtectorate(final Npc npc, float x, float y, float z, boolean despawn) {
-		((AbstractAI) npc.getAi2()).setStateIfNot(AIState.WALKING);
-		npc.setState(1);
-		npc.getMoveController().moveToPoint(x, y, z);
-		PacketSendUtility.broadcastPacket(npc, new SM_EMOTION(npc, EmotionType.START_EMOTE2, 0, npc.getObjectId()));
+	private void raidProtectorate(final Npc npc, float x, float y) {
+		moveNpcToPoint(npc, x, y, 492.16028f);
 	}
 
 	private void protectorateFirstWave() {
-		raidProtectorate((Npc)spawn(219369, 1509.0016f, 1051.2535f, 491.42322f, (byte) 5), 1556.6959f, 1063.507f, 492.16028f, false); //Protectorate Elite Fighter.
-		raidProtectorate((Npc)spawn(219370, 1508.4454f, 1085.6877f, 491.35217f, (byte) 118), 1556.8972f, 1072.9952f, 492.16028f, false); //Protectorate Elite Infantryman.
-		raidProtectorate((Npc)spawn(219371, 1508.9395f, 1061.8333f, 491.48456f, (byte) 119), 1555.9574f, 1066.3362f, 492.16028f, false); //Protectorate Elite Scout.
-		raidProtectorate((Npc)spawn(219372, 1508.3008f, 1073.0205f, 491.48438f, (byte) 3), 1555.0793f, 1070.4535f, 492.16028f, false); //Protectorate Elite Healer.
+		raidProtectorate((Npc)spawn(219369, 1509.0016f, 1051.2535f, 491.42322f, (byte) 5), 1556.6959f, 1063.507f); //Protectorate Elite Fighter.
+		raidProtectorate((Npc)spawn(219370, 1508.4454f, 1085.6877f, 491.35217f, (byte) 118), 1556.8972f, 1072.9952f); //Protectorate Elite Infantryman.
+		raidProtectorate((Npc)spawn(219371, 1508.9395f, 1061.8333f, 491.48456f, (byte) 119), 1555.9574f, 1066.3362f); //Protectorate Elite Scout.
+		raidProtectorate((Npc)spawn(219372, 1508.3008f, 1073.0205f, 491.48438f, (byte) 3), 1555.0793f, 1070.4535f); //Protectorate Elite Healer.
 	}
 
 	private void protectorateSecondWave() {
-		raidProtectorate((Npc)spawn(219369, 1509.0016f, 1051.2535f, 491.42322f, (byte) 5), 1556.6959f, 1063.507f, 492.16028f, false); //Protectorate Elite Fighter.
-		raidProtectorate((Npc)spawn(219370, 1508.4454f, 1085.6877f, 491.35217f, (byte) 118), 1556.8972f, 1072.9952f, 492.16028f, false); //Protectorate Elite Infantryman.
-		raidProtectorate((Npc)spawn(219371, 1508.9395f, 1061.8333f, 491.48456f, (byte) 119), 1555.9574f, 1066.3362f, 492.16028f, false); //Protectorate Elite Scout.
-		raidProtectorate((Npc)spawn(219372, 1508.3008f, 1073.0205f, 491.48438f, (byte) 3), 1555.0793f, 1070.4535f, 492.16028f, false); //Protectorate Elite Healer.
+		protectorateFirstWave();
 	}
 
 	private void protectorateThirdWave() {
-		raidProtectorate((Npc)spawn(219370, 1509.0016f, 1051.2535f, 491.42322f, (byte) 5), 1556.6959f, 1063.507f, 492.16028f, false); //Protectorate Elite Infantryman.
-		raidProtectorate((Npc)spawn(219372, 1508.4454f, 1085.6877f, 491.35217f, (byte) 118), 1556.8972f, 1072.9952f, 492.16028f, false); //Protectorate Elite Healer.
-		raidProtectorate((Npc)spawn(219373, 1508.9395f, 1061.8333f, 491.48456f, (byte) 119), 1555.9574f, 1066.3362f, 492.16028f, false); //Protectorate Elite Mounted Officer.
-		raidProtectorate((Npc)spawn(219373, 1508.3008f, 1073.0205f, 491.48438f, (byte) 3), 1555.0793f, 1070.4535f, 492.16028f, false); //Protectorate Elite Mounted Officer.
+		raidProtectorate((Npc)spawn(219370, 1509.0016f, 1051.2535f, 491.42322f, (byte) 5), 1556.6959f, 1063.507f); //Protectorate Elite Infantryman.
+		raidProtectorate((Npc)spawn(219372, 1508.4454f, 1085.6877f, 491.35217f, (byte) 118), 1556.8972f, 1072.9952f); //Protectorate Elite Healer.
+		raidProtectorate((Npc)spawn(219373, 1508.9395f, 1061.8333f, 491.48456f, (byte) 119), 1555.9574f, 1066.3362f); //Protectorate Elite Mounted Officer.
+		raidProtectorate((Npc)spawn(219373, 1508.3008f, 1073.0205f, 491.48438f, (byte) 3), 1555.0793f, 1070.4535f); //Protectorate Elite Mounted Officer.
 	}
 
 	private void moveToForward(final Npc npc, float x, float y, float z, boolean despawn) {
-		((AbstractAI) npc.getAi2()).setStateIfNot(AIState.WALKING);
-		npc.setState(1);
-		npc.getMoveController().moveToPoint(x, y, z);
-		PacketSendUtility.broadcastPacket(npc, new SM_EMOTION(npc, EmotionType.START_EMOTE2, 0, npc.getObjectId()));
+		moveNpcToPoint(npc, x, y, z);
 		if (despawn) {
 		    ThreadPoolManager.getInstance().schedule(new Runnable() {
 			    /**

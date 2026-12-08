@@ -68,11 +68,12 @@ class GetMostPlayerDamageNullGateTest {
 	 * 81 after the 2026-10-11 dead-assignment cleanup (bc12be93c removed 9 unused local reads),
 	 * 2026-12-02 核对光之柱的两处无用读取已删除，两张活动防御地图合并一处调用，现为 76 处；
 	 * 2026-12-07 清理 8 处未使用的击杀者读取后为 68 处；两版阿图拉姆天空要塞合并后共用一处死亡读取，
-	 * 随后又删除永恒摇篮中未使用的击杀者读取，现为 66 处。
+	 * 随后又删除永恒摇篮中未使用的击杀者读取为 66 处；2026-12-08 删除提亚马特要塞未使用的击杀者读取后为 65 处。
 	 * From 79 sites, obsolete reads were removed through the 2026-12-07 cleanup, leaving 68. The two Aturam sky
-	 * fortress variants now share one death handler read, and the unused Cradle of Eternity read is gone, leaving 66.
+	 * fortress variants now share one death handler read, the unused Cradle of Eternity read is gone, and the unused
+	 * Tiamat Stronghold read was removed on 2026-12-08, leaving 65.
 	 */
-	private static final int MIN_CALL_SITES = 66;
+	private static final int MIN_CALL_SITES = 65;
 
 	/**
 	 * 闸门落地时的既有未判空站点基线：文件 → 允许的违规数。
@@ -167,8 +168,8 @@ class GetMostPlayerDamageNullGateTest {
 			return file + ":" + line + " 未找到所在代码块";
 		}
 		String scan = code.substring(end, blockEnd);
-		Matcher shadow = Pattern.compile("(?:\\b(?:Player|Creature|var)\\s+" + Pattern.quote(variable) + "\\b|\\b"
-			+ Pattern.quote(variable) + "\\s*=[^=])").matcher(scan);
+		Matcher shadow = Pattern.compile("\\b(?:Player|Creature|var)\\s+" + Pattern.quote(variable) + "\\b|\\b"
+			+ Pattern.quote(variable) + "\\s*=[^=]").matcher(scan);
 		if (shadow.find()) {
 			scan = scan.substring(0, shadow.start());
 		}

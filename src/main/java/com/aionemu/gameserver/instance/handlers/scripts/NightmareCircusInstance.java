@@ -3,18 +3,14 @@ package com.aionemu.gameserver.instance.handlers.scripts;
 
 
 import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.ai2.AIState;
-import com.aionemu.gameserver.ai2.AbstractAI;
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
-import com.aionemu.gameserver.model.EmotionType;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_EMOTION;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_PLAY_MOVIE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_QUESTION_WINDOW;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
@@ -24,7 +20,6 @@ import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.spawnengine.SpawnEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
 import java.util.ArrayList;
@@ -89,266 +84,38 @@ public class NightmareCircusInstance extends GeneralInstanceHandler {
 	 */
 	@Override
 	public void onEnterInstance(final Player player) {
-		switch (player.getRace()) {
-			case ELYOS:
-				switch (Rnd.get(1, 2)) {
-					case 1:
-						SkillEngine.getInstance().applyEffectDirectly(21469, player, player, 3600000); //Embrace The Dream.
-						break;
-					case 2:
-						SkillEngine.getInstance().applyEffectDirectly(21470, player, player, 3600000); //Embrace The Nightmare.
-						break;
-				}
-				break;
-			case ASMODIANS:
-				switch (Rnd.get(1, 2)) {
-					case 1:
-						SkillEngine.getInstance().applyEffectDirectly(21471, player, player, 3600000); //Embrace The Dream.
-						break;
-					case 2:
-						SkillEngine.getInstance().applyEffectDirectly(21472, player, player, 3600000); //Embrace The Nightmare.
-						break;
-				}
-				break;
+		applyNightmareBlessing(player);
+	}
+
+	private void applyNightmareBlessing(Player player) {
+		int blessingBase = switch (player.getRace()) {
+			case ELYOS -> 21469;
+			case ASMODIANS -> 21471;
+			default -> 0;
+		};
+		if (blessingBase != 0) {
+			SkillEngine.getInstance().applyEffectDirectly(blessingBase + Rnd.get(0, 1), player, player, 3600000);
 		}
 	}
 
-	private void attackEvent(final Npc npc, float x, float y, float z, boolean despawn) {
-		((AbstractAI) npc.getAi2()).setStateIfNot(AIState.WALKING);
-		npc.setState(1);
-		npc.getMoveController().moveToPoint(x, y, z);
-		PacketSendUtility.broadcastPacket(npc, new SM_EMOTION(npc, EmotionType.START_EMOTE2, 0, npc.getObjectId()));
+	private void attackEvent(final Npc npc, float x, float y, float z) {
+		moveNpcToPoint(npc, x, y, z);
 	}
 
 	private void startNightmareWave() {
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 狂暴梦魇。 / Violent Nightmare.
-				attackEvent((Npc) spawn(233149, 520.3353f, 494.21973f, 198.34286f, (byte) 28), 519.6476f, 540.5993f, 198.83754f, false);
-				attackEvent((Npc) spawn(233149, 523.84314f, 494.02798f, 198.37112f, (byte) 30), 524.2756f, 540.6662f, 198.94113f, false);
-			}
-		}, 1000);
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 狂乱梦魇。 / Frenetic Nightmare.
-				attackEvent((Npc) spawn(233144, 520.3353f, 494.21973f, 198.34286f, (byte) 28), 519.6476f, 540.5993f, 198.83754f, false);
-				attackEvent((Npc) spawn(233144, 523.84314f, 494.02798f, 198.37112f, (byte) 30), 524.2756f, 540.6662f, 198.94113f, false);
-			}
-		}, 11000);
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 狂暴梦魇。 / Violent Nightmare.
-				attackEvent((Npc) spawn(233149, 520.3353f, 494.21973f, 198.34286f, (byte) 28), 519.6476f, 540.5993f, 198.83754f, false);
-				attackEvent((Npc) spawn(233149, 523.84314f, 494.02798f, 198.37112f, (byte) 30), 524.2756f, 540.6662f, 198.94113f, false);
-			}
-		}, 21000);
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 狂乱梦魇。 / Frenetic Nightmare.
-				attackEvent((Npc) spawn(233144, 520.3353f, 494.21973f, 198.34286f, (byte) 28), 519.6476f, 540.5993f, 198.83754f, false);
-				attackEvent((Npc) spawn(233144, 523.84314f, 494.02798f, 198.37112f, (byte) 30), 524.2756f, 540.6662f, 198.94113f, false);
-			}
-		}, 31000);
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 狂乱梦魇。 / Frenetic Nightmare.
-				attackEvent((Npc) spawn(233144, 520.3353f, 494.21973f, 198.34286f, (byte) 28), 519.6476f, 540.5993f, 198.83754f, false);
-				attackEvent((Npc) spawn(233144, 523.84314f, 494.02798f, 198.37112f, (byte) 30), 524.2756f, 540.6662f, 198.94113f, false);
-			}
-		}, 41000);
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 狂暴梦魇。 / Violent Nightmare.
-				attackEvent((Npc) spawn(233149, 520.3353f, 494.21973f, 198.34286f, (byte) 28), 519.6476f, 540.5993f, 198.83754f, false);
-				attackEvent((Npc) spawn(233149, 523.84314f, 494.02798f, 198.37112f, (byte) 30), 524.2756f, 540.6662f, 198.94113f, false);
-			}
-		}, 51000);
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 狂乱梦魇。 / Frenetic Nightmare.
-				attackEvent((Npc) spawn(233144, 520.3353f, 494.21973f, 198.34286f, (byte) 28), 519.6476f, 540.5993f, 198.83754f, false);
-				attackEvent((Npc) spawn(233144, 523.84314f, 494.02798f, 198.37112f, (byte) 30), 524.2756f, 540.6662f, 198.94113f, false);
-			}
-		}, 61000);
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 狂乱梦魇。 / Frenetic Nightmare.
-				attackEvent((Npc) spawn(233144, 520.3353f, 494.21973f, 198.34286f, (byte) 28), 519.6476f, 540.5993f, 198.83754f, false);
-				attackEvent((Npc) spawn(233144, 523.84314f, 494.02798f, 198.37112f, (byte) 30), 524.2756f, 540.6662f, 198.94113f, false);
-			}
-		}, 71000);
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 狂暴梦魇。 / Violent Nightmare.
-				attackEvent((Npc) spawn(233149, 520.3353f, 494.21973f, 198.34286f, (byte) 28), 519.6476f, 540.5993f, 198.83754f, false);
-				attackEvent((Npc) spawn(233149, 523.84314f, 494.02798f, 198.37112f, (byte) 30), 524.2756f, 540.6662f, 198.94113f, false);
-			}
-		}, 81000);
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 狂乱梦魇。 / Frenetic Nightmare.
-				attackEvent((Npc) spawn(233144, 520.3353f, 494.21973f, 198.34286f, (byte) 28), 519.6476f, 540.5993f, 198.83754f, false);
-				attackEvent((Npc) spawn(233144, 523.84314f, 494.02798f, 198.37112f, (byte) 30), 524.2756f, 540.6662f, 198.94113f, false);
-			}
-		}, 91000);
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 狂乱梦魇。 / Frenetic Nightmare.
-				attackEvent((Npc) spawn(233144, 520.3353f, 494.21973f, 198.34286f, (byte) 28), 519.6476f, 540.5993f, 198.83754f, false);
-				attackEvent((Npc) spawn(233144, 523.84314f, 494.02798f, 198.37112f, (byte) 30), 524.2756f, 540.6662f, 198.94113f, false);
-			}
-		}, 101000);
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 狂乱梦魇。 / Frenetic Nightmare.
-				attackEvent((Npc) spawn(233144, 520.3353f, 494.21973f, 198.34286f, (byte) 28), 519.6476f, 540.5993f, 198.83754f, false);
-				attackEvent((Npc) spawn(233144, 523.84314f, 494.02798f, 198.37112f, (byte) 30), 524.2756f, 540.6662f, 198.94113f, false);
-			}
-		}, 111000);
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 狂暴梦魇。 / Violent Nightmare.
-				attackEvent((Npc) spawn(233149, 520.3353f, 494.21973f, 198.34286f, (byte) 28), 519.6476f, 540.5993f, 198.83754f, false);
-				attackEvent((Npc) spawn(233149, 523.84314f, 494.02798f, 198.37112f, (byte) 30), 524.2756f, 540.6662f, 198.94113f, false);
-			}
-		}, 121000);
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 狂乱梦魇。 / Frenetic Nightmare.
-				attackEvent((Npc) spawn(233144, 520.3353f, 494.21973f, 198.34286f, (byte) 28), 519.6476f, 540.5993f, 198.83754f, false);
-				attackEvent((Npc) spawn(233144, 523.84314f, 494.02798f, 198.37112f, (byte) 30), 524.2756f, 540.6662f, 198.94113f, false);
-			}
-		}, 131000);
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 狂乱梦魇。 / Frenetic Nightmare.
-				attackEvent((Npc) spawn(233144, 520.3353f, 494.21973f, 198.34286f, (byte) 28), 519.6476f, 540.5993f, 198.83754f, false);
-				attackEvent((Npc) spawn(233144, 523.84314f, 494.02798f, 198.37112f, (byte) 30), 524.2756f, 540.6662f, 198.94113f, false);
-			}
-		}, 141000);
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 狂乱梦魇。 / Frenetic Nightmare.
-				attackEvent((Npc) spawn(233144, 520.3353f, 494.21973f, 198.34286f, (byte) 28), 519.6476f, 540.5993f, 198.83754f, false);
-				attackEvent((Npc) spawn(233144, 523.84314f, 494.02798f, 198.37112f, (byte) 30), 524.2756f, 540.6662f, 198.94113f, false);
-			}
-		}, 151000);
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 狂乱梦魇。 / Frenetic Nightmare.
-				attackEvent((Npc) spawn(233144, 520.3353f, 494.21973f, 198.34286f, (byte) 28), 519.6476f, 540.5993f, 198.83754f, false);
-				attackEvent((Npc) spawn(233144, 523.84314f, 494.02798f, 198.37112f, (byte) 30), 524.2756f, 540.6662f, 198.94113f, false);
-			}
-		}, 161000);
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 狂暴梦魇。 / Violent Nightmare.
-				attackEvent((Npc) spawn(233149, 520.3353f, 494.21973f, 198.34286f, (byte) 28), 519.6476f, 540.5993f, 198.83754f, false);
-				attackEvent((Npc) spawn(233149, 523.84314f, 494.02798f, 198.37112f, (byte) 30), 524.2756f, 540.6662f, 198.94113f, false);
-			}
-		}, 171000);
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 狂乱梦魇。 / Frenetic Nightmare.
-				attackEvent((Npc) spawn(233144, 520.3353f, 494.21973f, 198.34286f, (byte) 28), 519.6476f, 540.5993f, 198.83754f, false);
-				attackEvent((Npc) spawn(233144, 523.84314f, 494.02798f, 198.37112f, (byte) 30), 524.2756f, 540.6662f, 198.94113f, false);
-			}
-		}, 181000);
+		int[] waveNpcIds = {233149, 233144, 233149, 233144, 233144, 233149, 233144, 233144, 233149, 233144,
+			233144, 233144, 233149, 233144, 233144, 233144, 233144, 233149, 233144};
+		for (int wave = 0; wave < waveNpcIds.length; wave++) {
+			int npcId = waveNpcIds[wave];
+			scheduleInstanceTask(() -> spawnNightmarePair(npcId), 1000L + wave * 10000L);
+		}
+	}
+
+	private void spawnNightmarePair(int npcId) {
+		attackEvent((Npc) spawn(npcId, 520.3353f, 494.21973f, 198.34286f, (byte) 28), 519.6476f, 540.5993f,
+			198.83754f);
+		attackEvent((Npc) spawn(npcId, 523.84314f, 494.02798f, 198.37112f, (byte) 30), 524.2756f, 540.6662f,
+			198.94113f);
 	}
 
 	/**
@@ -405,9 +172,7 @@ public class NightmareCircusInstance extends GeneralInstanceHandler {
 				break;
 			case 831572: //Solid Iron Chain.
 				startNightmareWave();
-				instance.doOnAllPlayers(member -> {
-					sendMovie(member, 981);
-				});
+				instance.doOnAllPlayers(member -> sendMovie(member, 981));
 				break;
 		}
 	}
@@ -562,28 +327,7 @@ public class NightmareCircusInstance extends GeneralInstanceHandler {
 	public boolean onReviveEvent(Player player) {
 		player.getGameStats().updateStatsAndSpeedVisually();
 		PlayerReviveService.revive(player, 100, 100, false, 0);
-		switch (player.getRace()) {
-			case ELYOS:
-				switch (Rnd.get(1, 2)) {
-					case 1:
-						SkillEngine.getInstance().applyEffectDirectly(21469, player, player, 3600000); //Embrace The Dream.
-						break;
-					case 2:
-						SkillEngine.getInstance().applyEffectDirectly(21470, player, player, 3600000); //Embrace The Nightmare.
-						break;
-				}
-				break;
-			case ASMODIANS:
-				switch (Rnd.get(1, 2)) {
-					case 1:
-						SkillEngine.getInstance().applyEffectDirectly(21471, player, player, 3600000); //Embrace The Dream.
-						break;
-					case 2:
-						SkillEngine.getInstance().applyEffectDirectly(21472, player, player, 3600000); //Embrace The Nightmare.
-						break;
-				}
-				break;
-		}
+		applyNightmareBlessing(player);
 		PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_REBIRTH_MASSAGE_ME);
 		PacketSendUtility.sendPacket(player, new SM_QUESTION_WINDOW(SM_QUESTION_WINDOW.STR_INSTANT_DUNGEON_RESURRECT, 0, 0));
 		return TeleportService2.teleportTo(player, mapId, instanceId, 469.65033f, 567.8404f, 201.74283f, (byte) 113);

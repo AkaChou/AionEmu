@@ -53,7 +53,7 @@ class DrakenspireDepthsQOrissanSceneTest {
 	void delayedSceneHelpersTolerateSuppressedSpawns() throws IOException {
 		String source = Files.readString(SOURCE);
 		assertTrue(methodBody(source, "private void raidSeal(final Npc npc)").contains("if (npc == null) {"));
-		assertTrue(methodBody(source, "private void moveToSealForward(final Npc npc,").contains("if (npc == null) {"));
+		assertTrue(methodBody(source, "private void moveToSealForward(").contains("if (npc == null) {"));
 	}
 
 	@Test
@@ -72,15 +72,15 @@ class DrakenspireDepthsQOrissanSceneTest {
 	void demolisherGossipRunsInsideTheTaskThatSpawnsIt() throws IOException {
 		String scene = orissanScene();
 
-		assertSameTask(scene, "spawn(209711,", "1501314");
-		assertSameTask(scene, "spawn(209776,", "1501314");
+		assertGossipSpawnedWithDemolisher(scene, "spawn(209711,");
+		assertGossipSpawnedWithDemolisher(scene, "spawn(209776,");
 	}
 
 	@Test
 	void closingGossipWaitsForTheDemolisherInBothRaces() throws IOException {
 		String scene = orissanScene();
 
-		assertEquals(2, occurrences(scene, "}, 10000);"),
+		assertEquals(2, closingDelayCount(scene),
 			"both races must close the scene after the demolisher exists");
 		int elyosDoor = scene.indexOf("killNpcs(getNpcs(700546));");
 		int asmodianDoor = scene.indexOf("killNpcs(getNpcs(700546));", elyosDoor + 1);
@@ -90,16 +90,19 @@ class DrakenspireDepthsQOrissanSceneTest {
 			"ASMODIAN closing gossip must resolve the spawned demolisher");
 	}
 
-	private static void assertSameTask(String scene, String spawnAnchor, String gossipAnchor) {
+	private static void assertGossipSpawnedWithDemolisher(String scene, String spawnAnchor) {
+		String gossipAnchor = "1501314";
+		String lingeringTaskMarker = "}, 0);";
 		int spawn = scene.indexOf(spawnAnchor);
 		assertTrue(spawn >= 0, spawnAnchor + " must exist");
 		int gossip = scene.indexOf(gossipAnchor, spawn);
 		assertTrue(gossip > spawn, gossipAnchor + " must follow " + spawnAnchor);
-		assertFalse(scene.substring(spawn, gossip).contains("}, 0);"),
+		assertFalse(scene.substring(spawn, gossip).contains(lingeringTaskMarker),
 			gossipAnchor + " must be sent from the task that spawns " + spawnAnchor);
 	}
 
-	private static int occurrences(String source, String text) {
+	private static int closingDelayCount(String source) {
+		String text = "}, 10000);";
 		int count = 0;
 		int index = 0;
 		while ((index = source.indexOf(text, index)) >= 0) {

@@ -1,18 +1,14 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
 import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.ai2.AIState;
-import com.aionemu.gameserver.ai2.AbstractAI;
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
 import com.aionemu.gameserver.dataholders.DataManager;
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
-import com.aionemu.gameserver.model.EmotionType;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_EMOTION;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_PLAY_MOVIE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.NpcShoutsService;
@@ -444,62 +440,28 @@ public class AnguishedDragonLordRefugeInstance extends GeneralInstanceHandler
 				spawn(730704, 437.54105f, 513.48688f, 415.82394f, (byte) 0, 17); //Collapsed Debris.
 		    break;
 			case 219488: //God Kaisinel.
-			    if (!getNpcs(236276).isEmpty()) //提亚马特。 / Tiamat.
-				    despawnNpc(getNpc(236276));
-			    if (!getNpcs(236278).isEmpty()) //Fissurefang.
-				    despawnNpc(getNpc(236278));
-			    if (!getNpcs(236279).isEmpty()) //Graviwing.
-				    despawnNpc(getNpc(236279));
-			    if (!getNpcs(236280).isEmpty()) //Wrathclaw.
-				    despawnNpc(getNpc(236280));
-			    if (!getNpcs(236281).isEmpty()) //Petriscale.
-				    despawnNpc(getNpc(236281));
-			    instance.doOnAllPlayers(member -> {
-					PacketSendUtility.sendPacket(member, SM_SYSTEM_MESSAGE.IDTIAMAT_TIAMAT_COUNTDOWN_OVER);
-			    });
-			    ThreadPoolManager.getInstance().schedule(new Runnable() {
-				    /**
-				     * 处理 run。
-				     * Handle run.
-				     */
-				    @Override
-				    public void run() {
-					    instance.doOnAllPlayers(member -> {
-							onExitInstance(member);
-					    });
-					    onInstanceDestroy();
-				    }
-			    }, 10000);
+			    finishTiamatEncounter();
 			break;
 		    case 219491: //God Marchutan.
-			    if (!getNpcs(236276).isEmpty()) //提亚马特。 / Tiamat.
-				    despawnNpc(getNpc(236276));
-			    if (!getNpcs(236278).isEmpty()) //Fissurefang.
-				    despawnNpc(getNpc(236278));
-			    if (!getNpcs(236279).isEmpty()) //Graviwing.
-				    despawnNpc(getNpc(236279));
-			    if (!getNpcs(236280).isEmpty()) //Wrathclaw.
-				    despawnNpc(getNpc(236280));
-			    if (!getNpcs(236281).isEmpty()) //Petriscale.
-				    despawnNpc(getNpc(236281));
-			    instance.doOnAllPlayers(member -> {
-					PacketSendUtility.sendPacket(member, SM_SYSTEM_MESSAGE.IDTIAMAT_TIAMAT_COUNTDOWN_OVER);
-			    });
-			    ThreadPoolManager.getInstance().schedule(new Runnable() {
-				    /**
-				     * 处理 run。
-				     * Handle run.
-				     */
-				    @Override
-				    public void run() {
-					    instance.doOnAllPlayers(member -> {
-							onExitInstance(member);
-					    });
-					    onInstanceDestroy();
-				    }
-			    }, 10000);
+			    finishTiamatEncounter();
 		    break;
 	    }
+	}
+
+	/**
+	 * 主神击败提亚马特后清理残存敌人，并在十秒后送全员离场。
+	 * Clear remaining enemies after an Empyrean Lord defeats Tiamat, then send everyone out ten seconds later.
+	 */
+	private void finishTiamatEncounter() {
+		for (int npcId : new int[] {236276, 236278, 236279, 236280, 236281}) {
+			despawnNpc(getNpc(npcId));
+		}
+		instance.doOnAllPlayers(member ->
+			PacketSendUtility.sendPacket(member, SM_SYSTEM_MESSAGE.IDTIAMAT_TIAMAT_COUNTDOWN_OVER));
+		scheduleInstanceTask(() -> {
+			instance.doOnAllPlayers(this::onExitInstance);
+			onInstanceDestroy();
+		}, 10000);
 	}
 
 	/**
@@ -562,11 +524,8 @@ public class AnguishedDragonLordRefugeInstance extends GeneralInstanceHandler
 		spawn(702729, 485.79965f, 514.46466f, 417.40436f, (byte) 119); //Tiamat's Huge Treasure Crate.
 	}
 
-	private void eventGodAttack(final Npc npc, float x, float y, float z, boolean despawn) {
-		((AbstractAI) npc.getAi2()).setStateIfNot(AIState.WALKING);
-		npc.setState(1);
-		npc.getMoveController().moveToPoint(x, y, z);
-		PacketSendUtility.broadcastPacket(npc, new SM_EMOTION(npc, EmotionType.START_EMOTE2, 0, npc.getObjectId()));
+	private void eventGodAttack(final Npc npc) {
+		moveNpcToPoint(npc, 480.363f, 514.3989f, 417.40436f);
 	}
 
 	// 阶段：主神凯希内尔。 / PHASE GOD KASINEL.
@@ -578,7 +537,7 @@ public class AnguishedDragonLordRefugeInstance extends GeneralInstanceHandler
 			 */
 			@Override
 			public void run() {
-				eventGodAttack((Npc)spawn(219488, 551.78796f, 514.75494f, 417.40436f, (byte) 60), 480.363f, 514.3989f, 417.40436f, false); //God Kaisinel.
+				eventGodAttack((Npc)spawn(219488, 551.78796f, 514.75494f, 417.40436f, (byte) 60)); //God Kaisinel.
 			}
 		}, 1000);
 	}
@@ -595,7 +554,7 @@ public class AnguishedDragonLordRefugeInstance extends GeneralInstanceHandler
 			 */
 			@Override
 			public void run() {
-		        eventGodAttack((Npc)spawn(219491, 551.78796f, 514.75494f, 417.40436f, (byte) 60), 480.363f, 514.3989f, 417.40436f, false); //God Marchutan.
+		        eventGodAttack((Npc)spawn(219491, 551.78796f, 514.75494f, 417.40436f, (byte) 60)); //God Marchutan.
 			}
 		}, 1000);
 	}

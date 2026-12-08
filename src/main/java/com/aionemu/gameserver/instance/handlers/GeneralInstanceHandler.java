@@ -197,14 +197,42 @@ public class GeneralInstanceHandler implements InstanceHandler {
 			if (!isInstanceDestroyed) {
 				for (Player player : instance.getPlayersInside()) {
 					npc.setTarget(player);
-					((AbstractAI) npc.getAi2()).setStateIfNot(AIState.WALKING);
-					npc.setState(1);
+					startWalking(npc);
 					npc.getMoveController().moveToTargetObject();
 					PacketSendUtility.broadcastPacket(npc,
 						new SM_EMOTION(npc, EmotionType.START_EMOTE2, 0, npc.getObjectId()));
 				}
 			}
 		}, RUSH_DELAY_MS);
+	}
+
+	/**
+	 * 延迟执行任务；保留脚本原本的销毁后执行语义。
+	 * Schedule a task while preserving each script's original post-teardown behavior.
+	 * @param task 延迟任务 / delayed task
+	 * @param delayMillis 延迟毫秒 / delay in milliseconds
+	 */
+	protected final void scheduleInstanceTask(final Runnable task, final long delayMillis) {
+		ThreadPoolManager.getInstance().schedule(task, delayMillis);
+	}
+
+	/**
+	 * 让 NPC 走向指定坐标并广播迈步表情。
+	 * Make the NPC walk toward the given point and broadcast its step emotion.
+	 * @param npc 移动的 NPC / moving NPC
+	 * @param x 目标 X 坐标 / target X coordinate
+	 * @param y 目标 Y 坐标 / target Y coordinate
+	 * @param z 目标 Z 坐标 / target Z coordinate
+	 */
+	protected final void moveNpcToPoint(final Npc npc, float x, float y, float z) {
+		startWalking(npc);
+		npc.getMoveController().moveToPoint(x, y, z);
+		PacketSendUtility.broadcastPacket(npc, new SM_EMOTION(npc, EmotionType.START_EMOTE2, 0, npc.getObjectId()));
+	}
+
+	private static void startWalking(Npc npc) {
+		((AbstractAI) npc.getAi2()).setStateIfNot(AIState.WALKING);
+		npc.setState(1);
 	}
 
 	/**

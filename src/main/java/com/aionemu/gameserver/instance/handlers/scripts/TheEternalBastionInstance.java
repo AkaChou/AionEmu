@@ -2,13 +2,10 @@ package com.aionemu.gameserver.instance.handlers.scripts;
 
 
 import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.ai2.AIState;
-import com.aionemu.gameserver.ai2.AbstractAI;
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
 import com.aionemu.gameserver.instance.handlers.TimedScoreInstance;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.DescriptionId;
-import com.aionemu.gameserver.model.EmotionType;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
@@ -20,7 +17,6 @@ import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
 import com.aionemu.gameserver.model.instance.playerreward.EternalBastionPlayerReward;
 import com.aionemu.gameserver.model.items.storage.Storage;
 import com.aionemu.gameserver.model.team2.group.PlayerGroupService;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_EMOTION;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_INSTANCE_SCORE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.abyss.AbyssPointsService;
@@ -47,11 +43,11 @@ import java.util.concurrent.Future;
 @InstanceID(300540000)
 public class TheEternalBastionInstance extends TimedScoreInstance<EternalBastionReward> {
 	/**
-	 * 刷怪种族 / spawn race
+	 * 历史刷怪种族，保持天族默认值 / historical spawn race, kept at the Elyos default
 	 */
-	private Race spawnRace;
+	private final Race spawnRace = Race.ELYOS;
 	/**
-	 * 开始时间 / start time
+	 * 副本开始时间 / instance start time
 	 */
 	private long startTime;
 	/**
@@ -83,7 +79,6 @@ public class TheEternalBastionInstance extends TimedScoreInstance<EternalBastion
 	 *
 	 * @param player 玩家 / player
 	 */
-	@SuppressWarnings("unchecked")
 	protected void addPlayerReward(Player player) {
 		instanceReward.addPlayerReward(new EternalBastionPlayerReward(player.getObjectId()));
 	}
@@ -508,11 +503,8 @@ public class TheEternalBastionInstance extends TimedScoreInstance<EternalBastion
 		}, 1200000)); //20 Minutes.
 	}
 
-	private void moveToForward(final Npc npc, float x, float y, float z, boolean despawn) {
-		((AbstractAI) npc.getAi2()).setStateIfNot(AIState.WALKING);
-		npc.setState(1);
-		npc.getMoveController().moveToPoint(x, y, z);
-		PacketSendUtility.broadcastPacket(npc, new SM_EMOTION(npc, EmotionType.START_EMOTE2, 0, npc.getObjectId()));
+	private void moveToForward(final Npc npc, float x, float y, float z) {
+		moveNpcToPoint(npc, x, y, z);
 	}
 
 	/**
@@ -573,12 +565,48 @@ public class TheEternalBastionInstance extends TimedScoreInstance<EternalBastion
 	/**
 	 * Raid Assault
 	 */
+	private record RaidSpawn(int npcId, float x, float y, float z, byte heading) {
+	}
+
+	private record RaidWave(float targetX, float targetY, float targetZ, List<RaidSpawn> spawns) {
+	}
+
+	private static final List<RaidSpawn> RAID_SQUAD_1 = List.of(
+		new RaidSpawn(231105, 706.402f, 265.68735f, 253.43398f, (byte) 39),
+		new RaidSpawn(231106, 706.402f, 265.68735f, 253.43398f, (byte) 39),
+		new RaidSpawn(231107, 706.402f, 265.68735f, 253.43398f, (byte) 39),
+		new RaidSpawn(231108, 706.402f, 265.68735f, 253.43398f, (byte) 39),
+		new RaidSpawn(231109, 706.402f, 265.68735f, 253.43398f, (byte) 39));
+	private static final List<RaidSpawn> RAID_SQUAD_2 = List.of(
+		new RaidSpawn(231110, 810.351f, 348.20648f, 230.98207f, (byte) 73),
+		new RaidSpawn(231111, 810.351f, 348.20648f, 230.98207f, (byte) 73),
+		new RaidSpawn(231112, 810.351f, 348.20648f, 230.98207f, (byte) 73),
+		new RaidSpawn(231113, 810.351f, 348.20648f, 230.98207f, (byte) 73),
+		new RaidSpawn(231114, 810.351f, 348.20648f, 230.98207f, (byte) 73));
+	private static final RaidWave RAID_WAVE_1 =
+		new RaidWave(698.8748f, 287.8586f, 253.42f, RAID_SQUAD_1);
+	private static final RaidWave RAID_WAVE_2 =
+		new RaidWave(744.66473f, 293.50308f, 233.7125f, RAID_SQUAD_2);
+	private static final RaidWave RAID_WAVE_3 = new RaidWave(713.0358f, 288.13544f, 249.28407f,
+		RAID_SQUAD_1.stream()
+			.map(spawn -> new RaidSpawn(spawn.npcId(), 701.2387f, 305.8705f, 249.30322f, (byte) 103))
+			.toList());
+	private static final RaidWave RAID_WAVE_4 = new RaidWave(673.7405f, 372.1047f, 241.59521f,
+		List.of(
+			new RaidSpawn(231110, 626.0661f, 294.24414f, 238.0753f, (byte) 23),
+			new RaidSpawn(231111, 626.0661f, 294.24414f, 238.0753f, (byte) 23),
+			new RaidSpawn(231112, 626.0661f, 294.24414f, 238.0753f, (byte) 23),
+			new RaidSpawn(231113, 626.0661f, 294.24414f, 238.0753f, (byte) 23),
+			new RaidSpawn(231114, 626.0661f, 294.24414f, 238.0753f, (byte) 23),
+			new RaidSpawn(231110, 750.2154f, 399.5554f, 243.35422f, (byte) 62),
+			new RaidSpawn(231111, 750.2154f, 399.5554f, 243.35422f, (byte) 62),
+			new RaidSpawn(231112, 750.2154f, 399.5554f, 243.35422f, (byte) 62),
+			new RaidSpawn(231113, 750.2154f, 399.5554f, 243.35422f, (byte) 62),
+			new RaidSpawn(231114, 750.2154f, 399.5554f, 243.35422f, (byte) 62)));
+	private static final RaidWave RAID_WAVE_6 = RAID_WAVE_2;
+
 	public void startRaidBastion1() {
-		moveToForward((Npc) spawn(231105, 706.402f, 265.68735f, 253.43398f, (byte) 39), 698.8748f, 287.8586f, 253.42f, false);
-		moveToForward((Npc) spawn(231106, 706.402f, 265.68735f, 253.43398f, (byte) 39), 698.8748f, 287.8586f, 253.42f, false);
-		moveToForward((Npc) spawn(231107, 706.402f, 265.68735f, 253.43398f, (byte) 39), 698.8748f, 287.8586f, 253.42f, false);
-		moveToForward((Npc) spawn(231108, 706.402f, 265.68735f, 253.43398f, (byte) 39), 698.8748f, 287.8586f, 253.42f, false);
-		moveToForward((Npc) spawn(231109, 706.402f, 265.68735f, 253.43398f, (byte) 39), 698.8748f, 287.8586f, 253.42f, false);
+		startRaidWave(RAID_WAVE_1);
 	}
 
 	/**
@@ -586,22 +614,9 @@ public class TheEternalBastionInstance extends TimedScoreInstance<EternalBastion
 	 * Handle startRaidBastion2.
 	 */
 	public void startRaidBastion2() {
-		moveToForward((Npc) spawn(231110, 810.351f, 348.20648f, 230.98207f, (byte) 73), 744.66473f, 293.50308f, 233.7125f, false);
-		moveToForward((Npc) spawn(231111, 810.351f, 348.20648f, 230.98207f, (byte) 73), 744.66473f, 293.50308f, 233.7125f, false);
-		moveToForward((Npc) spawn(231112, 810.351f, 348.20648f, 230.98207f, (byte) 73), 744.66473f, 293.50308f, 233.7125f, false);
-		moveToForward((Npc) spawn(231113, 810.351f, 348.20648f, 230.98207f, (byte) 73), 744.66473f, 293.50308f, 233.7125f, false);
-		moveToForward((Npc) spawn(231114, 810.351f, 348.20648f, 230.98207f, (byte) 73), 744.66473f, 293.50308f, 233.7125f, false);
-		switch (Rnd.get(1, 3)) {
-			case 1:
-				moveToForward((Npc) spawn(231168, 810.351f, 348.20648f, 230.98207f, (byte) 73), 744.66473f, 293.50308f, 233.7125f, false); //Pashid Scout Commander Azute.
-				break;
-			case 2:
-				moveToForward((Npc) spawn(231169, 810.351f, 348.20648f, 230.98207f, (byte) 73), 744.66473f, 293.50308f, 233.7125f, false); //Pashid Scout Commander Zest.
-				break;
-			case 3:
-				moveToForward((Npc) spawn(231170, 810.351f, 348.20648f, 230.98207f, (byte) 73), 744.66473f, 293.50308f, 233.7125f, false); //Pashid Scout Commander Sartas.
-				break;
-		}
+		startRaidWave(RAID_WAVE_2);
+		spawnRaidCommander(231168, 231169, 231170, 810.351f, 348.20648f, 230.98207f, (byte) 73,
+			744.66473f, 293.50308f, 233.7125f);
 	}
 
 	/**
@@ -609,22 +624,9 @@ public class TheEternalBastionInstance extends TimedScoreInstance<EternalBastion
 	 * Handle startRaidBastion3.
 	 */
 	public void startRaidBastion3() {
-		moveToForward((Npc) spawn(231105, 701.2387f, 305.8705f, 249.30322f, (byte) 103), 713.0358f, 288.13544f, 249.28407f, false);
-		moveToForward((Npc) spawn(231106, 701.2387f, 305.8705f, 249.30322f, (byte) 103), 713.0358f, 288.13544f, 249.28407f, false);
-		moveToForward((Npc) spawn(231107, 701.2387f, 305.8705f, 249.30322f, (byte) 103), 713.0358f, 288.13544f, 249.28407f, false);
-		moveToForward((Npc) spawn(231108, 701.2387f, 305.8705f, 249.30322f, (byte) 103), 713.0358f, 288.13544f, 249.28407f, false);
-		moveToForward((Npc) spawn(231109, 701.2387f, 305.8705f, 249.30322f, (byte) 103), 713.0358f, 288.13544f, 249.28407f, false);
-		switch (Rnd.get(1, 3)) {
-			case 1:
-				moveToForward((Npc) spawn(231171, 701.2387f, 305.8705f, 249.30322f, (byte) 103), 713.0358f, 288.13544f, 249.28407f, false); //Pashid Infantry Commander Matuk.
-				break;
-			case 2:
-				moveToForward((Npc) spawn(231172, 701.2387f, 305.8705f, 249.30322f, (byte) 103), 713.0358f, 288.13544f, 249.28407f, false); //Pashid Assault Commander Badute.
-				break;
-			case 3:
-				moveToForward((Npc) spawn(231173, 701.2387f, 305.8705f, 249.30322f, (byte) 103), 713.0358f, 288.13544f, 249.28407f, false); //Pashid Assault Commander Katsu.
-				break;
-		}
+		startRaidWave(RAID_WAVE_3);
+		spawnRaidCommander(231171, 231172, 231173, 701.2387f, 305.8705f, 249.30322f, (byte) 103,
+			713.0358f, 288.13544f, 249.28407f);
 	}
 
 	/**
@@ -632,27 +634,9 @@ public class TheEternalBastionInstance extends TimedScoreInstance<EternalBastion
 	 * Handle startRaidBastion4.
 	 */
 	public void startRaidBastion4() {
-		moveToForward((Npc) spawn(231110, 626.0661f, 294.24414f, 238.0753f, (byte) 23), 673.7405f, 372.1047f, 241.59521f, false);
-		moveToForward((Npc) spawn(231111, 626.0661f, 294.24414f, 238.0753f, (byte) 23), 673.7405f, 372.1047f, 241.59521f, false);
-		moveToForward((Npc) spawn(231112, 626.0661f, 294.24414f, 238.0753f, (byte) 23), 673.7405f, 372.1047f, 241.59521f, false);
-		moveToForward((Npc) spawn(231113, 626.0661f, 294.24414f, 238.0753f, (byte) 23), 673.7405f, 372.1047f, 241.59521f, false);
-		moveToForward((Npc) spawn(231114, 626.0661f, 294.24414f, 238.0753f, (byte) 23), 673.7405f, 372.1047f, 241.59521f, false);
-		moveToForward((Npc) spawn(231110, 750.2154f, 399.5554f, 243.35422f, (byte) 62), 673.7405f, 372.1047f, 241.59521f, false);
-		moveToForward((Npc) spawn(231111, 750.2154f, 399.5554f, 243.35422f, (byte) 62), 673.7405f, 372.1047f, 241.59521f, false);
-		moveToForward((Npc) spawn(231112, 750.2154f, 399.5554f, 243.35422f, (byte) 62), 673.7405f, 372.1047f, 241.59521f, false);
-		moveToForward((Npc) spawn(231113, 750.2154f, 399.5554f, 243.35422f, (byte) 62), 673.7405f, 372.1047f, 241.59521f, false);
-		moveToForward((Npc) spawn(231114, 750.2154f, 399.5554f, 243.35422f, (byte) 62), 673.7405f, 372.1047f, 241.59521f, false);
-		switch (Rnd.get(1, 3)) {
-			case 1:
-				moveToForward((Npc) spawn(231174, 626.0661f, 294.24414f, 238.0753f, (byte) 23), 673.7405f, 372.1047f, 241.59521f, false); //Pashid Artillery Commander Murat.
-				break;
-			case 2:
-				moveToForward((Npc) spawn(231175, 626.0661f, 294.24414f, 238.0753f, (byte) 23), 673.7405f, 372.1047f, 241.59521f, false); //Pashid Artillery Commander Kaimdu.
-				break;
-			case 3:
-				moveToForward((Npc) spawn(231176, 626.0661f, 294.24414f, 238.0753f, (byte) 23), 673.7405f, 372.1047f, 241.59521f, false); //Pashid Infantry Commander Nirta.
-				break;
-		}
+		startRaidWave(RAID_WAVE_4);
+		spawnRaidCommander(231174, 231175, 231176, 626.0661f, 294.24414f, 238.0753f, (byte) 23,
+			673.7405f, 372.1047f, 241.59521f);
 	}
 
 	/**
@@ -660,11 +644,7 @@ public class TheEternalBastionInstance extends TimedScoreInstance<EternalBastion
 	 * Handle startRaidBastion6.
 	 */
 	public void startRaidBastion6() {
-		moveToForward((Npc) spawn(231110, 810.351f, 348.20648f, 230.98207f, (byte) 73), 744.66473f, 293.50308f, 233.7125f, false);
-		moveToForward((Npc) spawn(231111, 810.351f, 348.20648f, 230.98207f, (byte) 73), 744.66473f, 293.50308f, 233.7125f, false);
-		moveToForward((Npc) spawn(231112, 810.351f, 348.20648f, 230.98207f, (byte) 73), 744.66473f, 293.50308f, 233.7125f, false);
-		moveToForward((Npc) spawn(231113, 810.351f, 348.20648f, 230.98207f, (byte) 73), 744.66473f, 293.50308f, 233.7125f, false);
-		moveToForward((Npc) spawn(231114, 810.351f, 348.20648f, 230.98207f, (byte) 73), 744.66473f, 293.50308f, 233.7125f, false);
+		startRaidWave(RAID_WAVE_6);
 	}
 
 	/**
@@ -672,11 +652,24 @@ public class TheEternalBastionInstance extends TimedScoreInstance<EternalBastion
 	 * Handle startRaidBastion7.
 	 */
 	public void startRaidBastion7() {
-		moveToForward((Npc) spawn(231110, 810.351f, 348.20648f, 230.98207f, (byte) 73), 744.66473f, 293.50308f, 233.7125f, false);
-		moveToForward((Npc) spawn(231111, 810.351f, 348.20648f, 230.98207f, (byte) 73), 744.66473f, 293.50308f, 233.7125f, false);
-		moveToForward((Npc) spawn(231112, 810.351f, 348.20648f, 230.98207f, (byte) 73), 744.66473f, 293.50308f, 233.7125f, false);
-		moveToForward((Npc) spawn(231113, 810.351f, 348.20648f, 230.98207f, (byte) 73), 744.66473f, 293.50308f, 233.7125f, false);
-		moveToForward((Npc) spawn(231114, 810.351f, 348.20648f, 230.98207f, (byte) 73), 744.66473f, 293.50308f, 233.7125f, false);
+		startRaidWave(RAID_WAVE_6);
+	}
+
+	private void startRaidWave(RaidWave wave) {
+		for (RaidSpawn spawn : wave.spawns()) {
+			moveToForward((Npc) spawn(spawn.npcId(), spawn.x(), spawn.y(), spawn.z(), spawn.heading()),
+				wave.targetX(), wave.targetY(), wave.targetZ());
+		}
+	}
+
+	private void spawnRaidCommander(int firstNpcId, int secondNpcId, int thirdNpcId, float spawnX, float spawnY,
+		float spawnZ, byte heading, float targetX, float targetY, float targetZ) {
+		int npcId = switch (Rnd.get(1, 3)) {
+			case 1 -> firstNpcId;
+			case 2 -> secondNpcId;
+			default -> thirdNpcId;
+		};
+		moveToForward((Npc) spawn(npcId, spawnX, spawnY, spawnZ, heading), targetX, targetY, targetZ);
 	}
 
 	private void removeEffects(Player player) {

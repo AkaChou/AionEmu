@@ -41,6 +41,7 @@ abstract class EventDefenseInstance extends TimedScoreInstance<IDEventDefReward>
 	private static final int BATTLE_DURATION_MS = 1_200_000;
 	private static final int WAR_POINTS_ITEM_ID = 186000470;
 	private static final int PRISON_KEY_ITEM_ID = 186000495;
+	private static final int ELYOS_TRANSFORMATION_SKILL_ID = 4935;
 	private static final int ENTRANCE_DOOR_ID = 57;
 	private static final int VAMPIRE_KILLS_TO_END_WAVE = 4;
 	private static final int WAVE_INTERVAL_MS = 30_000;
@@ -49,10 +50,6 @@ abstract class EventDefenseInstance extends TimedScoreInstance<IDEventDefReward>
 	 * 开始时间 / start time
 	 */
 	private long battleStartedAtMs;
-	/**
-	 * 技能种族 / skill race
-	 */
-	private Race skillRace;
 	private Future<?> firstWaveTask;
 	private Future<?> secondWaveTask;
 	private Future<?> thirdWaveTask;
@@ -433,8 +430,8 @@ abstract class EventDefenseInstance extends TimedScoreInstance<IDEventDefReward>
 		// 2. 开始战斗：点击入口后战斗开始。 / 2. Start Combat: clicking the entrance begins the battle.
 		ItemService.addItem(player, PRISON_KEY_ITEM_ID, 1); // 监狱钥匙（开门用） / Prison Key (Open Door Prison)
 		// 1. 变身：进入污染地下通道时自动变为传送形态。 / 1. Transformation: entering the passage auto-transforms you.
-		final int transformationSkillId = skillRace == Race.ASMODIANS ? 4940 : 4935;
-		SkillEngine.getInstance().applyEffectDirectly(transformationSkillId, player, player, BATTLE_DURATION_MS);
+		// 原实现未给 skillRace 赋值，这里保留实际生效的天族变身技能。 / The original never assigned skillRace, so Elyos 4935 always applied.
+		SkillEngine.getInstance().applyEffectDirectly(ELYOS_TRANSFORMATION_SKILL_ID, player, player, BATTLE_DURATION_MS);
 	}
 
 

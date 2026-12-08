@@ -106,10 +106,8 @@ public abstract class AbstractIlluminaryObeliskInstance extends GeneralInstanceH
 		new Stage(360000L, 4, -1, true, false),
 		new Stage(480000L, 0, 2, false, true));
 
-	/** 开始时间 / start time */
-	private long startTime;
-	/** 视频种族 / video race */
-	private Race videoRace;
+	/** 入场动画 ID；两种模式共用 / Entry movie shared by both modes */
+	private static final int ILLUMINARY_BASE_MOVIE_ID = 894;
 	/** illuminary wave / illuminary wave */
 	private int illuminaryWave;
 	/** 副本计时器 / instance timer */
@@ -121,9 +119,6 @@ public abstract class AbstractIlluminaryObeliskInstance extends GeneralInstanceH
 		new ArrayList<>());
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
-	/** 已播放动画集合 / played-movie set */
-	private final List<Integer> movies = new ArrayList<>();
-
 	/**
 	 * 返回当前模式的差异数据。
 	 * Return the values that differ between the two modes.
@@ -222,14 +217,13 @@ public abstract class AbstractIlluminaryObeliskInstance extends GeneralInstanceH
 		// 原实现刻意在进入时再次调用 onInstanceCreate，保留该顺序。 / The original implementation deliberately re-runs this.
 		super.onInstanceCreate(instance);
 		if (instanceTimer == null) {
-			startTime = System.currentTimeMillis();
 			instanceTimer = ThreadPoolManager.getInstance().schedule(() -> {
 				startIlluminaryTimer();
 				doors.get(129).setOpen(true);
 			}, 30000);
 		}
-		int illuminaryVideo = videoRace == Race.ASMODIANS ? 895 : 894;
-		PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, illuminaryVideo));
+		// 原实现未给 videoRace 赋值，两种模式都播放 894。 / The original never assigned videoRace, so both modes play 894.
+		PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, ILLUMINARY_BASE_MOVIE_ID));
 	}
 
 	/**
@@ -331,7 +325,7 @@ public abstract class AbstractIlluminaryObeliskInstance extends GeneralInstanceH
 					spawn(area.chargeNpcIds().get(stage.chargeIndex()), charge.x(), charge.y(), charge.z(), charge.heading());
 				}
 				if (stage.seal()) {
-					instance.doOnAllPlayers(player -> {
+				instance.doOnAllPlayers(ignored -> {
 						illuminaryWave++;
 						stopInstance(areaIndex);
 						cancelWave(areaIndex, 3);
@@ -411,11 +405,7 @@ public abstract class AbstractIlluminaryObeliskInstance extends GeneralInstanceH
 	}
 
 	private void illuminaryToDynatoum(Player player) {
-		teleport(player, 266.04742f, 244.20813f, 455.17575f, (byte) 45);
-	}
-
-	private void teleport(Player player, float x, float y, float z, byte heading) {
-		TeleportService2.teleportTo(player, mapId, instanceId, x, y, z, heading);
+		TeleportService2.teleportTo(player, mapId, instanceId, 266.04742f, 244.20813f, 455.17575f, (byte) 45);
 	}
 
 	private void stopInstance(int areaIndex) {
@@ -460,7 +450,6 @@ public abstract class AbstractIlluminaryObeliskInstance extends GeneralInstanceH
 		}
 		isInstanceDestroyed = true;
 		doors.clear();
-		movies.clear();
 	}
 
 	private void stopInstanceTask(int areaIndex) {
