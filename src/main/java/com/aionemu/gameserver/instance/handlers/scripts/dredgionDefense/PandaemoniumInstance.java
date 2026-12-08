@@ -11,6 +11,8 @@ import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 
+import java.util.List;
+
 /**
  * 伏魔殿防御副本事件处理器。
  * Instance event handler for Pandaemonium.
@@ -26,14 +28,19 @@ public class PandaemoniumInstance extends AbstractDredgionDefenseInstance
 	protected int destructionMovieId() {
 		return DESTRUCTION_MOVIE_ID;
 	}
+
+	@Override
+	protected int emergencyExitNpcId() {
+		return 834858;
+	}
+
 	/**
 	 * 处理死亡事件。
 	 * Handle a death event.
 	 * @param npc NPC / npc
 	 */
 	@Override
-	public void onDie(Npc npc) {
-		Player player = npc.getAggroList().getMostPlayerDamage();
+	protected void handleMapSpecificDeath(Npc npc, Player player) {
 		switch (npc.getObjectTemplate().getTemplateId()) {
 			case 220729: //弗里吉达龙族监督者。 / Frigida Drakan Overseer.
 			    ThreadPoolManager.getInstance().schedule(new Runnable() {
@@ -152,222 +159,53 @@ public class PandaemoniumInstance extends AbstractDredgionDefenseInstance
 				sp(220953, 1462.4227f, 1346.1808f, 176.9295f, (byte) 45, 20000); // 哈度布兰特 / Hadubrand.
 				sp(220954, 1473.009f, 1346.1925f, 176.9295f, (byte) 16, 20000); // 锡金 / Sigyn.
 			break;
-			// 战舰主模块。 / Dredgion Main Module.
-			case 220768:
-				despawnNpc(npc);
-			break;
-			// 战舰模块。 / Dredgion Ship Module.
-			case 220966:
-			case 220967:
-				despawnNpc(npc);
-				// 防御炮塔摧毁了军团战舰。 / Defense Turret has destroyed the Legion's Dredgion.
-				sendMsgByRace(1403776, Race.PC_ALL, 2000);
-			break;
-			// 指挥官泽达斯。 / Commander Zedas.
-			case 220705:
-				despawnNpc(npc);
-				ThreadPoolManager.getInstance().schedule(new Runnable() {
-					/**
-					 * 处理 run。
-					 * Handle run.
-					 */
-					@Override
-					public void run() {
-						instance.doOnAllPlayers(member -> {
-							if (member.isOnline()) {
-								stopInstance(member);
-							}
-						});
-					}
-				}, 10000);
-			break;
-			// 吉德加船长。 / Captain Jidega.
-			case 220752:
-				killNpcs(getNpcs(703398));
-				sp(834858, npc.getX(), npc.getY(), npc.getZ(), (byte) 0, 3000, 0, null); //Emergency Exit.
-			break;
-			// 苏卡纳冲击加农。 / Surkana Shock Cannon.
-			case 220766:
-			case 220767:
-			    despawnNpc(npc);
-				surkanaShockCannon++;
-				if (surkanaShockCannon == 2) {
-					killNpcs(getNpcs(703399));
-					killNpcs(getNpcs(703400));
-					killNpcs(getNpcs(220753));
-					killNpcs(getNpcs(220754));
-					// 船长室冲击加农已停用。 / The shock cannon at the Captains Cabin has been deactivated.
-				    sendMsgByRace(1403955, Race.PC_ALL, 2000);
-				}
-			break;
-			// 战舰主模块。 / Dredgion Main Module.
-			case 220866:
-			case 220867:
-			case 220868:
-			    despawnNpc(npc);
-				if (recordMainModuleDestruction()) {
-					sendMovie(player);
-					// 战舰已被摧毁。 / The Dredgion was destroyed.
-					completeDredgionDefense();
-				}
-			break;
-			// === 战舰顶部 A === / === DREDGION ROOF A ===
-			case 220869: //Barrier Power Core 1.
-				despawnNpc(npc);
-				applyMagicWardEnergy();
-				barrierPowerCore1++;
-				releaseFirstMainModuleBarrier();
-				// 激活石已就绪。 / Activation Stone ready.
-				sendMsgByRace(1403956, Race.PC_ALL, 0);
-				// 魔法结界已激活。攻击与移动速度提升！ / The magic ward was activated. Attack and movement speeds increased!
-				sendMsgByRace(1403957, Race.PC_ALL, 2000);
-				sp(220978, npc.getX(), npc.getY(), npc.getZ(), (byte) 0, 2000, 0, null); //Icy Core 1.
-			break;
-			case 220870: //Barrier Power Core 2.
-				despawnNpc(npc);
-				applyMagicWardEnergy();
-				barrierPowerCore1++;
-				releaseFirstMainModuleBarrier();
-				// 激活石已就绪。 / Activation Stone ready.
-				sendMsgByRace(1403956, Race.PC_ALL, 0);
-				// 魔法结界已激活。攻击与移动速度提升！ / The magic ward was activated. Attack and movement speeds increased!
-				sendMsgByRace(1403957, Race.PC_ALL, 2000);
-				sp(220979, npc.getX(), npc.getY(), npc.getZ(), (byte) 0, 2000, 0, null); //Icy Core 2.
-			break;
-			case 220871: //Barrier Power Core 3.
-				despawnNpc(npc);
-				applyMagicWardEnergy();
-				barrierPowerCore1++;
-				releaseFirstMainModuleBarrier();
-				// 激活石已就绪。 / Activation Stone ready.
-				sendMsgByRace(1403956, Race.PC_ALL, 0);
-				// 魔法结界已激活。攻击与移动速度提升！ / The magic ward was activated. Attack and movement speeds increased!
-				sendMsgByRace(1403957, Race.PC_ALL, 2000);
-				sp(220980, npc.getX(), npc.getY(), npc.getZ(), (byte) 0, 2000, 0, null); //Icy Core 3.
-			break;
-			// === 战舰顶部 B === / === DREDGION ROOF B ===
-			case 220872: //Barrier Power Core 1.
-				despawnNpc(npc);
-				applyMagicWardEnergy();
-				barrierPowerCore2++;
-				releaseSecondMainModuleBarrier();
-				// 激活石已就绪。 / Activation Stone ready.
-				sendMsgByRace(1403956, Race.PC_ALL, 0);
-				// 魔法结界已激活。攻击与移动速度提升！ / The magic ward was activated. Attack and movement speeds increased!
-				sendMsgByRace(1403957, Race.PC_ALL, 2000);
-				sp(221005, npc.getX(), npc.getY(), npc.getZ(), (byte) 0, 2000, 0, null); //Icy Core 1.
-			break;
-			case 220873: //Barrier Power Core 2.
-				despawnNpc(npc);
-				applyMagicWardEnergy();
-				barrierPowerCore2++;
-				releaseSecondMainModuleBarrier();
-				// 激活石已就绪。 / Activation Stone ready.
-				sendMsgByRace(1403956, Race.PC_ALL, 0);
-				// 魔法结界已激活。攻击与移动速度提升！ / The magic ward was activated. Attack and movement speeds increased!
-				sendMsgByRace(1403957, Race.PC_ALL, 2000);
-				sp(221006, npc.getX(), npc.getY(), npc.getZ(), (byte) 0, 2000, 0, null); //Icy Core 2.
-			break;
-			case 220874: //Barrier Power Core 3.
-				despawnNpc(npc);
-				applyMagicWardEnergy();
-				barrierPowerCore2++;
-				releaseSecondMainModuleBarrier();
-				// 激活石已就绪。 / Activation Stone ready.
-				sendMsgByRace(1403956, Race.PC_ALL, 0);
-				// 魔法结界已激活。攻击与移动速度提升！ / The magic ward was activated. Attack and movement speeds increased!
-				sendMsgByRace(1403957, Race.PC_ALL, 2000);
-				sp(221007, npc.getX(), npc.getY(), npc.getZ(), (byte) 0, 2000, 0, null); //Icy Core 3.
-			break;
 			case 220935: // 巴黛尔 / Balder.
-			    despawnNpc(npc);
-				deleteNpc(220936); // 纳尔比 / Narvi.
-				deleteNpc(220937); // 保尔 / Bor.
-				deleteNpc(220938); // 卡尔斯坦 / Kalsten.
-				deleteNpc(220939); //Ve.
-				deleteNpc(220940); // 梅扎娜 / Mejaina.
-				deleteNpc(220941); // 戈德弗里德 / Godfrid.
-				deleteNpc(220716); //弗里吉达龙族指挥官。 / Frigida Drakan Commander.
-				// 国会大厦被弗里吉达军团占领。 / The Capitol Building has been taken over by the Frigida Fregida Legion.
-				sendMsgByRace(1403786, Race.PC_ALL, 0);
-				ThreadPoolManager.getInstance().schedule(new Runnable() {
-				    /**
-				     * 处理 run。
-				     * Handle run.
-				     */
-				    @Override
-				    public void run() {
-						spawn(220935, 1275.4795f, 1169.7278f, 215.21492f, (byte) 29); // 巴黛尔 / Balder.
-						spawn(220936, 1279.9949f, 1171.2949f, 215.21492f, (byte) 30); // 纳尔比 / Narvi.
-						spawn(220937, 1271.3483f, 1171.6832f, 215.21492f, (byte) 31); // 保尔 / Bor.
-						spawn(220938, 1281.2504f, 1176.6766f, 215.09242f, (byte) 35); // 卡尔斯坦 / Kalsten.
-						spawn(220939, 1270.2383f, 1176.2891f, 215.09242f, (byte) 23); //Ve.
-						spawn(220940, 1277.7382f, 1180.3905f, 214.9424f, (byte) 29); // 梅扎娜 / Mejaina.
-						spawn(220941, 1274.3058f, 1180.4589f, 214.92348f, (byte) 30); // 戈德弗里德 / Godfrid.
-						spawn(220716, 1275.3842f, 1217.536f, 214.07533f, (byte) 89); //弗里吉达龙族指挥官。 / Frigida Drakan Commander.
-				    }
-			    }, 15000);
+				// 国会大厦被弗里吉达军团占领。
+				// The Capitol Building has been taken over by the Frigida Fregida Legion.
+				handleTempleBossDeath(npc, 1403786, CAPITOL_RESPAWNS);
 			break;
 			case 220942: // 毕达尔 / Vidar.
-			    despawnNpc(npc);
-				deleteNpc(220943); // 斯卡迪 / Skadi.
-				deleteNpc(220944); // 纽尔德 / Njord.
-				deleteNpc(220945); // 特拉乌普尼尔 / Traufnir.
-				deleteNpc(220946); // 布林希尔德 / Brinhild.
-				deleteNpc(220947); // 锡普 / Sif.
-				deleteNpc(220948); // 普莱尔 / Freyr.
-				deleteNpc(220717); //弗里吉达龙族指挥官。 / Frigida Drakan Commander.
-				// 黄金神殿被弗里吉达军团占领。 / The Temple of Gold has been taken over by the Frigida Fregida Legion.
-				sendMsgByRace(1403787, Race.PC_ALL, 0);
-				ThreadPoolManager.getInstance().schedule(new Runnable() {
-				    /**
-				     * 处理 run。
-				     * Handle run.
-				     */
-				    @Override
-				    public void run() {
-						spawn(220942, 1340.5422f, 1524.6824f, 209.80017f, (byte) 83); // 毕达尔 / Vidar.
-						spawn(220943, 1341.8986f, 1521.3755f, 209.80017f, (byte) 83); // 斯卡迪 / Skadi.
-						spawn(220944, 1337.2814f, 1523.199f, 209.80017f, (byte) 83); // 纽尔德 / Njord.
-						spawn(220945, 1333.9862f, 1521.7096f, 209.80017f, (byte) 83); // 特拉乌普尼尔 / Traufnir.
-						spawn(220946, 1343.4745f, 1518.0729f, 209.80017f, (byte) 83); // 布林希尔德 / Brinhild.
-						spawn(220947, 1345.1395f, 1523.0059f, 209.80017f, (byte) 83); // 锡普 / Sif.
-						spawn(220948, 1335.7626f, 1526.3031f, 209.80017f, (byte) 83); // 普莱尔 / Freyr.
-						spawn(220717, 1327.6687f, 1489.3816f, 209.80017f, (byte) 23); //弗里吉达龙族指挥官。 / Frigida Drakan Commander.
-				    }
-			    }, 15000);
+				// 黄金神殿被弗里吉达军团占领。
+				// The Temple of Gold has been taken over by the Frigida Fregida Legion.
+				handleTempleBossDeath(npc, 1403787, GOLD_TEMPLE_RESPAWNS);
 			break;
 			case 220949: // 克巴西日 / Kvasir.
-			    despawnNpc(npc);
-				deleteNpc(220950); // 潘利尔的犬牙精锐兵 / Fenris's Fangs Elite Soldier.
-				deleteNpc(220950); // 潘利尔的犬牙精锐兵 / Fenris's Fangs Elite Soldier.
-				deleteNpc(220951); // 提阿尔皮 / Thialfi.
-				deleteNpc(220952); // 李帕贝尔加 / Lyfjaberga.
-				deleteNpc(220953); // 哈度布兰特 / Hadubrand.
-				deleteNpc(220954); // 锡金 / Sigyn.
-				deleteNpc(220718); //弗里吉达龙族指挥官。 / Frigida Drakan Commander.
-				// 潘达梦宁大神殿被弗里吉达军团占领。 / The Great Temple in Pandaemonium has been taken over by the Frigida Fregida Legion.
-				sendMsgByRace(1403788, Race.PC_ALL, 0);
-				ThreadPoolManager.getInstance().schedule(new Runnable() {
-				    /**
-				     * 处理 run。
-				     * Handle run.
-				     */
-				    @Override
-				    public void run() {
-						spawn(220949, 1468.1849f, 1342.8291f, 177.16087f, (byte) 30); // 克巴西日 / Kvasir.
-						spawn(220950, 1480.9142f, 1340.9434f, 176.9295f, (byte) 29); // 潘利尔的犬牙精锐兵 / Fenris's Fangs Elite Soldier.
-						spawn(220950, 1454.3527f, 1340.7574f, 176.9295f, (byte) 30); // 潘利尔的犬牙精锐兵 / Fenris's Fangs Elite Soldier.
-						spawn(220951, 1471.2443f, 1344.69f, 176.9295f, (byte) 19); // 提阿尔皮 / Thialfi.
-						spawn(220952, 1465.2246f, 1344.8368f, 176.9295f, (byte) 44); // 李帕贝尔加 / Lyfjaberga.
-						spawn(220953, 1462.4227f, 1346.1808f, 176.9295f, (byte) 45); // 哈度布兰特 / Hadubrand.
-						spawn(220954, 1473.009f, 1346.1925f, 176.9295f, (byte) 16); // 锡金 / Sigyn.
-						spawn(220718, 1466.8002f, 1375.8978f, 177.06723f, (byte) 90); //弗里吉达龙族指挥官。 / Frigida Drakan Commander.
-				    }
-			    }, 15000);
+				// 潘达梦宁大神殿被弗里吉达军团占领。
+				// The Great Temple in Pandaemonium has been taken over by the Frigida Fregida Legion.
+				handleTempleBossDeath(npc, 1403788, GREAT_TEMPLE_RESPAWNS);
 			break;
 		}
 	}
+
+	private static final List<RespawnPoint> CAPITOL_RESPAWNS = List.of(
+		new RespawnPoint(220935, 1275.4795f, 1169.7278f, 215.21492f, (byte) 29),
+		new RespawnPoint(220936, 1279.9949f, 1171.2949f, 215.21492f, (byte) 30),
+		new RespawnPoint(220937, 1271.3483f, 1171.6832f, 215.21492f, (byte) 31),
+		new RespawnPoint(220938, 1281.2504f, 1176.6766f, 215.09242f, (byte) 35),
+		new RespawnPoint(220939, 1270.2383f, 1176.2891f, 215.09242f, (byte) 23),
+		new RespawnPoint(220940, 1277.7382f, 1180.3905f, 214.9424f, (byte) 29),
+		new RespawnPoint(220941, 1274.3058f, 1180.4589f, 214.92348f, (byte) 30),
+		new RespawnPoint(220716, 1275.3842f, 1217.536f, 214.07533f, (byte) 89));
+
+	private static final List<RespawnPoint> GOLD_TEMPLE_RESPAWNS = List.of(
+		new RespawnPoint(220942, 1340.5422f, 1524.6824f, 209.80017f, (byte) 83),
+		new RespawnPoint(220943, 1341.8986f, 1521.3755f, 209.80017f, (byte) 83),
+		new RespawnPoint(220944, 1337.2814f, 1523.199f, 209.80017f, (byte) 83),
+		new RespawnPoint(220945, 1333.9862f, 1521.7096f, 209.80017f, (byte) 83),
+		new RespawnPoint(220946, 1343.4745f, 1518.0729f, 209.80017f, (byte) 83),
+		new RespawnPoint(220947, 1345.1395f, 1523.0059f, 209.80017f, (byte) 83),
+		new RespawnPoint(220948, 1335.7626f, 1526.3031f, 209.80017f, (byte) 83),
+		new RespawnPoint(220717, 1327.6687f, 1489.3816f, 209.80017f, (byte) 23));
+
+	private static final List<RespawnPoint> GREAT_TEMPLE_RESPAWNS = List.of(
+		new RespawnPoint(220949, 1468.1849f, 1342.8291f, 177.16087f, (byte) 30),
+		new RespawnPoint(220950, 1480.9142f, 1340.9434f, 176.9295f, (byte) 29),
+		new RespawnPoint(220950, 1454.3527f, 1340.7574f, 176.9295f, (byte) 30),
+		new RespawnPoint(220951, 1471.2443f, 1344.69f, 176.9295f, (byte) 19),
+		new RespawnPoint(220952, 1465.2246f, 1344.8368f, 176.9295f, (byte) 44),
+		new RespawnPoint(220953, 1462.4227f, 1346.1808f, 176.9295f, (byte) 45),
+		new RespawnPoint(220954, 1473.009f, 1346.1925f, 176.9295f, (byte) 16),
+		new RespawnPoint(220718, 1466.8002f, 1375.8978f, 177.06723f, (byte) 90));
 
 	/**
 	 * 玩家对 NPC 使用物品完成时处理。

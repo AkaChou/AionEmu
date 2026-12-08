@@ -36,6 +36,27 @@ import java.util.concurrent.Future;
 public abstract class AbstractDredgionDefenseInstance extends GeneralInstanceHandler {
 	private static final int FIRST_MAIN_MODULE_NPC_ID = 220866;
 	private static final int SECOND_MAIN_MODULE_NPC_ID = 220867;
+	private static final int DREDGION_MAIN_MODULE_NPC_ID = 220768;
+	private static final int FIRST_SHIP_MODULE_NPC_ID = 220966;
+	private static final int SECOND_SHIP_MODULE_NPC_ID = 220967;
+	private static final int COMMANDER_ZEDAS_NPC_ID = 220705;
+	private static final int CAPTAIN_JIDEGA_NPC_ID = 220752;
+	private static final int FIRST_SHOCK_CANNON_NPC_ID = 220766;
+	private static final int SECOND_SHOCK_CANNON_NPC_ID = 220767;
+	private static final int FIRST_BARRIER_CORE_NPC_ID = 220869;
+	private static final int SECOND_BARRIER_CORE_START_NPC_ID = 220872;
+	private static final int BARRIER_CORE_GROUP_SIZE = 3;
+	private static final int[] FIRST_ICY_CORE_NPC_IDS = {220978, 220979, 220980};
+	private static final int[] SECOND_ICY_CORE_NPC_IDS = {221005, 221006, 221007};
+	private static final int SURKANA_SHOCK_CANNON_COUNT = 2;
+	private static final int SHIP_MODULE_DESTROYED_MESSAGE_ID = 1403776;
+	private static final int SURKANA_CANNON_DISABLED_MESSAGE_ID = 1403955;
+	private static final int ACTIVATION_STONE_READY_MESSAGE_ID = 1403956;
+	private static final int MAGIC_WARD_ACTIVATED_MESSAGE_ID = 1403957;
+	private static final int ZEDAS_STOP_DELAY_MS = 10_000;
+	private static final int EMERGENCY_EXIT_SPAWN_DELAY_MS = 3_000;
+	private static final int ICY_CORE_SPAWN_DELAY_MS = 2_000;
+	private static final int TEMPLE_RESPAWN_DELAY_MS = 15_000;
 	private static final int POWER_CORE_BARRIER_EFFECT_ID = 18298;
 	private static final int POWER_CORE_COUNT = 3;
 	private static final int MAIN_MODULE_COUNT = 3;
@@ -76,6 +97,23 @@ public abstract class AbstractDredgionDefenseInstance extends GeneralInstanceHan
 	 * Start the map-specific waves and staged tasks.
 	 */
 	protected abstract void startInstanceTask();
+
+	/**
+	 * 返回吉德加船长死亡后刷出的紧急出口 NPC。
+	 * Return the emergency-exit NPC spawned after Captain Jidega dies.
+	 *
+	 * @return 紧急出口 NPC / emergency-exit NPC
+	 */
+	protected abstract int emergencyExitNpcId();
+
+	/**
+	 * 处理地图专属 NPC 的死亡分支。
+	 * Handle death branches for map-specific NPCs.
+	 *
+	 * @param npc 死亡的 NPC / dead NPC
+	 * @param player 伤害最高的玩家 / highest-damage player
+	 */
+	protected abstract void handleMapSpecificDeath(Npc npc, Player player);
 
 	/**
 	 * 登记延迟任务，供实例销毁时统一取消。
@@ -185,6 +223,113 @@ public abstract class AbstractDredgionDefenseInstance extends GeneralInstanceHan
 	protected final boolean recordMainModuleDestruction() {
 		dredgionMainModule++;
 		return dredgionMainModule == MAIN_MODULE_COUNT;
+	}
+
+	/**
+	 * 处理两张防御地图共享的 NPC 死亡分支。
+	 * Handle NPC death branches shared by both defense maps.
+	 *
+	 * @param npc 死亡的 NPC / dead NPC
+	 */
+	@Override
+	public final void onDie(Npc npc) {
+		Player player = npc.getAggroList().getMostPlayerDamage();
+		int npcId = npc.getObjectTemplate().getTemplateId();
+		if (npcId == DREDGION_MAIN_MODULE_NPC_ID) {
+			despawnNpc(npc);
+		} else if (npcId == FIRST_SHIP_MODULE_NPC_ID || npcId == SECOND_SHIP_MODULE_NPC_ID) {
+			despawnNpc(npc);
+			sendMsgByRace(SHIP_MODULE_DESTROYED_MESSAGE_ID, Race.PC_ALL, ICY_CORE_SPAWN_DELAY_MS);
+		} else if (npcId == COMMANDER_ZEDAS_NPC_ID) {
+			despawnNpc(npc);
+			ThreadPoolManager.getInstance().schedule(() -> instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					stopInstance(member);
+				}
+			}), ZEDAS_STOP_DELAY_MS);
+		} else if (npcId == CAPTAIN_JIDEGA_NPC_ID) {
+			killNpcs(getNpcs(703398));
+			sp(emergencyExitNpcId(), npc.getX(), npc.getY(), npc.getZ(), (byte) 0,
+				EMERGENCY_EXIT_SPAWN_DELAY_MS);
+		} else if (npcId == FIRST_SHOCK_CANNON_NPC_ID || npcId == SECOND_SHOCK_CANNON_NPC_ID) {
+			handleShockCannonDestruction(npc);
+		} else if (npcId >= FIRST_MAIN_MODULE_NPC_ID && npcId <= FIRST_MAIN_MODULE_NPC_ID + 2) {
+			despawnNpc(npc);
+			if (recordMainModuleDestruction()) {
+				sendMovie(player);
+				completeDredgionDefense();
+			}
+		} else if (npcId >= FIRST_BARRIER_CORE_NPC_ID && npcId < SECOND_BARRIER_CORE_START_NPC_ID) {
+			handleBarrierCore(npc, true, FIRST_ICY_CORE_NPC_IDS[npcId - FIRST_BARRIER_CORE_NPC_ID]);
+		} else if (npcId >= SECOND_BARRIER_CORE_START_NPC_ID
+				&& npcId < SECOND_BARRIER_CORE_START_NPC_ID + BARRIER_CORE_GROUP_SIZE) {
+			handleBarrierCore(npc, false, SECOND_ICY_CORE_NPC_IDS[npcId - SECOND_BARRIER_CORE_START_NPC_ID]);
+		} else {
+			handleMapSpecificDeath(npc, player);
+		}
+	}
+
+	private void handleShockCannonDestruction(Npc npc) {
+		despawnNpc(npc);
+		surkanaShockCannon++;
+		if (surkanaShockCannon == SURKANA_SHOCK_CANNON_COUNT) {
+			killNpcs(getNpcs(703399));
+			killNpcs(getNpcs(703400));
+			killNpcs(getNpcs(220753));
+			killNpcs(getNpcs(220754));
+			sendMsgByRace(SURKANA_CANNON_DISABLED_MESSAGE_ID, Race.PC_ALL, ICY_CORE_SPAWN_DELAY_MS);
+		}
+	}
+
+	private void handleBarrierCore(Npc npc, boolean firstGroup, int icyCoreNpcId) {
+		despawnNpc(npc);
+		applyMagicWardEnergy();
+		if (firstGroup) {
+			barrierPowerCore1++;
+			releaseFirstMainModuleBarrier();
+		} else {
+			barrierPowerCore2++;
+			releaseSecondMainModuleBarrier();
+		}
+		sendMsgByRace(ACTIVATION_STONE_READY_MESSAGE_ID, Race.PC_ALL, 0);
+		sendMsgByRace(MAGIC_WARD_ACTIVATED_MESSAGE_ID, Race.PC_ALL, ICY_CORE_SPAWN_DELAY_MS);
+		sp(icyCoreNpcId, npc.getX(), npc.getY(), npc.getZ(), (byte) 0, ICY_CORE_SPAWN_DELAY_MS);
+	}
+
+	/**
+	 * 处理神殿首领死亡：清除随从与指挥官，广播占领消息并在 15 秒后按表重生。
+	 * Handle a temple boss death: remove its escorts and commander, announce the capture and respawn from the
+	 * table after fifteen seconds.
+	 *
+	 * @param boss 死亡的首领 / dead boss
+	 * @param messageId 占领消息 / capture message id
+	 * @param respawns 重生名单 / respawn entries
+	 */
+	protected final void handleTempleBossDeath(Npc boss, int messageId, List<RespawnPoint> respawns) {
+		despawnNpc(boss);
+		for (RespawnPoint entry : respawns) {
+			if (entry.npcId != boss.getNpcId()) {
+				deleteNpc(entry.npcId);
+			}
+		}
+		sendMsgByRace(messageId, Race.PC_ALL, 0);
+		ThreadPoolManager.getInstance().schedule(() -> {
+			for (RespawnPoint entry : respawns) {
+				spawn(entry.npcId, entry.x, entry.y, entry.z, entry.heading);
+			}
+		}, TEMPLE_RESPAWN_DELAY_MS);
+	}
+
+	/**
+	 * 神殿首领重生条目。
+	 * Temple-boss respawn entry.
+	 * @param npcId NPC 模板 / NPC template
+	 * @param x X 坐标 / X coordinate
+	 * @param y Y 坐标 / Y coordinate
+	 * @param z Z 坐标 / Z coordinate
+	 * @param heading 朝向 / heading
+	 */
+	protected record RespawnPoint(int npcId, float x, float y, float z, byte heading) {
 	}
 
 	/**
