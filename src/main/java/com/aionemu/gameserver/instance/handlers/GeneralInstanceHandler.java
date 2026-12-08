@@ -93,6 +93,20 @@ public class GeneralInstanceHandler implements InstanceHandler {
 		return index + 1;
 	}
 
+	/**
+	 * 登记“机遇”包裹的四个无归属奖励。
+	 * Registers the four unowned rewards of an Opportunity Bundle.
+	 *
+	 * @param dropItems 当前掉落集合 / current drop set
+	 * @param npcId NPC 模板 ID / NPC template id
+	 */
+	protected static void addOpportunityBundleDrops(Set<DropItem> dropItems, int npcId) {
+		dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 186000051, 30));
+		dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 186000052, 30));
+		dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 186000236, 50));
+		dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 186000237, 50));
+	}
+
 	/** 四种随从契约各 2 个，第 5 项为 50 个米尼姆 / four contracts at 2 each, fifth choice 50 minium */
 	protected static final List<DropChoice> MINION_CONTRACT_DROPS_TWO_EACH = List.of(
 		dropChoice(190080005, 2),

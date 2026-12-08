@@ -24,6 +24,15 @@ class SharedRandomDropTest {
 		Path.of(SCRIPTS + "AbstractShugoEmperorVaultInstance.java"),
 		Path.of(SCRIPTS + "SealedDanuarMysticariumInstance.java"),
 		Path.of(SCRIPTS + "SealedArgentManorInstance.java"));
+	private static final List<Path> OPPORTUNITY_BUNDLE_CALLERS = List.of(
+		Path.of(SCRIPTS + "AnguishedDragonLordRefugeInstance.java"),
+		Path.of(SCRIPTS + "DragonLordRefugeInstance.java"),
+		Path.of(SCRIPTS + "InfinityShardInstance.java"),
+		Path.of(SCRIPTS + "SauroSupplyBaseInstance.java"),
+		Path.of(SCRIPTS + "TheEternalBastionInstance.java"),
+		Path.of(SCRIPTS + "TiamatStrongholdInstance.java"),
+		Path.of(SCRIPTS + "danuarReliquary/DanuarReliquaryInstance.java"),
+		Path.of(SCRIPTS + "ophidanBridge/AbstractOphidanBridgeInstance.java"));
 
 	@Test
 	void helperKeepsProtectedStaticContract() throws NoSuchMethodException {
@@ -76,6 +85,22 @@ class SharedRandomDropTest {
 
 		assertTrue(source.contains("addPlayerDrop("));
 		assertFalse(source.contains("index++"));
+	}
+
+	@Test
+	void opportunityBundleDropsLiveInOneProtectedHelper() throws NoSuchMethodException, IOException {
+		Method helper = GeneralInstanceHandler.class.getDeclaredMethod("addOpportunityBundleDrops",
+			Set.class, int.class);
+
+		assertTrue(Modifier.isProtected(helper.getModifiers()));
+		assertTrue(Modifier.isStatic(helper.getModifiers()));
+
+		for (Path caller : OPPORTUNITY_BUNDLE_CALLERS) {
+			String source = Files.readString(caller);
+
+			assertTrue(source.contains("addOpportunityBundleDrops(dropItems, npcId)"), caller.toString());
+			assertFalse(source.contains("186000051, 30"), caller.toString());
+		}
 	}
 
 	private static int quantityOf(List<GeneralInstanceHandler.DropChoice> choices, int itemId) {

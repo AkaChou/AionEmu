@@ -4,7 +4,6 @@ import java.util.Set;
 
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.drop.DropItem;
-import com.aionemu.gameserver.services.drop.DropRegistrationService;
 
 /**
  * 达努亚尔圣物匣副本事件处理器。
@@ -45,9 +44,6 @@ public class DanuarReliquaryInstance extends AbstractDanuarReliquaryInstance {
 	@Override
 	protected void registerExtraRewardDrops(Set<DropItem> dropItems,
 		int npcId) {
-		dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 186000051, 30));
-		dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 186000052, 30));
-		dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 186000236, 50));
-		dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 186000237, 50));
+		addOpportunityBundleDrops(dropItems, npcId);
 	}
 }

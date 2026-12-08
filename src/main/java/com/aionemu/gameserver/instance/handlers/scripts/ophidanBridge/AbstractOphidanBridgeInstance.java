@@ -171,16 +171,9 @@ public abstract class AbstractOphidanBridgeInstance extends GeneralInstanceHandl
 				dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053580, 1));
 				break;
 			case OPPORTUNITY_BUNDLE_NPC_ID:
-				addOpportunityDrops(dropItems, npcId);
+				addOpportunityBundleDrops(dropItems, npcId);
 				break;
 		}
-	}
-
-	private static void addOpportunityDrops(Set<DropItem> dropItems, int npcId) {
-		dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 186000051, 30));
-		dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 186000052, 30));
-		dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 186000236, 50));
-		dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 186000237, 50));
 	}
 
 	/**

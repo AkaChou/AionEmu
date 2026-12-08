@@ -70,10 +70,7 @@ public class DragonLordRefugeInstance extends AbstractDragonLordRefugeInstance
 				}
 			break;
 			case 802182: //Dragon Lord's Refuge Opportunity Bundle.
-				dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 186000051, 30)); //Major Ancient Crown.
-				dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 186000052, 30)); //Greater Ancient Crown.
-				dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 186000236, 50)); //Blood Mark.
-				dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 186000237, 50)); //Ancient Coin.
+				addOpportunityBundleDrops(dropItems, npcId);
 			break;
 		}
 	}
