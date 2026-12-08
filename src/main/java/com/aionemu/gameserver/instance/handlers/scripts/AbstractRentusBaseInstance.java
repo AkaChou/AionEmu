@@ -222,7 +222,11 @@ public abstract class AbstractRentusBaseInstance extends GeneralInstanceHandler 
 
 	private void handleVashartiDeath(Npc npc) {
 		boostMorale();
-		playVashartiExitScene(npc.getAggroList().getMostPlayerDamage());
+		Player killer = npc.getAggroList().getMostPlayerDamage();
+		if (killer == null) {
+			return;
+		}
+		playVashartiExitScene(killer);
 		spawn(EXIT_NPC_ID, EXIT_X, EXIT_Y, EXIT_Z, EXIT_HEADING);
 	}
 
