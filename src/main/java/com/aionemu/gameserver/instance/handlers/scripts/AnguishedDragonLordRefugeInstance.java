@@ -1,22 +1,14 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
 import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
-import com.aionemu.gameserver.dataholders.DataManager;
-import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.NpcShoutsService;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
-import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.skillengine.SkillEngine;
-import com.aionemu.gameserver.skillengine.model.Effect;
-import com.aionemu.gameserver.skillengine.model.SkillTemplate;
-import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
@@ -29,7 +21,7 @@ import java.util.Set;
  */
 
 @InstanceID(300630000)
-public class AnguishedDragonLordRefugeInstance extends GeneralInstanceHandler
+public class AnguishedDragonLordRefugeInstance extends AbstractDragonLordRefugeInstance
 {
 		/** tiamat buff / tiamat buff */
 		private int tiamatBuff;
@@ -406,65 +398,13 @@ public class AnguishedDragonLordRefugeInstance extends GeneralInstanceHandler
 	}
 
 	/**
-	 * 主神击败提亚马特后清理残存敌人，并在十秒后送全员离场。
-	 * Clear remaining enemies after an Empyrean Lord defeats Tiamat, then send everyone out ten seconds later.
-	 */
-	private void finishTiamatEncounter() {
-		for (int npcId : new int[] {236276, 236278, 236279, 236280, 236281}) {
-			despawnNpc(getNpc(npcId));
-		}
-		instance.doOnAllPlayers(member ->
-			PacketSendUtility.sendPacket(member, SM_SYSTEM_MESSAGE.IDTIAMAT_TIAMAT_COUNTDOWN_OVER));
-		scheduleInstanceTask(() -> {
-			instance.doOnAllPlayers(this::onExitInstance);
-			onInstanceDestroy();
-		}, 10000);
-	}
-
-	/**
-	 * 玩家从该副本登出时处理。
-	 * Handle a player logging out from this instance.
-	 * @param player 玩家 / player
+	 * 返回本图在提亚马特战斗收尾时需要清理的 NPC 模板。
+	 * Return the NPC templates this map must clear when the Tiamat encounter finishes.
+	 * @return 需要清理的 NPC 模板 ID / NPC template ids to clear
 	 */
 	@Override
-	public void onPlayerLogOut(Player player) {
-		removeEffects(player);
-	}
-
-	/**
-	 * 玩家离开副本时处理。
-	 * Handle a player leaving the instance.
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onLeaveInstance(Player player) {
-		removeEffects(player);
-	}
-
-	private void removeEffects(Player player) {
-		PlayerEffectController effectController = player.getEffectController();
-		effectController.removeEffect(20932); //Kaisinel's Light.
-		effectController.removeEffect(20936); //Marchutan's Grace.
-	}
-
-	// 凯希内尔之光。 / Kaisinel's Light.
-	private void kaisinelLight() {
-		for (Player p: instance.getPlayersInside()) {
-			SkillTemplate st =  DataManager.SKILL_DATA.getSkillTemplate(20932); //Kaisinel's Light.
-			Effect e = new Effect(p, p, st, 1, st.getEffectsDuration(9));
-			e.initialize();
-			e.applyEffect();
-		}
-	}
-
-	// 玛尔库坦的恩典。 / Marchutan's Grace.
-	private void marchutanGrace() {
-		for (Player p: instance.getPlayersInside()) {
-			SkillTemplate st =  DataManager.SKILL_DATA.getSkillTemplate(20936); //Marchutan's Grace.
-			Effect e = new Effect(p, p, st, 1, st.getEffectsDuration(9));
-			e.initialize();
-			e.applyEffect();
-		}
+	protected int[] encounterNpcIds() {
+		return new int[] {236276, 236278, 236279, 236280, 236281};
 	}
 
 	// 阶段：提亚马特。 / PHASE TIAMAT.
@@ -600,23 +540,5 @@ public class AnguishedDragonLordRefugeInstance extends GeneralInstanceHandler
 			return instance.getNpc(npcId);
 		}
 		return null;
-	}
-		/**
-	 * 副本销毁时清理资源。
-	 * Clean up resources when the instance is destroyed.
-	 */
-	@Override
-	public void onInstanceDestroy() {
-		isInstanceDestroyed = true;
-		clearPlayedMovies();
-	}
-	/**
-	 * 玩家请求退出副本时处理。
-	 * Handle a player exit request.
-	 * @param player 玩家 / player
-	 */
-
-	public void onExitInstance(Player player) {
-		TeleportService2.moveToInstanceExit(player, mapId, player.getRace());
 	}
 }
