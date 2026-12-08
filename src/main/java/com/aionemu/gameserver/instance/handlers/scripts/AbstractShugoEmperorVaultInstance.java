@@ -1,6 +1,5 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
-import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
 import com.aionemu.gameserver.instance.handlers.TimedScoreInstance;
 import com.aionemu.gameserver.model.DescriptionId;
@@ -124,11 +123,6 @@ public abstract class AbstractShugoEmperorVaultInstance extends TimedScoreInstan
 				addRandomDrop(dropItems, npcId, 188054629, 188054630, 188054631, 188054632);
 				break;
 		}
-	}
-
-	private static void addRandomDrop(Set<DropItem> dropItems, int npcId, int... itemIds) {
-		int index = Rnd.get(1, itemIds.length) - 1;
-		dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, itemIds[index], 1));
 	}
 
 	private void removeItems(Player player) {

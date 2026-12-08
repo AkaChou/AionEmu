@@ -134,23 +134,7 @@ public class SealedDanuarMysticariumInstance extends GeneralInstanceHandler {
 				}
 				break;
 			case 219987: //Doomtread Kurores.
-				switch (Rnd.get(1, 5)) {
-					case 1:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080005, 2)); //低级随从契约。 / Lesser Minion Contract.
-						break;
-					case 2:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080006, 2)); //高级随从契约。 / Greater Minion Contract.
-						break;
-					case 3:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080007, 2)); //大型随从契约。 / Major Minion Contract.
-						break;
-					case 4:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080008, 2)); //可爱随从契约。 / Cute Minion Contract.
-						break;
-					case 5:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190200000, 50)); //Minium.
-						break;
-				}
+				addRandomDrop(dropItems, npcId, 190080005, 190080006, 190080007, 190080008, 190200000);
 				break;
 		}
 	}
@@ -294,8 +278,7 @@ public class SealedDanuarMysticariumInstance extends GeneralInstanceHandler {
 	 */
 	@Override
 	public void handleUseItemFinish(Player player, Npc npc) {
-		switch (npc.getNpcId()) {
-			case 219979: //Ancient Danuar Relic.
+		if (npc.getNpcId() == 219979) { //Ancient Danuar Relic.
 				// 在增援到达前，保护古代达努阿尔神器免受贝里特拉部队攻击。 / Protect the ancient Danuar artifacts from Beritra's troops until reinforcements arrive.
 				sendMsgByRace(1402821, Race.PC_ALL, 0);
 				// 怪物即将进攻。 / Monsters will attack in a moment.
@@ -557,7 +540,6 @@ public class SealedDanuarMysticariumInstance extends GeneralInstanceHandler {
 						sendMsgByRace(1402828, Race.PC_ALL, 0);
 					}
 				}, 410000);
-				break;
 		}
 	}
 
@@ -637,7 +619,9 @@ public class SealedDanuarMysticariumInstance extends GeneralInstanceHandler {
 	}
 
 	/**
-	 * 参考视频来源。 / Source: https://www.youtube.com/watch?v=ppgwb2p_iA0 https://www.youtube.com/watch?v=D6jy0R-BOnI
+	 * 参考视频来源。
+	 * Source: <a href="https://www.youtube.com/watch?v=ppgwb2p_iA0">https://www.youtube.com/watch?v=ppgwb2p_iA0</a>
+	 * <a href="https://www.youtube.com/watch?v=D6jy0R-BOnI">https://www.youtube.com/watch?v=D6jy0R-BOnI</a>
 	 */
 	public void startMysticariumRaid1() {
 		raidMysticarium((Npc) spawn(219985, 494.27405f, 491.4183f, 100.36539f, (byte) 106));

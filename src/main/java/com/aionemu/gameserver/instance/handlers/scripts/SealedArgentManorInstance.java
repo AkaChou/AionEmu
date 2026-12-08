@@ -73,7 +73,6 @@ public class SealedArgentManorInstance extends TimedScoreInstance<SealedArgentMa
 	 *
 	 * @param player 玩家 / player
 	 */
-	@SuppressWarnings("unchecked")
 	protected void addPlayerReward(Player player) {
 		instanceReward.addPlayerReward(new SealedArgentManorPlayerReward(player.getObjectId()));
 	}
@@ -115,23 +114,7 @@ public class SealedArgentManorInstance extends TimedScoreInstance<SealedArgentMa
 				break;
 			case 237193: //Forgotten Zadra.
 			case 237194: //Lost Zadra.
-				switch (Rnd.get(1, 5)) {
-					case 1:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080005, 2)); //低级随从契约。 / Lesser Minion Contract.
-						break;
-					case 2:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080006, 2)); //高级随从契约。 / Greater Minion Contract.
-						break;
-					case 3:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080007, 2)); //大型随从契约。 / Major Minion Contract.
-						break;
-					case 4:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080008, 2)); //可爱随从契约。 / Cute Minion Contract.
-						break;
-					case 5:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190200000, 50)); //Minium.
-						break;
-				}
+				addRandomDrop(dropItems, npcId, 190080005, 190080006, 190080007, 190080008, 190200000);
 				break;
 		}
 	}

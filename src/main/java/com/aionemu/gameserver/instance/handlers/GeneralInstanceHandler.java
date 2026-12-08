@@ -6,6 +6,7 @@ import com.aionemu.gameserver.ai2.NpcAI2;
 import com.aionemu.gameserver.ai2.manager.WalkManager;
 import com.aionemu.gameserver.model.EmotionType;
 import com.aionemu.gameserver.model.Race;
+import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.Gatherable;
 import com.aionemu.gameserver.model.gameobjects.Npc;
@@ -17,6 +18,7 @@ import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_EMOTION;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.NpcShoutsService;
+import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.spawnengine.SpawnEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
@@ -24,6 +26,7 @@ import com.aionemu.gameserver.world.WorldMapInstance;
 import com.aionemu.gameserver.world.zone.ZoneInstance;
 
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.Future;
 
 /**
@@ -426,6 +429,19 @@ public class GeneralInstanceHandler implements InstanceHandler {
 				task.cancel(true);
 			}
 		}
+	}
+
+	/**
+	 * 从候选物品中随机登记一件掉落。
+	 * Register one randomly selected item from the candidates.
+	 *
+	 * @param dropItems 掉落集合 / drop set
+	 * @param npcId NPC 模板 ID / NPC template id
+	 * @param itemIds 候选物品 / candidate item ids
+	 */
+	protected static void addRandomDrop(Set<DropItem> dropItems, int npcId, int... itemIds) {
+		int itemId = itemIds[com.aionemu.commons.utils.Rnd.get(itemIds.length)];
+		dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, itemId, 1));
 	}
 
 	/**
