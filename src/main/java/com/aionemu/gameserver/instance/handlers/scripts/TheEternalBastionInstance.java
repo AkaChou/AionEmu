@@ -47,10 +47,6 @@ public class TheEternalBastionInstance extends TimedScoreInstance<EternalBastion
 	 */
 	private final Race spawnRace = Race.ELYOS;
 	/**
-	 * 副本开始时间 / instance start time
-	 */
-	private long startTime;
-	/**
 	 * 门映射 / door map
 	 */
 	private Map<Integer, StaticDoor> doors;
@@ -707,7 +703,7 @@ public class TheEternalBastionInstance extends TimedScoreInstance<EternalBastion
 	}
 
 	private int getTime() {
-		long result = (int) (System.currentTimeMillis() - startTime);
+		long result = elapsedSinceBattleStart();
 		return 1800000 - (int) result;
 	}
 
@@ -872,9 +868,7 @@ public class TheEternalBastionInstance extends TimedScoreInstance<EternalBastion
 
 
 	private void startMainInstanceTimer() {
-		cancelRunningPreparation();
-		startTime = System.currentTimeMillis();
-		instanceReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
+		beginBattleClock();
 		sendPacket(0, 0);
 	}
 

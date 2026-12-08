@@ -50,7 +50,6 @@ public abstract class AbstractShugoEmperorVaultInstance extends TimedScoreInstan
 		dropChoice(188054632, 1));
 
 	private Race spawnRace;
-	private long startTime;
 	private Map<Integer, StaticDoor> doors;
 	private final List<Future<?>> vaultTask = new ArrayList<>();
 
@@ -299,7 +298,7 @@ public abstract class AbstractShugoEmperorVaultInstance extends TimedScoreInstan
 	}
 
 	private int getTime() {
-		long result = (int) (System.currentTimeMillis() - startTime);
+		long result = elapsedSinceBattleStart();
 		return INSTANCE_DURATION_MS - (int) result;
 	}
 
@@ -390,9 +389,7 @@ public abstract class AbstractShugoEmperorVaultInstance extends TimedScoreInstan
 	}
 
 	private void startMainInstanceTimer() {
-		cancelRunningPreparation();
-		startTime = System.currentTimeMillis();
-		instanceReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
+		beginBattleClock();
 		sendPacket(0, 0);
 	}
 

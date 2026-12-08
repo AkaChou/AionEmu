@@ -41,10 +41,6 @@ import java.util.concurrent.Future;
 @InstanceID(301510000)
 public class SealedArgentManorInstance extends TimedScoreInstance<SealedArgentManorReward> {
 	/**
-	 * 开始时间 / start time
-	 */
-	private long startTime;
-	/**
 	 * 门映射 / door map
 	 */
 	private Map<Integer, StaticDoor> doors;
@@ -212,7 +208,7 @@ public class SealedArgentManorInstance extends TimedScoreInstance<SealedArgentMa
 	 * @return 你：have up to 15min to finish the instance。 / You have up to 15min to finish the instance
 	 */
 	private int getTime() {
-		long result = (int) (System.currentTimeMillis() - startTime);
+		long result = elapsedSinceBattleStart();
 		return 900000 - (int) result;
 	}
 
@@ -316,9 +312,7 @@ public class SealedArgentManorInstance extends TimedScoreInstance<SealedArgentMa
 
 
 	private void startMainInstanceTimer() {
-		cancelRunningPreparation();
-		startTime = System.currentTimeMillis();
-		instanceReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
+		beginBattleClock();
 		sendPacket(0, 0);
 	}
 

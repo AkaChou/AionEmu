@@ -511,7 +511,6 @@ public abstract class AbstractFissureOfOblivionInstance extends TimedScoreInstan
 	protected static final SpawnPoint DOOR_MOB_SPAWN =
 		new SpawnPoint(510.39917f, 458.81943f, 322.0f, (byte) 21);
 
-	private long battleStartedAtMs;
 	private boolean monstersSpawned;
 	private final List<Future<?>> scheduledTasks = new ArrayList<>();
 	private final int[] killCounters = new int[MONSTER_LEVEL_COUNT];
@@ -953,9 +952,7 @@ public abstract class AbstractFissureOfOblivionInstance extends TimedScoreInstan
 	}
 
 	private void startMainInstanceTimer() {
-		cancelRunningPreparation();
-		battleStartedAtMs = System.currentTimeMillis();
-		instanceReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
+		beginBattleClock();
 		sendPacket(0, 0);
 	}
 
@@ -1055,7 +1052,7 @@ public abstract class AbstractFissureOfOblivionInstance extends TimedScoreInstan
 	}
 
 	private int remainingBattleTimeMs() {
-		return BATTLE_DURATION_MS - (int) (System.currentTimeMillis() - battleStartedAtMs);
+		return BATTLE_DURATION_MS - (int) elapsedSinceBattleStart();
 	}
 
 	private static int rankForPoints(int totalPoints) {

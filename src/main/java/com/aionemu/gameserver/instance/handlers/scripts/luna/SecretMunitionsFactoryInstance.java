@@ -45,10 +45,6 @@ import java.util.concurrent.Future;
 @InstanceID(301640000)
 public class SecretMunitionsFactoryInstance extends TimedScoreInstance<SecretMunitionsFactoryReward> {
 	/**
-	 * 开始时间 / start time
-	 */
-	private long startTime;
-	/**
 	 * 门映射 / door map
 	 */
 	private Map<Integer, StaticDoor> doors;
@@ -69,7 +65,6 @@ public class SecretMunitionsFactoryInstance extends TimedScoreInstance<SecretMun
 		return (SecretMunitionsFactoryPlayerReward) instanceReward.getPlayerReward(object);
 	}
 
-	@SuppressWarnings("unchecked")
 	protected void addPlayerReward(Player player) {
 		instanceReward.addPlayerReward(new SecretMunitionsFactoryPlayerReward(player.getObjectId()));
 	}
@@ -147,9 +142,7 @@ public class SecretMunitionsFactoryInstance extends TimedScoreInstance<SecretMun
 				// Retail npc_scores.xml scores only 244147 at 878600; 243664 (the Boss_Figure decoy) has no score
 				// and must not end the instance.
 				points = 878600;
-				ThreadPoolManager.getInstance().schedule(() -> instance.doOnAllPlayers(member -> {
-					stopInstance(member);
-				}), 5000);
+				ThreadPoolManager.getInstance().schedule(() -> instance.doOnAllPlayers(this::stopInstance), 5000);
 				break;
 			case 243968: // 雷米鲁内克 / Remirunerk (IDLUNA_SIEGE_S1_Shulack_Ri_SN_Ae_02).
 				points = 678600;
@@ -197,7 +190,7 @@ public class SecretMunitionsFactoryInstance extends TimedScoreInstance<SecretMun
 	}
 
 	private int getTime() {
-		long result = (int) (System.currentTimeMillis() - startTime);
+		long result = elapsedSinceBattleStart();
 		return 3600000 - (int) result;
 	}
 
@@ -213,7 +206,7 @@ public class SecretMunitionsFactoryInstance extends TimedScoreInstance<SecretMun
 	private int checkRank(int totalPoints) {
 		int rank;
 		if (totalPoints >= SecretMunitionsFactoryReward.MIN_REWARD_POINTS) {
-			int elapsedSeconds = (int) ((System.currentTimeMillis() - startTime) / 1000);
+			int elapsedSeconds = (int) (elapsedSinceBattleStart() / 1000);
 			if (elapsedSeconds <= 780) { // S 级：耗时 <= 13分钟 (780s) / Rank S: <= 13 mins.
 				rank = 1;
 			} else if (elapsedSeconds <= 1140) { // A 级：耗时 <= 19分钟 (1140s) / Rank A: <= 19 mins.
@@ -234,9 +227,8 @@ public class SecretMunitionsFactoryInstance extends TimedScoreInstance<SecretMun
 	 * Instance timer: one hour total duration.
 	 */
 	protected void startFactoryTask2() {
-		factoryTask2.add(ThreadPoolManager.getInstance().schedule(() -> instance.doOnAllPlayers(member -> {
-			stopInstance(member);
-		}), 3600000)); // 1 小时 / 1 Hour.
+		factoryTask2.add(
+			ThreadPoolManager.getInstance().schedule(() -> instance.doOnAllPlayers(this::stopInstance), 3600000));
 	}
 
 	/**
@@ -283,11 +275,10 @@ public class SecretMunitionsFactoryInstance extends TimedScoreInstance<SecretMun
 		if (preparationTask != null) {
 			cancelRunningPreparation();
 		}
-		if (startTime != 0) {
+		if (hasBattleStarted()) {
 			return;
 		}
-		startTime = System.currentTimeMillis();
-		instanceReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
+		beginBattleClock();
 		// 原版时间攻击从副本计时开始；该变量驱动联盟小队、魔像链与炸弹链的条件刷出。
 		// Retail starts the time attack with the instance timer; the variable drives ally squad, golem and bomb spawns.
 		RetailConditionSpawnEngine.setVariable(instance, "TIMEATTACK_PLAY_START", 1, 0);

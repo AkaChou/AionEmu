@@ -41,10 +41,6 @@ import java.util.concurrent.Future;
 @InstanceID(302000000)
 public class SmolderingFireTempleInstance extends TimedScoreInstance<SmolderingReward> {
 	/**
-	 * 开始时间 / start time
-	 */
-	private long startTime;
-	/**
 	 * vengeful obscura / vengeful obscura
 	 */
 	private int vengefulObscura;
@@ -324,7 +320,7 @@ public class SmolderingFireTempleInstance extends TimedScoreInstance<SmolderingR
 	}
 
 	private int getTime() {
-		long result = (int) (System.currentTimeMillis() - startTime);
+		long result = elapsedSinceBattleStart();
 		return 600000 - (int) result;
 	}
 
@@ -415,9 +411,7 @@ public class SmolderingFireTempleInstance extends TimedScoreInstance<SmolderingR
 
 
 	private void startMainInstanceTimer() {
-		cancelRunningPreparation();
-		startTime = System.currentTimeMillis();
-		instanceReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
+		beginBattleClock();
 		sendPacket(0, 0);
 	}
 

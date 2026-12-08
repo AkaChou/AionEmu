@@ -26,7 +26,6 @@ import com.aionemu.gameserver.world.WorldMapInstance;
 
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.Future;
 
 /**
  * 污染暗道副本事件处理器。
@@ -42,10 +41,6 @@ import java.util.concurrent.Future;
 @InstanceID(301630000)
 public class ContaminatedUnderpathInstance extends TimedScoreInstance<ContaminatedUnderpathReward> {
 	/**
-	 * 开始时间 / start time
-	 */
-	private long startTime;
-	/**
 	 * 门映射 / door map
 	 */
 	private Map<Integer, StaticDoor> doors;
@@ -55,7 +50,6 @@ public class ContaminatedUnderpathInstance extends TimedScoreInstance<Contaminat
 		return (ContaminatedUnderpathPlayerReward) instanceReward.getPlayerReward(object);
 	}
 
-	@SuppressWarnings("unchecked")
 	protected void addPlayerReward(Player player) {
 		instanceReward.addPlayerReward(new ContaminatedUnderpathPlayerReward(player.getObjectId()));
 	}
@@ -171,7 +165,7 @@ public class ContaminatedUnderpathInstance extends TimedScoreInstance<Contaminat
 				points = 500000;
 				// 原版由 Phasenpc_05/IDLUNA_DEF_END 关闭副本；实例层只负责结算计时，不补刷任何实体。
 				// Retail closes the instance through Phasenpc_05 / IDLUNA_DEF_END; the instance only settles and stops the timer.
-				ThreadPoolManager.getInstance().schedule(() -> instance.doOnAllPlayers(member -> stopInstance(member)), 5000);
+				ThreadPoolManager.getInstance().schedule(() -> instance.doOnAllPlayers(this::stopInstance), 5000);
 				break;
 		}
 		if (instanceReward.getInstanceScoreType().isStartProgress()) {
@@ -194,7 +188,7 @@ public class ContaminatedUnderpathInstance extends TimedScoreInstance<Contaminat
 	}
 
 	private int getTime() {
-		long result = (int) (System.currentTimeMillis() - startTime);
+		long result = elapsedSinceBattleStart();
 		return 3600000 - (int) result;
 	}
 
@@ -262,11 +256,10 @@ public class ContaminatedUnderpathInstance extends TimedScoreInstance<Contaminat
 		if (preparationTask != null) {
 			cancelRunningPreparation();
 		}
-		if (startTime != 0) {
+		if (hasBattleStarted()) {
 			return;
 		}
-		startTime = System.currentTimeMillis();
-		instanceReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
+		beginBattleClock();
 		// 原版时间攻击从副本计时开始；该变量驱动阶段触发器与常驻怪物条件刷出。
 		// Retail starts the time attack with the instance timer; the variable drives phase triggers and ambient spawns.
 		RetailConditionSpawnEngine.setVariable(instance, "TIMEATTACK_PLAY_START", 1, 0);

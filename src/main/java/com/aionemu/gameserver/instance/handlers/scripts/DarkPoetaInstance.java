@@ -40,10 +40,6 @@ import java.util.concurrent.Future;
 public class DarkPoetaInstance extends TimedScoreInstance<DarkPoetaReward> {
 	//** NPC 4.9 / NPC 4.9 *//
 	/**
-	 * 开始时间 / start time
-	 */
-	private long startTime;
-	/**
 	 * 能量发生器 / power generator
 	 */
 	private int powerGenerator;
@@ -472,7 +468,7 @@ public class DarkPoetaInstance extends TimedScoreInstance<DarkPoetaReward> {
 	}
 
 	private int getTime() {
-		long result = (int) (System.currentTimeMillis() - startTime);
+		long result = elapsedSinceBattleStart();
 		return 14400000 - (int) result;
 	}
 
@@ -578,9 +574,7 @@ public class DarkPoetaInstance extends TimedScoreInstance<DarkPoetaReward> {
 
 
 	private void startMainInstanceTimer() {
-		cancelRunningPreparation();
-		startTime = System.currentTimeMillis();
-		instanceReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
+		beginBattleClock();
 		sendPacket(0, 0);
 	}
 

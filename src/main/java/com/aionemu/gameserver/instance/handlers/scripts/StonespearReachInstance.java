@@ -41,10 +41,6 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 	 * 刷怪种族 / spawn race
 	 */
 	private Race spawnRace;
-	/**
-	 * 开始时间 / start time
-	 */
-	private long startTime;
 
 	private static final int PREPARATION_DELAY_MS = 60_000;
 	private static final int NEXT_ROUND_DELAY_MS = 60_000;
@@ -500,7 +496,7 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 	}
 
 	private int getTime() {
-		long result = (int) (System.currentTimeMillis() - startTime);
+		long result = elapsedSinceBattleStart();
 		return 1800000 - (int) result;
 	}
 
@@ -556,9 +552,7 @@ public class StonespearReachInstance extends TimedScoreInstance<StonespearReachR
 
 
 	private void startMainInstanceTimer() {
-		cancelRunningPreparation();
-		startTime = System.currentTimeMillis();
-		instanceReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
+		beginBattleClock();
 		sendPacket(0, 0);
 	}
 

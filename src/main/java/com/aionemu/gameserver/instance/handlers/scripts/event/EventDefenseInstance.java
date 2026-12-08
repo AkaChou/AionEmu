@@ -46,10 +46,6 @@ abstract class EventDefenseInstance extends TimedScoreInstance<IDEventDefReward>
 	private static final int VAMPIRE_KILLS_TO_END_WAVE = 4;
 	private static final int WAVE_INTERVAL_MS = 30_000;
 
-	/**
-	 * 开始时间 / start time
-	 */
-	private long battleStartedAtMs;
 	private Future<?> firstWaveTask;
 	private Future<?> secondWaveTask;
 	private Future<?> thirdWaveTask;
@@ -325,8 +321,7 @@ abstract class EventDefenseInstance extends TimedScoreInstance<IDEventDefReward>
 	}
 
 	private int remainingBattleTimeMs() {
-		int elapsedMs = (int) (System.currentTimeMillis() - battleStartedAtMs);
-		return BATTLE_DURATION_MS - elapsedMs;
+		return BATTLE_DURATION_MS - (int) elapsedSinceBattleStart();
 	}
 
 	private void sendPacket(final int nameId, final int point) {
@@ -436,9 +431,7 @@ abstract class EventDefenseInstance extends TimedScoreInstance<IDEventDefReward>
 
 
 	private void startMainInstanceTimer() {
-		cancelRunningPreparation();
-		battleStartedAtMs = System.currentTimeMillis();
-		instanceReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
+		beginBattleClock();
 		sendPacket(0, 0);
 	}
 
