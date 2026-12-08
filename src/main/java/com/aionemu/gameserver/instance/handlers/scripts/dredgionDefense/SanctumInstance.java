@@ -40,7 +40,7 @@ public class SanctumInstance extends AbstractDredgionDefenseInstance
 	 * @param npc NPC / npc
 	 */
 	@Override
-	protected void handleMapSpecificDeath(Npc npc, Player player) {
+	protected void handleMapSpecificDeath(Npc npc) {
 		switch (npc.getObjectTemplate().getTemplateId()) {
 			case 220729: //弗里吉达龙族监督者。 / Frigida Drakan Overseer.
 			    ThreadPoolManager.getInstance().schedule(new Runnable() {

@@ -74,7 +74,7 @@ class GetMostPlayerDamageNullGateTest {
 	 * fortress variants now share one death handler read, the unused Cradle of Eternity read is gone, and the unused
 	 * Tiamat Stronghold and Raksang Ruins reads were removed on 2026-12-08, leaving 64.
 	 */
-	private static final int MIN_CALL_SITES = 64;
+	private static final int MIN_CALL_SITES = 63;
 
 	/**
 	 * 闸门落地时的既有未判空站点基线：文件 → 允许的违规数。

@@ -111,9 +111,8 @@ public abstract class AbstractDredgionDefenseInstance extends GeneralInstanceHan
 	 * Handle death branches for map-specific NPCs.
 	 *
 	 * @param npc 死亡的 NPC / dead NPC
-	 * @param player 伤害最高的玩家 / highest-damage player
 	 */
-	protected abstract void handleMapSpecificDeath(Npc npc, Player player);
+	protected abstract void handleMapSpecificDeath(Npc npc);
 
 	/**
 	 * 登记延迟任务，供实例销毁时统一取消。
@@ -233,7 +232,6 @@ public abstract class AbstractDredgionDefenseInstance extends GeneralInstanceHan
 	 */
 	@Override
 	public final void onDie(Npc npc) {
-		Player player = npc.getAggroList().getMostPlayerDamage();
 		int npcId = npc.getObjectTemplate().getTemplateId();
 		if (npcId == DREDGION_MAIN_MODULE_NPC_ID) {
 			despawnNpc(npc);
@@ -256,7 +254,7 @@ public abstract class AbstractDredgionDefenseInstance extends GeneralInstanceHan
 		} else if (npcId >= FIRST_MAIN_MODULE_NPC_ID && npcId <= FIRST_MAIN_MODULE_NPC_ID + 2) {
 			despawnNpc(npc);
 			if (recordMainModuleDestruction()) {
-				sendMovie(player);
+				sendMovie(npc.getAggroList().getMostPlayerDamage());
 				completeDredgionDefense();
 			}
 		} else if (npcId >= FIRST_BARRIER_CORE_NPC_ID && npcId < SECOND_BARRIER_CORE_START_NPC_ID) {
@@ -265,7 +263,7 @@ public abstract class AbstractDredgionDefenseInstance extends GeneralInstanceHan
 				&& npcId < SECOND_BARRIER_CORE_START_NPC_ID + BARRIER_CORE_GROUP_SIZE) {
 			handleBarrierCore(npc, false, SECOND_ICY_CORE_NPC_IDS[npcId - SECOND_BARRIER_CORE_START_NPC_ID]);
 		} else {
-			handleMapSpecificDeath(npc, player);
+			handleMapSpecificDeath(npc);
 		}
 	}
 
