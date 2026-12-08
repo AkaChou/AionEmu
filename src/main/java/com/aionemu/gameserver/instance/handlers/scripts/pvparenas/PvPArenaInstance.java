@@ -9,6 +9,7 @@ import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.actions.PlayerActions;
+import com.aionemu.gameserver.model.gameobjects.Gatherable;
 import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.StaticDoor;
@@ -18,7 +19,6 @@ import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
 import com.aionemu.gameserver.model.instance.instancereward.PvPArenaReward;
 import com.aionemu.gameserver.model.instance.playerreward.PvPArenaPlayerReward;
 import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
-import com.aionemu.gameserver.network.aion.AionServerPacket;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_ATTACK_STATUS;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.questEngine.QuestEngine;
@@ -41,6 +41,19 @@ import com.aionemu.gameserver.world.WorldMapInstance;
 
 public class PvPArenaInstance extends GeneralInstanceHandler
 {
+	/**
+	 * 竞技场使用的奖励结算公式。
+	 * Reward-settlement formula used by an arena.
+	 */
+	protected enum RewardFormula {
+		/** 按名次与得分比例结算 / settle by rank and score share */
+		RANKED,
+		/** 纪律竞技场的固定名次档位 / fixed rank tiers used by Discipline */
+		DISCIPLINE,
+		/** 荣耀竞技场的名次印章 / rank medals used by Glory */
+		GLORY
+	}
+
 	/** 击杀奖励分 / kill bonus points */
 	protected int killBonus;
 	/** 死亡扣分 / death fine */
@@ -77,7 +90,7 @@ public class PvPArenaInstance extends GeneralInstanceHandler
 		if (!instanceReward.isStartProgress()) {
 			return;
 		}
-		int bonus = 0;
+		int bonus;
 		int rank = 0;
 		if (victim instanceof Player) {
 			PvPArenaPlayerReward victimFine = getPlayerReward(victim.getObjectId());
@@ -158,12 +171,6 @@ public class PvPArenaInstance extends GeneralInstanceHandler
 			instanceReward.portToPosition(player);
 		}
 		sendPacket();
-	}
-
-	private void sendPacket(final AionServerPacket packet) {
-		instance.doOnAllPlayers(member -> {
-			PacketSendUtility.sendPacket(member, packet);
-		});
 	}
 
 	private void spawnBlessedRelics(int time) {
@@ -364,6 +371,38 @@ public class PvPArenaInstance extends GeneralInstanceHandler
 	private boolean containPlayer(Integer object) {
 		return instanceReward.containPlayer(object);
 	}
+
+	/**
+	 * 按采集对象的名称广播奖励点数。
+	 * Award gathering points and announce the reward with the gatherable's name.
+	 * <p>只有混沌、孤独竞技场和两座训练场允许采集加分，因此默认忽略；由竞技场类型的开关决定。</p>
+	 * <p>Only Chaos, Discipline and the two training grounds award gathering points, so the default ignores it;
+	 * the arena type switch decides whether it applies.</p>
+	 *
+	 * @param player 采集玩家 / gathering player
+	 * @param gatherable 采集对象 / gathered object
+	 */
+	@Override
+	public void onGather(Player player, Gatherable gatherable) {
+		if (!awardsGatheringPoints() || !instanceReward.isStartProgress()) {
+			return;
+		}
+		getPlayerReward(player.getObjectId()).addPoints(1250);
+		sendPacket();
+		int nameId = gatherable.getObjectTemplate().getNameId();
+		DescriptionId name = new DescriptionId(nameId * 2 + 1);
+		PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1400237, name, 1250));
+	}
+
+	/**
+	 * 该竞技场是否对采集给予分数。
+	 * Whether this arena awards points for gathering.
+	 *
+	 * @return 给予分数时为 true / true when gathering awards points
+	 */
+	protected boolean awardsGatheringPoints() {
+		return false;
+	}
 	/**
 	 * 返回玩家奖励记录。
 	 * Return the player's reward record.
@@ -417,6 +456,243 @@ public class PvPArenaInstance extends GeneralInstanceHandler
 	}
 
 	/**
+	 * 返回该玩家在本竞技场的奖励倍率。
+	 * Returns this player's reward multiplier for the arena.
+	 *
+	 * @param player 玩家 / player
+	 * @return 奖励倍率 / reward multiplier
+	 */
+	protected float rewardRate(Player player) {
+		return 1.0f;
+	}
+
+	/**
+	 * 按奖励对象的地图类型返回结算公式。
+	 * Returns the settlement formula from the reward object's map type.
+	 *
+	 * @return 奖励公式 / reward formula
+	 */
+	protected RewardFormula rewardFormula() {
+		if (instanceReward.isGlory()) {
+			return RewardFormula.GLORY;
+		}
+		return instanceReward.isSoloArena() ? RewardFormula.DISCIPLINE : RewardFormula.RANKED;
+	}
+
+	/**
+	 * 按本竞技场的公式结算参与奖励。
+	 * Settles participation rewards with this arena's formula.
+	 */
+	protected final void applyRewards() {
+		switch (rewardFormula()) {
+			case RANKED -> applyRankedRewards();
+			case DISCIPLINE -> applyDisciplineRewards();
+			case GLORY -> applyGloryRewards();
+		}
+	}
+
+	/**
+	 * 按竞技场排名公式结算每名玩家的欧比斯、荣耀与徽章。
+	 * Settles each player's Abyss Points, Glory Points and insignia with the arena ranking formula.
+	 */
+	private void applyRankedRewards() {
+		int totalPoints = instanceReward.getTotalPoints();
+		int size = instanceReward.getInstanceRewards().size();
+		float totalScoreAP = (1.0f * size) * 100;
+		float totalScoreGP = (1.0f * size) * 100;
+		float totalScoreCrucible = (0.01f * size) * 100;
+		float totalScoreCourage = (0.01f * size) * 100;
+		float totalScoreInfinity = (0.01f * size) * 100;
+		float rankingRate = size > 1 ? 0.077f * (8 - size) : 0;
+		float totalRankingAP = 750 - 750 * rankingRate;
+		float totalRankingGP = 250 - 250 * rankingRate;
+		float totalRankingCrucible = 500 - 500 * rankingRate;
+		float totalRankingCourage = 100 - 100 * rankingRate;
+		float totalRankingInfinity = 100 - 100 * rankingRate;
+		for (PvPArenaPlayerReward reward : instanceReward.getInstanceRewards()) {
+			if (reward.isRewarded()) {
+				continue;
+			}
+			float playerRate = 1;
+			Player player = instance.getPlayer(reward.getOwner());
+			if (player != null) {
+				playerRate = rewardRate(player);
+			}
+			int score = reward.getScorePoints();
+			float scoreRate = (float) score / (float) totalPoints;
+			int rank = instanceReward.getRank(score);
+			float percent = reward.getParticipation();
+			float generalRate = 0.167f + rank * 0.095f;
+			float rankingAP = rank > 0 ? totalRankingAP - totalRankingAP * generalRate : totalRankingAP;
+			float rankingGP = rank > 0 ? totalRankingGP - totalRankingGP * generalRate : totalRankingGP;
+			float rankingCrucible = rank > 0
+				? totalRankingCrucible - totalRankingCrucible * generalRate : totalRankingCrucible;
+			float rankingCourage = rank > 0
+				? totalRankingCourage - totalRankingCourage * generalRate : totalRankingCourage;
+			float rankingInfinity = rank > 0
+				? totalRankingInfinity - totalRankingInfinity * generalRate : totalRankingInfinity;
+			int basicAp = (int) (100 * percent);
+			float rankingAp = rankingAP * percent;
+			rankingAp *= playerRate;
+			reward.setBasicAP(basicAp);
+			reward.setRankingAP((int) rankingAp);
+			reward.setScoreAP((int) (totalScoreAP * scoreRate));
+			int basicGp = (int) (100 * percent);
+			float rankingGp = rankingGP * percent * playerRate;
+			int scoreGp = (int) (totalScoreGP * scoreRate);
+			reward.setBasicGP((int) (basicGp * 0.1f));
+			reward.setRankingGP((int) (rankingGp * 0.1f));
+			reward.setScoreGP((int) (scoreGp * 0.1f));
+			reward.setBasicCrucible(0);
+			float rankingCr = rankingCrucible;
+			rankingCr *= percent;
+			rankingCr *= playerRate;
+			reward.setRankingCrucible((int) rankingCr);
+			reward.setScoreCrucible((int) (totalScoreCrucible * scoreRate));
+			reward.setBasicCourage(0);
+			float rankingCo = rankingCourage;
+			rankingCo *= percent;
+			rankingCo *= playerRate;
+			reward.setRankingCourage((int) rankingCo);
+			reward.setScoreCourage((int) (totalScoreCourage * scoreRate));
+			reward.setBasicInfinity(0);
+			float rankingCi = rankingInfinity;
+			rankingCi *= percent;
+			rankingCi *= playerRate;
+			reward.setRankingInfinity((int) rankingCi);
+			reward.setScoreInfinity((int) (totalScoreInfinity * scoreRate));
+			if (instanceReward.canRewardOpportunityToken(reward)) {
+				reward.setOpportunity(4);
+			}
+			if (rank < 2) {
+				reward.setGloryTicket(1);
+			}
+		}
+	}
+
+	/**
+	 * 按固定名次档位结算纪律竞技场奖励。
+	 * Settles Discipline arena rewards with fixed rank tiers.
+	 */
+	private void applyDisciplineRewards() {
+		int totalPoints = instanceReward.getTotalPoints();
+		int size = instanceReward.getInstanceRewards().size();
+		float totalAP = (1.0f * size) * 100;
+		float totalGP = (1.0f * size) * 100;
+		float totalCrucible = (0.01f * size) * 100;
+		float totalCourage = (0.01f * size) * 100;
+		float totalInfinity = (0.01f * size) * 100;
+		for (PvPArenaPlayerReward reward : instanceReward.getInstanceRewards()) {
+			if (reward.isRewarded()) {
+				continue;
+			}
+			float playerRate = 1;
+			Player player = instance.getPlayer(reward.getOwner());
+			if (player != null) {
+				playerRate = rewardRate(player);
+			}
+			int score = reward.getScorePoints();
+			float scoreRate = (float) score / (float) totalPoints;
+			int rank = instanceReward.getRank(score);
+			float percent = reward.getParticipation();
+			int rankingAP = size > 1 && rank == 0 ? 1108 : 431;
+			int rankingGP = size > 1 && rank == 0 ? 908 : 231;
+			int rankingCrucible = size > 1 && rank == 0 ? 500 : 150;
+			int rankingCourage = size > 1 && rank == 0 ? 59 : 23;
+			int basicAp = (int) (100 * percent);
+			int rankingAp = (int) (rankingAP * percent);
+			rankingAp = (int) (rankingAp * playerRate);
+			reward.setBasicAP(basicAp);
+			reward.setRankingAP(rankingAp);
+			reward.setScoreAP((int) (totalAP * scoreRate));
+			int basicGp = (int) (100 * percent);
+			int rankingGp = (int) (rankingGP * percent);
+			rankingGp = (int) (rankingGp * playerRate);
+			int scoreGp = (int) (totalGP * scoreRate);
+			reward.setBasicGP((int) (basicGp * 0.1f));
+			reward.setRankingGP((int) (rankingGp * 0.1f));
+			reward.setScoreGP((int) (scoreGp * 0.1f));
+			reward.setBasicCrucible(0);
+			int rankingCr = (int) (rankingCrucible * percent);
+			rankingCr = (int) (rankingCr * playerRate);
+			reward.setRankingCrucible(rankingCr);
+			reward.setScoreCrucible((int) (totalCrucible * scoreRate));
+			reward.setBasicCourage(0);
+			int rankingCo = (int) (rankingCourage * percent);
+			rankingCo = (int) (rankingCo * playerRate);
+			reward.setRankingCourage(rankingCo);
+			reward.setScoreCourage((int) (totalCourage * scoreRate));
+			reward.setBasicInfinity(0);
+			int rankingCi = (int) (rankingCourage * percent);
+			rankingCi = (int) (rankingCi * playerRate);
+			reward.setRankingInfinity(rankingCi);
+			reward.setScoreInfinity((int) (totalInfinity * scoreRate));
+			if (instanceReward.canRewardOpportunityToken(reward)) {
+				reward.setOpportunity(4);
+			}
+		}
+	}
+
+	/**
+	 * 按荣耀竞技场的名次印章档位结算奖励。
+	 * Settles Arena of Glory rewards with its rank-based medal tiers.
+	 */
+	private void applyGloryRewards() {
+		int totalPoints = instanceReward.getTotalPoints();
+		int size = instanceReward.getInstanceRewards().size();
+		float totalScoreAP = (1.0f * size) * 100;
+		float totalScoreGP = (1.0f * size) * 100;
+		float rankingRate = size > 1 ? 0.077f * (4 - size) : 0;
+		float totalRankingAP = 30800 - 30800 * rankingRate;
+		float totalRankingGP = 800 - 800 * rankingRate;
+		for (PvPArenaPlayerReward reward : instanceReward.getInstanceRewards()) {
+			if (reward.isRewarded()) {
+				continue;
+			}
+			float playerRate = 1;
+			Player player = instance.getPlayer(reward.getOwner());
+			if (player != null) {
+				playerRate = rewardRate(player);
+			}
+			int score = reward.getScorePoints();
+			float scoreRate = (float) score / (float) totalPoints;
+			int rank = instanceReward.getRank(score);
+			float percent = reward.getParticipation();
+			float generalRate = 0.167f + rank * 0.227f;
+			float rankingAP = rank > 0 ? totalRankingAP - totalRankingAP * generalRate : totalRankingAP;
+			float rankingGP = rank > 0 ? totalRankingGP - totalRankingGP * generalRate : totalRankingGP;
+			int basicAp = (int) (100 * percent);
+			float rankingAp = rankingAP * percent;
+			rankingAp *= playerRate;
+			reward.setBasicAP(basicAp);
+			reward.setRankingAP((int) rankingAp);
+			reward.setScoreAP((int) (totalScoreAP * scoreRate));
+			int basicGp = (int) (100 * percent);
+			float rankingGp = rankingGP * percent * playerRate;
+			int scoreGp = (int) (totalScoreGP * scoreRate);
+			reward.setBasicGP((int) (basicGp * 0.1f));
+			reward.setRankingGP((int) (rankingGp * 0.1f));
+			reward.setScoreGP((int) (scoreGp * 0.1f));
+			switch (rank) {
+				case 0:
+					reward.setGloriousInsignia(1);
+					reward.setMithrilMedal(5);
+					break;
+				case 1:
+					reward.setGloriousInsignia(1);
+					reward.setPlatinumMedal(3);
+					break;
+				case 2:
+					reward.setPlatinumMedal(3);
+					break;
+				case 3:
+					reward.setLifeSerum(1);
+					break;
+			}
+		}
+	}
+
+	/**
 	 * 副本销毁时清理资源。
 	 * Clean up resources when the instance is destroyed.
 	 */
@@ -447,10 +723,12 @@ public class PvPArenaInstance extends GeneralInstanceHandler
 	 */
 
 	protected void reward() {
+		applyRewards();
 		for (Player player : instance.getPlayersInside()) {
-			if (PlayerActions.isAlreadyDead(player))
+			if (PlayerActions.isAlreadyDead(player)) {
 				PlayerReviveService.duelRevive(player);
-			    PvPArenaPlayerReward reward = getPlayerReward(player.getObjectId());
+			}
+			PvPArenaPlayerReward reward = getPlayerReward(player.getObjectId());
 			if (!reward.isRewarded()) {
 				reward.setRewarded();
 				// <欧比斯点数> / <Abyss Points>

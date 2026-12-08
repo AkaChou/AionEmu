@@ -1,17 +1,14 @@
 package com.aionemu.gameserver.instance.handlers.scripts.pvparenas;
 
+import java.util.List;
+
 import com.aionemu.gameserver.instance.handlers.InstanceID;
-import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.flyring.FlyRing;
-import com.aionemu.gameserver.model.gameobjects.Gatherable;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.model.instance.playerreward.InstancePlayerReward;
 import com.aionemu.gameserver.model.instance.playerreward.PvPArenaPlayerReward;
 import com.aionemu.gameserver.model.templates.flyring.FlyRingTemplate;
 import com.aionemu.gameserver.model.utils3d.Point3D;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
-import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
 /**
@@ -20,15 +17,61 @@ import com.aionemu.gameserver.world.WorldMapInstance;
  *
  * @author Encom
  */
-
 @InstanceID(300420000)
 public class ChaosTrainingGroundsInstance extends PvPArenaInstance {
 	/**
-	 * 副本创建时初始化逻辑。
-	 * Initialize logic when the instance is created.
+	 * 混沌训练场飞行环及其通过奖励。
+	 * A Chaos Training Grounds flying ring and the reward for passing it.
 	 *
-	 * @param instance 世界地图实例 / world-map instance
+	 * @param name 飞行环名称 / flying-ring name
+	 * @param start 环起点 / ring start
+	 * @param end 环终点 / ring end
+	 * @param next 下一环参考点 / next-ring reference point
+	 * @param rewardX 奖励判定点 X 坐标 / reward-check X coordinate
+	 * @param rewardY 奖励判定点 Y 坐标 / reward-check Y coordinate
+	 * @param rewardZ 奖励判定点 Z 坐标 / reward-check Z coordinate
+	 * @param awardedPoints 实际加点 / points actually granted
+	 * @param announcedPoints 提示消息中的点数；为零时不提示 / points announced in the message, or zero for silence
+	 * @param skillId 通过时施放的技能 ID；为零时不施放 / skill cast on passage, or zero for none
 	 */
+	private record ArenaRing(String name, Point3D start, Point3D end, Point3D next, float rewardX, float rewardY,
+		float rewardZ, int awardedPoints, int announcedPoints, int skillId) {
+	}
+
+	private static final int VOID_RING_SKILL_ID = 20059;
+	private static final int ARENA_RING_BONUS = 250;
+	private static final List<ArenaRing> ARENA_RINGS = List.of(
+		new ArenaRing("PVP_ARENA_1",
+			new Point3D(674.66974, 1792.8499, 149.77501),
+			new Point3D(674.66974, 1792.8499, 155.77501),
+			new Point3D(678.83636, 1788.5325, 149.77501),
+			674.841f, 1793.065f, 150.964f, 0, ARENA_RING_BONUS, 0),
+		new ArenaRing("PVP_ARENA_2",
+			new Point3D(688.30615, 1769.7937, 149.88556),
+			new Point3D(688.30615, 1769.7937, 155.88556),
+			new Point3D(689.42096, 1763.8982, 149.88556),
+			688.410f, 1769.611f, 150.964f, ARENA_RING_BONUS, ARENA_RING_BONUS, 0),
+		new ArenaRing("PVP_ARENA_3",
+			new Point3D(664.2252, 1761.671, 170.95732),
+			new Point3D(664.2252, 1761.671, 176.95732),
+			new Point3D(669.2843, 1764.8967, 170.95732),
+			664.160f, 1761.933f, 171.504f, ARENA_RING_BONUS, ARENA_RING_BONUS, 0),
+		new ArenaRing("PVP_ARENA_VOID_1",
+			new Point3D(690.28625, 1753.8561, 192.07726),
+			new Point3D(690.28625, 1753.8561, 198.07726),
+			new Point3D(689.4365, 1747.9165, 192.07726),
+			693.061f, 1752.479f, 186.750f, 0, 0, VOID_RING_SKILL_ID),
+		new ArenaRing("PVP_ARENA_VOID_2",
+			new Point3D(690.1935, 1797.0029, 203.79236),
+			new Point3D(690.1935, 1797.0029, 209.79236),
+			new Point3D(692.8295, 1802.3928, 203.79236),
+			688.061f, 1798.229f, 198.500f, 0, 0, VOID_RING_SKILL_ID),
+		new ArenaRing("PVP_ARENA_VOID_3",
+			new Point3D(659.2784, 1766.0273, 207.25465),
+			new Point3D(659.2784, 1766.0273, 213.25465),
+			new Point3D(665.2619, 1766.4718, 207.25465),
+			659.311f, 1768.979f, 201.500f, 0, 0, VOID_RING_SKILL_ID));
+
 	@Override
 	public void onInstanceCreate(WorldMapInstance instance) {
 		killBonus = 1000;
@@ -36,240 +79,57 @@ public class ChaosTrainingGroundsInstance extends PvPArenaInstance {
 		super.onInstanceCreate(instance);
 	}
 
-	/**
-	 * 玩家采集完成时处理。
-	 * Handle player gathering completion.
-	 *
-	 * @param player     玩家 / player
-	 * @param gatherable gatherable
-	 */
 	@Override
-	public void onGather(Player player, Gatherable gatherable) {
-		if (!instanceReward.isStartProgress()) {
-			return;
-		}
-		getPlayerReward(player.getObjectId()).addPoints(1250);
-		sendPacket();
-		int nameId = gatherable.getObjectTemplate().getNameId();
-		DescriptionId name = new DescriptionId(nameId * 2 + 1);
-		PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1400237, name, 1250));
+	protected float rewardRate(Player player) {
+		return player.getRates().getChaosRewardRate();
 	}
 
-	/**
-	 * 处理 reward。
-	 * Handle reward.
-	 */
 	@Override
-	protected void reward() {
-		int totalPoints = instanceReward.getTotalPoints();
-		int size = instanceReward.getInstanceRewards().size();
-		float totalScoreAP = (1.0f * size) * 100;
-		float totalScoreGP = (1.0f * size) * 100;
-		float totalScoreCrucible = (0.01f * size) * 100;
-		float totalScoreCourage = (0.01f * size) * 100;
-		float totalScoreInfinity = (0.01f * size) * 100;
-		float rankingRate = 0;
-		if (size > 1) {
-			rankingRate = (0.077f * (8 - size));
-		}
-		float totalRankingAP = 750 - 750 * rankingRate;
-		float totalRankingGP = 250 - 250 * rankingRate;
-		float totalRankingCrucible = 500 - 500 * rankingRate;
-		float totalRankingCourage = 100 - 100 * rankingRate;
-		float totalRankingInfinity = 100 - 100 * rankingRate;
-		for (InstancePlayerReward playerReward : instanceReward.getInstanceRewards()) {
-			PvPArenaPlayerReward reward = (PvPArenaPlayerReward) playerReward;
-			if (!reward.isRewarded()) {
-				float playerRate = 1;
-				Player player = instance.getPlayer(playerReward.getOwner());
-				if (player != null) {
-					playerRate = player.getRates().getChaosRewardRate();
-				}
-				int score = reward.getScorePoints();
-				float scoreRate = ((float) score / (float) totalPoints);
-				int rank = instanceReward.getRank(score);
-				float percent = reward.getParticipation();
-				float generalRate = 0.167f + rank * 0.095f;
-				int basicAP = 100;
-				int basicGP = 100;
-				float rankingAP = totalRankingAP;
-				float rankingGP = totalRankingGP;
-				if (rank > 0) {
-					rankingAP = rankingAP - rankingAP * generalRate;
-					rankingGP = rankingGP - rankingGP * generalRate;
-				}
-				int scoreAP = (int) (totalScoreAP * scoreRate);
-				int scoreGP = (int) (totalScoreGP * scoreRate);
-				// <欧比斯点数> / <Abyss Points>
-				basicAP = (int) (basicAP * percent);
-				rankingAP *= percent;
-				rankingAP *= playerRate;
-				reward.setBasicAP(basicAP);
-				reward.setRankingAP((int) rankingAP);
-				reward.setScoreAP(scoreAP);
-				// <荣耀点数> / <Glory Points>
-				basicGP = (int) (basicGP * percent);
-				rankingGP *= percent;
-				rankingGP *= playerRate;
-				reward.setBasicGP((int) (basicGP * 0.1));
-				reward.setRankingGP((int) (rankingGP * 0.1));
-				reward.setScoreGP((int) (scoreGP * 0.1));
-				int basicCrI = 0;
-				basicCrI = (int) (basicCrI * percent);
-				float rankingCrI = totalRankingCrucible;
-				if (rank > 0) {
-					rankingCrI = rankingCrI - rankingCrI * generalRate;
-				}
-				rankingCrI *= percent;
-				rankingCrI *= playerRate;
-				int scoreCrI = (int) (totalScoreCrucible * scoreRate);
-				reward.setBasicCrucible(basicCrI);
-				reward.setRankingCrucible((int) rankingCrI);
-				reward.setScoreCrucible(scoreCrI);
-				int basicCoI = 0;
-				basicCoI = (int) (basicCoI * percent);
-				float rankingCoI = totalRankingCourage;
-				if (rank > 0) {
-					rankingCoI = rankingCoI - rankingCoI * generalRate;
-				}
-				rankingCoI *= percent;
-				rankingCoI *= playerRate;
-				int scoreCoI = (int) (totalScoreCourage * scoreRate);
-				reward.setBasicCourage(basicCoI);
-				reward.setRankingCourage((int) rankingCoI);
-				reward.setScoreCourage(scoreCoI);
-				// 5.1「无限试炼徽章」可从新「高阶守护者」竞技场获得。 / 5.1 "Crucible Insignia of Infinity" can be obtained from new "ArchDaeva" Arena
-				int basicCiI = 0;
-				basicCiI = (int) (basicCiI * percent);
-				float rankingCiI = totalRankingInfinity;
-				if (rank > 0) {
-					rankingCiI = rankingCiI - rankingCiI * generalRate;
-				}
-				rankingCiI *= percent;
-				rankingCiI *= playerRate;
-				int scoreCiI = (int) (totalScoreInfinity * scoreRate);
-				reward.setBasicInfinity(basicCiI);
-				reward.setRankingInfinity((int) rankingCiI);
-				reward.setScoreInfinity(scoreCiI);
-				if (instanceReward.canRewardOpportunityToken(reward)) {
-					reward.setOpportunity(4);
-				}
-				if (rank < 2) {
-					reward.setGloryTicket(1);
-				}
-			}
-		}
-		super.reward();
+	protected boolean awardsGatheringPoints() {
+		return true;
 	}
 
-	/**
-	 * 处理 spawnRings。
-	 * Handle spawnRings.
-	 */
 	@Override
 	protected void spawnRings() {
-		FlyRing f1 = new FlyRing(new FlyRingTemplate("PVP_ARENA_1", mapId,
-			new Point3D(674.66974, 1792.8499, 149.77501),
-			new Point3D(674.66974, 1792.8499, 155.77501),
-			new Point3D(678.83636, 1788.5325, 149.77501), 6), instanceId);
-		f1.spawn();
-		FlyRing f2 = new FlyRing(new FlyRingTemplate("PVP_ARENA_2", mapId,
-			new Point3D(688.30615, 1769.7937, 149.88556),
-			new Point3D(688.30615, 1769.7937, 155.88556),
-			new Point3D(689.42096, 1763.8982, 149.88556), 6), instanceId);
-		f2.spawn();
-		FlyRing f3 = new FlyRing(new FlyRingTemplate("PVP_ARENA_3", mapId,
-			new Point3D(664.2252, 1761.671, 170.95732),
-			new Point3D(664.2252, 1761.671, 176.95732),
-			new Point3D(669.2843, 1764.8967, 170.95732), 6), instanceId);
-		f3.spawn();
-		FlyRing fv1 = new FlyRing(new FlyRingTemplate("PVP_ARENA_VOID_1", mapId,
-			new Point3D(690.28625, 1753.8561, 192.07726),
-			new Point3D(690.28625, 1753.8561, 198.07726),
-			new Point3D(689.4365, 1747.9165, 192.07726), 6), instanceId);
-		fv1.spawn();
-		FlyRing fv2 = new FlyRing(new FlyRingTemplate("PVP_ARENA_VOID_2", mapId,
-			new Point3D(690.1935, 1797.0029, 203.79236),
-			new Point3D(690.1935, 1797.0029, 209.79236),
-			new Point3D(692.8295, 1802.3928, 203.79236), 6), instanceId);
-		fv2.spawn();
-		FlyRing fv3 = new FlyRing(new FlyRingTemplate("PVP_ARENA_VOID_3", mapId,
-			new Point3D(659.2784, 1766.0273, 207.25465),
-			new Point3D(659.2784, 1766.0273, 213.25465),
-			new Point3D(665.2619, 1766.4718, 207.25465), 6), instanceId);
-		fv3.spawn();
+		for (ArenaRing ring : ARENA_RINGS) {
+			FlyRing flyRing = new FlyRing(new FlyRingTemplate(ring.name(), mapId,
+				ring.start(), ring.end(), ring.next(), 6), instanceId);
+			flyRing.spawn();
+		}
 	}
 
-	/**
-	 * 玩家通过飞行环时处理。
-	 * Handle a player passing a flying ring.
-	 * 玩家 / player
-	 *
-	 * @param flyingRing 飞行环标识 / flying-ring id
-	 *                   result
-	 */
 	@Override
 	public boolean onPassFlyingRing(Player player, String flyingRing) {
 		PvPArenaPlayerReward playerReward = getPlayerReward(player.getObjectId());
 		if (playerReward == null || !instanceReward.isStartProgress()) {
 			return false;
 		}
-		Npc npc;
-		switch (flyingRing) {
-			case "PVP_ARENA_1":
-				npc = getNpc(674.841f, 1793.065f, 150.964f);
-				if (npc != null && npc.isSpawned()) {
-					npc.getController().scheduleRespawn();
-					npc.getController().onDelete();
-					sendSystemMsg(player, npc, 250);
-					sendPacket();
-				}
+		for (ArenaRing ring : ARENA_RINGS) {
+			if (ring.name().equals(flyingRing)) {
+				collectArenaRing(player, ring);
 				break;
-			case "PVP_ARENA_2":
-				npc = getNpc(688.410f, 1769.611f, 150.964f);
-				if (npc != null && npc.isSpawned()) {
-					npc.getController().scheduleRespawn();
-					npc.getController().onDelete();
-					playerReward.addPoints(250);
-					sendSystemMsg(player, npc, 250);
-					sendPacket();
-				}
-				break;
-			case "PVP_ARENA_3":
-				npc = getNpc(664.160f, 1761.933f, 171.504f);
-				if (npc != null && npc.isSpawned()) {
-					npc.getController().scheduleRespawn();
-					npc.getController().onDelete();
-					playerReward.addPoints(250);
-					sendSystemMsg(player, npc, 250);
-					sendPacket();
-				}
-				break;
-			case "PVP_ARENA_VOID_1":
-				npc = getNpc(693.061f, 1752.479f, 186.750f);
-				if (npc != null && npc.isSpawned()) {
-					useSkill(npc, player, 20059, 1);
-					npc.getController().scheduleRespawn();
-					npc.getController().onDelete();
-				}
-				break;
-			case "PVP_ARENA_VOID_2":
-				npc = getNpc(688.061f, 1798.229f, 198.500f);
-				if (npc != null && npc.isSpawned()) {
-					useSkill(npc, player, 20059, 1);
-					npc.getController().scheduleRespawn();
-					npc.getController().onDelete();
-				}
-				break;
-			case "PVP_ARENA_VOID_3":
-				npc = getNpc(659.311f, 1768.979f, 201.500f);
-				if (npc != null && npc.isSpawned()) {
-					useSkill(npc, player, 20059, 1);
-					npc.getController().scheduleRespawn();
-					npc.getController().onDelete();
-				}
-				break;
+			}
 		}
 		return false;
+	}
+
+	private void collectArenaRing(Player player, ArenaRing ring) {
+		Npc npc = getNpc(ring.rewardX(), ring.rewardY(), ring.rewardZ());
+		if (npc == null || !npc.isSpawned()) {
+			return;
+		}
+		if (ring.skillId() != 0) {
+			useSkill(npc, player, ring.skillId(), 1);
+		}
+		npc.getController().scheduleRespawn();
+		npc.getController().onDelete();
+		if (ring.awardedPoints() != 0) {
+			getPlayerReward(player.getObjectId()).addPoints(ring.awardedPoints());
+		}
+		if (ring.announcedPoints() == 0) {
+			return;
+		}
+		sendSystemMsg(player, npc, ring.announcedPoints());
+		sendPacket();
 	}
 }
