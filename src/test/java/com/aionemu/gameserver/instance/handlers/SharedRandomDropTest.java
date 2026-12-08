@@ -72,12 +72,10 @@ class SharedRandomDropTest {
 		assertTrue(Modifier.isProtected(helper.getModifiers()));
 		assertFalse(Modifier.isStatic(helper.getModifiers()));
 
-		for (String handler : List.of("DivineTowerInstanceD.java", "DivineTowerInstanceL.java")) {
-			String source = Files.readString(Path.of(SCRIPTS + handler));
+		String source = Files.readString(Path.of(SCRIPTS + "AbstractDivineTowerInstance.java"));
 
-			assertTrue(source.contains("dropIndex = addPlayerDrop("), handler);
-			assertFalse(source.contains("index++"), handler);
-		}
+		assertTrue(source.contains("addPlayerDrop("));
+		assertFalse(source.contains("index++"));
 	}
 
 	private static int quantityOf(List<GeneralInstanceHandler.DropChoice> choices, int itemId) {
