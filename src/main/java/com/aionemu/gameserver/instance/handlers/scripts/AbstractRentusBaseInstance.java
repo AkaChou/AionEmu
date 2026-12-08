@@ -222,9 +222,21 @@ public abstract class AbstractRentusBaseInstance extends GeneralInstanceHandler 
 
 	private void handleVashartiDeath(Npc npc) {
 		boostMorale();
-		reianSecureBridge();
-		sendMovieOnce(npc.getAggroList().getMostPlayerDamage(), EXIT_MOVIE_ID);
+		playVashartiExitScene(npc.getAggroList().getMostPlayerDamage());
 		spawn(EXIT_NPC_ID, EXIT_X, EXIT_Y, EXIT_Z, EXIT_HEADING);
+	}
+
+	/**
+	 * 播放 Vasharti 死亡后的过场与桥梁援军。
+	 * Plays the post-Vasharti movie and bridge reinforcements.
+	 * <p>普通伦图斯先派出桥梁援军再播放过场，占领版顺序相反。</p>
+	 * <p>Standard Rentus reinforces the bridge before the movie, while the occupied map reverses that order.</p>
+	 *
+	 * @param player 最后一击玩家 / player who landed the final hit
+	 */
+	protected void playVashartiExitScene(Player player) {
+		reianSecureBridge();
+		sendMovieOnce(player, EXIT_MOVIE_ID);
 	}
 
 	private void openBridgeWhenBothLieutenantsDie() {
@@ -246,7 +258,11 @@ public abstract class AbstractRentusBaseInstance extends GeneralInstanceHandler 
 		}
 	}
 
-	private void reianSecureBridge() {
+	/**
+	 * 派出桥梁援军、补给箱与提示。
+	 * Spawns the bridge reinforcements, supplies box and messages.
+	 */
+	protected final void reianSecureBridge() {
 		Npc ariana = (Npc) spawn(ARIANA_NPC_ID, ARIANA_X, ARIANA_Y, ARIANA_Z, ARIANA_HEADING);
 		NpcShoutsService.getInstance().sendMsg(ariana, BRIDGE_ITEM_MESSAGE_ONE, ariana.getObjectId(), 0, 5_000);
 		NpcShoutsService.getInstance().sendMsg(ariana, BRIDGE_ITEM_MESSAGE_TWO, ariana.getObjectId(), 0, 8_000);

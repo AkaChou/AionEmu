@@ -42,15 +42,25 @@ class RentusBaseSharedFlowTest {
 		String rentus = Files.readString(Path.of(SCRIPTS + "RentusBaseInstance.java"));
 		String occupied = Files.readString(Path.of(SCRIPTS + "OccupiedRentusBaseInstance.java"));
 
-		assertEquals(6, count(base, "new GunSpawn("));
+		assertEquals(6, occurrencesOfGunSpawn(base));
 		assertFalse(rentus.contains("spawnDirectFiringGunIDYun"));
 		assertFalse(occupied.contains("spawnOccupiedDirectFiringGunIDYun"));
 		assertFalse(rentus.contains("reianSecureBridge"));
 		assertFalse(occupied.contains("reianOccupiedSecureBridge"));
 	}
 
-	private static int count(String source, String needle) {
+	@Test
+	void occupiedMapPlaysTheMovieBeforeItsBridgeReinforcements() throws IOException {
+		String base = Files.readString(Path.of(SCRIPTS + "AbstractRentusBaseInstance.java"));
+		String occupied = Files.readString(Path.of(SCRIPTS + "OccupiedRentusBaseInstance.java"));
+
+		assertTrue(base.indexOf("reianSecureBridge();") < base.indexOf("sendMovieOnce(player, EXIT_MOVIE_ID)"));
+		assertTrue(occupied.indexOf("sendMovieOnce(player, 481)") < occupied.indexOf("reianSecureBridge();"));
+	}
+
+	private static int occurrencesOfGunSpawn(String source) {
 		int count = 0;
+		String needle = "new GunSpawn(";
 		int index = source.indexOf(needle);
 		while (index >= 0) {
 			count++;

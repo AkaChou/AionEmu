@@ -54,6 +54,12 @@ public class OccupiedRentusBaseInstance extends AbstractRentusBaseInstance {
 	}
 
 	@Override
+	protected void playVashartiExitScene(Player player) {
+		sendMovieOnce(player, 481);
+		reianSecureBridge();
+	}
+
+	@Override
 	protected void registerVashartiDrops(Set<DropItem> dropItems, int npcId, int index) {
 		for (Player player : instance.getPlayersInside()) {
 			if (player.isOnline()) {
