@@ -59,6 +59,69 @@ class DredgionDefenseInstanceTest {
 	}
 
 	@Test
+	void eachMapKeepsFiveOverseerWavesAndTheirUniqueNpc() throws IOException {
+		assertOverseerWaves("PandaemoniumInstance.java");
+		assertOverseerWaves("SanctumInstance.java");
+	}
+
+	@Test
+	void eachMapKeepsThreeCommanderEscortGroups() throws IOException {
+		assertCommanderEscorts("PandaemoniumInstance.java");
+		assertCommanderEscorts("SanctumInstance.java");
+	}
+
+	@Test
+	void eachMapKeepsFourTurretGeneratorsAndTwoChariots() throws IOException {
+		assertGeneratorAndChariotTables("PandaemoniumInstance.java", "TURRET_GENERATOR_NPC_ID = 220783;",
+			220826, 220827);
+		assertGeneratorAndChariotTables("SanctumInstance.java", "TURRET_GENERATOR_NPC_ID = 220782;",
+			220822, 220823);
+	}
+
+	private static void assertOverseerWaves(String fileName) throws IOException {
+		int[] overseerIds = {220729, 221015, 221016, 221017, 221018};
+		String source = source(fileName);
+		for (int overseerId : overseerIds) {
+			assertTrue(source.contains("new OverseerWave(" + overseerId + ","), fileName + " " + overseerId);
+		}
+		assertEquals(5, countOccurrences(source, "new OverseerWave("));
+	}
+
+	private static void assertCommanderEscorts(String fileName) throws IOException {
+		int[] commanderIds = {220716, 220717, 220718};
+		String source = source(fileName);
+		for (int commanderId : commanderIds) {
+			assertTrue(source.contains("new CommanderEscort(" + commanderId + ","), fileName + " " + commanderId);
+		}
+		assertEquals(3, countOccurrences(source, "new CommanderEscort("));
+	}
+
+	private static void assertGeneratorAndChariotTables(String fileName, String mainGeneratorDeclaration,
+			int firstChariotId, int secondChariotId) throws IOException {
+		String source = source(fileName);
+		assertTrue(source.contains(mainGeneratorDeclaration), fileName + " main generator");
+		assertTrue(source.contains("FIRST_TURRET_GENERATOR_NPC_ID = 221019;"), fileName + " generator 2");
+		assertTrue(source.contains("SECOND_TURRET_GENERATOR_NPC_ID = 221020;"), fileName + " generator 3");
+		assertTrue(source.contains("THIRD_TURRET_GENERATOR_NPC_ID = 221021;"), fileName + " generator 4");
+		assertEquals(4, countOccurrences(source, "new TurretGeneratorActivation("));
+		assertEquals(2, countOccurrences(source, "new ChariotActivation("));
+		assertTrue(source.contains("FIRST_CHARIOT_NPC_ID = " + firstChariotId + ";"),
+			fileName + " " + firstChariotId);
+		assertTrue(source.contains("SECOND_CHARIOT_NPC_ID = " + secondChariotId + ";"),
+			fileName + " " + secondChariotId);
+	}
+
+	private static int countOccurrences(String source, String needle) {
+		int count = 0;
+		int index = source.indexOf(needle);
+		while (index >= 0) {
+			count++;
+			index = source.indexOf(needle, index + needle.length());
+		}
+		return count;
+	}
+
+	@Test
 	void templeRespawnsKeepEverySpawnAndItsBoss() throws IOException {
 		assertEightTempleRespawns("PandaemoniumInstance.java", "CAPITOL_RESPAWNS",
 			"GOLD_TEMPLE_RESPAWNS", "GREAT_TEMPLE_RESPAWNS");

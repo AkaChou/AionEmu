@@ -13,6 +13,7 @@ import com.aionemu.gameserver.network.aion.serverpackets.SM_EMOTION;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_PLAY_MOVIE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.teleport.TeleportService2;
+import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.skillengine.model.Effect;
 import com.aionemu.gameserver.skillengine.model.SkillTemplate;
 import com.aionemu.gameserver.utils.PacketSendUtility;
@@ -40,6 +41,7 @@ public abstract class AbstractDredgionDefenseInstance extends GeneralInstanceHan
 	private static final int FIRST_SHIP_MODULE_NPC_ID = 220966;
 	private static final int SECOND_SHIP_MODULE_NPC_ID = 220967;
 	private static final int COMMANDER_ZEDAS_NPC_ID = 220705;
+	private static final int COMMANDER_FLAG_NPC_ID = 703406;
 	private static final int CAPTAIN_JIDEGA_NPC_ID = 220752;
 	private static final int FIRST_SHOCK_CANNON_NPC_ID = 220766;
 	private static final int SECOND_SHOCK_CANNON_NPC_ID = 220767;
@@ -64,12 +66,20 @@ public abstract class AbstractDredgionDefenseInstance extends GeneralInstanceHan
 	private static final int DEFENSE_COMPLETION_DELAY_MS = 60_000;
 	private static final int MAGIC_WARD_SKILL_ID = 18309;
 	private static final int MAGIC_WARD_SKILL_LEVEL = 9;
-	private static final int TURRET_EFFECT_ID = 18290;
-	private static final int SECOND_TURRET_EFFECT_ID = 18300;
+	private static final int TURRET_SKILL_ID = 18290;
+	private static final int SECOND_TURRET_SKILL_ID = 18300;
 	private static final int LEAVE_BATTLE_MESSAGE_ID = 1400255;
 	private static final int PLAYER_DEATH_WINDOW = 8;
 	private static final float DREDGION_ENTRANCE_Z = 2032.4938f;
 	private static final byte DREDGION_ENTRANCE_HEADING = 30;
+	private static final int OVERSEER_REINFORCEMENT_DELAY_MS = 180_000;
+	private static final int TURRET_ACTIVATION_MESSAGE_ID = 1403977;
+	private static final int NO_ENERGY_SOURCE_MESSAGE_ID = 1403694;
+	private static final int FISSURE_ACTIVATED_MESSAGE_ID = 1403954;
+	private static final int WIND_GAP_PASS_REQUIRED_MESSAGE_ID = 1403685;
+	private static final int PRISON_CAMP_KEY_REQUIRED_MESSAGE_ID = 1403686;
+	private static final int FISSURE_ACTIVATION_MESSAGE_DELAY_MS = 10_000;
+	private static final int CHARIOT_CHARGE_COMPLETE_DELAY_MS = 20_000;
 
 	/** 已登记的延迟任务 / registered delayed tasks */
 	protected final List<Future<?>> instanceTasks = new ArrayList<>();
@@ -319,6 +329,196 @@ public abstract class AbstractDredgionDefenseInstance extends GeneralInstanceHan
 	}
 
 	/**
+	 * 按首领 NPC 查找并处理神殿占领分支。
+	 * Find and handle the temple-capture branch for the dead boss.
+	 *
+	 * @param npc 死亡的 NPC / dead NPC
+	 * @param captures 神殿占领表 / temple-capture table
+	 */
+	protected final void handleTempleCapture(Npc npc, List<TempleCapture> captures) {
+		for (TempleCapture capture : captures) {
+			if (capture.bossNpcId() == npc.getNpcId()) {
+				handleTempleBossDeath(npc, capture.messageId(), capture.respawns());
+				return;
+			}
+		}
+	}
+
+	/**
+	 * 监督者死亡后按统一延迟刷出对应增援。
+	 * Spawn an overseer's reinforcements after the shared delay when the overseer dies.
+	 *
+	 * @param npc 死亡的监督者 / dead overseer
+	 * @param waves 监督者增援表 / overseer reinforcement table
+	 */
+	protected final void scheduleOverseerReinforcements(Npc npc, List<OverseerWave> waves) {
+		for (OverseerWave wave : waves) {
+			if (wave.overseerNpcId() == npc.getNpcId()) {
+				scheduleInstanceTask(() -> spawnAll(wave.reinforcements()), OVERSEER_REINFORCEMENT_DELAY_MS);
+				return;
+			}
+		}
+	}
+
+	/**
+	 * 指挥官死亡后按表刷出下属。
+	 * Spawn a commander's escorts from the table when the commander dies.
+	 *
+	 * @param npc 死亡的指挥官 / dead commander
+	 * @param escorts 指挥官下属表 / commander escort table
+	 */
+	protected final void spawnCommanderEscorts(Npc npc, List<CommanderEscort> escorts) {
+		for (CommanderEscort escort : escorts) {
+			if (escort.commanderNpcId() == npc.getNpcId()) {
+				spawnWithDelays(escort.escorts());
+				return;
+			}
+		}
+	}
+
+	/**
+	 * 按表广播神殿进攻消息并刷出指挥官与旗帜。
+	 * Announce the temple assaults and spawn each commander with its flag from the table.
+	 *
+	 * @param assaults 神殿进攻表 / temple-assault table
+	 */
+	protected final void announceTempleAssaults(List<TempleAssault> assaults) {
+		for (TempleAssault assault : assaults) {
+			sendMsgByRace(assault.messageId(), Race.PC_ALL, assault.delayMillis());
+			sp(assault.commanderNpcId(), assault.x(), assault.y(), assault.z(), assault.heading(),
+				assault.delayMillis());
+			sp(COMMANDER_FLAG_NPC_ID, assault.x(), assault.y(), assault.z(), assault.heading(),
+				assault.delayMillis());
+		}
+	}
+
+	/**
+	 * 激活炮台发生器并刷出能量核心与沿路炮台。
+	 * Activate a turret generator and spawn its power core and path turrets.
+	 *
+	 * @param npc 被激活的发生器 / activated generator
+	 * @param generators 炮台发生器表 / turret-generator table
+	 */
+	protected final void activateTurretGenerator(Npc npc, List<TurretGeneratorActivation> generators) {
+		for (TurretGeneratorActivation generator : generators) {
+			if (generator.generatorNpcId() == npc.getNpcId()) {
+				spawnWithDelays(generator.spawns());
+				return;
+			}
+		}
+	}
+
+	/**
+	 * 激活防御战车并用能量源启动充能序列。
+	 * Activate a defense chariot and start its charging sequence with one energy source.
+	 *
+	 * @param player 使用物品的玩家 / player using the item
+	 * @param npc 被激活的战车 / activated chariot
+	 * @param energyItemId 能量源物品 ID / energy-source item id
+	 * @param activations 战车充能表 / chariot activation table
+	 */
+	protected final void activateDefenseChariot(Player player, Npc npc, int energyItemId,
+			List<ChariotActivation> activations) {
+		for (ChariotActivation activation : activations) {
+			if (activation.chariotNpcId() == npc.getNpcId()) {
+				if (player.getInventory().decreaseByItemId(energyItemId, 1)) {
+					spawnWithDelays(activation.sequence());
+					sendMsgByRace(TURRET_ACTIVATION_MESSAGE_ID, Race.PC_ALL, CHARIOT_CHARGE_COMPLETE_DELAY_MS);
+				} else {
+					sendNoEnergySource(player);
+				}
+				return;
+			}
+		}
+	}
+
+	/**
+	 * 使用可操控炮塔并施加防御炮塔技能。
+	 * Board a defense turret and apply its skill.
+	 *
+	 * @param player 使用炮塔的玩家 / player boarding the turret
+	 * @param npc 可操控炮塔 / boardable turret
+	 */
+	protected final void boardDefenseTurret(Player player, Npc npc) {
+		despawnNpc(npc);
+		SkillEngine.getInstance().getSkill(npc, TURRET_SKILL_ID, 1, player).useNoAnimationSkill();
+	}
+
+	/**
+	 * 消耗风隙通行证并将玩家传送到战舰入口。
+	 * Consume a wind-gap pass and teleport the player to the Dredgion entrance.
+	 *
+	 * @param player 玩家 / player
+	 * @param passItemId 通行证物品 ID / pass item id
+	 * @param x 目标 X 坐标 / target X coordinate
+	 * @param y 目标 Y 坐标 / target Y coordinate
+	 */
+	protected final void handleDredgionFissure(Player player, int passItemId, float x, float y) {
+		if (player.getInventory().decreaseByItemId(passItemId, 1)) {
+			teleportToDredgion(player, x, y);
+			sendMsgByRace(FISSURE_ACTIVATED_MESSAGE_ID, Race.PC_ALL, FISSURE_ACTIVATION_MESSAGE_DELAY_MS);
+		} else {
+			PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(WIND_GAP_PASS_REQUIRED_MESSAGE_ID));
+		}
+	}
+
+	/**
+	 * 消耗战俘营钥匙并移除战俘营障碍。
+	 * Consume a prison-camp key and remove the prison-camp obstacle.
+	 *
+	 * @param player 玩家 / player
+	 * @param npc 战俘营障碍 / prison-camp obstacle
+	 * @param keyItemId 钥匙物品 ID / key item id
+	 */
+	protected final void handlePrisonCamp(Player player, Npc npc, int keyItemId) {
+		if (player.getInventory().decreaseByItemId(keyItemId, 1)) {
+			despawnNpc(npc);
+		} else {
+			PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(PRISON_CAMP_KEY_REQUIRED_MESSAGE_ID));
+		}
+	}
+
+	private void sendNoEnergySource(Player player) {
+		PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(NO_ENERGY_SOURCE_MESSAGE_ID));
+	}
+
+	/**
+	 * 立即按表刷出全部 NPC。
+	 * Spawn every NPC in the table immediately.
+	 *
+	 * @param spawns 刷怪点 / spawn points
+	 */
+	protected final void spawnAll(List<RespawnPoint> spawns) {
+		for (RespawnPoint spawn : spawns) {
+			spawn(spawn.npcId(), spawn.x(), spawn.y(), spawn.z(), spawn.heading());
+		}
+	}
+
+	/**
+	 * 按每项自带的延迟刷出 NPC。
+	 * Spawn each NPC with its own delay.
+	 *
+	 * @param spawns 带延迟的刷怪点 / timed spawn points
+	 */
+	protected final void spawnWithDelays(List<TimedSpawn> spawns) {
+		for (TimedSpawn spawn : spawns) {
+			sp(spawn.npcId(), spawn.x(), spawn.y(), spawn.z(), spawn.heading(),
+				spawn.entityId(), spawn.delayMillis(), 0, null);
+		}
+	}
+
+	/**
+	 * 登记可随副本销毁而取消的延迟任务。
+	 * Register a delayed task that is cancelled when the instance is destroyed.
+	 *
+	 * @param task 延迟任务 / delayed task
+	 * @param delayMillis 延迟毫秒 / delay in milliseconds
+	 */
+	protected final void scheduleDefenseTask(Runnable task, long delayMillis) {
+		trackScheduledTask(ThreadPoolManager.getInstance().schedule(task, delayMillis));
+	}
+
+	/**
 	 * 神殿首领重生条目。
 	 * Temple-boss respawn entry.
 	 * @param npcId NPC 模板 / NPC template
@@ -328,6 +528,96 @@ public abstract class AbstractDredgionDefenseInstance extends GeneralInstanceHan
 	 * @param heading 朝向 / heading
 	 */
 	protected record RespawnPoint(int npcId, float x, float y, float z, byte heading) {
+	}
+
+	/**
+	 * 带实体 ID 和延迟的刷怪点。
+	 * Spawn point with an optional entity id and delay.
+	 *
+	 * @param npcId NPC 模板 / NPC template
+	 * @param x X 坐标 / X coordinate
+	 * @param y Y 坐标 / Y coordinate
+	 * @param z Z 坐标 / Z coordinate
+	 * @param heading 朝向 / heading
+	 * @param entityId 实体 ID，零表示不绑定 / entity id, zero for unbound
+	 * @param delayMillis 延迟毫秒 / delay in milliseconds
+	 */
+	protected record TimedSpawn(int npcId, float x, float y, float z, byte heading, int entityId,
+			int delayMillis) {
+		protected TimedSpawn(int npcId, float x, float y, float z, byte heading, int delayMillis) {
+			this(npcId, x, y, z, heading, 0, delayMillis);
+		}
+
+		protected TimedSpawn(int npcId, float x, float y, float z, byte heading) {
+			this(npcId, x, y, z, heading, 0, 0);
+		}
+	}
+
+	/**
+	 * 监督者及其死亡增援。
+	 * An overseer and its death reinforcements.
+	 *
+	 * @param overseerNpcId 监督者 NPC / overseer NPC
+	 * @param reinforcements 增援点位 / reinforcement points
+	 */
+	protected record OverseerWave(int overseerNpcId, List<RespawnPoint> reinforcements) {
+	}
+
+	/**
+	 * 指挥官及其下属。
+	 * A commander and its escorts.
+	 *
+	 * @param commanderNpcId 指挥官 NPC / commander NPC
+	 * @param escorts 下属点位 / escort points
+	 */
+	protected record CommanderEscort(int commanderNpcId, List<TimedSpawn> escorts) {
+	}
+
+	/**
+	 * 神殿首领、占领消息与重生名单。
+	 * A temple boss, its capture message and respawn list.
+	 *
+	 * @param bossNpcId 首领 NPC / boss NPC
+	 * @param messageId 占领消息 / capture message
+	 * @param respawns 重生名单 / respawn entries
+	 */
+	protected record TempleCapture(int bossNpcId, int messageId, List<RespawnPoint> respawns) {
+	}
+
+	/**
+	 * 神殿进攻消息、指挥官与旗帜位置。
+	 * A temple-assault message with its commander and flag position.
+	 *
+	 * @param messageId 进攻消息 / assault message
+	 * @param commanderNpcId 指挥官 NPC / commander NPC
+	 * @param x X 坐标 / X coordinate
+	 * @param y Y 坐标 / Y coordinate
+	 * @param z Z 坐标 / Z coordinate
+	 * @param heading 朝向 / heading
+	 * @param delayMillis 延迟毫秒 / delay in milliseconds
+	 */
+	protected record TempleAssault(int messageId, int commanderNpcId, float x, float y, float z, byte heading,
+			int delayMillis) {
+	}
+
+	/**
+	 * 炮台发生器及其充能刷怪序列。
+	 * A turret generator and its charging spawn sequence.
+	 *
+	 * @param generatorNpcId 发生器 NPC / generator NPC
+	 * @param spawns 充能刷怪序列 / charging spawn sequence
+	 */
+	protected record TurretGeneratorActivation(int generatorNpcId, List<TimedSpawn> spawns) {
+	}
+
+	/**
+	 * 防御战车及其充能刷怪序列。
+	 * A defense chariot and its charging spawn sequence.
+	 *
+	 * @param chariotNpcId 战车 NPC / chariot NPC
+	 * @param sequence 充能刷怪序列 / charging spawn sequence
+	 */
+	protected record ChariotActivation(int chariotNpcId, List<TimedSpawn> sequence) {
 	}
 
 	/**
@@ -395,8 +685,8 @@ public abstract class AbstractDredgionDefenseInstance extends GeneralInstanceHan
 
 	private void removeDredgionEffects(Player player) {
 		PlayerEffectController effectController = player.getEffectController();
-		effectController.removeEffect(TURRET_EFFECT_ID);
-		effectController.removeEffect(SECOND_TURRET_EFFECT_ID);
+		effectController.removeEffect(TURRET_SKILL_ID);
+		effectController.removeEffect(SECOND_TURRET_SKILL_ID);
 	}
 
 	/**
