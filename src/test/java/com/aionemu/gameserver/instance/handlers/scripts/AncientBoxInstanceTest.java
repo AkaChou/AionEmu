@@ -83,8 +83,9 @@ class AncientBoxInstanceTest {
 		String source = Files.readString(INSTANCE);
 		String onDropRegistered = methodBody(source, "public void onDropRegistered(Npc npc)");
 
-		assertTrue(onDropRegistered.contains("case 702700:"));
-		assertTrue(onDropRegistered.contains("case 702701:"));
+		assertTrue(source.contains("ANCIENT_BOX_NPC_IDS = Set.of(702700, 702701, 702702)"),
+			"the shared table must keep every ancient-box template");
+		assertTrue(onDropRegistered.contains("ANCIENT_BOX_NPC_IDS.contains(npcId)"));
 	}
 
 	private static Map<Integer, NpcInteraction> readNpcInteractions() throws Exception {
