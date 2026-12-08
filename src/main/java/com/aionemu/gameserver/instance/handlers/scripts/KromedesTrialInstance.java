@@ -218,23 +218,7 @@ public class KromedesTrialInstance extends GeneralInstanceHandler
 				dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188052826, 1)); //Judge's Fabled Weapon Chest.
 				registerGuaranteedDrop(dropItems, npcId, 185000102); //Kaliga's Key.
 				dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053787, 1)); //烙印之石支援包。 / Stigma Support Bundle.
-				switch (Rnd.get(1, 5)) {
-					case 1:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080005, 2)); //低级随从契约。 / Lesser Minion Contract.
-					break;
-					case 2:
-				        dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080006, 2)); //高级随从契约。 / Greater Minion Contract.
-					break;
-					case 3:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080007, 2)); //大型随从契约。 / Major Minion Contract.
-					break;
-					case 4:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080008, 2)); //可爱随从契约。 / Cute Minion Contract.
-					break;
-					case 5:
-					    dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190200000, 50)); //Minium.
-					break;
-				}
+				addRandomDrop(dropItems, npcId, MINION_CONTRACT_DROPS_TWO_EACH);
 			break;
 			case 211861: //Ancient Treasure Box.
 				switch (Rnd.get(1, 13)) {

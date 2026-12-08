@@ -171,7 +171,9 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 							case 4:
 							    dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188058364, 1)); //Harvester's Hat Box.
 							break;
-						} switch (Rnd.get(1, 7)) {
+						}
+						int bonusRoll = Rnd.get(1, 7);
+						switch (bonusRoll) {
 							case 1:
 							    dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188055498, 1)); //Tike Manastone Bundle: +8.
 							break;
@@ -179,19 +181,11 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 							    dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188057819, 1)); //Legendary Illusion Godstone Bundle.
 							break;
 							case 3:
-							    dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 190080005, 5)); //低级随从契约。 / Lesser Minion Contract.
-							break;
 							case 4:
-							    dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 190080006, 5)); //高级随从契约。 / Greater Minion Contract.
-							break;
 							case 5:
-							    dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 190080007, 5)); //大型随从契约。 / Major Minion Contract.
-							break;
 							case 6:
-							    dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 190080008, 5)); //可爱随从契约。 / Cute Minion Contract.
-							break;
 							case 7:
-							    dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 190200000, 150)); //Minium.
+							    addRandomDrop(dropItems, player.getObjectId(), npcId, MINION_CONTRACT_DROPS_FIVE_EACH);
 							break;
 						}
 					}

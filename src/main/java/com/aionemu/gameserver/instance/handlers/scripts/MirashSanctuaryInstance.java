@@ -131,20 +131,8 @@ public class MirashSanctuaryInstance extends GeneralInstanceHandler
 					case 6:
 				        dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188058132, 1)); //?  ?   ??.
 					break;
-				} switch (Rnd.get(1, 4)) {
-					case 1:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080005, 5)); //低级随从契约。 / Lesser Minion Contract.
-					break;
-					case 2:
-				        dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080006, 5)); //高级随从契约。 / Greater Minion Contract.
-					break;
-					case 3:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080007, 5)); //大型随从契约。 / Major Minion Contract.
-					break;
-					case 4:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080008, 5)); //可爱随从契约。 / Cute Minion Contract.
-					break;
 				}
+				addRandomDrop(dropItems, npcId, MINION_CONTRACT_ONLY_DROPS_FIVE_EACH);
 			break;
 		}
 	}

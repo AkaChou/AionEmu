@@ -2,7 +2,6 @@ package com.aionemu.gameserver.instance.handlers.scripts;
 
 
 
-import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.cache.HTMLCache;
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
@@ -29,6 +28,8 @@ import java.util.Set;
 @InstanceID(300200000)
 public class HaramelInstance extends GeneralInstanceHandler
 {
+	/** 进入副本时哈梅伦击杀过场动画 ID / Hamerun defeat movie id */
+	private static final int HAMERUN_DEFEAT_MOVIE_ID = 457;
 	/** 已播放动画集合 / played-movie set */
 	private final List<Integer> movies = new ArrayList<>();
 
@@ -61,23 +62,7 @@ public class HaramelInstance extends GeneralInstanceHandler
 			case 700829: //Ancient Treasure Box.
 				dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188052574, 1)); //Hamerun's Special Box.
 				dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053787, 1)); //烙印之石支援包。 / Stigma Support Bundle.
-				switch (Rnd.get(1, 5)) {
-					case 1:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080005, 2)); //低级随从契约。 / Lesser Minion Contract.
-					break;
-					case 2:
-				        dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080006, 2)); //高级随从契约。 / Greater Minion Contract.
-					break;
-					case 3:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080007, 2)); //大型随从契约。 / Major Minion Contract.
-					break;
-					case 4:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080008, 2)); //可爱随从契约。 / Cute Minion Contract.
-					break;
-					case 5:
-					    dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190200000, 50)); //Minium.
-					break;
-				}
+				addRandomDrop(dropItems, npcId, MINION_CONTRACT_DROPS_TWO_EACH);
 			break;
 		}
 	}
@@ -96,7 +81,7 @@ public class HaramelInstance extends GeneralInstanceHandler
 			break;
 			case 216922: //Hamerun The Bleeder.
                 despawnNpc(npc);
-				sendMovie(player, 457);
+				sendMovie(player, HAMERUN_DEFEAT_MOVIE_ID);
 				// 哈梅伦掉落了宝箱。 / Hamerun has dropped a treasure chest.
 				sendMsgByRace(1400713, Race.PC_ALL, 0);
 			    spawn(700829, 224.137f, 268.608f, 144.898f, (byte) 90); //Ancient Treasure Box.
@@ -108,6 +93,14 @@ public class HaramelInstance extends GeneralInstanceHandler
         }
     }
 
+	/**
+	 * 向玩家播放一次指定过场动画。
+	 * Play the given movie once to the player.
+	 *
+	 * @param player 目标玩家 / target player
+	 * @param movie 过场动画 ID / movie id
+	 * @return 实际发送时为 true / true when the packet was sent
+	 */
 	private boolean sendMovie(Player player, int movie) {
 		if (player == null || movies.contains(movie)) {
 			return false;

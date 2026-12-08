@@ -1,5 +1,6 @@
 package com.aionemu.gameserver.instance.handlers;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -27,10 +28,30 @@ class SharedRandomDropTest {
 	@Test
 	void helperKeepsProtectedStaticContract() throws NoSuchMethodException {
 		Method helper = GeneralInstanceHandler.class.getDeclaredMethod("addRandomDrop",
-			Set.class, int.class, int[].class);
+			Set.class, int.class, List.class);
 
 		assertTrue(Modifier.isProtected(helper.getModifiers()));
 		assertTrue(Modifier.isStatic(helper.getModifiers()));
+	}
+
+	@Test
+	void standardTablesKeepTheirOriginalQuantities() {
+		assertEquals(2, quantityOf(GeneralInstanceHandler.MINION_CONTRACT_DROPS_TWO_EACH, 190080005));
+		assertEquals(2, quantityOf(GeneralInstanceHandler.MINION_CONTRACT_DROPS_TWO_EACH, 190080008));
+		assertEquals(50, quantityOf(GeneralInstanceHandler.MINION_CONTRACT_DROPS_TWO_EACH, 190200000));
+
+		assertEquals(3, quantityOf(GeneralInstanceHandler.MINION_CONTRACT_DROPS_THREE_EACH, 190080005));
+		assertEquals(50, quantityOf(GeneralInstanceHandler.MINION_CONTRACT_DROPS_THREE_EACH, 190200000));
+
+		assertEquals(5, quantityOf(GeneralInstanceHandler.MINION_CONTRACT_DROPS_FIVE_EACH, 190080005));
+		assertEquals(150, quantityOf(GeneralInstanceHandler.MINION_CONTRACT_DROPS_FIVE_EACH, 190200000));
+
+		assertEquals(5, quantityOf(GeneralInstanceHandler.MINION_CONTRACT_ONLY_DROPS_FIVE_EACH, 190080008));
+		assertTrue(GeneralInstanceHandler.MINION_CONTRACT_ONLY_DROPS_FIVE_EACH.stream()
+			.noneMatch(choice -> choice.itemId() == 190200000));
+
+		assertEquals(2, quantityOf(GeneralInstanceHandler.BLUE_IDIAN_DROPS, 166050017));
+		assertEquals(2, quantityOf(GeneralInstanceHandler.BLUE_IDIAN_DROPS, 166050022));
 	}
 
 	@Test
@@ -41,5 +62,13 @@ class SharedRandomDropTest {
 			assertTrue(source.contains("addRandomDrop(dropItems, npcId"), caller.toString());
 			assertFalse(source.contains("private static void addRandomDrop"), caller.toString());
 		}
+	}
+
+	private static int quantityOf(List<GeneralInstanceHandler.DropChoice> choices, int itemId) {
+		return choices.stream()
+			.filter(choice -> choice.itemId() == itemId)
+			.mapToInt(GeneralInstanceHandler.DropChoice::quantity)
+			.findFirst()
+			.orElseThrow(() -> new AssertionError("missing item " + itemId));
 	}
 }

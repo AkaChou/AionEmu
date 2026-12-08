@@ -26,8 +26,8 @@ class TalocsHollowInstanceTest {
 		assertTrue(onDropRegistered.contains("registerGuaranteedDrop(dropItems, npc, 185000108, 1);"));
 		assertTrue(onDropRegistered.contains("registerGuaranteedDrop(dropItems, npc, 164000139, 1);"));
 		assertTrue(onDropRegistered.contains("registerGuaranteedDrop(dropItems, npc, 164000138, 1);"));
-		assertTrue(onDropRegistered.contains("registerGuaranteedDrop(dropItems, npc, 190080005, 2);"));
-		assertTrue(onDropRegistered.contains("registerGuaranteedDrop(dropItems, npc, 190200000, 50);"));
+		assertTrue(onDropRegistered.contains("randomChoice(MINION_CONTRACT_DROPS_TWO_EACH)"));
+		assertTrue(onDropRegistered.contains("registerGuaranteedDrop(dropItems, npc, contract.itemId(), contract.quantity())"));
 		assertFalse(onDropRegistered.contains("regDropItem(1, 0, npcId, 185000088, 1)"));
 		assertFalse(onDropRegistered.contains("regDropItem(1, 0, npcId, 164000137, 1)"));
 		assertFalse(onDropRegistered.contains("regDropItem(1, 0, npcId, 185000108, 1)"));

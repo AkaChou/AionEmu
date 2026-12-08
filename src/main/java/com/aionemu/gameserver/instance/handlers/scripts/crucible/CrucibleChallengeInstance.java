@@ -517,7 +517,7 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 			public void run() {
 				// 波比正逃离杜卡基厨师。消灭他们并帮助波比到达避难处。 / Poppy is running from the Dukaki Cooks. Eliminate them and help Poppy to reach the refuge.
 				sendMsgByRace(1401067, Race.PC_ALL, 1000);
-				startWalk((Npc) spawn(217802, 1780.5371f, 307.3513f, 469.25f, (byte) 0), "PoppyOnTheRun"); //Poppy.
+				startPoppyWalk((Npc) spawn(217802, 1780.5371f, 307.3513f, 469.25f, (byte) 0)); //Poppy.
 			}
 		}, 1000);
 		bonusTimer = ThreadPoolManager.getInstance().scheduleAtFixedRate(new Runnable() {
@@ -536,20 +536,20 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 		}, 12000, 4000);
 	}
 
-	private void startWalk(final Npc npc, final String walkId) {
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				if (!isInstanceDestroyed) {
-					npc.getSpawn().setWalkerId(walkId);
-					WalkManager.startWalking((NpcAI2) npc.getAi2());
-					npc.setState(1);
-					PacketSendUtility.broadcastPacket(npc, new SM_EMOTION(npc, EmotionType.START_EMOTE2, 0, npc.getObjectId()));
-				}
+	/**
+	 * 让刷出的逃跑波比沿固定巡逻路径行走。
+	 * Start the spawned runaway Poppy walking along its fixed patrol route.
+	 *
+	 * @param npc 逃跑波比 / runaway Poppy
+	 */
+	private void startPoppyWalk(final Npc npc) {
+		final String walkId = "PoppyOnTheRun";
+		ThreadPoolManager.getInstance().schedule(() -> {
+			if (!isInstanceDestroyed) {
+				npc.getSpawn().setWalkerId(walkId);
+				WalkManager.startWalking((NpcAI2) npc.getAi2());
+				npc.setState(1);
+				PacketSendUtility.broadcastPacket(npc, new SM_EMOTION(npc, EmotionType.START_EMOTE2, 0, npc.getObjectId()));
 			}
 		}, 2000);
 	}
@@ -760,10 +760,7 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 	public void onChangeStage(StageType type) {
 		setEvent(type, 2000);
 		int npcId = 0, barrelId = 0;
-		Player player = null;
-		if (!instance.getPlayersInside().isEmpty()) {
-			player = instance.getPlayersInside().getFirst();
-		} switch (stageType) {
+		switch (stageType) {
 			case START_STAGE_1_ROUND_1:
 				//第 %0 轮开始！ / Round %0 begins!
 				sendMsgByRace(1400928, Race.PC_ALL, 2000);
@@ -868,32 +865,16 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 	}
 
 	private void scheduleSpawn(final int npcId, final float x, final float y, final float z, final byte h, int time) {
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				if (!isInstanceDestroyed) {
-					spawn(npcId, x, y, z, h);
-				}
+		ThreadPoolManager.getInstance().schedule(() -> {
+			if (!isInstanceDestroyed) {
+				spawn(npcId, x, y, z, h);
 			}
 		}, time);
 	}
 
 	private void setEvent(StageType type, int time) {
 		this.stageType = type;
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				sendEventPacket();
-			}
-		}, time);
+		ThreadPoolManager.getInstance().schedule(this::sendEventPacket, time);
 	}
 
 	/**
@@ -930,23 +911,8 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 					case 6:
 				        dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 168000140, 1)); //Godstone: Walzen's Vow.
 				    break;
-				} switch (Rnd.get(1, 5)) {
-					case 1:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080005, 2)); //低级随从契约。 / Lesser Minion Contract.
-					break;
-					case 2:
-				        dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080006, 2)); //高级随从契约。 / Greater Minion Contract.
-					break;
-					case 3:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080007, 2)); //大型随从契约。 / Major Minion Contract.
-					break;
-					case 4:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080008, 2)); //可爱随从契约。 / Cute Minion Contract.
-					break;
-					case 5:
-					    dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190200000, 50)); //Minium.
-					break;
 				}
+				addRandomDrop(dropItems, npcId, MINION_CONTRACT_DROPS_TWO_EACH);
 			break;
 			case 218571: //Poppy Present (Fin Stage 2 Bonus)
 				switch (Rnd.get(1, 8)) {
@@ -1019,17 +985,15 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 						scheduleSpawn(217837, npc.getX(), npc.getY(), npc.getZ(), (byte) 0, 0); //Pet Kirca.
 					} else if (rewardCount == 1) {
 						scheduleSpawn(217838, npc.getX(), npc.getY(), npc.getZ(), (byte) 0, 0); //Pet Manduri.
-					} else if (rewardCount == 1) {
+					} else if (rewardCount == 2) {
 						scheduleSpawn(217839, npc.getX(), npc.getY(), npc.getZ(), (byte) 0, 0); //Pet Starcrab.
 					}
 					despawnNpc(npc);
 					return;
 				}
 				rewardCount++;
-				Player player = null;
-				if (!instance.getPlayersInside().isEmpty()) {
-					player = instance.getPlayersInside().getFirst();
-				} if (player != null) {
+				Player player = instance.getPlayersInside().isEmpty() ? null : instance.getPlayersInside().getFirst();
+				if (player != null) {
 					if (player.isInsideZone(ZoneName.get("TRAINING_ROOM_04B_300320000"))) {
 						setEvent(StageType.PASS_STAGE_4, 0);
 						//你已通过第 %0 阶段！ / You have passed Stage %0!

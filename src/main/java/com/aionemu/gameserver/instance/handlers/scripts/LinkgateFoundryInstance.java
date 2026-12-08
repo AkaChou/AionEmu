@@ -17,7 +17,6 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
 
-import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.drop.DropItem;
@@ -31,7 +30,6 @@ import com.aionemu.gameserver.utils.PacketSendUtility;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.Future;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 
 /**
@@ -43,7 +41,6 @@ import com.aionemu.gameserver.utils.ThreadPoolManager;
 @InstanceID(301270000)
 public class LinkgateFoundryInstance extends GeneralInstanceHandler
 {
-    private Future<?> linkgateTask;
 	private boolean isStartTimer1 = false;
 	private final List<Npc> Drs = new ArrayList<>();
 	private final List<Npc> Drs2 = new ArrayList<>();
@@ -65,23 +62,7 @@ public class LinkgateFoundryInstance extends GeneralInstanceHandler
 				dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053789, 1)); //Major Stigma Support Bundle.
 				dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 186000236, 3)); //Blood Mark.
 				dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053295, 1)); //Empyrean Plume Chest.
-				switch (Rnd.get(1, 5)) {
-					case 1:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080005, 2)); //Lesser Minion Contract.
-					break;
-					case 2:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080006, 2)); //Greater Minion Contract.
-					break;
-					case 3:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080007, 2)); //Major Minion Contract.
-					break;
-					case 4:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080008, 2)); //Cute Minion Contract.
-					break;
-					case 5:
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190200000, 50)); //Minium.
-					break;
-				}
+				addRandomDrop(dropItems, npcId, MINION_CONTRACT_DROPS_TWO_EACH);
             break;
 			case 234194: //Linkgate Foundry Supply Chest.
 				dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188053238, 1)); //Scroll Bundle (Linkgate Foundry).
@@ -206,7 +187,6 @@ public class LinkgateFoundryInstance extends GeneralInstanceHandler
 
 	@Override
 	public void onDie(Npc npc) {
-		Player player = npc.getAggroList().getMostPlayerDamage();
 		switch (npc.getObjectTemplate().getTemplateId()) {
 		    case 233898: //Volatile Belsagos.
 			case 234990: //Wounded Belsagos.
@@ -238,7 +218,7 @@ public class LinkgateFoundryInstance extends GeneralInstanceHandler
 		this.sendMessage(1402458, 19 * 60 * 1000);
 		//All monsters except Belsagos have disappeared from the Linkgate Foundry.
 		this.sendMessage(1402461, 20 * 60 * 1000);
-		linkgateTask = ThreadPoolManager.getInstance().schedule(() -> {
+		ThreadPoolManager.getInstance().schedule(() -> {
 			// Dimensional Research Security 阶段 / Dimensional Research Security phase
 			Drs.get(0).getController().onDelete();
 			Drs.get(1).getController().onDelete();

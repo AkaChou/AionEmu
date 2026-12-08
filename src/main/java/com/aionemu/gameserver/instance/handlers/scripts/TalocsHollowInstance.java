@@ -6,7 +6,6 @@ import java.util.*;
 import java.util.concurrent.Future;
 
 
-import com.aionemu.commons.utils.Rnd;
 
 import com.aionemu.gameserver.ai.RetailPatternAI2;
 import com.aionemu.gameserver.ai.RetailConditionSpawnEngine;
@@ -130,23 +129,8 @@ public class TalocsHollowInstance extends GeneralInstanceHandler
 				registerGuaranteedDrop(dropItems, npc, 164000138, 1); //Gellmar's Wardstone.
 			break;
 			case 215488, 246242: //Celestius / special-server Celestius.
-				switch (Rnd.get(1, 5)) {
-					case 1:
-						registerGuaranteedDrop(dropItems, npc, 190080005, 2); //低级随从契约。 / Lesser Minion Contract.
-					break;
-					case 2:
-						registerGuaranteedDrop(dropItems, npc, 190080006, 2); //高级随从契约。 / Greater Minion Contract.
-					break;
-					case 3:
-						registerGuaranteedDrop(dropItems, npc, 190080007, 2); //大型随从契约。 / Major Minion Contract.
-					break;
-					case 4:
-						registerGuaranteedDrop(dropItems, npc, 190080008, 2); //可爱随从契约。 / Cute Minion Contract.
-					break;
-					case 5:
-						registerGuaranteedDrop(dropItems, npc, 190200000, 50); //Minium.
-					break;
-				}
+				DropChoice contract = randomChoice(MINION_CONTRACT_DROPS_TWO_EACH);
+				registerGuaranteedDrop(dropItems, npc, contract.itemId(), contract.quantity());
 			break;
 		}
 	}

@@ -11,7 +11,6 @@ import com.aionemu.gameserver.network.aion.serverpackets.*;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
-import com.aionemu.gameserver.world.knownlist.Visitor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -103,17 +102,16 @@ public class LowerUdasTempleInstance extends GeneralInstanceHandler
 	 */
 	@Override
 	public void onDie(Npc npc) {
-		switch (npc.getObjectTemplate().getTemplateId()) {
-			case 215795: //Debilkarim The Maker.
-			    chestUdasTempleTask.cancel(true);
-				// 成功逃脱消息（注释掉的调试输出）。 / sendMsg("[SUCCES]: You have finished <Lower Udas Temple>");
-                instance.doOnAllPlayers(member -> {
-					if (member.isOnline()) {
-						PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 0));
-					}
-                });
-			break;
+		if (npc.getObjectTemplate().getTemplateId() != 215795) { //Debilkarim The Maker.
+			return;
 		}
+		chestUdasTempleTask.cancel(true);
+		// 成功逃脱消息（注释掉的调试输出）。 / sendMsg("[SUCCES]: You have finished <Lower Udas Temple>");
+		instance.doOnAllPlayers(member -> {
+			if (member.isOnline()) {
+				PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 0));
+			}
+		});
 	}
 
 	/**

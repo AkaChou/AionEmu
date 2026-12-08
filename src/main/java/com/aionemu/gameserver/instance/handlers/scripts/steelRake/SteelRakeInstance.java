@@ -164,26 +164,7 @@ public class SteelRakeInstance extends GeneralInstanceHandler {
 				}
 			break;
 			case 700555: //Captain Treasure Box.
-				switch (Rnd.get(1, 6)) {
-					case 1:
-				        dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 166050017, 2)); //Blue Idian: Physical Attack.
-					break;
-					case 2:
-				        dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 166050018, 2)); //Blue Idian: Magical Attack.
-					break;
-					case 3:
-				        dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 166050019, 2)); //Blue Idian: Physical Defense.
-					break;
-					case 4:
-				        dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 166050020, 2)); //Blue Idian: Magical Defense.
-					break;
-					case 5:
-				        dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 166050021, 2)); //Blue Idian: Assistance.
-					break;
-					case 6:
-				        dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 166050022, 2)); //Blue Idian: Resistance.
-					break;
-				}
+				addRandomDrop(dropItems, npcId, BLUE_IDIAN_DROPS);
 			break;
 			case 215421: //Treasure Box.
 				switch (Rnd.get(1, 4)) {

@@ -1,5 +1,6 @@
 package com.aionemu.gameserver.instance.handlers;
 
+import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.ai2.AIState;
 import com.aionemu.gameserver.ai2.AbstractAI;
 import com.aionemu.gameserver.ai2.NpcAI2;
@@ -47,6 +48,68 @@ public class GeneralInstanceHandler implements InstanceHandler {
 	 */
 	protected record SpawnPosition(float x, float y, float z) {
 	}
+
+	/**
+	 * 随机掉落候选物品及其数量。
+	 * A candidate item for random-drop registration and the quantity to grant.
+	 *
+	 * @param itemId 物品 ID / item id
+	 * @param quantity 数量 / quantity
+	 */
+	protected record DropChoice(int itemId, int quantity) {
+	}
+
+	/**
+	 * 构造一个随机掉落候选。
+	 * Creates one random-drop candidate.
+	 *
+	 * @param itemId 物品 ID / item id
+	 * @param quantity 数量 / quantity
+	 * @return 掉落候选 / the drop candidate
+	 */
+	protected static DropChoice dropChoice(int itemId, int quantity) {
+		return new DropChoice(itemId, quantity);
+	}
+
+	/** 四种随从契约各 2 个，第 5 项为 50 个米尼姆 / four contracts at 2 each, fifth choice 50 minium */
+	protected static final List<DropChoice> MINION_CONTRACT_DROPS_TWO_EACH = List.of(
+		dropChoice(190080005, 2),
+		dropChoice(190080006, 2),
+		dropChoice(190080007, 2),
+		dropChoice(190080008, 2),
+		dropChoice(190200000, 50));
+
+	/** 四种随从契约各 3 个，第 5 项为 50 个米尼姆 / four contracts at 3 each, fifth choice 50 minium */
+	protected static final List<DropChoice> MINION_CONTRACT_DROPS_THREE_EACH = List.of(
+		dropChoice(190080005, 3),
+		dropChoice(190080006, 3),
+		dropChoice(190080007, 3),
+		dropChoice(190080008, 3),
+		dropChoice(190200000, 50));
+
+	/** 四种随从契约各 5 个，第 5 项为 150 个米尼姆 / four contracts at 5 each, fifth choice 150 minium */
+	protected static final List<DropChoice> MINION_CONTRACT_DROPS_FIVE_EACH = List.of(
+		dropChoice(190080005, 5),
+		dropChoice(190080006, 5),
+		dropChoice(190080007, 5),
+		dropChoice(190080008, 5),
+		dropChoice(190200000, 150));
+
+	/** 仅四种随从契约各 5 个，不包含米尼姆 / four contracts at 5 each without minium */
+	protected static final List<DropChoice> MINION_CONTRACT_ONLY_DROPS_FIVE_EACH = List.of(
+		dropChoice(190080005, 5),
+		dropChoice(190080006, 5),
+		dropChoice(190080007, 5),
+		dropChoice(190080008, 5));
+
+	/** 钢耙号蓝色伊甸水晶六选二 / steel-rake blue idian six-to-two choices */
+	protected static final List<DropChoice> BLUE_IDIAN_DROPS = List.of(
+		dropChoice(166050017, 2),
+		dropChoice(166050018, 2),
+		dropChoice(166050019, 2),
+		dropChoice(166050020, 2),
+		dropChoice(166050021, 2),
+		dropChoice(166050022, 2));
 
 	/** 创建时间戳（毫秒） / creation timestamp (ms) */
 	protected final long creationTime;
@@ -432,16 +495,42 @@ public class GeneralInstanceHandler implements InstanceHandler {
 	}
 
 	/**
-	 * 从候选物品中随机登记一件掉落。
-	 * Register one randomly selected item from the candidates.
+	 * 从候选中随机取出一项。
+	 * Pick one candidate at random.
+	 *
+	 * @param choices 候选物品及数量 / candidate items and quantities
+	 * @return 选中的候选 / the selected candidate
+	 */
+	protected static DropChoice randomChoice(List<DropChoice> choices) {
+		return choices.get(Rnd.get(choices.size()));
+	}
+
+	/**
+	 * 从候选中随机登记一件无归属掉落。
+	 * Register one randomly selected ownerless drop from the candidates.
 	 *
 	 * @param dropItems 掉落集合 / drop set
-	 * @param npcId NPC 模板 ID / NPC template id
-	 * @param itemIds 候选物品 / candidate item ids
+	 * @param npcId NPC 标识，沿用调用方的模板 ID 或对象 ID / NPC identifier as supplied by the caller
+	 * @param choices 候选物品及数量 / candidate items and quantities
 	 */
-	protected static void addRandomDrop(Set<DropItem> dropItems, int npcId, int... itemIds) {
-		int itemId = itemIds[com.aionemu.commons.utils.Rnd.get(itemIds.length)];
-		dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, itemId, 1));
+	protected static void addRandomDrop(Set<DropItem> dropItems, int npcId, List<DropChoice> choices) {
+		addRandomDrop(dropItems, 0, npcId, choices);
+	}
+
+	/**
+	 * 从候选中随机登记一件归属指定玩家的掉落。
+	 * Register one randomly selected drop owned by the given player.
+	 *
+	 * @param dropItems 掉落集合 / drop set
+	 * @param ownerObjectId 归属玩家对象 ID / owner player object id
+	 * @param npcId NPC 标识，沿用调用方的模板 ID 或对象 ID / NPC identifier as supplied by the caller
+	 * @param choices 候选物品及数量 / candidate items and quantities
+	 */
+	protected static void addRandomDrop(Set<DropItem> dropItems, int ownerObjectId, int npcId,
+			List<DropChoice> choices) {
+		DropChoice choice = randomChoice(choices);
+		dropItems.add(DropRegistrationService.getInstance().regDropItem(
+			1, ownerObjectId, npcId, choice.itemId(), choice.quantity()));
 	}
 
 	/**

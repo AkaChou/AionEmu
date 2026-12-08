@@ -40,11 +40,6 @@ import com.aionemu.gameserver.world.WorldMapInstance;
  */
 public abstract class AbstractAturamSkyFortressInstance extends GeneralInstanceHandler {
 	private static final int ENTRY_MOVIE_ID = 467;
-	private static final int[] MINION_CONTRACT_ITEM_IDS = {190080005, 190080006, 190080007, 190080008};
-	private static final int MINIUM_ITEM_ID = 190200000;
-	private static final int MINIUM_QUANTITY = 50;
-	private static final int CONTRACT_QUANTITY = 2;
-	private static final int MINION_CONTRACT_ROLL_MAX = 5;
 	private static final int SERUM_DROP_COUNT = 5;
 	private static final int DROP_INDEX = 1;
 	private static final int WAREHOUSE_LATCH_DOOR_ID = 90;
@@ -169,12 +164,7 @@ public abstract class AbstractAturamSkyFortressInstance extends GeneralInstanceH
 	}
 
 	private void addMinionContractDrop(Set<DropItem> dropItems, int npcId) {
-		int roll = Rnd.get(1, MINION_CONTRACT_ROLL_MAX);
-		if (roll <= MINION_CONTRACT_ITEM_IDS.length) {
-			addDrop(dropItems, npcId, MINION_CONTRACT_ITEM_IDS[roll - 1], CONTRACT_QUANTITY);
-		} else {
-			addDrop(dropItems, npcId, MINIUM_ITEM_ID, MINIUM_QUANTITY);
-		}
+		addRandomDrop(dropItems, npcId, MINION_CONTRACT_DROPS_TWO_EACH);
 	}
 
 	private void addDrop(Set<DropItem> dropItems, int npcId, int itemId, int quantity) {

@@ -1,7 +1,6 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
 
-import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
@@ -64,23 +63,8 @@ public class CradleOfEternityInstance extends GeneralInstanceHandler
 						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188100371, 1)); //Silver Starlight Particle.
 						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188100372, 1)); //Gold Starlight Particle.
 						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188100373, 1)); //Ruby Starlight Particle.
-				    } switch (Rnd.get(1, 5)) {
-						case 1:
-						    dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080005, 3)); //低级随从契约。 / Lesser Minion Contract.
-						break;
-						case 2:
-				            dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080006, 3)); //高级随从契约。 / Greater Minion Contract.
-						break;
-						case 3:
-						    dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080007, 3)); //大型随从契约。 / Major Minion Contract.
-						break;
-						case 4:
-						    dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190080008, 3)); //可爱随从契约。 / Cute Minion Contract.
-						break;
-						case 5:
-					        dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 190200000, 50)); //Minium.
-					    break;
-					}
+				    }
+					addRandomDrop(dropItems, npcId, MINION_CONTRACT_DROPS_THREE_EACH);
 				}
 			break;
 			case 220470: //Covetous Fallen Guardian.

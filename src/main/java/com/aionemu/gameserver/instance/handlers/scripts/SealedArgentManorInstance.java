@@ -114,7 +114,7 @@ public class SealedArgentManorInstance extends TimedScoreInstance<SealedArgentMa
 				break;
 			case 237193: //Forgotten Zadra.
 			case 237194: //Lost Zadra.
-				addRandomDrop(dropItems, npcId, 190080005, 190080006, 190080007, 190080008, 190200000);
+				addRandomDrop(dropItems, npcId, MINION_CONTRACT_DROPS_TWO_EACH);
 				break;
 		}
 	}

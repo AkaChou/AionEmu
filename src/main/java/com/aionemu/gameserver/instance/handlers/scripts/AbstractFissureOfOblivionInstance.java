@@ -77,16 +77,13 @@ public abstract class AbstractFissureOfOblivionInstance extends TimedScoreInstan
 	};
 
 	/** 奖励怪随机奖励物品 / random rewards from bonus monsters */
-	protected static final DropChoice[] BONUS_REWARD_DROPS = {
-		new DropChoice(188055607, 1), new DropChoice(188055608, 1), new DropChoice(188055609, 1),
-		new DropChoice(188055610, 1), new DropChoice(188055611, 1)
-	};
+	protected static final List<DropChoice> BONUS_REWARD_DROPS = List.of(
+		dropChoice(188055607, 1), dropChoice(188055608, 1), dropChoice(188055609, 1),
+		dropChoice(188055610, 1), dropChoice(188055611, 1)
+	);
 
 	/** 奖励怪随机消耗品 / random consumables from bonus monsters */
-	protected static final DropChoice[] BONUS_CONSUMABLE_DROPS = {
-		new DropChoice(190080005, 3), new DropChoice(190080006, 3), new DropChoice(190080007, 3),
-		new DropChoice(190080008, 3), new DropChoice(190200000, 50)
-	};
+	protected static final List<DropChoice> BONUS_CONSUMABLE_DROPS = MINION_CONTRACT_DROPS_THREE_EACH;
 
 	/** 两版共用的奖励怪刷新坐标 / bonus-monster spawn points shared by both maps */
 	protected static final SpawnPoint[] SPAWN_BONUS_MONSTER = {
@@ -878,20 +875,6 @@ public abstract class AbstractFissureOfOblivionInstance extends TimedScoreInstan
 	}
 
 	/**
-	 * 将随机掉落注册到当前 NPC 的掉落集合。
-	 * Register a randomly selected drop on the current NPC's drop set.
-	 *
-	 * @param dropItems 掉落集合 / drop set
-	 * @param npcId NPC 模板 ID / NPC template id
-	 * @param choices 候选物品及数量 / candidate items and quantities
-	 */
-	protected static void addRandomDrop(Set<DropItem> dropItems, int npcId, DropChoice[] choices) {
-		DropChoice choice = choices[Rnd.get(choices.length)];
-		dropItems.add(DropRegistrationService.getInstance().regDropItem(
-			1, 0, npcId, choice.itemId(), choice.quantity()));
-	}
-
-	/**
 	 * 判断 NPC ID 是否出现在二维 ID 表中。
 	 * Test whether a two-dimensional id table contains the NPC id.
 	 *
@@ -925,16 +908,6 @@ public abstract class AbstractFissureOfOblivionInstance extends TimedScoreInstan
 			}
 		}
 		return false;
-	}
-
-	/**
-	 * 掉落候选物品及其数量。
-	 * A candidate drop item and its quantity.
-	 *
-	 * @param itemId 物品 ID / item id
-	 * @param quantity 数量 / quantity
-	 */
-	protected record DropChoice(int itemId, int quantity) {
 	}
 
 	/**

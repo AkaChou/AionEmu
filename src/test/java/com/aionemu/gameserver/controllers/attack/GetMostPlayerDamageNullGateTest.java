@@ -69,12 +69,13 @@ class GetMostPlayerDamageNullGateTest {
 	 * 2026-12-02 核对光之柱的两处无用读取已删除，两张活动防御地图合并一处调用，现为 76 处；
 	 * 2026-12-07 清理 8 处未使用的击杀者读取后为 68 处；两版阿图拉姆天空要塞合并后共用一处死亡读取，
 	 * 随后又删除永恒摇篮中未使用的击杀者读取为 66 处；2026-12-08 删除提亚马特要塞未使用的击杀者读取为 65 处，
-	 * 同批清理拉克桑遗迹未使用的击杀者读取后为 64 处。
+	 * 同批清理拉克桑遗迹未使用的击杀者读取后为 64 处，传送门铸造厂和钢耙号船舱各删除一处未使用的击杀者读取后为 62 处。
 	 * From 79 sites, obsolete reads were removed through the 2026-12-07 cleanup, leaving 68. The two Aturam sky
 	 * fortress variants now share one death handler read, the unused Cradle of Eternity read is gone, and the unused
-	 * Tiamat Stronghold and Raksang Ruins reads were removed on 2026-12-08, leaving 64.
+	 * Tiamat Stronghold and Raksang Ruins reads were removed on 2026-12-08; the unused reads in Linkgate Foundry
+	 * and the Steel Rake cabin are also gone, leaving 62.
 	 */
-	private static final int MIN_CALL_SITES = 63;
+	private static final int MIN_CALL_SITES = 61;
 
 	/**
 	 * 闸门落地时的既有未判空站点基线：文件 → 允许的违规数。

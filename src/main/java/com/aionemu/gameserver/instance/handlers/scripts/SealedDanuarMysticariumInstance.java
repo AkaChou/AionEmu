@@ -134,7 +134,7 @@ public class SealedDanuarMysticariumInstance extends GeneralInstanceHandler {
 				}
 				break;
 			case 219987: //Doomtread Kurores.
-				addRandomDrop(dropItems, npcId, 190080005, 190080006, 190080007, 190080008, 190200000);
+				addRandomDrop(dropItems, npcId, MINION_CONTRACT_DROPS_TWO_EACH);
 				break;
 		}
 	}

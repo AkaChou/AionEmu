@@ -38,6 +38,16 @@ public abstract class AbstractShugoEmperorVaultInstance extends TimedScoreInstan
 	private static final int[] RANK_THRESHOLDS = {878_600, 463_800, 165_100, 54_000, 180};
 	private static final int[] RANK_KEY_REWARDS = {6, 4, 3, 2};
 	private static final int[] VAULT_EFFECT_IDS = {21829, 21830, 21831, 21832, 21833, 21834};
+	/** 普通皇帝宝箱的随机掉落 / random drops from ordinary emperor treasure boxes */
+	private static final List<DropChoice> VAULT_TREASURE_DROPS = List.of(
+		dropChoice(188054631, 1),
+		dropChoice(188054632, 1));
+	/** 高级皇帝宝箱的随机掉落 / random drops from premium emperor treasure boxes */
+	private static final List<DropChoice> PREMIUM_VAULT_TREASURE_DROPS = List.of(
+		dropChoice(188054629, 1),
+		dropChoice(188054630, 1),
+		dropChoice(188054631, 1),
+		dropChoice(188054632, 1));
 
 	private Race spawnRace;
 	private long startTime;
@@ -117,10 +127,10 @@ public abstract class AbstractShugoEmperorVaultInstance extends TimedScoreInstan
 				break;
 			case 832929: //Emperor's Treasure Box.
 			case 832930: //Emperor's Quality Treasure Box.
-				addRandomDrop(dropItems, npcId, 188054631, 188054632);
+				addRandomDrop(dropItems, npcId, VAULT_TREASURE_DROPS);
 				break;
 			case 832931: //Emperor's Premium Treasure Box.
-				addRandomDrop(dropItems, npcId, 188054629, 188054630, 188054631, 188054632);
+				addRandomDrop(dropItems, npcId, PREMIUM_VAULT_TREASURE_DROPS);
 				break;
 		}
 	}
