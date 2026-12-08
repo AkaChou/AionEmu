@@ -75,7 +75,7 @@ public class DivineTowerInstanceD extends GeneralInstanceHandler
 		int dropIndex = index;
 		for (Player player : instance.getPlayersInside()) {
 			if (player.isOnline()) {
-				dropIndex = addPlayerDrop(dropItems, npcId, dropIndex, player.getObjectId(), 188058413, 1);
+				dropIndex = addPlayerDrop(dropItems, npcId, dropIndex, 0, 188058413, 1);
 				dropIndex = addPlayerDrop(dropItems, npcId, dropIndex, player.getObjectId(),
 					152012758, 3);
 				dropIndex = addPlayerDrop(dropItems, npcId, dropIndex, player.getObjectId(),
