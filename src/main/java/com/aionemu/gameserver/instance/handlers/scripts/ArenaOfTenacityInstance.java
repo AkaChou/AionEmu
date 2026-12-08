@@ -221,13 +221,10 @@ stopInstance();
      */
 
     protected void sendMsg(final int msg, final Race race, int time) {
-	hotTask.add(ThreadPoolManager.getInstance().schedule(() -> {
-            instance.doOnAllPlayers(member -> {
-                    if (member.getRace().equals(race) || race.equals(Race.PC_ALL)) {
-                        PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(msg));
-                    }
-                });
-        
-	}, time));
+	hotTask.add(ThreadPoolManager.getInstance().schedule(() -> instance.doOnAllPlayers(member -> {
+		if (member.getRace().equals(race) || race.equals(Race.PC_ALL)) {
+			PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(msg));
+		}
+	}), time));
     }
 }
