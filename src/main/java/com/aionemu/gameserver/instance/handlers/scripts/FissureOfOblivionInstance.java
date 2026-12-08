@@ -89,45 +89,6 @@ public class FissureOfOblivionInstance extends AbstractFissureOfOblivionInstance
 	}
 
 	/**
-	 * 处理死亡事件。
-	 * Handle a death event.
-	 *
-	 * @param npc NPC / npc
-	 */
-	@Override
-	public void onDie(Npc npc) {
-		int points = 0;
-		int npcId = npc.getNpcId();
-
-		int monsterLevel = monsterLevelFor(npcId);
-		if (monsterLevel > 0) {
-			handleMonsterKill(monsterLevel);
-			points = MONSTER_KILL_POINTS;
-			despawnNpc(npc);
-		}
-
-		if (inAnyRange(npcId, MAIN_REGULAR_KILL_RANGES)) {
-			points = MONSTER_KILL_POINTS;
-			despawnNpc(npc);
-		}
-
-		if (inAnyRange(npcId, MAIN_GUARD_KILL_RANGES)) {
-			points = GUARD_KILL_POINTS;
-			despawnNpc(npc);
-			doors.get(183).setOpen(true);
-		}
-
-		if (inAnyRange(npcId, FINAL_BOSS_RANGES)) {
-			points = FINAL_BOSS_KILL_POINTS;
-			despawnNpc(npc);
-			deleteFinalBossControllers();
-			finishFinalBoss();
-		}
-
-		awardKill(npc, points);
-	}
-
-	/**
 	 * 判断玩家等级是否在可刷怪范围内。
 	 * Decide whether a player level is in the spawn range.
 	 *
@@ -156,7 +117,8 @@ public class FissureOfOblivionInstance extends AbstractFissureOfOblivionInstance
 	/**
 	 * 按玩家等级启动 Boss_Base 召唤扫描循环。
 	 * Sado 由第一/二/三房 AI(IDTransformTransRoom01/02/03AI2)按房间分批刷(每房 4 只,
-	 * killCounters 4/8/12 开门)——既有分批结构保持原样,本handler只补原版缺的「Base 召 Type」链。
+	 * killCounters 4/8/12 开门)——既有分批结构保持原样,
+	 * 本handler只补原版缺的「Base 召 Type」链。
 	 * Starts the Boss_Base summon scan cycle. Sado waves come from the existing per-room AIs
 	 * (4 per room, doors open at 4/8/12); this handler only adds the missing retail base-summons.
 	 */

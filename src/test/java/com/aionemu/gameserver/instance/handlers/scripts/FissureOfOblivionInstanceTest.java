@@ -27,6 +27,8 @@ class FissureOfOblivionInstanceTest {
 			"src/main/java/com/aionemu/gameserver/instance/handlers/scripts/FissureOfOblivionInstance.java");
 	private static final Path ABSTRACT_INSTANCE_SOURCE = Path.of(
 			"src/main/java/com/aionemu/gameserver/instance/handlers/scripts/AbstractFissureOfOblivionInstance.java");
+	private static final Path OPPORTUNITY_INSTANCE_SOURCE = Path.of(
+			"src/main/java/com/aionemu/gameserver/instance/handlers/scripts/event/Opportunity_FissureOfOblivionInstance.java");
 	private static final Path FIRST_ROOM_AI_SOURCE = Path.of(
 			"src/main/java/com/aionemu/gameserver/ai/instance/fissureOfOblivion/IDTransformTransRoom01AI2.java");
 	private static final Path FOURTH_ROOM_AI_SOURCE = Path.of(
@@ -80,6 +82,18 @@ class FissureOfOblivionInstanceTest {
 		assertEquals("745.604980", spot.getAttribute("x"));
 		assertEquals("513.935608", spot.getAttribute("y"));
 		assertEquals("340.437042", spot.getAttribute("z"));
+	}
+
+	@Test
+	void bothMapsShareTheKillSettlementEntryPoint() throws Exception {
+		String base = Files.readString(ABSTRACT_INSTANCE_SOURCE);
+		String handleDeath = methodBody(base, "public final void onDie(Npc npc)");
+
+		assertTrue(handleDeath.contains("isRegularKill(npcId)"));
+		assertTrue(handleDeath.contains("isGuardKill(npcId)"));
+		assertTrue(handleDeath.contains("awardKill(npc, points)"));
+		assertFalse(Files.readString(INSTANCE_SOURCE).contains("public void onDie(Npc npc)"));
+		assertFalse(Files.readString(OPPORTUNITY_INSTANCE_SOURCE).contains("public void onDie(Npc npc)"));
 	}
 
 	@Test

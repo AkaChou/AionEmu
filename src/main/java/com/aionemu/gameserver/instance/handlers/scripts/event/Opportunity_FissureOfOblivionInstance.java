@@ -38,49 +38,20 @@ public class Opportunity_FissureOfOblivionInstance extends AbstractFissureOfObli
 		return containsNpcId(npcId, NPC_IDS_BONUS_MONSTER);
 	}
 
-	/**
-	 * 处理死亡事件。
-	 * Handle a death event.
-	 *
-	 * @param npc 死亡的 NPC / dead NPC
-	 */
 	@Override
-	public void onDie(Npc npc) {
-		int points = 0;
-		int npcId = npc.getNpcId();
+	protected boolean isRegularKill(int npcId) {
+		return containsNpcId(npcId, NPC_IDS_HIGH_ERESH) || containsNpcId(npcId, NPC_IDS_HIGH_VRITRA)
+			|| containsNpcId(npcId, NPC_IDS_HIGH_TIAMAT) || containsNpcId(npcId, NPC_IDS_WARP)
+			|| containsNpcId(npcId, NPC_IDS_RANGER);
+	}
 
-		int monsterLevel = monsterLevelFor(npcId);
-		if (monsterLevel > 0) {
-			handleMonsterKill(monsterLevel);
-			points = MONSTER_KILL_POINTS;
-			despawnNpc(npc);
-		}
-
-		if (containsNpcId(npcId, NPC_IDS_HIGH_ERESH) || containsNpcId(npcId, NPC_IDS_HIGH_VRITRA) ||
-			containsNpcId(npcId, NPC_IDS_HIGH_TIAMAT) || containsNpcId(npcId, NPC_IDS_WARP) ||
-			containsNpcId(npcId, NPC_IDS_RANGER)) {
-			points = MONSTER_KILL_POINTS;
-			despawnNpc(npc);
-		}
-
-		if (containsNpcId(npcId, NPC_IDS_GUARD_ERESH) || containsNpcId(npcId, NPC_IDS_GUARD_VRITRA) ||
-			containsNpcId(npcId, NPC_IDS_GUARD_TIAMAT) || containsNpcId(npcId, NPC_IDS_DEVA_GUARD) ||
-			containsNpcId(npcId, NPC_IDS_DROP_DRAGON) || containsNpcId(npcId, NPC_IDS_STUMBLE_ERESH) ||
-			containsNpcId(npcId, NPC_IDS_STUMBLE_VRITRA) || containsNpcId(npcId, NPC_IDS_STUMBLE_TIAMAT) ||
-			containsNpcId(npcId, NPC_IDS_DEVA_STUMBLE)) {
-			points = GUARD_KILL_POINTS;
-			despawnNpc(npc);
-			doors.get(183).setOpen(true);
-		}
-
-		if (inAnyRange(npcId, FINAL_BOSS_RANGES)) {
-			points = FINAL_BOSS_KILL_POINTS;
-			despawnNpc(npc);
-			deleteFinalBossControllers();
-			finishFinalBoss();
-		}
-
-		awardKill(npc, points);
+	@Override
+	protected boolean isGuardKill(int npcId) {
+		return containsNpcId(npcId, NPC_IDS_GUARD_ERESH) || containsNpcId(npcId, NPC_IDS_GUARD_VRITRA)
+			|| containsNpcId(npcId, NPC_IDS_GUARD_TIAMAT) || containsNpcId(npcId, NPC_IDS_DEVA_GUARD)
+			|| containsNpcId(npcId, NPC_IDS_DROP_DRAGON) || containsNpcId(npcId, NPC_IDS_STUMBLE_ERESH)
+			|| containsNpcId(npcId, NPC_IDS_STUMBLE_VRITRA) || containsNpcId(npcId, NPC_IDS_STUMBLE_TIAMAT)
+			|| containsNpcId(npcId, NPC_IDS_DEVA_STUMBLE);
 	}
 
 	/**

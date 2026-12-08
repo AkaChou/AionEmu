@@ -760,6 +760,62 @@ public abstract class AbstractFissureOfOblivionInstance extends TimedScoreInstan
 	}
 
 	/**
+	 * 两版共用的击杀结算入口。
+	 * Shared kill-settlement entry point for both maps.
+	 *
+	 * @param npc 死亡 NPC / dead NPC
+	 */
+	@Override
+	public final void onDie(Npc npc) {
+		int npcId = npc.getNpcId();
+		int points = 0;
+		int monsterLevel = monsterLevelFor(npcId);
+		if (monsterLevel > 0) {
+			handleMonsterKill(monsterLevel);
+			points = MONSTER_KILL_POINTS;
+			despawnNpc(npc);
+		}
+		if (isRegularKill(npcId)) {
+			points = MONSTER_KILL_POINTS;
+			despawnNpc(npc);
+		}
+		if (isGuardKill(npcId)) {
+			points = GUARD_KILL_POINTS;
+			despawnNpc(npc);
+			doors.get(183).setOpen(true);
+		}
+		if (inAnyRange(npcId, FINAL_BOSS_RANGES)) {
+			points = FINAL_BOSS_KILL_POINTS;
+			despawnNpc(npc);
+			deleteFinalBossControllers();
+			finishFinalBoss();
+		}
+		awardKill(npc, points);
+	}
+
+	/**
+	 * 判断 NPC 是否属于普通击杀组。
+	 * Test whether the NPC belongs to the regular-kill group.
+	 *
+	 * @param npcId NPC 模板 ID / NPC template id
+	 * @return 是否普通击杀 / whether it is a regular kill
+	 */
+	protected boolean isRegularKill(int npcId) {
+		return inAnyRange(npcId, MAIN_REGULAR_KILL_RANGES);
+	}
+
+	/**
+	 * 判断 NPC 是否属于守卫击杀组。
+	 * Test whether the NPC belongs to the guard-kill group.
+	 *
+	 * @param npcId NPC 模板 ID / NPC template id
+	 * @return 是否守卫击杀 / whether it is a guard kill
+	 */
+	protected boolean isGuardKill(int npcId) {
+		return inAnyRange(npcId, MAIN_GUARD_KILL_RANGES);
+	}
+
+	/**
 	 * 登记延迟任务，供实例销毁时统一取消。
 	 * Registers delayed tasks so instance teardown can cancel them.
 	 *
