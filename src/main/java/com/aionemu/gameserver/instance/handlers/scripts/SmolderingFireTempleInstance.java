@@ -77,7 +77,6 @@ public class SmolderingFireTempleInstance extends TimedScoreInstance<SmolderingR
 	 *
 	 * @param player 玩家 / player
 	 */
-	@SuppressWarnings("unchecked")
 	protected void addPlayerReward(Player player) {
 		instanceReward.addPlayerReward(new SmolderingPlayerReward(player.getObjectId()));
 	}

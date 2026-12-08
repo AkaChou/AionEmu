@@ -42,35 +42,56 @@ import java.util.concurrent.Future;
 @InstanceID(301560000)
 public class TrialsOfEternityInstance extends GeneralInstanceHandler
 {
+	private static final int ENEMIES_APPROACHING_MESSAGE = 1402785;
+	private static final int ENEMIES_SWARMING_MESSAGE = 1402832;
+	private static final int HOLD_ON_MESSAGE = 1402833;
+	private static final int FINAL_COUNTDOWN_SECONDS = 1020;
+	private static final int PRE_WAVE_DELAY_MS = 60_000;
+	private static final int PORTAL_SPAWN_DELAY_MS = 1_000;
+	private static final int FINAL_BOSS_DELAY_MS = 1_020_000;
+	private static final int[] WAVE_START_DELAYS_MS = {
+		90_000, 180_000, 300_000, 420_000, 540_000, 660_000, 780_000, 900_000
+	};
+	private static final List<PortalPosition> PORTAL_POSITIONS = List.of(
+		// 左侧传送门。 / Portal left.
+		new PortalPosition(239.36716f, 1007.58734f, 706.75494f, (byte) 43),
+		new PortalPosition(235.87540f, 1004.97577f, 706.75494f, (byte) 42),
+		new PortalPosition(236.04263f, 1008.56990f, 706.75494f, (byte) 43),
+		// 中间传送门。 / Portal middle.
+		new PortalPosition(203.97627f, 1041.26380f, 706.75494f, (byte) 105),
+		new PortalPosition(207.45520f, 1044.34670f, 706.75494f, (byte) 103),
+		new PortalPosition(207.32959f, 1040.83100f, 706.75494f, (byte) 104),
+		// 右侧传送门。 / Portal right.
+		new PortalPosition(235.17462f, 1046.58740f, 706.75494f, (byte) 78),
+		new PortalPosition(238.82994f, 1043.69760f, 706.75494f, (byte) 78),
+		new PortalPosition(235.73709f, 1043.49000f, 706.75494f, (byte) 77));
+	// 每行对应一波，每列对应上面同序号的传送门；0 表示该波不在该位置刷怪。
+	// Each row is one wave and each column matches the portal above at the same index; 0 means no spawn there.
+	private static final int[][] WAVE_PORTAL_NPCS = {
+		// 左侧 / left                中间 / middle              右侧 / right
+		{ 246439, 246439, 246439,   246439, 246439, 246439,   0,      0,      0      },
+		{ 246437, 246437, 246437,   246439, 246439, 246439,   0,      0,      0      },
+		{ 246437, 246437, 246437,   246437, 246437, 246437,   246437, 246437, 246437 },
+		{ 246437, 246437, 246437,   246437, 246437, 246437,   0,      0,      0      },
+		{ 246439, 246439, 246439,   0,      246438, 0,        246437, 246437, 246437 },
+		{ 246439, 246439, 246439,   0,      246438, 0,        246439, 246439, 246439 },
+		{ 246439, 246439, 246439,   246437, 246437, 246437,   246439, 246438, 246439 },
+		{ 246437, 246437, 246437,   246437, 246438, 246437,   246437, 246438, 246437 }
+	};
 	/** 刷怪种族 / spawn race */
 	private Race spawnRace;
-		/** 副本计时器 / instance timer */
-		private Future<?> instanceTimer;
-		/** protector of resurrection agaldima / protector of resurrection agaldima */
-		private int protectorOfResurrectionAgaldima;
+	/** 副本计时器 / instance timer */
+	private Future<?> instanceTimer;
+	/** 复活守护者击杀数 / resurrection-protector kill count */
+	private int protectorKills;
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
-	// Boss 波次。 / Boss Wave.
-		/** trialseternity 任务 A1 / trials of eternity task a1 */
-		private Future<?> trialsOfEternityTaskA1;
-		/** trialseternity 任务 A2 / trials of eternity task a2 */
-		private Future<?> trialsOfEternityTaskA2;
-		/** trialseternity 任务 A3 / trials of eternity task a3 */
-		private Future<?> trialsOfEternityTaskA3;
-		/** trialseternity 任务 A4 / trials of eternity task a4 */
-		private Future<?> trialsOfEternityTaskA4;
-		/** trialseternity 任务 A5 / trials of eternity task a5 */
-		private Future<?> trialsOfEternityTaskA5;
-		/** trialseternity 任务 A6 / trials of eternity task a6 */
-		private Future<?> trialsOfEternityTaskA6;
-		/** trialseternity 任务 A7 / trials of eternity task a7 */
-		private Future<?> trialsOfEternityTaskA7;
-		/** trialseternity 任务 A8 / trials of eternity task a8 */
-		private Future<?> trialsOfEternityTaskA8;
-		/** scattered energy book / scattered energy book */
-		private final List<Npc> ScatteredEnergyBook = new ArrayList<>();
-		/** trialseternity 任务 / trials of eternity task */
-		private final List<Future<?>> trialsOfEternityTask = new ArrayList<>();
+	/** 当前波次传送门刷出任务 / portal-spawn task of each wave */
+	private final Future<?>[] portalWaveTasks = new Future<?>[WAVE_START_DELAYS_MS.length];
+	/** 散落的能量书 / scattered energy books */
+	private final List<Npc> scatteredEnergyBooks = new ArrayList<>();
+	/** 副本延迟任务 / instance delayed tasks */
+	private final List<Future<?>> trialsOfEternityTasks = new ArrayList<>();
 	/**
 	 * 登记延迟任务，供实例销毁时统一取消。
 	 * Registers delayed tasks so instance teardown can cancel them.
@@ -79,7 +100,7 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 	 */
 	@Override
 	protected Future<?> trackScheduledTask(final Future<?> task) {
-		trialsOfEternityTask.add(task);
+		trialsOfEternityTasks.add(task);
 		return task;
 	}
 	/**
@@ -244,31 +265,31 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 
 	// 散落的黄色能量书。 / Scattered Yellow Energy Book.
 	private void scatteredYellowEnergyBook() {
-		ScatteredEnergyBook.add((Npc) spawn(731752, 712.32526f, 1270.5907f, 735.4228f, (byte) 9));
-		ScatteredEnergyBook.add((Npc) spawn(731752, 775.016f, 1290.2628f, 735.4228f, (byte) 58));
-		ScatteredEnergyBook.add((Npc) spawn(731752, 668.7447f, 1327.0892f, 735.4228f, (byte) 109));
-		ScatteredEnergyBook.add((Npc) spawn(731752, 741.6452f, 1391.0905f, 735.4228f, (byte) 88));
-		ScatteredEnergyBook.add((Npc) spawn(731752, 723.69275f, 1389.2625f, 735.4228f, (byte) 96));
-		ScatteredEnergyBook.add((Npc) spawn(731752, 668.0599f, 1297.0428f, 735.4228f, (byte) 0));
-		ScatteredEnergyBook.add((Npc) spawn(731752, 712.63116f, 1391.3739f, 735.4228f, (byte) 100));
-		ScatteredEnergyBook.add((Npc) spawn(731752, 781.0233f, 1359.4529f, 735.4228f, (byte) 59));
-		ScatteredEnergyBook.add((Npc) spawn(731752, 776.95374f, 1295.8823f, 735.4228f, (byte) 60));
-		ScatteredEnergyBook.add((Npc) spawn(731752, 674.5508f, 1285.0021f, 735.4228f, (byte) 20));
-		ScatteredEnergyBook.add((Npc) spawn(731752, 739.11975f, 1266.0924f, 735.4228f, (byte) 41));
-		ScatteredEnergyBook.add((Npc) spawn(731752, 706.4169f, 1269.0189f, 735.4228f, (byte) 23));
-		ScatteredEnergyBook.add((Npc) spawn(731752, 735.7693f, 1387.3572f, 735.4228f, (byte) 92));
-		ScatteredEnergyBook.add((Npc) spawn(731752, 780.49054f, 1340.2495f, 735.4228f, (byte) 114));
-		ScatteredEnergyBook.add((Npc) spawn(731752, 734.4574f, 1318.4962f, 733.9775f, (byte) 15));
-		ScatteredEnergyBook.add((Npc) spawn(731752, 715.1528f, 1318.7916f, 733.9775f, (byte) 3));
-		ScatteredEnergyBook.add((Npc) spawn(731752, 748.0488f, 1337.4724f, 733.9775f, (byte) 117));
-		ScatteredEnergyBook.add((Npc) spawn(731752, 695.9409f, 1333.3064f, 733.9775f, (byte) 3));
-		ScatteredEnergyBook.add((Npc) spawn(731752, 742.9203f, 1285.7396f, 735.4228f, (byte) 30));
-		ScatteredEnergyBook.add((Npc) spawn(731752, 683.3152f, 1322.9395f, 735.4228f, (byte) 111));
-		ScatteredEnergyBook.add((Npc) spawn(731752, 770.1084f, 1365.091f, 735.4228f, (byte) 73));
-		ScatteredEnergyBook.add((Npc) spawn(731752, 672.815f, 1368.174f, 735.4228f, (byte) 111));
-		ScatteredEnergyBook.add((Npc) spawn(731752, 718.09375f, 1355.8845f, 733.9775f, (byte) 33));
-		ScatteredEnergyBook.add((Npc) spawn(731752, 696.08844f, 1317.2058f, 733.9775f, (byte) 82));
-		ScatteredEnergyBook.add((Npc) spawn(731752, 664.81006f, 1356.33f, 735.4228f, (byte) 90));
+		scatteredEnergyBooks.add((Npc) spawn(731752, 712.32526f, 1270.5907f, 735.4228f, (byte) 9));
+		scatteredEnergyBooks.add((Npc) spawn(731752, 775.016f, 1290.2628f, 735.4228f, (byte) 58));
+		scatteredEnergyBooks.add((Npc) spawn(731752, 668.7447f, 1327.0892f, 735.4228f, (byte) 109));
+		scatteredEnergyBooks.add((Npc) spawn(731752, 741.6452f, 1391.0905f, 735.4228f, (byte) 88));
+		scatteredEnergyBooks.add((Npc) spawn(731752, 723.69275f, 1389.2625f, 735.4228f, (byte) 96));
+		scatteredEnergyBooks.add((Npc) spawn(731752, 668.0599f, 1297.0428f, 735.4228f, (byte) 0));
+		scatteredEnergyBooks.add((Npc) spawn(731752, 712.63116f, 1391.3739f, 735.4228f, (byte) 100));
+		scatteredEnergyBooks.add((Npc) spawn(731752, 781.0233f, 1359.4529f, 735.4228f, (byte) 59));
+		scatteredEnergyBooks.add((Npc) spawn(731752, 776.95374f, 1295.8823f, 735.4228f, (byte) 60));
+		scatteredEnergyBooks.add((Npc) spawn(731752, 674.5508f, 1285.0021f, 735.4228f, (byte) 20));
+		scatteredEnergyBooks.add((Npc) spawn(731752, 739.11975f, 1266.0924f, 735.4228f, (byte) 41));
+		scatteredEnergyBooks.add((Npc) spawn(731752, 706.4169f, 1269.0189f, 735.4228f, (byte) 23));
+		scatteredEnergyBooks.add((Npc) spawn(731752, 735.7693f, 1387.3572f, 735.4228f, (byte) 92));
+		scatteredEnergyBooks.add((Npc) spawn(731752, 780.49054f, 1340.2495f, 735.4228f, (byte) 114));
+		scatteredEnergyBooks.add((Npc) spawn(731752, 734.4574f, 1318.4962f, 733.9775f, (byte) 15));
+		scatteredEnergyBooks.add((Npc) spawn(731752, 715.1528f, 1318.7916f, 733.9775f, (byte) 3));
+		scatteredEnergyBooks.add((Npc) spawn(731752, 748.0488f, 1337.4724f, 733.9775f, (byte) 117));
+		scatteredEnergyBooks.add((Npc) spawn(731752, 695.9409f, 1333.3064f, 733.9775f, (byte) 3));
+		scatteredEnergyBooks.add((Npc) spawn(731752, 742.9203f, 1285.7396f, 735.4228f, (byte) 30));
+		scatteredEnergyBooks.add((Npc) spawn(731752, 683.3152f, 1322.9395f, 735.4228f, (byte) 111));
+		scatteredEnergyBooks.add((Npc) spawn(731752, 770.1084f, 1365.091f, 735.4228f, (byte) 73));
+		scatteredEnergyBooks.add((Npc) spawn(731752, 672.815f, 1368.174f, 735.4228f, (byte) 111));
+		scatteredEnergyBooks.add((Npc) spawn(731752, 718.09375f, 1355.8845f, 733.9775f, (byte) 33));
+		scatteredEnergyBooks.add((Npc) spawn(731752, 696.08844f, 1317.2058f, 733.9775f, (byte) 82));
+		scatteredEnergyBooks.add((Npc) spawn(731752, 664.81006f, 1356.33f, 735.4228f, (byte) 90));
 	}
 
 	private void startTrialsOfEternityTimer() {
@@ -282,7 +303,7 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 			@Override
 			public void run() {
 				// 假书。 / Fake Book.
-				deleteNpcs(ScatteredEnergyBook);
+				deleteNpcs(scatteredEnergyBooks);
 			}
 		}, 600000); //10 Minutes.
     }
@@ -297,8 +318,8 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 		Player player = npc.getAggroList().getMostPlayerDamage();
 		switch (npc.getObjectTemplate().getTemplateId()) {
 			case 246402: //Protector of Resurrection Agaldima.
-			    protectorOfResurrectionAgaldima++;
-				if (protectorOfResurrectionAgaldima == 2) {
+			    protectorKills++;
+				if (protectorKills == 2) {
 					deleteNpc(731766); //Book Shield.
 					// Kisk 点 A / Kisk Point A
 					spawn(835392, 1195.3578f, 1034.3889f, 761.4341f, (byte) 0);
@@ -386,173 +407,71 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 	//Wave Before Boss Fight * *//
 	//============================//
 	protected void startInstanceTask() {
-		trialsOfEternityTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-				//准备战斗！敌人接近！ / Prepare for combat! Enemies approaching!
-				sendMsgByRace(1402785, Race.PC_ALL, 15000);
-				sp(246724, 238.16855f, 1047.1934f, 707.12958f, (byte) 0, 1018, 0, 0, null);
-				sp(246724, 204.77652f, 1044.5760f, 706.77118f, (byte) 0, 991, 3000, 0, null);
-				sp(246724, 238.52361f, 1004.6866f, 707.12933f, (byte) 0, 1016, 6000, 0, null);
-            }
-        }, 60000)); //…1 分钟 / ...1Min
-		trialsOfEternityTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-				startTrialsOfEternityA1();
-				//准备战斗！更多敌人涌入！ / Prepare for combat! More enemies swarming in!
-				sendMsgByRace(1402832, Race.PC_ALL, 0);
-				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
-				sendMsgByRace(1402833, Race.PC_ALL, 30000);
-				sendMsg("[START]: Wave <1/8>");
-				instance.doOnAllPlayers(member -> {
-					if (member.isOnline()) {
-						PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 1020)); //17 Minutes.
-					}
-				});
-            }
-        }, 90000)); //...1-30Min
-		trialsOfEternityTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-				startTrialsOfEternityA2();
-				sendMsg("[START]: Wave <2/8>");
-				trialsOfEternityTaskA1.cancel(true);
-				//准备战斗！敌人接近！ / Prepare for combat! Enemies approaching!
-				sendMsgByRace(1402785, Race.PC_ALL, 0);
-				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
-				sendMsgByRace(1402833, Race.PC_ALL, 30000);
-            }
-        }, 180000)); //...3Min
-		trialsOfEternityTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-				startTrialsOfEternityA3();
-				sendMsg("[START]: Wave <3/8>");
-				trialsOfEternityTaskA2.cancel(true);
-				//准备战斗！敌人接近！ / Prepare for combat! Enemies approaching!
-				sendMsgByRace(1402785, Race.PC_ALL, 0);
-				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
-				sendMsgByRace(1402833, Race.PC_ALL, 30000);
-            }
-        }, 300000)); //...5Min
-		trialsOfEternityTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-				startTrialsOfEternityA4();
-				sendMsg("[START]: Wave <4/8>");
-				trialsOfEternityTaskA3.cancel(true);
-				//准备战斗！敌人接近！ / Prepare for combat! Enemies approaching!
-				sendMsgByRace(1402785, Race.PC_ALL, 0);
-				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
-				sendMsgByRace(1402833, Race.PC_ALL, 30000);
-            }
-        }, 420000)); //...7Min
-		trialsOfEternityTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-				startTrialsOfEternityA5();
-				sendMsg("[START]: Wave <5/8>");
-				trialsOfEternityTaskA4.cancel(true);
-				//准备战斗！敌人接近！ / Prepare for combat! Enemies approaching!
-				sendMsgByRace(1402785, Race.PC_ALL, 0);
-				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
-				sendMsgByRace(1402833, Race.PC_ALL, 30000);
-            }
-        }, 540000)); //...9Min
-		trialsOfEternityTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-				startTrialsOfEternityA6();
-				sendMsg("[START]: Wave <6/8>");
-				trialsOfEternityTaskA5.cancel(true);
-				//准备战斗！敌人接近！ / Prepare for combat! Enemies approaching!
-				sendMsgByRace(1402785, Race.PC_ALL, 0);
-				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
-				sendMsgByRace(1402833, Race.PC_ALL, 30000);
-            }
-        }, 660000)); //...11Min
-		trialsOfEternityTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-				startTrialsOfEternityA7();
-				sendMsg("[START]: Wave <7/8>");
-				trialsOfEternityTaskA6.cancel(true);
-				//准备战斗！敌人接近！ / Prepare for combat! Enemies approaching!
-				sendMsgByRace(1402785, Race.PC_ALL, 0);
-				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
-				sendMsgByRace(1402833, Race.PC_ALL, 30000);
-            }
-        }, 780000)); //...13Min
-		trialsOfEternityTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-				startTrialsOfEternityA8();
-				sendMsg("[START]: Wave <8/8>");
-				trialsOfEternityTaskA7.cancel(true);
-				//准备战斗！敌人接近！ / Prepare for combat! Enemies approaching!
-				sendMsgByRace(1402785, Race.PC_ALL, 0);
-				//再坚持一下就能活下来。 / Hold a little longer and you will survive.
-				sendMsgByRace(1402833, Race.PC_ALL, 30000);
-            }
-        }, 900000)); //...15Min
-		trialsOfEternityTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-            /**
-             * 处理 run。
-             * Handle run.
-             */
-            @Override
-            public void run() {
-				instance.doOnAllPlayers(member -> {
-					stopInstance();
-					dimensionBoss01(member);
-					trialsOfEternityTaskA8.cancel(true);
-					if (member.isOnline()) {
-						PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 0));
-					}
-				});
-            }
-        }, 1020000)); //...17Min
-    }
+		trialsOfEternityTasks.add(ThreadPoolManager.getInstance().schedule(() -> {
+			//准备战斗！敌人接近！ / Prepare for combat! Enemies approaching!
+			sendMsgByRace(ENEMIES_APPROACHING_MESSAGE, Race.PC_ALL, 15_000);
+			sp(246724, 238.16855f, 1047.1934f, 707.12958f, (byte) 0, 1018, 0, 0, null);
+			sp(246724, 204.77652f, 1044.5760f, 706.77118f, (byte) 0, 991, 3_000, 0, null);
+			sp(246724, 238.52361f, 1004.6866f, 707.12933f, (byte) 0, 1016, 6_000, 0, null);
+		}, PRE_WAVE_DELAY_MS));
+		for (int waveIndex = 0; waveIndex < WAVE_START_DELAYS_MS.length; waveIndex++) {
+			int currentWave = waveIndex;
+			trialsOfEternityTasks.add(ThreadPoolManager.getInstance().schedule(
+				() -> startPortalWave(currentWave), WAVE_START_DELAYS_MS[currentWave]));
+		}
+		trialsOfEternityTasks.add(ThreadPoolManager.getInstance().schedule(
+			this::startFinalBossEncounter, FINAL_BOSS_DELAY_MS));
+	}
+
+	private void startFinalBossEncounter() {
+		instance.doOnAllPlayers(member -> {
+			stopInstance();
+			dimensionBoss01(member);
+			cancelPortalWave(portalWaveTasks.length - 1);
+			if (member.isOnline()) {
+				PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 0));
+			}
+		});
+	}
+
+	/**
+	 * 公告并刷出指定波次。
+	 * Announce and spawn the requested wave.
+	 *
+	 * @param waveIndex 从 0 开始的波次 / zero-based wave index
+	 */
+	private void startPortalWave(int waveIndex) {
+		schedulePortalWave(waveIndex);
+		if (waveIndex == 0) {
+			//准备战斗！更多敌人涌入！ / Prepare for combat! More enemies swarming in!
+			sendMsgByRace(ENEMIES_SWARMING_MESSAGE, Race.PC_ALL, 0);
+			//再坚持一下就能活下来。 / Hold a little longer and you will survive.
+			sendMsgByRace(HOLD_ON_MESSAGE, Race.PC_ALL, 30_000);
+			sendMsg("[START]: Wave <1/8>");
+			instance.doOnAllPlayers(member -> {
+				if (member.isOnline()) {
+					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, FINAL_COUNTDOWN_SECONDS));
+				}
+			});
+			return;
+		}
+		sendMsg("[START]: Wave <" + (waveIndex + 1) + "/8>");
+		cancelPortalWave(waveIndex - 1);
+		//准备战斗！敌人接近！ / Prepare for combat! Enemies approaching!
+		sendMsgByRace(ENEMIES_APPROACHING_MESSAGE, Race.PC_ALL, 0);
+		//再坚持一下就能活下来。 / Hold a little longer and you will survive.
+		sendMsgByRace(HOLD_ON_MESSAGE, Race.PC_ALL, 30_000);
+	}
+
+	private void cancelPortalWave(int waveIndex) {
+		Future<?> task = portalWaveTasks[waveIndex];
+		if (task != null) {
+			task.cancel(true);
+		}
+	}
 
 	private void stopInstance() {
-		cancelScheduledTasks(trialsOfEternityTask);
+		cancelScheduledTasks(trialsOfEternityTasks);
 		// sendMsg("[成功]：你活下来了！！！"); / sendMsg("[SUCCES]: You survived !!! :) ");
 	}
 
@@ -659,177 +578,45 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 		spawn(IDEternity03EventGuardWi, 537.58624f, 1105.864f, 710.5986f, (byte) 90);
 	}
 
-	private void rushTrialsOfEternity(final Npc npc) {
-		scheduleRushToPlayers(npc);
+	/**
+	 * 按波次表刷出传送门怪，并让它们冲向副本内玩家。
+	 * Spawn one wave's portals from the wave table and make them rush toward players in the instance.
+	 *
+	 * @param waveIndex 从 0 开始的波次 / zero-based wave index
+	 */
+	private void spawnPortalWave(int waveIndex) {
+		int[] portalNpcs = WAVE_PORTAL_NPCS[waveIndex];
+		for (int portalIndex = 0; portalIndex < portalNpcs.length; portalIndex++) {
+			int npcId = portalNpcs[portalIndex];
+			if (npcId == 0) {
+				continue;
+			}
+			PortalPosition position = PORTAL_POSITIONS.get(portalIndex);
+			Npc portal = (Npc) spawn(npcId, position.x(), position.y(), position.z(), position.heading());
+			scheduleRushToPlayers(portal);
+		}
 	}
 
-	private void startTrialsOfEternityA1() {
-		trialsOfEternityTaskA1 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 左侧传送门。 / Portal Left.
-				rushTrialsOfEternity((Npc)spawn(246439, 239.36716f, 1007.58734f, 706.75494f, (byte) 43));
-                rushTrialsOfEternity((Npc)spawn(246439, 235.87540f, 1004.97577f, 706.75494f, (byte) 42));
-                rushTrialsOfEternity((Npc)spawn(246439, 236.04263f, 1008.56990f, 706.75494f, (byte) 43));
-				// 中间传送门。 / Portal Middle.
-				rushTrialsOfEternity((Npc)spawn(246439, 203.97627f, 1041.26380f, 706.75494f, (byte) 105));
-                rushTrialsOfEternity((Npc)spawn(246439, 207.45520f, 1044.34670f, 706.75494f, (byte) 103));
-                rushTrialsOfEternity((Npc)spawn(246439, 207.32959f, 1040.83100f, 706.75494f, (byte) 104));
-			}
-		}, 1000);
+	/**
+	 * 延迟一秒刷出指定波次。
+	 * Spawn the requested wave after one second.
+	 *
+	 * @param waveIndex 从 0 开始的波次 / zero-based wave index
+	 */
+	private void schedulePortalWave(int waveIndex) {
+		portalWaveTasks[waveIndex] = ThreadPoolManager.getInstance().schedule(
+			() -> spawnPortalWave(waveIndex), PORTAL_SPAWN_DELAY_MS);
 	}
-	private void startTrialsOfEternityA2() {
-		trialsOfEternityTaskA2 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 左侧传送门。 / Portal Left.
-				rushTrialsOfEternity((Npc)spawn(246437, 239.36716f, 1007.58734f, 706.75494f, (byte) 43));
-                rushTrialsOfEternity((Npc)spawn(246437, 235.87540f, 1004.97577f, 706.75494f, (byte) 42));
-                rushTrialsOfEternity((Npc)spawn(246437, 236.04263f, 1008.56990f, 706.75494f, (byte) 43));
-				// 中间传送门。 / Portal Middle.
-				rushTrialsOfEternity((Npc)spawn(246439, 203.97627f, 1041.26380f, 706.75494f, (byte) 105));
-                rushTrialsOfEternity((Npc)spawn(246439, 207.45520f, 1044.34670f, 706.75494f, (byte) 103));
-                rushTrialsOfEternity((Npc)spawn(246439, 207.32959f, 1040.83100f, 706.75494f, (byte) 104));
-			}
-		}, 1000);
-	}
-	private void startTrialsOfEternityA3() {
-		trialsOfEternityTaskA3 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 左侧传送门。 / Portal Left.
-				rushTrialsOfEternity((Npc)spawn(246437, 239.36716f, 1007.58734f, 706.75494f, (byte) 43));
-                rushTrialsOfEternity((Npc)spawn(246437, 235.87540f, 1004.97577f, 706.75494f, (byte) 42));
-                rushTrialsOfEternity((Npc)spawn(246437, 236.04263f, 1008.56990f, 706.75494f, (byte) 43));
-				// 中间传送门。 / Portal Middle.
-				rushTrialsOfEternity((Npc)spawn(246437, 203.97627f, 1041.26380f, 706.75494f, (byte) 105));
-                rushTrialsOfEternity((Npc)spawn(246437, 207.45520f, 1044.34670f, 706.75494f, (byte) 103));
-                rushTrialsOfEternity((Npc)spawn(246437, 207.32959f, 1040.83100f, 706.75494f, (byte) 104));
-				// 右侧传送门。 / Portal Right.
-				rushTrialsOfEternity((Npc)spawn(246437, 235.17462f, 1046.58740f, 706.75494f, (byte) 78));
-                rushTrialsOfEternity((Npc)spawn(246437, 238.82994f, 1043.69760f, 706.75494f, (byte) 78));
-                rushTrialsOfEternity((Npc)spawn(246437, 235.73709f, 1043.49000f, 706.75494f, (byte) 77));
-			}
-		}, 1000);
-	}
-	private void startTrialsOfEternityA4() {
-		trialsOfEternityTaskA4 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 左侧传送门。 / Portal Left.
-				rushTrialsOfEternity((Npc)spawn(246437, 239.36716f, 1007.58734f, 706.75494f, (byte) 43));
-                rushTrialsOfEternity((Npc)spawn(246437, 235.87540f, 1004.97577f, 706.75494f, (byte) 42));
-                rushTrialsOfEternity((Npc)spawn(246437, 236.04263f, 1008.56990f, 706.75494f, (byte) 43));
-				// 中间传送门。 / Portal Middle.
-				rushTrialsOfEternity((Npc)spawn(246437, 203.97627f, 1041.26380f, 706.75494f, (byte) 105));
-                rushTrialsOfEternity((Npc)spawn(246437, 207.45520f, 1044.34670f, 706.75494f, (byte) 103));
-                rushTrialsOfEternity((Npc)spawn(246437, 207.32959f, 1040.83100f, 706.75494f, (byte) 104));
-			}
-		}, 1000);
-	}
-	private void startTrialsOfEternityA5() {
-		trialsOfEternityTaskA5 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 左侧传送门。 / Portal Left.
-				rushTrialsOfEternity((Npc)spawn(246439, 239.36716f, 1007.58734f, 706.75494f, (byte) 43));
-                rushTrialsOfEternity((Npc)spawn(246439, 235.87540f, 1004.97577f, 706.75494f, (byte) 42));
-                rushTrialsOfEternity((Npc)spawn(246439, 236.04263f, 1008.56990f, 706.75494f, (byte) 43));
-				// 中间传送门。 / Portal Middle.
-                rushTrialsOfEternity((Npc)spawn(246438, 207.45520f, 1044.34670f, 706.75494f, (byte) 103));
-				// 右侧传送门。 / Portal Right.
-				rushTrialsOfEternity((Npc)spawn(246437, 235.17462f, 1046.58740f, 706.75494f, (byte) 78));
-                rushTrialsOfEternity((Npc)spawn(246437, 238.82994f, 1043.69760f, 706.75494f, (byte) 78));
-                rushTrialsOfEternity((Npc)spawn(246437, 235.73709f, 1043.49000f, 706.75494f, (byte) 77));
-			}
-		}, 1000);
-	}
-	private void startTrialsOfEternityA6() {
-		trialsOfEternityTaskA6 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 左侧传送门。 / Portal Left.
-				rushTrialsOfEternity((Npc)spawn(246439, 239.36716f, 1007.58734f, 706.75494f, (byte) 43));
-                rushTrialsOfEternity((Npc)spawn(246439, 235.87540f, 1004.97577f, 706.75494f, (byte) 42));
-                rushTrialsOfEternity((Npc)spawn(246439, 236.04263f, 1008.56990f, 706.75494f, (byte) 43));
-				// 中间传送门。 / Portal Middle.
-                rushTrialsOfEternity((Npc)spawn(246438, 207.45520f, 1044.34670f, 706.75494f, (byte) 103));
-				// 右侧传送门。 / Portal Right.
-				rushTrialsOfEternity((Npc)spawn(246439, 235.17462f, 1046.58740f, 706.75494f, (byte) 78));
-                rushTrialsOfEternity((Npc)spawn(246439, 238.82994f, 1043.69760f, 706.75494f, (byte) 78));
-                rushTrialsOfEternity((Npc)spawn(246439, 235.73709f, 1043.49000f, 706.75494f, (byte) 77));
-			}
-		}, 1000);
-	}
-	private void startTrialsOfEternityA7() {
-		trialsOfEternityTaskA7 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 左侧传送门。 / Portal Left.
-				rushTrialsOfEternity((Npc)spawn(246439, 239.36716f, 1007.58734f, 706.75494f, (byte) 43));
-                rushTrialsOfEternity((Npc)spawn(246439, 235.87540f, 1004.97577f, 706.75494f, (byte) 42));
-                rushTrialsOfEternity((Npc)spawn(246439, 236.04263f, 1008.56990f, 706.75494f, (byte) 43));
-				// 中间传送门。 / Portal Middle.
-                rushTrialsOfEternity((Npc)spawn(246437, 203.97627f, 1041.26380f, 706.75494f, (byte) 105));
-                rushTrialsOfEternity((Npc)spawn(246437, 207.45520f, 1044.34670f, 706.75494f, (byte) 103));
-                rushTrialsOfEternity((Npc)spawn(246437, 207.32959f, 1040.83100f, 706.75494f, (byte) 104));
-				// 右侧传送门。 / Portal Right.
-				rushTrialsOfEternity((Npc)spawn(246439, 235.17462f, 1046.58740f, 706.75494f, (byte) 78));
-                rushTrialsOfEternity((Npc)spawn(246438, 238.82994f, 1043.69760f, 706.75494f, (byte) 78));
-                rushTrialsOfEternity((Npc)spawn(246439, 235.73709f, 1043.49000f, 706.75494f, (byte) 77));
-			}
-		}, 1000);
-	}
-	private void startTrialsOfEternityA8() {
-		trialsOfEternityTaskA8 = ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 左侧传送门。 / Portal Left.
-				rushTrialsOfEternity((Npc)spawn(246437, 239.36716f, 1007.58734f, 706.75494f, (byte) 43));
-                rushTrialsOfEternity((Npc)spawn(246437, 235.87540f, 1004.97577f, 706.75494f, (byte) 42));
-                rushTrialsOfEternity((Npc)spawn(246437, 236.04263f, 1008.56990f, 706.75494f, (byte) 43));
-				// 中间传送门。 / Portal Middle.
-                rushTrialsOfEternity((Npc)spawn(246437, 203.97627f, 1041.26380f, 706.75494f, (byte) 105));
-                rushTrialsOfEternity((Npc)spawn(246438, 207.45520f, 1044.34670f, 706.75494f, (byte) 103));
-                rushTrialsOfEternity((Npc)spawn(246437, 207.32959f, 1040.83100f, 706.75494f, (byte) 104));
-				// 右侧传送门。 / Portal Right.
-				rushTrialsOfEternity((Npc)spawn(246437, 235.17462f, 1046.58740f, 706.75494f, (byte) 78));
-                rushTrialsOfEternity((Npc)spawn(246438, 238.82994f, 1043.69760f, 706.75494f, (byte) 78));
-                rushTrialsOfEternity((Npc)spawn(246437, 235.73709f, 1043.49000f, 706.75494f, (byte) 77));
-			}
-		}, 1000);
+
+	/**
+	 * 记录传送门位置与朝向。
+	 * Portal spawn position and heading.
+	 * @param x X 坐标 / X coordinate
+	 * @param y Y 坐标 / Y coordinate
+	 * @param z Z 坐标 / Z coordinate
+	 * @param heading 朝向 / heading
+	 */
+	private record PortalPosition(float x, float y, float z, byte heading) {
 	}
 
 	private void fallingRock() {
@@ -909,7 +696,7 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 	@Override
 	public void onInstanceDestroy() {
 		isInstanceDestroyed = true;
-		cancelScheduledTasks(trialsOfEternityTask);
+		cancelScheduledTasks(trialsOfEternityTasks);
 		clearPlayedMovies();
 		doors.clear();
 	}
