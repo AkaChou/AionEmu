@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 class SharedInstanceNpcDeletionTest {
 	private static final String SCRIPTS = "src/main/java/com/aionemu/gameserver/instance/handlers/scripts/";
 	private static final List<String> HANDLERS = List.of(
+		"AbstractRingStartedStoreroomInstance.java",
 		"CarpusIsleStoreroomInstance.java",
 		"FissureOfOblivionInstance.java",
 		"HamateIsleStoreroomInstance.java",
@@ -31,7 +32,10 @@ class SharedInstanceNpcDeletionTest {
 			String sourcePath = SCRIPTS + handler;
 			String source = Files.readString(Path.of(sourcePath));
 
-			assertTrue(source.contains("deleteNpcs("), sourcePath);
+			boolean sharedBase = handler.equals("CarpusIsleStoreroomInstance.java")
+				|| handler.equals("HamateIsleStoreroomInstance.java");
+			assertTrue(source.contains("deleteNpcs(") || sharedBase && source.contains(
+				"extends AbstractRingStartedStoreroomInstance"), sourcePath);
 			assertFalse(source.contains("private void deleteNpcs(int npcId)"), sourcePath);
 			assertFalse(source.contains("get(0).getController().onDelete()"), sourcePath);
 		}
