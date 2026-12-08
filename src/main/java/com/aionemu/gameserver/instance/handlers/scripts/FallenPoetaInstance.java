@@ -29,12 +29,42 @@ import java.util.concurrent.Future;
 @InstanceID(301660000)
 public class FallenPoetaInstance extends GeneralInstanceHandler
 {
+	private static final int FENCE_DEVICE_CREATED_MESSAGE_ID = 1403559;
+	private static final int SEA_OF_FLAMES_MESSAGE_ID = 1403421;
+	private static final int SEA_OF_FLAMES_DELAY_MS = 5_000;
+	private static final float KANTIL_ANIMAR_SPAWN_X = 299.75082f;
+	private static final float KANTIL_ANIMAR_SPAWN_Y = 916.8568f;
+	private static final float KANTIL_ANIMAR_SPAWN_Z = 105.5561f;
+	private static final byte KANTIL_ANIMAR_SPAWN_HEADING = (byte) 106;
+
+	/**
+	 * 暗孢之路铁栅及其破坏后的连锁。
+	 * A Dark Spore Road iron fence and the chain that follows its destruction.
+	 *
+	 * @param fenceNpcId 铁栅模板 / fence template
+	 * @param firstRemovedNpcId 第一只被移除的守卫 / first guard removed
+	 * @param secondRemovedNpcId 第二只被移除的守卫 / second guard removed
+	 * @param elyosReplacementNpcId 天族替换 NPC / Elyos replacement NPC
+	 * @param asmodianReplacementNpcId 魔族替换 NPC / Asmodian replacement NPC
+	 * @param endsEvent 是否结束事件 / whether the event ends
+	 * @param flames 五秒后启动的火海 / flames started after five seconds
+	 */
+	private record FenceChain(int fenceNpcId, int firstRemovedNpcId, int secondRemovedNpcId,
+			int elyosReplacementNpcId, int asmodianReplacementNpcId, boolean endsEvent, Runnable flames) {
+	}
+
 	/** 刷怪种族 / spawn race */
 	private Race spawnRace;
-		/** anuhart 任务 A1 / anuhart task a1 */
-		private Future<?> anuhartTaskA1;
-		/** fallen 任务 / fallen task */
-		private final List<Future<?>> fallenTask = new ArrayList<>();
+	/** anuhart 任务 A1 / anuhart task a1 */
+	private Future<?> anuhartTaskA1;
+	/** fallen 任务 / fallen task */
+	private final List<Future<?>> fallenTask = new ArrayList<>();
+	/** 四道暗孢之路铁栅的连锁。 / Chains for the four Dark Spore Road fences. */
+	private final List<FenceChain> fenceChains = List.of(
+		new FenceChain(703293, 833843, 833844, 833854, 833858, false, this::seaOfFlames1),
+		new FenceChain(703292, 833854, 833858, 833855, 833859, false, this::seaOfFlames2),
+		new FenceChain(703291, 833855, 833859, 833856, 833860, false, this::seaOfFlames3),
+		new FenceChain(703290, 833856, 833860, 833857, 833861, true, this::seaOfFlames4));
 	/**
 	 * 登记延迟任务，供实例销毁时统一取消。
 	 * Registers delayed tasks so instance teardown can cancel them.
@@ -183,89 +213,10 @@ public class FallenPoetaInstance extends GeneralInstanceHandler
 	public void onDie(Npc npc) {
 		switch (npc.getObjectTemplate().getTemplateId()) {
 			case 703293: //Dark Spore Road Iron Fence.
-			    despawnNpc(npc);
-			    deleteNpc(833843); //Animar.
-				deleteNpc(833844); //Kantil.
-				// 克罗班燃烧基地传送装置已创建。 / A teleport device for Krobans Burning Base was created.
-				sendMsgByRace(1403559, Race.PC_ALL, 0);
-				// 暗孢之路已化为火海。 / The Dark Spore Road has turned into a sea of flames.
-				sendMsgByRace(1403421, Race.PC_ALL, 5000);
-				final int Kantil_Animar1 = spawnRace == Race.ASMODIANS ? 833858 : 833854;
-                spawn(Kantil_Animar1, 299.75082f, 916.8568f, 105.5561f, (byte) 106);
-				ThreadPoolManager.getInstance().schedule(new Runnable() {
-					/**
-					 * 处理 run。
-					 * Handle run.
-					 */
-					@Override
-					public void run() {
-						seaOfFlames1();
-					}
-				}, 5000);
-			break;
 			case 703292: //Dark Spore Road Iron Fence.
-			    despawnNpc(npc);
-			    deleteNpc(833854); //Animar.
-				deleteNpc(833858); //Kantil.
-				// 克罗班燃烧基地传送装置已创建。 / A teleport device for Krobans Burning Base was created.
-				sendMsgByRace(1403559, Race.PC_ALL, 0);
-				// 暗孢之路已化为火海。 / The Dark Spore Road has turned into a sea of flames.
-				sendMsgByRace(1403421, Race.PC_ALL, 5000);
-				final int Kantil_Animar2 = spawnRace == Race.ASMODIANS ? 833859 : 833855;
-                spawn(Kantil_Animar2, 299.75082f, 916.8568f, 105.5561f, (byte) 106);
-				ThreadPoolManager.getInstance().schedule(new Runnable() {
-					/**
-					 * 处理 run。
-					 * Handle run.
-					 */
-					@Override
-					public void run() {
-						seaOfFlames2();
-					}
-				}, 5000);
-			break;
 			case 703291: //Dark Spore Road Iron Fence.
-			    despawnNpc(npc);
-			    deleteNpc(833855); //Animar.
-				deleteNpc(833859); //Kantil.
-				// 克罗班燃烧基地传送装置已创建。 / A teleport device for Krobans Burning Base was created.
-				sendMsgByRace(1403559, Race.PC_ALL, 0);
-				// 暗孢之路已化为火海。 / The Dark Spore Road has turned into a sea of flames.
-				sendMsgByRace(1403421, Race.PC_ALL, 5000);
-				final int Kantil_Animar3 = spawnRace == Race.ASMODIANS ? 833860 : 833856;
-                spawn(Kantil_Animar3, 299.75082f, 916.8568f, 105.5561f, (byte) 106);
-				ThreadPoolManager.getInstance().schedule(new Runnable() {
-					/**
-					 * 处理 run。
-					 * Handle run.
-					 */
-					@Override
-					public void run() {
-						seaOfFlames3();
-					}
-				}, 5000);
-			break;
 			case 703290: //Dark Spore Road Iron Fence.
-			    despawnNpc(npc);
-			    deleteNpc(833856); //Animar.
-				deleteNpc(833860); //Kantil.
-				stopInstance();
-				// 克罗班燃烧基地传送装置已创建。 / A teleport device for Krobans Burning Base was created.
-				sendMsgByRace(1403559, Race.PC_ALL, 0);
-				// 暗孢之路已化为火海。 / The Dark Spore Road has turned into a sea of flames.
-				sendMsgByRace(1403421, Race.PC_ALL, 5000);
-				final int Kantil_Animar4 = spawnRace == Race.ASMODIANS ? 833861 : 833857;
-                spawn(Kantil_Animar4, 299.75082f, 916.8568f, 105.5561f, (byte) 106);
-				ThreadPoolManager.getInstance().schedule(new Runnable() {
-					/**
-					 * 处理 run。
-					 * Handle run.
-					 */
-					@Override
-					public void run() {
-						seaOfFlames4();
-					}
-				}, 5000);
+				handleFenceDestruction(npc);
 			break;
 			case 243683: //Brigade General Tahabata.
 				despawnNpc(npc);
@@ -277,6 +228,29 @@ public class FallenPoetaInstance extends GeneralInstanceHandler
 				spawn(703373, npc.getX(), npc.getY(), npc.getZ(), (byte) 0); //Kroban's Treasure Chest.
 				spawn(833852, 1179.0000f, 1223.0000f, 146.00000f, (byte) 0, 223); //Burning Base Exit.
 			break;
+		}
+	}
+
+	private void handleFenceDestruction(Npc npc) {
+		for (FenceChain chain : fenceChains) {
+			if (chain.fenceNpcId() == npc.getNpcId()) {
+				despawnNpc(npc);
+				deleteNpc(chain.firstRemovedNpcId());
+				deleteNpc(chain.secondRemovedNpcId());
+				if (chain.endsEvent()) {
+					stopInstance();
+				}
+				// 克罗班燃烧基地传送装置已创建。 / A teleport device for Krobans Burning Base was created.
+				sendMsgByRace(FENCE_DEVICE_CREATED_MESSAGE_ID, Race.PC_ALL, 0);
+				// 暗孢之路已化为火海。 / The Dark Spore Road has turned into a sea of flames.
+				sendMsgByRace(SEA_OF_FLAMES_MESSAGE_ID, Race.PC_ALL, SEA_OF_FLAMES_DELAY_MS);
+				int replacementNpcId = spawnRace == Race.ASMODIANS
+					? chain.asmodianReplacementNpcId() : chain.elyosReplacementNpcId();
+				spawn(replacementNpcId, KANTIL_ANIMAR_SPAWN_X, KANTIL_ANIMAR_SPAWN_Y,
+					KANTIL_ANIMAR_SPAWN_Z, KANTIL_ANIMAR_SPAWN_HEADING);
+				ThreadPoolManager.getInstance().schedule(chain.flames(), SEA_OF_FLAMES_DELAY_MS);
+				return;
+			}
 		}
 	}
 	/**
