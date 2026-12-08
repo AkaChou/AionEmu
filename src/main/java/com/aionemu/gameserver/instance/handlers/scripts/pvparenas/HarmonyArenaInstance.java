@@ -19,7 +19,6 @@ import com.aionemu.gameserver.model.instance.instancereward.HarmonyArenaReward;
 import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
 import com.aionemu.gameserver.model.instance.playerreward.HarmonyGroupReward;
 import com.aionemu.gameserver.model.instance.playerreward.PvPArenaPlayerReward;
-import com.aionemu.gameserver.network.aion.AionServerPacket;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_INSTANCE_SCORE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.questEngine.QuestEngine;
@@ -103,7 +102,7 @@ public class HarmonyArenaInstance extends GeneralInstanceHandler
 		if (!instanceReward.isStartProgress()) {
 			return;
 		}
-		int bonus = 0;
+		int bonus;
 		int rank = 0;
 		if (victim instanceof Player) {
 			final HarmonyGroupReward victimGroup = instanceReward.getHarmonyGroupReward(victim.getObjectId());
@@ -306,10 +305,6 @@ public class HarmonyArenaInstance extends GeneralInstanceHandler
 		}, 1000);
 	}
 
-	private void sendPacket(final AionServerPacket packet) {
-		instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member, packet));
-	}
-
 	/**
 	 * 玩家离开副本时处理。
 	 * Handle a player leaving the instance.
@@ -348,6 +343,7 @@ public class HarmonyArenaInstance extends GeneralInstanceHandler
 	 */
 
 	protected void reward() {
+		settleHarmonyGroups();
 		if (instanceReward.canRewarded()) {
 			for (Player player : instance.getPlayersInside()) {
 				HarmonyGroupReward group = instanceReward.getHarmonyGroupReward(player.getObjectId());
@@ -391,6 +387,67 @@ public class HarmonyArenaInstance extends GeneralInstanceHandler
 				}
 			}
 		}, 10000);
+	}
+
+	/**
+	 * 按队伍名次结算三座协作竞技场的协作点数。
+	 * Settles the cooperation points of all three Harmony arenas by group rank.
+	 */
+	private void settleHarmonyGroups() {
+		float totalScoreAP = 300;
+		float totalScoreGP = 300;
+		float totalScoreCourage = 300;
+		float totalScoreInfinity = 300;
+		int totalPoints = instanceReward.getTotalPoints();
+		for (HarmonyGroupReward group : instanceReward.getGroups()) {
+			int score = group.getPoints();
+			int rank = instanceReward.getRank(score);
+			float percent = group.getParticipation();
+			float scoreRate = (float) score / (float) totalPoints;
+			int rankingAP = 0;
+			int rankingGP = 0;
+			int rankingCourage = 0;
+			int rankingInfinity = 0;
+			switch (rank) {
+				case 0:
+					rankingAP = 681;
+					rankingGP = 481;
+					rankingCourage = 49;
+					rankingInfinity = 49;
+					group.setGloryTicket(1);
+					break;
+				case 1:
+					rankingAP = 487;
+					rankingGP = 287;
+					rankingCourage = 20;
+					rankingInfinity = 20;
+					break;
+				case 2:
+					rankingAP = 251;
+					rankingGP = 151;
+					rankingCourage = 1;
+					rankingInfinity = 1;
+					break;
+			}
+			int basicAP = (int) (100 * percent);
+			int adjustedRankingAP = (int) (rankingAP * percent);
+			int scoreAP = (int) (totalScoreAP * scoreRate);
+			int basicGP = (int) (100 * percent);
+			int adjustedRankingGP = (int) (rankingGP * percent);
+			int scoreGP = (int) (totalScoreGP * scoreRate);
+			group.setBasicAP(basicAP);
+			group.setRankingAP(adjustedRankingAP);
+			group.setScoreAP(scoreAP);
+			group.setBasicGP((int) (basicGP * 0.1f));
+			group.setRankingGP((int) (adjustedRankingGP * 0.1f));
+			group.setScoreGP((int) (scoreGP * 0.1f));
+			group.setBasicCourage(0);
+			group.setRankingCourage((int) (rankingCourage * percent));
+			group.setScoreCourage((int) (totalScoreCourage * scoreRate));
+			group.setBasicInfinity(0);
+			group.setRankingInfinity((int) (rankingInfinity * percent));
+			group.setScoreInfinity((int) (totalScoreInfinity * scoreRate));
+		}
 	}
 
 	/**
