@@ -233,34 +233,28 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 		// 冥界魔法。 / Netherworld Magic.
 		sendInitialGauge();
 		if (instanceTimer == null) {
-		    instanceTimer = ThreadPoolManager.getInstance().schedule(new Runnable() {
-				/**
-				 * 处理 run。
-				 * Handle run.
-				 */
-				@Override
-				public void run() {
-					deleteNpc(700998);
-					// 波利亚格正引导黑暗魔法引发爆发！ / Boliag is channeling dark magic to cause an eruption!
-					sendMsgByRace(1404379, Race.PC_ALL, 120000);
-					// 地面在震动……你得快点！ / The ground is shaking... You should hurry!
-					sendMsgByRace(1404148, Race.PC_ALL, 240000);
-				}
-			}, 60000);
+		    instanceTimer = scheduleInitialGuide();
 		} if (spawnRace == null) {
 			spawnRace = player.getRace();
-			SpawnTrialsOfEternityRace();
+			spawnEternityRace();
 		}
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				fallingRock();
-			}
-		}, 300000); //...5Min
+		ThreadPoolManager.getInstance().schedule(this::fallingRock, 300000); //...5Min
+	}
+
+	/**
+	 * 一分钟后移除护盾并提示爆发倒计时。
+	 * Removes the shield after one minute and announces the eruption countdown.
+	 *
+	 * @return 调度任务 / scheduled task
+	 */
+	private Future<?> scheduleInitialGuide() {
+		return ThreadPoolManager.getInstance().schedule(() -> {
+			deleteNpc(700998);
+			// 波利亚格正引导黑暗魔法引发爆发！ / Boliag is channeling dark magic to cause an eruption!
+			sendMsgByRace(1404379, Race.PC_ALL, 120000);
+			// 地面在震动……你得快点！ / The ground is shaking... You should hurry!
+			sendMsgByRace(1404148, Race.PC_ALL, 240000);
+		}, 60000);
 	}
 
 	// 散落的黄色能量书。 / Scattered Yellow Energy Book.
@@ -295,17 +289,8 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 	private void startTrialsOfEternityTimer() {
 		// 书本被摧毁。 / The book was destroyed.
 		this.sendMessage(1404208, 10 * 60 * 1000);
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				// 假书。 / Fake Book.
-				deleteNpcs(scatteredEnergyBooks);
-			}
-		}, 600000); //10 Minutes.
+		// 假书。 / Fake Book.
+		ThreadPoolManager.getInstance().schedule(() -> deleteNpcs(scatteredEnergyBooks), 600000); //10 Minutes.
     }
 
 	/**
@@ -337,29 +322,29 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 			    deleteNpc(731761);
 				doors.get(846).setOpen(true);
 			    doors.get(962).setOpen(true);
-			    final int Zarik_Ostia2 = spawnRace == Race.ASMODIANS ? 806575 : 806566;
-                spawn(Zarik_Ostia2, 533.7936f, 1007.8767f, 711.9952f, (byte) 22);
+			    final int zarikOstiaShardgolem = spawnRace == Race.ASMODIANS ? 806575 : 806566;
+                spawn(zarikOstiaShardgolem, 533.7936f, 1007.8767f, 711.9952f, (byte) 22);
 			break;
 			case 246418: //Ganesh.
 			    deleteNpc(731762);
 				// 伽内什之门。 / Ganesh's Gateway.
-			    final int Peregrine_Viola2 = spawnRace == Race.ASMODIANS ? 806576 : 806567;
-                spawn(Peregrine_Viola2, 392.01886f, 1017.03314f, 711.8558f, (byte) 11);
-				final int Gampt_Kontesius2 = spawnRace == Race.ASMODIANS ? 806577 : 806568;
-                spawn(Gampt_Kontesius2, 390.57996f, 1019.0326f, 711.857f, (byte) 11);
+			    final int peregrineViolaGanesh = spawnRace == Race.ASMODIANS ? 806576 : 806567;
+                spawn(peregrineViolaGanesh, 392.01886f, 1017.03314f, 711.8558f, (byte) 11);
+				final int gamptKontesiusGanesh = spawnRace == Race.ASMODIANS ? 806577 : 806568;
+                spawn(gamptKontesiusGanesh, 390.57996f, 1019.0326f, 711.857f, (byte) 11);
                 // 洞察图书馆。 / Library Of Insight.
-				final int Kontesius_Gampt = spawnRace == Race.ASMODIANS ? 246425 : 246431;
-				final int Ostia_Zarik = spawnRace == Race.ASMODIANS ? 246426 : 246432;
-				final int SlaughtererGuard = spawnRace == Race.ASMODIANS ? 246412 : 246414;
-				spawn(Kontesius_Gampt, 216.47931f, 1025.3909f, 706.75494f, (byte) 0);
-				spawn(Ostia_Zarik, 216.47931f, 1025.3909f, 706.75494f, (byte) 0);
-				spawn(SlaughtererGuard, 218.27975f, 1022.4601f, 706.75494f, (byte) 0);
-				spawn(SlaughtererGuard, 218.33261f, 1028.3926f, 706.75494f, (byte) 0);
-				spawn(SlaughtererGuard, 215.11415f, 1030.633f, 706.75494f, (byte) 0);
-				spawn(SlaughtererGuard, 215.0843f, 1020.15955f, 706.75494f, (byte) 0);
-		        final int SageGuard = spawnRace == Race.ASMODIANS ? 247032 : 247034;
-				spawn(SageGuard, 333.16205f, 1025.4404f, 710.8191f, (byte) 0);
-				spawn(SageGuard, 289.8541f, 1025.3204f, 710.87256f, (byte) 0);
+				final int kontesiusGampt = spawnRace == Race.ASMODIANS ? 246425 : 246431;
+				final int ostiaZarik = spawnRace == Race.ASMODIANS ? 246426 : 246432;
+				final int slaughtererGuard = spawnRace == Race.ASMODIANS ? 246412 : 246414;
+				spawn(kontesiusGampt, 216.47931f, 1025.3909f, 706.75494f, (byte) 0);
+				spawn(ostiaZarik, 216.47931f, 1025.3909f, 706.75494f, (byte) 0);
+				spawn(slaughtererGuard, 218.27975f, 1022.4601f, 706.75494f, (byte) 0);
+				spawn(slaughtererGuard, 218.33261f, 1028.3926f, 706.75494f, (byte) 0);
+				spawn(slaughtererGuard, 215.11415f, 1030.633f, 706.75494f, (byte) 0);
+				spawn(slaughtererGuard, 215.0843f, 1020.15955f, 706.75494f, (byte) 0);
+		        final int sageGuard = spawnRace == Race.ASMODIANS ? 247032 : 247034;
+				spawn(sageGuard, 333.16205f, 1025.4404f, 710.8191f, (byte) 0);
+				spawn(sageGuard, 289.8541f, 1025.3204f, 710.87256f, (byte) 0);
 			break;
 			case 246425: //Kontesius.
 			case 246426: //Ostia.
@@ -381,19 +366,19 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 			    // videoRace 从未赋值，实际始终使用天族影片。
 			    // videoRace was never assigned, so the Elyos movie was always used.
 				PacketSendUtility.sendPacket(player, new SM_PLAY_MOVIE(0, 954));
-				final int Peregrine_Viola3 = spawnRace == Race.ASMODIANS ? 806578 : 806569;
-                spawn(Peregrine_Viola3, 234.02586f, 1025.4587f, 706.75494f, (byte) 60);
-				final int Zarik_Ostia3 = spawnRace == Race.ASMODIANS ? 806579 : 806570;
-                spawn(Zarik_Ostia3, 231.80095f, 1022.01776f, 706.75494f, (byte) 53);
-				final int Gampt_Kontesius3 = spawnRace == Race.ASMODIANS ? 806580 : 806571;
-                spawn(Gampt_Kontesius3, 231.91643f, 1028.9543f, 706.75494f, (byte) 67);
+				final int peregrineViolaBoliag = spawnRace == Race.ASMODIANS ? 806578 : 806569;
+                spawn(peregrineViolaBoliag, 234.02586f, 1025.4587f, 706.75494f, (byte) 60);
+				final int zarikOstiaBoliag = spawnRace == Race.ASMODIANS ? 806579 : 806570;
+                spawn(zarikOstiaBoliag, 231.80095f, 1022.01776f, 706.75494f, (byte) 53);
+				final int gamptKontesiusBoliag = spawnRace == Race.ASMODIANS ? 806580 : 806571;
+                spawn(gamptKontesiusBoliag, 231.91643f, 1028.9543f, 706.75494f, (byte) 67);
 				spawn(806581, 397.44950f, 1025.2417f, 711.88477f, (byte) 0); //Ganesh.
 				spawn(731744, 236.54419f, 1025.4613f, 706.75494f, (byte) 60); //Exit.
 				spawn(835408, 222.55490f, 1031.6270f, 706.75494f, (byte) 15); //Treasure Chest A.
 				spawn(835409, 222.53116f, 1019.2116f, 706.75494f, (byte) 105); //Treasure Chest B.
 				// 成功逃脱消息（注释掉的调试输出）。 / sendMsg("[SUCCES]: You have finished <Trials Of Eternity>");
 			break;
-            case 246441: //Heart Of Boliag.
+			case 246441: //Heart Of Boliag.
 				// 无玩家归属时无人可领奖，跳过 GP 发放且不影响其它死亡逻辑。
 				// Without a player attribution there is nobody to reward, so the GP grant is skipped.
 				if (player != null) {
@@ -525,57 +510,61 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 		TeleportService2.teleportTo(player, mapId, instanceId, 522.7508f, 1217.3593f, 724.3436f, (byte) 61);
 	}
 
-	private void SpawnTrialsOfEternityRace() {
+	/**
+	 * 按玩家阵营刷出副本初始 NPC。
+	 * Spawns the instance's initial NPCs for the player's race.
+	 */
+	private void spawnEternityRace() {
 		// Npc.
-		final int Peregrine_Viola1 = spawnRace == Race.ASMODIANS ? 806572 : 806563;
-		final int Gampt_Kontesius1 = spawnRace == Race.ASMODIANS ? 806573 : 806564;
-		final int Zarik_Ostia1 = spawnRace == Race.ASMODIANS ? 806574 : 806565;
+		final int peregrineViola = spawnRace == Race.ASMODIANS ? 806572 : 806563;
+		final int gamptKontesius = spawnRace == Race.ASMODIANS ? 806573 : 806564;
+		final int zarikOstia = spawnRace == Race.ASMODIANS ? 806574 : 806565;
 		// 任务书。 / Quest Book.
-		final int QuestBook = spawnRace == Race.ASMODIANS ? 703455 : 703454;
+		final int questBook = spawnRace == Race.ASMODIANS ? 703455 : 703454;
 		// 守卫开始。 / Guard Start.
-		final int IDEternity03StartGuardKn = spawnRace == Race.ASMODIANS ? 246390 : 246388;
-		final int IDEternity03StartGuardWi = spawnRace == Race.ASMODIANS ? 246391 : 246389;
+		final int startGuardKnight = spawnRace == Race.ASMODIANS ? 246390 : 246388;
+		final int startGuardWitch = spawnRace == Race.ASMODIANS ? 246391 : 246389;
 		// 活动守卫。 / Event Guard.
-		final int IDEternity03Guard01 = spawnRace == Race.ASMODIANS ? 246715 : 246719;
-		final int IDEternity03Guard02 = spawnRace == Race.ASMODIANS ? 246716 : 246720;
-		final int IDEternity03Guard03 = spawnRace == Race.ASMODIANS ? 246717 : 246721;
-		final int IDEternity03AmbushGuardKn = spawnRace == Race.ASMODIANS ? 246738 : 246742;
-		final int IDEternity03EventGuardKn = spawnRace == Race.ASMODIANS ? 246412 : 246414;
-		final int IDEternity03EventGuardWi = spawnRace == Race.ASMODIANS ? 246413 : 246415;
+		final int firstGuard = spawnRace == Race.ASMODIANS ? 246715 : 246719;
+		final int secondGuard = spawnRace == Race.ASMODIANS ? 246716 : 246720;
+		final int thirdGuard = spawnRace == Race.ASMODIANS ? 246717 : 246721;
+		final int ambushGuardKnight = spawnRace == Race.ASMODIANS ? 246738 : 246742;
+		final int eventGuardKnight = spawnRace == Race.ASMODIANS ? 246412 : 246414;
+		final int eventGuardWitch = spawnRace == Race.ASMODIANS ? 246413 : 246415;
 		// Npc.
-		spawn(Peregrine_Viola1, 1195.9297f, 1017.4283f, 761.1656f, (byte) 0);
-		spawn(Gampt_Kontesius1, 1195.9012f, 1019.9607f, 761.1656f, (byte) 0);
-		spawn(Zarik_Ostia1, 1195.9429f, 1014.75854f, 761.1656f, (byte) 0);
+		spawn(peregrineViola, 1195.9297f, 1017.4283f, 761.1656f, (byte) 0);
+		spawn(gamptKontesius, 1195.9012f, 1019.9607f, 761.1656f, (byte) 0);
+		spawn(zarikOstia, 1195.9429f, 1014.75854f, 761.1656f, (byte) 0);
 		// 任务书。 / Quest Book.
-		spawn(QuestBook, 552.68518f, 883.55646f, 702.53864f, (byte) 0, 23);
+		spawn(questBook, 552.68518f, 883.55646f, 702.53864f, (byte) 0, 23);
 		// 守卫开始。 / Guard Start.
-		spawn(IDEternity03StartGuardKn, 1206.8582f, 1014.1617f, 761.1656f, (byte) 119);
-		spawn(IDEternity03StartGuardKn, 1204.0542f, 1014.14825f, 761.1656f, (byte) 0);
-		spawn(IDEternity03StartGuardKn, 1204.0986f, 1011.7326f, 761.1656f, (byte) 0);
-		spawn(IDEternity03StartGuardKn, 1206.8433f, 1011.7308f, 761.1656f, (byte) 119);
-		spawn(IDEternity03StartGuardWi, 1200.9108f, 1014.10596f, 761.1656f, (byte) 0);
-		spawn(IDEternity03StartGuardWi, 1200.8986f, 1011.8001f, 761.1656f, (byte) 2);
-		spawn(IDEternity03StartGuardWi, 1209.6967f, 1011.7956f, 761.1656f, (byte) 0);
-		spawn(IDEternity03StartGuardWi, 1209.6384f, 1014.19434f, 761.1656f, (byte) 0);
+		spawn(startGuardKnight, 1206.8582f, 1014.1617f, 761.1656f, (byte) 119);
+		spawn(startGuardKnight, 1204.0542f, 1014.14825f, 761.1656f, (byte) 0);
+		spawn(startGuardKnight, 1204.0986f, 1011.7326f, 761.1656f, (byte) 0);
+		spawn(startGuardKnight, 1206.8433f, 1011.7308f, 761.1656f, (byte) 119);
+		spawn(startGuardWitch, 1200.9108f, 1014.10596f, 761.1656f, (byte) 0);
+		spawn(startGuardWitch, 1200.8986f, 1011.8001f, 761.1656f, (byte) 2);
+		spawn(startGuardWitch, 1209.6967f, 1011.7956f, 761.1656f, (byte) 0);
+		spawn(startGuardWitch, 1209.6384f, 1014.19434f, 761.1656f, (byte) 0);
 		// 活动守卫。 / Event Guard.
-		spawn(IDEternity03Guard01, 837.4585f, 1328.4395f, 735.832f, (byte) 60);
-		spawn(IDEternity03Guard02, 566.9962f, 1328.5254f, 721.5761f, (byte) 60);
-		spawn(IDEternity03Guard03, 539.8887f, 1107.7954f, 710.5968f, (byte) 90);
-		spawn(IDEternity03AmbushGuardKn, 929.2876f, 1058.0618f, 751.6501f, (byte) 74);
-		spawn(IDEternity03AmbushGuardKn, 936.4944f, 1058.0548f, 751.6501f, (byte) 105);
-		spawn(IDEternity03AmbushGuardKn, 877.19055f, 1331.6013f, 737.24585f, (byte) 60);
-        spawn(IDEternity03AmbushGuardKn, 877.21265f, 1325.3414f, 737.26855f, (byte) 60);
-		spawn(IDEternity03AmbushGuardKn, 605.7254f, 1331.877f, 726.72296f, (byte) 60);
-        spawn(IDEternity03AmbushGuardKn, 605.8276f, 1325.6444f, 726.7673f, (byte) 60);
-		spawn(IDEternity03EventGuardKn, 842.239f, 1324.3356f, 735.835f, (byte) 60);
-		spawn(IDEternity03EventGuardKn, 577.5211f, 1324.2075f, 721.57935f, (byte) 60);
-		spawn(IDEternity03EventGuardKn, 577.25824f, 1332.9463f, 721.5794f, (byte) 61);
-		spawn(IDEternity03EventGuardKn, 544.49036f, 1109.382f, 710.65924f, (byte) 90);
-		spawn(IDEternity03EventGuardKn, 542.3867f, 1105.893f, 710.59845f, (byte) 90);
-		spawn(IDEternity03EventGuardWi, 842.09216f, 1332.7976f, 735.8352f, (byte) 60);
-		spawn(IDEternity03EventGuardWi, 573.8743f, 1328.6174f, 721.5761f, (byte) 60);
-		spawn(IDEternity03EventGuardWi, 535.5834f, 1108.8912f, 710.60004f, (byte) 90);
-		spawn(IDEternity03EventGuardWi, 537.58624f, 1105.864f, 710.5986f, (byte) 90);
+		spawn(firstGuard, 837.4585f, 1328.4395f, 735.832f, (byte) 60);
+		spawn(secondGuard, 566.9962f, 1328.5254f, 721.5761f, (byte) 60);
+		spawn(thirdGuard, 539.8887f, 1107.7954f, 710.5968f, (byte) 90);
+		spawn(ambushGuardKnight, 929.2876f, 1058.0618f, 751.6501f, (byte) 74);
+		spawn(ambushGuardKnight, 936.4944f, 1058.0548f, 751.6501f, (byte) 105);
+		spawn(ambushGuardKnight, 877.19055f, 1331.6013f, 737.24585f, (byte) 60);
+        spawn(ambushGuardKnight, 877.21265f, 1325.3414f, 737.26855f, (byte) 60);
+		spawn(ambushGuardKnight, 605.7254f, 1331.877f, 726.72296f, (byte) 60);
+        spawn(ambushGuardKnight, 605.8276f, 1325.6444f, 726.7673f, (byte) 60);
+		spawn(eventGuardKnight, 842.239f, 1324.3356f, 735.835f, (byte) 60);
+		spawn(eventGuardKnight, 577.5211f, 1324.2075f, 721.57935f, (byte) 60);
+		spawn(eventGuardKnight, 577.25824f, 1332.9463f, 721.5794f, (byte) 61);
+		spawn(eventGuardKnight, 544.49036f, 1109.382f, 710.65924f, (byte) 90);
+		spawn(eventGuardKnight, 542.3867f, 1105.893f, 710.59845f, (byte) 90);
+		spawn(eventGuardWitch, 842.09216f, 1332.7976f, 735.8352f, (byte) 60);
+		spawn(eventGuardWitch, 573.8743f, 1328.6174f, 721.5761f, (byte) 60);
+		spawn(eventGuardWitch, 535.5834f, 1108.8912f, 710.60004f, (byte) 90);
+		spawn(eventGuardWitch, 537.58624f, 1105.864f, 710.5986f, (byte) 90);
 	}
 
 	/**
