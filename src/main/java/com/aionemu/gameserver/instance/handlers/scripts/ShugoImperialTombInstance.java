@@ -70,6 +70,34 @@ public class ShugoImperialTombInstance extends GeneralInstanceHandler {
 	private final ThreadLocal<List<Future<?>>> currentWaveTasks = new ThreadLocal<>();
 	/** 本实例拥有的全部场景任务 / All scene tasks owned by this instance. */
 	private final List<Future<?>> imperialTombTask = new ArrayList<>();
+	private static final float[][] TOMB_RAID_A_POSITIONS = {
+		{199.53075f, 270.43457f, 550.5646f, 77},
+		{209.68540f, 263.57240f, 550.5646f, 78}
+	};
+	private static final String[] TOMB_RAID_A_ROUTES = {"ImperialTombUnderpath1", "ImperialTombUnderpath2"};
+	private static final int[] TOMB_RAID_A_NPC_IDS = {219508, 219509, 219510};
+	private static final float[][] TOMB_RAID_B_POSITIONS = {
+		{307.80344f, 434.2390f, 298.31903f, 25},
+		{307.02597f, 433.8582f, 298.31903f, 88},
+		{359.85450f, 421.5649f, 292.48206f, 30},
+		{359.61240f, 421.5032f, 292.48206f, 82}
+	};
+	private static final String[] TOMB_RAID_B_ROUTES = {
+		"ImperialTombUnderpath3", "ImperialTombUnderpath4", "ImperialTombUnderpath5", "ImperialTombUnderpath6"
+	};
+	private static final int[] TOMB_RAID_B_NPC_IDS = {219514, 219515, 219516};
+	private static final float[][] TOMB_RAID_C_POSITIONS = {
+		{398.80435f, 81.94784f, 223.16089f, 8},
+		{398.66214f, 81.80799f, 223.16089f, 8},
+		{419.37616f, 90.95251f, 214.33856f, 8}
+	};
+	private static final String[] TOMB_RAID_C_ROUTES = {
+		"ImperialTombUnderpath7", "ImperialTombUnderpath8", "ImperialTombUnderpath9"
+	};
+	private static final int[] TOMB_RAID_C1_NPC_IDS = {219521, 219522, 219523};
+	private static final int[] TOMB_RAID_C2_NPC_IDS = {219527, 219528, 219529};
+	private static final int[] WAVE_SPAWN_DELAYS_MILLIS = {1000, 5000, 9000};
+	private static final int TOMB_RAID_REINFORCEMENT_MESSAGE = 1401607;
 	/**
 	 * NPC 掉落表注册时处理。
 	 * Handle NPC drop-table registration.
@@ -85,52 +113,15 @@ public class ShugoImperialTombInstance extends GeneralInstanceHandler {
 			case 219514: //Strong Kobold Worker.
 			case 219521: //Swift Krall Graverobber.
 			case 219528: //Krall Lookout Commander.
-			    for (Player player: instance.getPlayersInside()) {
-					if (player.isOnline()) {
-					    dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 164002160, 1)); //Repair.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 164002158, 1)); //Cursed Chill.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 164002157, 1)); //Powerful Trickster's Essence.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 164002156, 1)); //Trickster's Essence.
-						switch (Rnd.get(1, 4)) {
-					        case 1:
-				                dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188100087, 1)); //Treasure Room Map Piece 1.
-				            break;
-					        case 2:
-				                dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188100088, 1)); //Treasure Room Map Piece 2.
-				            break;
-					        case 3:
-				                dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188100089, 1)); //Treasure Room Map Piece 3.
-				            break;
-					        case 4:
-				                dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188100090, 1)); //Treasure Room Map Piece 4.
-				            break;
-						}
-					}
-				}
+				addCommonTricksterDrops(dropItems, npcId, index);
 			break;
 			case 219530: //Letu Erezat.
 			case 219531: //Captain Lediar.
 			case 219544: //Awakened Guardian.
-			    for (Player player: instance.getPlayersInside()) {
+				index = addCommonTricksterDrops(dropItems, npcId, index);
+				for (Player player: instance.getPlayersInside()) {
 					if (player.isOnline()) {
-					    dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 164002160, 1)); //Repair.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 164002158, 1)); //Cursed Chill.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 164002157, 1)); //Powerful Trickster's Essence.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 164002156, 1)); //Trickster's Essence.
-						switch (Rnd.get(1, 4)) {
-					        case 1:
-				                dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188100087, 1)); //Treasure Room Map Piece 1.
-				            break;
-					        case 2:
-						        dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188100088, 1)); //Treasure Room Map Piece 2.
-				            break;
-					        case 3:
-						        dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188100089, 1)); //Treasure Room Map Piece 3.
-						    break;
-						    case 4:
-						        dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188100090, 1)); //Treasure Room Map Piece 4.
-						    break;
-						} switch (Rnd.get(1, 2)) {
+						switch (Rnd.get(1, 2)) {
 						    case 1:
 				                dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 185000129, 1)); //Common Treasure Chest Key.
 						    break;
@@ -142,6 +133,29 @@ public class ShugoImperialTombInstance extends GeneralInstanceHandler {
 				}
 			break;
 		}
+	}
+
+	/**
+	 * 为在线玩家登记术古盗墓贼共用的基础材料与随机藏宝图碎片。
+	 * Register the shared trickster materials and a random treasure-map fragment for each online player.
+	 * @param dropItems 当前掉落集合 / current drop set
+	 * @param npcId NPC 模板 ID / NPC template id
+	 * @param index 当前掉落索引 / current drop index
+	 * @return 下一个可用索引 / the next available index
+	 */
+	private int addCommonTricksterDrops(Set<DropItem> dropItems, int npcId, int index) {
+		for (Player player : instance.getPlayersInside()) {
+			if (!player.isOnline()) {
+				continue;
+			}
+			dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 164002160, 1)); //Repair.
+			dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 164002158, 1)); //Cursed Chill.
+			dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 164002157, 1)); //Powerful Trickster's Essence.
+			dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 164002156, 1)); //Trickster's Essence.
+			int mapPieceItemId = 188100087 + Rnd.get(4);
+			index = addPlayerDrop(dropItems, npcId, index, player.getObjectId(), mapPieceItemId, 1);
+		}
+		return index;
 	}
 
 	/**
@@ -165,7 +179,7 @@ public class ShugoImperialTombInstance extends GeneralInstanceHandler {
 	 */
 	@Override
 	public synchronized void onDie(Npc npc) {
-		if (!isActiveLifecycle() || npc == null) {
+		if (hasInactiveLifecycle() || npc == null) {
 			return;
 		}
 		switch (npc.getObjectTemplate().getTemplateId()) {
@@ -267,504 +281,28 @@ public class ShugoImperialTombInstance extends GeneralInstanceHandler {
 	 * TOMB RAID A
 	 */
 	private void startTombRaidA1_1() {
-		scheduleTask(tombRaidTaskA1, () -> {
-			sp(219508, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 1000, "ImperialTombUnderpath1");
-			sp(219509, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 5000, "ImperialTombUnderpath1");
-			sp(219510, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 9000, "ImperialTombUnderpath1");
-			sp(219508, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 1000, "ImperialTombUnderpath2");
-			sp(219509, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 5000, "ImperialTombUnderpath2");
-			sp(219510, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 9000, "ImperialTombUnderpath2");
-		}, 10000);
-		scheduleTask(tombRaidTaskA1, () -> {
-			//更多掠夺者将在 5 秒后到达！ / More pillagers will arrive in 5 seconds!
-			sendMsgByRace(1401607, Race.PC_ALL, 0);
-			sp(219508, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 1000, "ImperialTombUnderpath1");
-			sp(219509, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 5000, "ImperialTombUnderpath1");
-			sp(219510, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 9000, "ImperialTombUnderpath1");
-			sp(219508, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 1000, "ImperialTombUnderpath2");
-			sp(219509, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 5000, "ImperialTombUnderpath2");
-			sp(219510, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 9000, "ImperialTombUnderpath2");
-		}, 30000);
-		scheduleTask(tombRaidTaskA1, () -> {
-			sp(219508, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 1000, "ImperialTombUnderpath1");
-			sp(219509, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 5000, "ImperialTombUnderpath1");
-			sp(219510, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 9000, "ImperialTombUnderpath1");
-			sp(219508, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 1000, "ImperialTombUnderpath2");
-			sp(219509, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 5000, "ImperialTombUnderpath2");
-			sp(219510, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 9000, "ImperialTombUnderpath2");
-		}, 50000);
-		scheduleTask(tombRaidTaskA1, () -> {
-			//更多掠夺者将在 5 秒后到达！ / More pillagers will arrive in 5 seconds!
-			sendMsgByRace(1401607, Race.PC_ALL, 0);
-			sp(219508, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 1000, "ImperialTombUnderpath1");
-			sp(219509, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 5000, "ImperialTombUnderpath1");
-			sp(219510, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 9000, "ImperialTombUnderpath1");
-			sp(219508, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 1000, "ImperialTombUnderpath2");
-			sp(219509, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 5000, "ImperialTombUnderpath2");
-			sp(219510, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 9000, "ImperialTombUnderpath2");
-		}, 70000);
-		scheduleTask(tombRaidTaskA1, () -> {
-			sp(219508, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 1000, "ImperialTombUnderpath1");
-			sp(219509, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 5000, "ImperialTombUnderpath1");
-			sp(219510, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 9000, "ImperialTombUnderpath1");
-			sp(219508, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 1000, "ImperialTombUnderpath2");
-			sp(219509, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 5000, "ImperialTombUnderpath2");
-			sp(219510, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 9000, "ImperialTombUnderpath2");
-		}, 90000);
-		scheduleTask(tombRaidTaskA1, () -> {
-			//更多掠夺者将在 5 秒后到达！ / More pillagers will arrive in 5 seconds!
-			sendMsgByRace(1401607, Race.PC_ALL, 0);
-			sp(219508, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 1000, "ImperialTombUnderpath1");
-			sp(219509, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 5000, "ImperialTombUnderpath1");
-			sp(219510, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 9000, "ImperialTombUnderpath1");
-			sp(219508, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 1000, "ImperialTombUnderpath2");
-			sp(219509, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 5000, "ImperialTombUnderpath2");
-			sp(219510, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 9000, "ImperialTombUnderpath2");
-		}, 110000);
-		scheduleTask(tombRaidTaskA1, () -> {
-			sp(219508, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 1000, "ImperialTombUnderpath1");
-			sp(219509, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 5000, "ImperialTombUnderpath1");
-			sp(219510, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 9000, "ImperialTombUnderpath1");
-			sp(219508, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 1000, "ImperialTombUnderpath2");
-			sp(219509, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 5000, "ImperialTombUnderpath2");
-			sp(219510, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 9000, "ImperialTombUnderpath2");
-		}, 130000);
-		scheduleTask(tombRaidTaskA1, () -> {
-			//更多掠夺者将在 5 秒后到达！ / More pillagers will arrive in 5 seconds!
-			sendMsgByRace(1401607, Race.PC_ALL, 0);
-			sp(219508, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 1000, "ImperialTombUnderpath1");
-			sp(219509, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 5000, "ImperialTombUnderpath1");
-			sp(219510, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 9000, "ImperialTombUnderpath1");
-			sp(219508, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 1000, "ImperialTombUnderpath2");
-			sp(219509, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 5000, "ImperialTombUnderpath2");
-			sp(219510, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 9000, "ImperialTombUnderpath2");
-		}, 150000);
-		scheduleTask(tombRaidTaskA1, () -> {
-			sp(219508, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 1000, "ImperialTombUnderpath1");
-			sp(219509, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 5000, "ImperialTombUnderpath1");
-			sp(219510, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 9000, "ImperialTombUnderpath1");
-			sp(219508, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 1000, "ImperialTombUnderpath2");
-			sp(219509, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 5000, "ImperialTombUnderpath2");
-			sp(219510, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 9000, "ImperialTombUnderpath2");
-		}, 170000);
-		scheduleTask(tombRaidTaskA1, () -> {
-			//更多掠夺者将在 5 秒后到达！ / More pillagers will arrive in 5 seconds!
-			sendMsgByRace(1401607, Race.PC_ALL, 0);
-			sp(219508, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 1000, "ImperialTombUnderpath1");
-			sp(219509, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 5000, "ImperialTombUnderpath1");
-			sp(219510, 199.53075f, 270.43457f, 550.5646f, (byte) 77, 9000, "ImperialTombUnderpath1");
-			sp(219508, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 1000, "ImperialTombUnderpath2");
-			sp(219509, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 5000, "ImperialTombUnderpath2");
-			sp(219510, 209.68540f, 263.57240f, 550.5646f, (byte) 78, 9000, "ImperialTombUnderpath2");
-		}, 190000);
+		scheduleTombRaidWaves(tombRaidTaskA1, TOMB_RAID_A_NPC_IDS, TOMB_RAID_A_POSITIONS, TOMB_RAID_A_ROUTES);
 	}
 
 	/**
 	 * TOMB RAID B
 	 */
 	private void startTombRaidB1_1() {
-		scheduleTask(tombRaidTaskB1, () -> {
-			sp(219514, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 1000, "ImperialTombUnderpath3");
-			sp(219515, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 5000, "ImperialTombUnderpath3");
-			sp(219516, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 9000, "ImperialTombUnderpath3");
-			sp(219514, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 1000, "ImperialTombUnderpath4");
-			sp(219515, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 5000, "ImperialTombUnderpath4");
-			sp(219516, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 9000, "ImperialTombUnderpath4");
-			sp(219514, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 1000, "ImperialTombUnderpath5");
-			sp(219515, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 5000, "ImperialTombUnderpath5");
-			sp(219516, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 9000, "ImperialTombUnderpath5");
-			sp(219514, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 1000, "ImperialTombUnderpath6");
-			sp(219515, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 5000, "ImperialTombUnderpath6");
-			sp(219516, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 9000, "ImperialTombUnderpath6");
-		}, 10000);
-		scheduleTask(tombRaidTaskB1, () -> {
-			//更多掠夺者将在 5 秒后到达！ / More pillagers will arrive in 5 seconds!
-			sendMsgByRace(1401607, Race.PC_ALL, 0);
-			sp(219514, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 1000, "ImperialTombUnderpath3");
-			sp(219515, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 5000, "ImperialTombUnderpath3");
-			sp(219516, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 9000, "ImperialTombUnderpath3");
-			sp(219514, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 1000, "ImperialTombUnderpath4");
-			sp(219515, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 5000, "ImperialTombUnderpath4");
-			sp(219516, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 9000, "ImperialTombUnderpath4");
-			sp(219514, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 1000, "ImperialTombUnderpath5");
-			sp(219515, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 5000, "ImperialTombUnderpath5");
-			sp(219516, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 9000, "ImperialTombUnderpath5");
-			sp(219514, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 1000, "ImperialTombUnderpath6");
-			sp(219515, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 5000, "ImperialTombUnderpath6");
-			sp(219516, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 9000, "ImperialTombUnderpath6");
-		}, 30000);
-		scheduleTask(tombRaidTaskB1, () -> {
-			sp(219514, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 1000, "ImperialTombUnderpath3");
-			sp(219515, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 5000, "ImperialTombUnderpath3");
-			sp(219516, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 9000, "ImperialTombUnderpath3");
-			sp(219514, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 1000, "ImperialTombUnderpath4");
-			sp(219515, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 5000, "ImperialTombUnderpath4");
-			sp(219516, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 9000, "ImperialTombUnderpath4");
-			sp(219514, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 1000, "ImperialTombUnderpath5");
-			sp(219515, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 5000, "ImperialTombUnderpath5");
-			sp(219516, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 9000, "ImperialTombUnderpath5");
-			sp(219514, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 1000, "ImperialTombUnderpath6");
-			sp(219515, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 5000, "ImperialTombUnderpath6");
-			sp(219516, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 9000, "ImperialTombUnderpath6");
-		}, 50000);
-		scheduleTask(tombRaidTaskB1, () -> {
-			//更多掠夺者将在 5 秒后到达！ / More pillagers will arrive in 5 seconds!
-			sendMsgByRace(1401607, Race.PC_ALL, 0);
-			sp(219514, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 1000, "ImperialTombUnderpath3");
-			sp(219515, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 5000, "ImperialTombUnderpath3");
-			sp(219516, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 9000, "ImperialTombUnderpath3");
-			sp(219514, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 1000, "ImperialTombUnderpath4");
-			sp(219515, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 5000, "ImperialTombUnderpath4");
-			sp(219516, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 9000, "ImperialTombUnderpath4");
-			sp(219514, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 1000, "ImperialTombUnderpath5");
-			sp(219515, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 5000, "ImperialTombUnderpath5");
-			sp(219516, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 9000, "ImperialTombUnderpath5");
-			sp(219514, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 1000, "ImperialTombUnderpath6");
-			sp(219515, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 5000, "ImperialTombUnderpath6");
-			sp(219516, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 9000, "ImperialTombUnderpath6");
-		}, 70000);
-		scheduleTask(tombRaidTaskB1, () -> {
-			sp(219514, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 1000, "ImperialTombUnderpath3");
-			sp(219515, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 5000, "ImperialTombUnderpath3");
-			sp(219516, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 9000, "ImperialTombUnderpath3");
-			sp(219514, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 1000, "ImperialTombUnderpath4");
-			sp(219515, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 5000, "ImperialTombUnderpath4");
-			sp(219516, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 9000, "ImperialTombUnderpath4");
-			sp(219514, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 1000, "ImperialTombUnderpath5");
-			sp(219515, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 5000, "ImperialTombUnderpath5");
-			sp(219516, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 9000, "ImperialTombUnderpath5");
-			sp(219514, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 1000, "ImperialTombUnderpath6");
-			sp(219515, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 5000, "ImperialTombUnderpath6");
-			sp(219516, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 9000, "ImperialTombUnderpath6");
-		}, 90000);
-		scheduleTask(tombRaidTaskB1, () -> {
-			//更多掠夺者将在 5 秒后到达！ / More pillagers will arrive in 5 seconds!
-			sendMsgByRace(1401607, Race.PC_ALL, 0);
-			sp(219514, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 1000, "ImperialTombUnderpath3");
-			sp(219515, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 5000, "ImperialTombUnderpath3");
-			sp(219516, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 9000, "ImperialTombUnderpath3");
-			sp(219514, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 1000, "ImperialTombUnderpath4");
-			sp(219515, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 5000, "ImperialTombUnderpath4");
-			sp(219516, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 9000, "ImperialTombUnderpath4");
-			sp(219514, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 1000, "ImperialTombUnderpath5");
-			sp(219515, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 5000, "ImperialTombUnderpath5");
-			sp(219516, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 9000, "ImperialTombUnderpath5");
-			sp(219514, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 1000, "ImperialTombUnderpath6");
-			sp(219515, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 5000, "ImperialTombUnderpath6");
-			sp(219516, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 9000, "ImperialTombUnderpath6");
-		}, 110000);
-		scheduleTask(tombRaidTaskB1, () -> {
-			sp(219514, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 1000, "ImperialTombUnderpath3");
-			sp(219515, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 5000, "ImperialTombUnderpath3");
-			sp(219516, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 9000, "ImperialTombUnderpath3");
-			sp(219514, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 1000, "ImperialTombUnderpath4");
-			sp(219515, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 5000, "ImperialTombUnderpath4");
-			sp(219516, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 9000, "ImperialTombUnderpath4");
-			sp(219514, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 1000, "ImperialTombUnderpath5");
-			sp(219515, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 5000, "ImperialTombUnderpath5");
-			sp(219516, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 9000, "ImperialTombUnderpath5");
-			sp(219514, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 1000, "ImperialTombUnderpath6");
-			sp(219515, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 5000, "ImperialTombUnderpath6");
-			sp(219516, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 9000, "ImperialTombUnderpath6");
-		}, 130000);
-		scheduleTask(tombRaidTaskB1, () -> {
-			//更多掠夺者将在 5 秒后到达！ / More pillagers will arrive in 5 seconds!
-			sendMsgByRace(1401607, Race.PC_ALL, 0);
-			sp(219514, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 1000, "ImperialTombUnderpath3");
-			sp(219515, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 5000, "ImperialTombUnderpath3");
-			sp(219516, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 9000, "ImperialTombUnderpath3");
-			sp(219514, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 1000, "ImperialTombUnderpath4");
-			sp(219515, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 5000, "ImperialTombUnderpath4");
-			sp(219516, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 9000, "ImperialTombUnderpath4");
-			sp(219514, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 1000, "ImperialTombUnderpath5");
-			sp(219515, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 5000, "ImperialTombUnderpath5");
-			sp(219516, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 9000, "ImperialTombUnderpath5");
-			sp(219514, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 1000, "ImperialTombUnderpath6");
-			sp(219515, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 5000, "ImperialTombUnderpath6");
-			sp(219516, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 9000, "ImperialTombUnderpath6");
-		}, 150000);
-		scheduleTask(tombRaidTaskB1, () -> {
-			sp(219514, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 1000, "ImperialTombUnderpath3");
-			sp(219515, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 5000, "ImperialTombUnderpath3");
-			sp(219516, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 9000, "ImperialTombUnderpath3");
-			sp(219514, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 1000, "ImperialTombUnderpath4");
-			sp(219515, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 5000, "ImperialTombUnderpath4");
-			sp(219516, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 9000, "ImperialTombUnderpath4");
-			sp(219514, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 1000, "ImperialTombUnderpath5");
-			sp(219515, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 5000, "ImperialTombUnderpath5");
-			sp(219516, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 9000, "ImperialTombUnderpath5");
-			sp(219514, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 1000, "ImperialTombUnderpath6");
-			sp(219515, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 5000, "ImperialTombUnderpath6");
-			sp(219516, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 9000, "ImperialTombUnderpath6");
-		}, 170000);
-		scheduleTask(tombRaidTaskB1, () -> {
-			//更多掠夺者将在 5 秒后到达！ / More pillagers will arrive in 5 seconds!
-			sendMsgByRace(1401607, Race.PC_ALL, 0);
-			sp(219514, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 1000, "ImperialTombUnderpath3");
-			sp(219515, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 5000, "ImperialTombUnderpath3");
-			sp(219516, 307.80344f, 434.2390f, 298.31903f, (byte) 25, 9000, "ImperialTombUnderpath3");
-			sp(219514, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 1000, "ImperialTombUnderpath4");
-			sp(219515, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 5000, "ImperialTombUnderpath4");
-			sp(219516, 307.02597f, 433.8582f, 298.31903f, (byte) 88, 9000, "ImperialTombUnderpath4");
-			sp(219514, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 1000, "ImperialTombUnderpath5");
-			sp(219515, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 5000, "ImperialTombUnderpath5");
-			sp(219516, 359.85450f, 421.5649f, 292.48206f, (byte) 30, 9000, "ImperialTombUnderpath5");
-			sp(219514, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 1000, "ImperialTombUnderpath6");
-			sp(219515, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 5000, "ImperialTombUnderpath6");
-			sp(219516, 359.61240f, 421.5032f, 292.48206f, (byte) 82, 9000, "ImperialTombUnderpath6");
-		}, 190000);
+		scheduleTombRaidWaves(tombRaidTaskB1, TOMB_RAID_B_NPC_IDS, TOMB_RAID_B_POSITIONS, TOMB_RAID_B_ROUTES);
 	}
 
 	/**
 	 * TOMB RAID C-1
 	 */
 	private void startTombRaidC1_1() {
-		scheduleTask(tombRaidTaskC1, () -> {
-			sp(219521, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath7");
-			sp(219522, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath7");
-			sp(219523, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath7");
-			sp(219521, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath8");
-			sp(219522, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath8");
-			sp(219523, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath8");
-			sp(219521, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 1000, "ImperialTombUnderpath9");
-			sp(219522, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 5000, "ImperialTombUnderpath9");
-			sp(219523, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 9000, "ImperialTombUnderpath9");
-		}, 10000);
-		scheduleTask(tombRaidTaskC1, () -> {
-			//更多掠夺者将在 5 秒后到达！ / More pillagers will arrive in 5 seconds!
-			sendMsgByRace(1401607, Race.PC_ALL, 0);
-			sp(219521, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath7");
-			sp(219522, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath7");
-			sp(219523, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath7");
-			sp(219521, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath8");
-			sp(219522, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath8");
-			sp(219523, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath8");
-			sp(219521, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 1000, "ImperialTombUnderpath9");
-			sp(219522, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 5000, "ImperialTombUnderpath9");
-			sp(219523, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 9000, "ImperialTombUnderpath9");
-		}, 30000);
-		scheduleTask(tombRaidTaskC1, () -> {
-			sp(219521, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath7");
-			sp(219522, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath7");
-			sp(219523, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath7");
-			sp(219521, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath8");
-			sp(219522, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath8");
-			sp(219523, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath8");
-			sp(219521, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 1000, "ImperialTombUnderpath9");
-			sp(219522, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 5000, "ImperialTombUnderpath9");
-			sp(219523, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 9000, "ImperialTombUnderpath9");
-		}, 50000);
-		scheduleTask(tombRaidTaskC1, () -> {
-			//更多掠夺者将在 5 秒后到达！ / More pillagers will arrive in 5 seconds!
-			sendMsgByRace(1401607, Race.PC_ALL, 0);
-			sp(219521, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath7");
-			sp(219522, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath7");
-			sp(219523, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath7");
-			sp(219521, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath8");
-			sp(219522, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath8");
-			sp(219523, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath8");
-			sp(219521, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 1000, "ImperialTombUnderpath9");
-			sp(219522, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 5000, "ImperialTombUnderpath9");
-			sp(219523, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 9000, "ImperialTombUnderpath9");
-		}, 70000);
-		scheduleTask(tombRaidTaskC1, () -> {
-			sp(219521, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath7");
-			sp(219522, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath7");
-			sp(219523, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath7");
-			sp(219521, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath8");
-			sp(219522, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath8");
-			sp(219523, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath8");
-			sp(219521, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 1000, "ImperialTombUnderpath9");
-			sp(219522, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 5000, "ImperialTombUnderpath9");
-			sp(219523, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 9000, "ImperialTombUnderpath9");
-		}, 90000);
-		scheduleTask(tombRaidTaskC1, () -> {
-			//更多掠夺者将在 5 秒后到达！ / More pillagers will arrive in 5 seconds!
-			sendMsgByRace(1401607, Race.PC_ALL, 0);
-			sp(219521, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath7");
-			sp(219522, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath7");
-			sp(219523, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath7");
-			sp(219521, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath8");
-			sp(219522, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath8");
-			sp(219523, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath8");
-			sp(219521, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 1000, "ImperialTombUnderpath9");
-			sp(219522, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 5000, "ImperialTombUnderpath9");
-			sp(219523, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 9000, "ImperialTombUnderpath9");
-		}, 110000);
-		scheduleTask(tombRaidTaskC1, () -> {
-			sp(219521, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath7");
-			sp(219522, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath7");
-			sp(219523, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath7");
-			sp(219521, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath8");
-			sp(219522, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath8");
-			sp(219523, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath8");
-			sp(219521, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 1000, "ImperialTombUnderpath9");
-			sp(219522, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 5000, "ImperialTombUnderpath9");
-			sp(219523, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 9000, "ImperialTombUnderpath9");
-		}, 130000);
-		scheduleTask(tombRaidTaskC1, () -> {
-			//更多掠夺者将在 5 秒后到达！ / More pillagers will arrive in 5 seconds!
-			sendMsgByRace(1401607, Race.PC_ALL, 0);
-			sp(219521, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath7");
-			sp(219522, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath7");
-			sp(219523, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath7");
-			sp(219521, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath8");
-			sp(219522, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath8");
-			sp(219523, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath8");
-			sp(219521, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 1000, "ImperialTombUnderpath9");
-			sp(219522, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 5000, "ImperialTombUnderpath9");
-			sp(219523, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 9000, "ImperialTombUnderpath9");
-		}, 150000);
-		scheduleTask(tombRaidTaskC1, () -> {
-			sp(219521, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath7");
-			sp(219522, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath7");
-			sp(219523, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath7");
-			sp(219521, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath8");
-			sp(219522, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath8");
-			sp(219523, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath8");
-			sp(219521, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 1000, "ImperialTombUnderpath9");
-			sp(219522, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 5000, "ImperialTombUnderpath9");
-			sp(219523, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 9000, "ImperialTombUnderpath9");
-		}, 170000);
-		scheduleTask(tombRaidTaskC1, () -> {
-			//更多掠夺者将在 5 秒后到达！ / More pillagers will arrive in 5 seconds!
-			sendMsgByRace(1401607, Race.PC_ALL, 0);
-			sp(219521, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath7");
-			sp(219522, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath7");
-			sp(219523, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath7");
-			sp(219521, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath8");
-			sp(219522, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath8");
-			sp(219523, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath8");
-			sp(219521, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 1000, "ImperialTombUnderpath9");
-			sp(219522, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 5000, "ImperialTombUnderpath9");
-			sp(219523, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 9000, "ImperialTombUnderpath9");
-		}, 190000);
+		scheduleTombRaidWaves(tombRaidTaskC1, TOMB_RAID_C1_NPC_IDS, TOMB_RAID_C_POSITIONS, TOMB_RAID_C_ROUTES);
 	}
 
 	/**
 	 * TOMB RAID C-2
 	 */
 	private void startTombRaidC1_2() {
-		scheduleTask(tombRaidTaskC2, () -> {
-			sp(219527, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath7");
-			sp(219528, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath7");
-			sp(219529, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath7");
-			sp(219527, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath8");
-			sp(219528, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath8");
-			sp(219529, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath8");
-			sp(219527, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 1000, "ImperialTombUnderpath9");
-			sp(219528, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 5000, "ImperialTombUnderpath9");
-			sp(219529, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 9000, "ImperialTombUnderpath9");
-		}, 10000);
-		scheduleTask(tombRaidTaskC2, () -> {
-			//更多掠夺者将在 5 秒后到达！ / More pillagers will arrive in 5 seconds!
-			sendMsgByRace(1401607, Race.PC_ALL, 0);
-			sp(219527, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath7");
-			sp(219528, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath7");
-			sp(219529, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath7");
-			sp(219527, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath8");
-			sp(219528, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath8");
-			sp(219529, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath8");
-			sp(219527, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 1000, "ImperialTombUnderpath9");
-			sp(219528, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 5000, "ImperialTombUnderpath9");
-			sp(219529, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 9000, "ImperialTombUnderpath9");
-		}, 30000);
-		scheduleTask(tombRaidTaskC2, () -> {
-			sp(219527, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath7");
-			sp(219528, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath7");
-			sp(219529, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath7");
-			sp(219527, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath8");
-			sp(219528, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath8");
-			sp(219529, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath8");
-			sp(219527, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 1000, "ImperialTombUnderpath9");
-			sp(219528, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 5000, "ImperialTombUnderpath9");
-			sp(219529, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 9000, "ImperialTombUnderpath9");
-		}, 50000);
-		scheduleTask(tombRaidTaskC2, () -> {
-			//更多掠夺者将在 5 秒后到达！ / More pillagers will arrive in 5 seconds!
-			sendMsgByRace(1401607, Race.PC_ALL, 0);
-			sp(219527, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath7");
-			sp(219528, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath7");
-			sp(219529, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath7");
-			sp(219527, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath8");
-			sp(219528, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath8");
-			sp(219529, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath8");
-			sp(219527, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 1000, "ImperialTombUnderpath9");
-			sp(219528, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 5000, "ImperialTombUnderpath9");
-			sp(219529, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 9000, "ImperialTombUnderpath9");
-		}, 70000);
-		scheduleTask(tombRaidTaskC2, () -> {
-			sp(219527, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath7");
-			sp(219528, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath7");
-			sp(219529, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath7");
-			sp(219527, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath8");
-			sp(219528, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath8");
-			sp(219529, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath8");
-			sp(219527, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 1000, "ImperialTombUnderpath9");
-			sp(219528, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 5000, "ImperialTombUnderpath9");
-			sp(219529, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 9000, "ImperialTombUnderpath9");
-		}, 90000);
-		scheduleTask(tombRaidTaskC2, () -> {
-			//更多掠夺者将在 5 秒后到达！ / More pillagers will arrive in 5 seconds!
-			sendMsgByRace(1401607, Race.PC_ALL, 0);
-			sp(219527, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath7");
-			sp(219528, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath7");
-			sp(219529, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath7");
-			sp(219527, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath8");
-			sp(219528, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath8");
-			sp(219529, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath8");
-			sp(219527, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 1000, "ImperialTombUnderpath9");
-			sp(219528, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 5000, "ImperialTombUnderpath9");
-			sp(219529, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 9000, "ImperialTombUnderpath9");
-		}, 110000);
-		scheduleTask(tombRaidTaskC2, () -> {
-			sp(219527, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath7");
-			sp(219528, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath7");
-			sp(219529, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath7");
-			sp(219527, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath8");
-			sp(219528, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath8");
-			sp(219529, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath8");
-			sp(219527, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 1000, "ImperialTombUnderpath9");
-			sp(219528, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 5000, "ImperialTombUnderpath9");
-			sp(219529, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 9000, "ImperialTombUnderpath9");
-		}, 130000);
-		scheduleTask(tombRaidTaskC2, () -> {
-			//更多掠夺者将在 5 秒后到达！ / More pillagers will arrive in 5 seconds!
-			sendMsgByRace(1401607, Race.PC_ALL, 0);
-			sp(219527, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath7");
-			sp(219528, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath7");
-			sp(219529, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath7");
-			sp(219527, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath8");
-			sp(219528, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath8");
-			sp(219529, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath8");
-			sp(219527, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 1000, "ImperialTombUnderpath9");
-			sp(219528, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 5000, "ImperialTombUnderpath9");
-			sp(219529, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 9000, "ImperialTombUnderpath9");
-		}, 150000);
-		scheduleTask(tombRaidTaskC2, () -> {
-			sp(219527, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath7");
-			sp(219528, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath7");
-			sp(219529, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath7");
-			sp(219527, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath8");
-			sp(219528, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath8");
-			sp(219529, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath8");
-			sp(219527, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 1000, "ImperialTombUnderpath9");
-			sp(219528, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 5000, "ImperialTombUnderpath9");
-			sp(219529, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 9000, "ImperialTombUnderpath9");
-		}, 170000);
-		scheduleTask(tombRaidTaskC2, () -> {
-			//更多掠夺者将在 5 秒后到达！ / More pillagers will arrive in 5 seconds!
-			sendMsgByRace(1401607, Race.PC_ALL, 0);
-			sp(219527, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath7");
-			sp(219528, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath7");
-			sp(219529, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath7");
-			sp(219527, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 1000, "ImperialTombUnderpath8");
-			sp(219528, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 5000, "ImperialTombUnderpath8");
-			sp(219529, 398.66214f, 81.80799f, 223.16089f, (byte) 8, 9000, "ImperialTombUnderpath8");
-			sp(219527, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 1000, "ImperialTombUnderpath9");
-			sp(219528, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 5000, "ImperialTombUnderpath9");
-			sp(219529, 419.37616f, 90.95251f, 214.33856f, (byte) 8, 9000, "ImperialTombUnderpath9");
-		}, 190000);
+		scheduleTombRaidWaves(tombRaidTaskC2, TOMB_RAID_C2_NPC_IDS, TOMB_RAID_C_POSITIONS, TOMB_RAID_C_ROUTES);
 	}
 	private void startLetuErezat() {
 		sp(219530, 398.80435f, 81.94784f, 223.16089f, (byte) 8, 2000, "ImperialTombUnderpath7"); //Letu Erezat.
@@ -782,7 +320,7 @@ public class ShugoImperialTombInstance extends GeneralInstanceHandler {
 	@Override
 	public void handleUseItemFinish(Player player, Npc npc) {
 		if (player == null || npc == null || npc.getNpcId() != TRANSFORMATION_DEVICE
-			|| !isActiveLifecycle()) {
+			|| hasInactiveLifecycle()) {
 			return;
 		}
 
@@ -890,7 +428,7 @@ public class ShugoImperialTombInstance extends GeneralInstanceHandler {
 
 	private synchronized Future<?> scheduleTask(List<Future<?>> waveTasks, Runnable task, int delay) {
 		Objects.requireNonNull(task, "task");
-		if (!isActiveLifecycle()) {
+		if (hasInactiveLifecycle()) {
 			return null;
 		}
 		imperialTombTask.removeIf(Future::isDone);
@@ -921,14 +459,14 @@ public class ShugoImperialTombInstance extends GeneralInstanceHandler {
 	private void runTask(Runnable task, List<Future<?>> waveTasks, long generation) {
 		List<Future<?>> previousWaveTasks = currentWaveTasks.get();
 		synchronized (this) {
-			if (!isCurrentLifecycle(generation)) {
+			if (hasStaleLifecycle(generation)) {
 				return;
 			}
 			currentWaveTasks.set(waveTasks);
 		}
 		try {
 			synchronized (this) {
-				if (!isCurrentLifecycle(generation)) {
+				if (hasStaleLifecycle(generation)) {
 					return;
 				}
 				task.run();
@@ -942,8 +480,8 @@ public class ShugoImperialTombInstance extends GeneralInstanceHandler {
 		}
 	}
 
-	private boolean isActiveLifecycle() {
-		return instance != null && !isInstanceDestroyed && isCurrentInstance();
+	private boolean hasInactiveLifecycle() {
+		return instance == null || isInstanceDestroyed || !isCurrentInstance();
 	}
 
 	/**
@@ -954,8 +492,8 @@ public class ShugoImperialTombInstance extends GeneralInstanceHandler {
 		return World.getInstance().getWorldMap(mapId).getWorldMapInstanceById(instanceId) == instance;
 	}
 
-	private synchronized boolean isCurrentLifecycle(long generation) {
-		return isActiveLifecycle() && lifecycleGeneration == generation;
+	private synchronized boolean hasStaleLifecycle(long generation) {
+		return hasInactiveLifecycle() || lifecycleGeneration != generation;
 	}
 
 	private synchronized void cancelTasks(List<Future<?>> tasks) {
@@ -983,15 +521,54 @@ public class ShugoImperialTombInstance extends GeneralInstanceHandler {
 		}, time);
 	}
 
+	/**
+	 * 按位置与巡行路线刷出整组波次怪。
+	 * Spawn one full wave group at the configured positions and routes.
+	 * @param npcIds 该波次的三个 NPC 模板 / three NPC templates for the wave
+	 * @param positions 位置与朝向 / positions and headings
+	 * @param routes 巡行路线 / walking routes
+	 */
+	private void spawnWaveGroup(int[] npcIds, float[][] positions, String[] routes) {
+		for (int i = 0; i < positions.length; i++) {
+			float[] position = positions[i];
+			for (int j = 0; j < npcIds.length; j++) {
+				sp(npcIds[j], position[0], position[1], position[2], (byte) position[3],
+					WAVE_SPAWN_DELAYS_MILLIS[j], routes[i]);
+			}
+		}
+	}
+
+	/**
+	 * 以十秒为间隔排定一整组波次，偶数轮附带增援公告。
+	 * Schedule one wave group at ten-second intervals, announcing reinforcements on every second round.
+	 * @param waveTasks 该波次的任务组 / task group for this wave
+	 * @param npcIds 该波次的三个 NPC 模板 / three NPC templates for the wave
+	 * @param positions 位置与朝向 / positions and headings
+	 * @param routes 巡行路线 / walking routes
+	 */
+	private void scheduleTombRaidWaves(List<Future<?>> waveTasks, int[] npcIds, float[][] positions,
+		String[] routes) {
+		for (int round = 0; round < 10; round++) {
+			boolean announce = round % 2 == 1;
+			long delayMillis = 10000L * (round * 2L + 1);
+			scheduleTask(waveTasks, () -> {
+				if (announce) {
+					//更多掠夺者将在 5 秒后到达！ / More pillagers will arrive in 5 seconds!
+					sendMsgByRace(TOMB_RAID_REINFORCEMENT_MESSAGE, Race.PC_ALL, 0);
+				}
+				spawnWaveGroup(npcIds, positions, routes);
+			}, (int) delayMillis);
+		}
+	}
+
 	@Override
 	protected Future<?> sendMsgByRace(final int msg, final Race race, int time) {
-		return scheduleTask(currentWaveTasks.get(), () -> {
-			instance.doOnAllPlayers(member -> {
+		return scheduleTask(currentWaveTasks.get(),
+			() -> instance.doOnAllPlayers(member -> {
 				if (member.getRace().equals(race) || race.equals(Race.PC_ALL)) {
 					PacketSendUtility.sendPacket(member, new SM_SYSTEM_MESSAGE(msg));
 				}
-			});
-		}, time);
+			}), time);
 	}
 
 	/**
@@ -1031,7 +608,7 @@ public class ShugoImperialTombInstance extends GeneralInstanceHandler {
 	 * @return 可以开战时为 true / true when the battle can start
 	 */
 	public boolean canStartTombBattle(Player player) {
-		if (!isActiveLifecycle() || player == null || !hasValidShugoTransform(player)) {
+		if (hasInactiveLifecycle() || player == null || !hasValidShugoTransform(player)) {
 			return false;
 		}
 		for (Player participant : instance.getPlayersInside()) {
