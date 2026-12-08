@@ -26,8 +26,11 @@ import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
-import java.util.*;
-import java.util.concurrent.Future;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.ArrayList;
 
 /**
  * 熔炉尖塔副本事件处理器。
@@ -43,17 +46,8 @@ public class CrucibleSpireInstance extends GeneralInstanceHandler {
     private Race spawnRace;
     /** 门映射 / door map */
     private Map<Integer, StaticDoor> doors;
-    /** crucible 任务 / crucible task */
-        private final List<Future<?>> crucibleTask = new ArrayList<>();
     /** last teleport time / last teleport time */
-        private final Map<Integer, Long> lastTeleportTime = new HashMap<>();
-    /** is spawning / is spawning */
-        private boolean isSpawning = false;
-    /** boss timer start / boss timer start */
-    private long bossTimerStart;
-    /** boss timer end / boss timer end */
-    /** boss timer end / boss timer end */
-        private long bossTimerEnd;
+    private final Map<Integer, Long> lastTeleportTime = new HashMap<>();
     /** floor npcs / floor npcs */
 
     private static final int[][] FLOOR_NPCS = {
@@ -173,7 +167,6 @@ public class CrucibleSpireInstance extends GeneralInstanceHandler {
     }
 
     private void teleportCrucibleFloor(Player player) {
-        isSpawning = true;
         int pfloor = player.getFloor();
         spawnNextFloor(pfloor + 1);
         ThreadPoolManager.getInstance().schedule(new Runnable() {
@@ -188,9 +181,9 @@ public class CrucibleSpireInstance extends GeneralInstanceHandler {
         }, 2500);
         if (pfloor >= 1 && pfloor <= 38) {
             spawn(701000, 263.55551f, 1249.5244f, 240.73053f, (byte) 0, 56);
-            teleportFloor(player, 219.33264f, 1249.4528f, 240.85301f, (byte) 0);
+            teleportFloor(player, 219.33264f, 1249.4528f, 240.85301f);
         } else if (pfloor == 39) {
-            teleportFloor(player, 210.42656f, 249.58434f, 971.3951f, (byte) 0);
+            teleportFloor(player, 210.42656f, 249.58434f, 971.3951f);
         }
         sendPacket(player, "Condition_Infinity_THIS_SEASON_Floor", pfloor + 1);
     }
@@ -496,7 +489,7 @@ public class CrucibleSpireInstance extends GeneralInstanceHandler {
 		}
 	}
 
-    private boolean isFloorCleared(int floorNum, Npc npc) {
+    private boolean isFloorCleared(int floorNum) {
         if (floorNum < 1 || floorNum > FLOOR_NPCS.length) return false;
 
         int[] npcs = FLOOR_NPCS[floorNum - 1];
@@ -531,9 +524,8 @@ public class CrucibleSpireInstance extends GeneralInstanceHandler {
                     despawnNpc(npc);
                     int nextFloor = i + 2;
 
-                    if (isFloorCleared(i + 1, npc)) {
+                    if (isFloorCleared(i + 1)) {
                         floor = (byte) nextFloor;
-                        isSpawning = false;
                         deleteNpc(701000);
 
                         if (i + 1 == 5) deleteNpcs(247351);
@@ -554,11 +546,9 @@ public class CrucibleSpireInstance extends GeneralInstanceHandler {
 
                         spawn(701773, 280.65912f, 1249.3933f, 240.99275f, (byte) 0, 114);
 
-                        if (player != null) {
-                            sendPacket(player, "Condition_Infinity_THIS_SEASON_Floor_Reward", floor - 1);
-                            player.setFloor(floor - 1);
-                            rewardForFloorId(player);
-                        }
+                        sendPacket(player, "Condition_Infinity_THIS_SEASON_Floor_Reward", floor - 1);
+                        player.setFloor(floor - 1);
+                        rewardForFloorId(player);
 
                         if (i + 1 == 40) {
                             sendPacket(player, "Condition_Infinity_THIS_SEASON_Floor_Reward", 100);
@@ -735,36 +725,22 @@ public class CrucibleSpireInstance extends GeneralInstanceHandler {
     @Override
     public void onInstanceDestroy() {
         isInstanceDestroyed = true;
-        for (Future<?> task : crucibleTask) {
-            if (task != null && !task.isDone()) {
-                task.cancel(true);
-            }
-        }
-        crucibleTask.clear();
         if (doors != null) {
             doors.clear();
         }
     }
 
-    private void teleportFloor(float x, float y, float z, byte h) {
-        for (Player playerInside: instance.getPlayersInside()) {
-            if (playerInside.isOnline()) {
-                teleportCrucibleFloor(playerInside);
-            }
-        }
-    }
     /**
-     * 处理 teleportFloor。
-     * Handle teleportFloor.
+     * 将玩家传送到下一层的入口。
+     * Teleports a player to the next floor's entrance.
+     *
      * @param player 玩家 / player
      * @param x X 坐标 / X
      * @param y Y 坐标 / Y
      * @param z Z 坐标 / Z
-     * @param h 朝向 / h
      */
-
-    protected void teleportFloor(Player player, float x, float y, float z, byte h) {
-        TeleportService2.teleportTo(player, mapId, instanceId, x, y, z, h);
+    protected void teleportFloor(Player player, float x, float y, float z) {
+        TeleportService2.teleportTo(player, mapId, instanceId, x, y, z, (byte) 0);
     }
 
     /**

@@ -54,8 +54,6 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance {
 	 * 第 6 阶段第 1 回合是否完成。 / Whether stage 6 round 1 is complete.
 	 */
 	private boolean isDoneStage6Round1 = false;
-	/** NPC 列表 / NPC list */
-	private final List<Npc> npcs = new ArrayList<>();
 	/** 已刷出的 NPC 波次 / Spawned NPC waves */
 	private final List<SpawnedWave> spawnedWaves = new ArrayList<>();
 
@@ -148,7 +146,6 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance {
 	 */
 	@Override
 	public void onDie(Npc npc) {
-		npcs.remove(npc);
 		SpawnedWave wave = findSpawnedWave(npc);
 		int points = EmpyreanCruciblePoints.forNpc(npc.getNpcId());
 		if (points != 0) {
@@ -574,9 +571,7 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance {
 		if (waveCleared(217527, 217528)) {
 			advanceRound(StageType.START_BONUS_STAGE_3);
 			scheduleSpawn(217744, 342.45215f, 349.339f, 96.09096f, (byte) 0, 2000); //Administrator Arminos.
-			ThreadPoolManager.getInstance().schedule(() -> {
-				startBonusStage3();
-			}, 39000);
+			ThreadPoolManager.getInstance().schedule(this::startBonusStage3, 39000);
 		}
 	}
 
@@ -666,9 +661,7 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance {
 		waveCleared(217651, 217652, 217653)) {
 			scheduleSpawn(217749, 340.59f, 349.32166f, 96.09096f, (byte) 0, 2000); //Administrator Arminos.
 			advanceRound(StageType.START_BONUS_STAGE_4);
-			ThreadPoolManager.getInstance().schedule(() -> {
-				startBonusStage4();
-			}, 33000);
+			ThreadPoolManager.getInstance().schedule(this::startBonusStage4, 33000);
 		}
 	}
 
@@ -1190,7 +1183,6 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance {
 	@Override
 	public void onInstanceDestroy() {
 		super.onInstanceDestroy();
-		npcs.clear();
 		spawnedWaves.clear();
 	}
 
@@ -1526,27 +1518,15 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance {
 	}
 
 	private void scheduleSpawn(final int npcId, final float x, final float y, final float z, final byte h, final int time) {
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				if (!isInstanceDestroyed) {
-					npcs.add((Npc) spawn(npcId, x, y, z, h));
-				}
+		ThreadPoolManager.getInstance().schedule(() -> {
+			if (!isInstanceDestroyed) {
+				spawn(npcId, x, y, z, h);
 			}
 		}, time);
 	}
 
 	private Npc scheduleSpawn(int npcId ,float x, float y, float z, byte h) {
-		Npc npc = null;
-		if (!isInstanceDestroyed) {
-			npc = (Npc) spawn(npcId, x, y, z, h);
-			npcs.add(npc);
-		}
-		return npc;
+		return isInstanceDestroyed ? null : (Npc) spawn(npcId, x, y, z, h);
 	}
 
 	/**
