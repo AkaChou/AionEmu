@@ -68,6 +68,34 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 	private static final int WAVE_STARTED_MESSAGE = 1402832;
 	private static final int WAVE_ARRIVED_MESSAGE = 1402785;
 	private static final int HOLD_OUT_MESSAGE = 1402833;
+	private static final List<SpawnPoint> BUTCHER_CAPTAIN_SPAWNS = List.of(
+		new SpawnPoint(1269.2292f, 758.1833f, 410.23138f, (byte) 102),
+		new SpawnPoint(1216.3656f, 585.80774f, 430.61932f, (byte) 46),
+		new SpawnPoint(1283.8224f, 760.045f, 412.38046f, (byte) 99),
+		new SpawnPoint(1183.9055f, 860.2695f, 400.96716f, (byte) 30),
+		new SpawnPoint(1161.5554f, 615.48553f, 426.54364f, (byte) 30),
+		new SpawnPoint(1284.129f, 698.8427f, 412.38046f, (byte) 30),
+		new SpawnPoint(1191.202f, 796.9921f, 403.94336f, (byte) 18),
+		new SpawnPoint(1168.3768f, 801.82306f, 403.94336f, (byte) 119),
+		new SpawnPoint(1172.8901f, 660.59076f, 427.28555f, (byte) 104));
+	private static final List<SpawnPoint> FIRST_SLAUGHTERER_SPAWNS = List.of(
+		new SpawnPoint(1151.6058f, 633.95593f, 424.51465f, (byte) 0),
+		new SpawnPoint(1213.9562f, 634.6267f, 431.6261f, (byte) 90),
+		new SpawnPoint(1152.1942f, 550.33075f, 432.20688f, (byte) 15),
+		new SpawnPoint(1213.8907f, 551.93286f, 430.61932f, (byte) 44),
+		new SpawnPoint(1167.3315f, 637.53217f, 424.51465f, (byte) 60),
+		new SpawnPoint(1159.9093f, 659.30707f, 424.51465f, (byte) 90));
+	private static final List<SpawnPoint> SECOND_SLAUGHTERER_SPAWNS = List.of(
+		new SpawnPoint(1270.3204f, 736.34894f, 410.23138f, (byte) 30),
+		new SpawnPoint(1283.079f, 729.1816f, 413.41144f, (byte) 0),
+		new SpawnPoint(1357.6373f, 729.20496f, 416.01593f, (byte) 62));
+	private static final List<SpawnPoint> THIRD_SLAUGHTERER_SPAWNS = List.of(
+		new SpawnPoint(1159.7638f, 813.6465f, 405.2975f, (byte) 78),
+		new SpawnPoint(1208.8795f, 814.61975f, 405.2975f, (byte) 106),
+		new SpawnPoint(1156.4237f, 843.0972f, 405.2975f, (byte) 19),
+		new SpawnPoint(1156.4637f, 822.4204f, 405.2975f, (byte) 20),
+		new SpawnPoint(1150.1736f, 886.94727f, 400.19974f, (byte) 113),
+		new SpawnPoint(1218.5275f, 889.6074f, 399.86673f, (byte) 63));
 	private static final List<BastionWave> BASTION_WAVES = List.of(
 		new BastionWave(2, 246525, true),
 		new BastionWave(3, 246525, false),
@@ -245,90 +273,17 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 		spawnBastionRings();
 		startBatiskanBastiel();
 		doors = instance.getDoors();
-		// 收割者龙族屠夫队长。 / Harvesters Drakan Butcher Captain.
-		switch (Rnd.get(1, 9)) {
-			case 1:
-				spawn(246881, 1269.2292f, 758.1833f, 410.23138f, (byte) 102);
-			break;
-			case 2:
-				spawn(246881, 1216.3656f, 585.80774f, 430.61932f, (byte) 46);
-			break;
-			case 3:
-				spawn(246881, 1283.8224f, 760.045f, 412.38046f, (byte) 99);
-			break;
-			case 4:
-				spawn(246881, 1183.9055f, 860.2695f, 400.96716f, (byte) 30);
-			break;
-			case 5:
-				spawn(246881, 1161.5554f, 615.48553f, 426.54364f, (byte) 30);
-			break;
-			case 6:
-				spawn(246881, 1284.129f, 698.8427f, 412.38046f, (byte) 30);
-			break;
-			case 7:
-				spawn(246881, 1191.202f, 796.9921f, 403.94336f, (byte) 18);
-			break;
-			case 8:
-				spawn(246881, 1168.3768f, 801.82306f, 403.94336f, (byte) 119);
-			break;
-			case 9:
-				spawn(246881, 1172.8901f, 660.59076f, 427.28555f, (byte) 104);
-			break;
-		}
-		// 收割者龙族屠杀者。 / Harvesters Drakan Slaughterer.
-		switch (Rnd.get(1, 6)) {
-			case 1:
-				spawn(246885, 1151.6058f, 633.95593f, 424.51465f, (byte) 0);
-			break;
-			case 2:
-				spawn(246885, 1213.9562f, 634.6267f, 431.6261f, (byte) 90);
-			break;
-			case 3:
-				spawn(246885, 1152.1942f, 550.33075f, 432.20688f, (byte) 15);
-			break;
-			case 4:
-				spawn(246885, 1213.8907f, 551.93286f, 430.61932f, (byte) 44);
-			break;
-			case 5:
-				spawn(246885, 1167.3315f, 637.53217f, 424.51465f, (byte) 60);
-			break;
-			case 6:
-				spawn(246885, 1159.9093f, 659.30707f, 424.51465f, (byte) 90);
-			break;
-		}
-		// 收割者龙族屠杀者。 / Harvesters Drakan Slaughterer.
-		switch (Rnd.get(1, 3)) {
-			case 1:
-				spawn(246895, 1270.3204f, 736.34894f, 410.23138f, (byte) 30);
-			break;
-			case 2:
-				spawn(246895, 1283.079f, 729.1816f, 413.41144f, (byte) 0);
-			break;
-			case 3:
-				spawn(246895, 1357.6373f, 729.20496f, 416.01593f, (byte) 62);
-			break;
-		}
-		// 收割者龙族屠杀者。 / Harvesters Drakan Slaughterer.
-		switch (Rnd.get(1, 6)) {
-			case 1:
-				spawn(246905, 1159.7638f, 813.6465f, 405.2975f, (byte) 78);
-			break;
-			case 2:
-				spawn(246905, 1208.8795f, 814.61975f, 405.2975f, (byte) 106);
-			break;
-			case 3:
-				spawn(246905, 1156.4237f, 843.0972f, 405.2975f, (byte) 19);
-			break;
-			case 4:
-				spawn(246905, 1156.4637f, 822.4204f, 405.2975f, (byte) 20);
-			break;
-			case 5:
-				spawn(246905, 1150.1736f, 886.94727f, 400.19974f, (byte) 113);
-			break;
-			case 6:
-				spawn(246905, 1218.5275f, 889.6074f, 399.86673f, (byte) 63);
-			break;
-		}
+		// 收割者龙族屠夫队长与三类屠杀者：每类随机一个刷新点。
+		// Harvesters Drakan butcher captain and three slaughterer groups, one random spawn each.
+		spawnAtRandomPoint(246881, BUTCHER_CAPTAIN_SPAWNS);
+		spawnAtRandomPoint(246885, FIRST_SLAUGHTERER_SPAWNS);
+		spawnAtRandomPoint(246895, SECOND_SLAUGHTERER_SPAWNS);
+		spawnAtRandomPoint(246905, THIRD_SLAUGHTERER_SPAWNS);
+	}
+
+	private void spawnAtRandomPoint(int npcId, List<SpawnPoint> spawnPoints) {
+		SpawnPoint point = spawnPoints.get(Rnd.get(spawnPoints.size()));
+		spawn(npcId, point.x, point.y, point.z, point.heading);
 	}
 
 	/**
