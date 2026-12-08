@@ -40,6 +40,26 @@ public class OphidanWarpathInstance extends FactionBattlefieldInstance {
 	 */
 	private int powerGenerator;
 	/**
+	 * 贝里特拉能量发生器的占领配置。
+	 * Capture configuration for a Beritra power generator.
+	 * @param elyosFlagId 天族旗帜 / Elyos flag
+	 * @param asmodianFlagId 魔族旗帜 / Asmodian flag
+	 * @param generatorId 发生器 / generator
+	 * @param x X 坐标 / X coordinate
+	 * @param y Y 坐标 / Y coordinate
+	 * @param z Z 坐标 / Z coordinate
+	 * @param delayMillis 刷新延迟毫秒 / spawn delay in milliseconds
+	 */
+	private record PowerGenerator(int elyosFlagId, int asmodianFlagId, int generatorId, float x, float y, float z,
+		int delayMillis) {
+	}
+	/** 北岗能量发生器 / North Post power generator. */
+	private static final PowerGenerator NORTH_GENERATOR =
+		new PowerGenerator(802036, 802037, 806391, 589.97418f, 407.85278f, 610.20313f, 3);
+	/** 南岗能量发生器 / South Post power generator. */
+	private static final PowerGenerator SOUTH_GENERATOR =
+		new PowerGenerator(802039, 802040, 806392, 605.04913f, 553.6015f, 591.4931f, 42);
+	/**
 	 * 门映射 / door map
 	 */
 	private Map<Integer, StaticDoor> doors;
@@ -660,22 +680,7 @@ public class OphidanWarpathInstance extends FactionBattlefieldInstance {
 				deleteNpc(806425);
 				deleteNpc(806391);
 				if (powerGenerator == 1) {
-					switch (player.getRace()) {
-						case ELYOS:
-							// 天族已激活贝里特拉能量发生器。 / The Elyos have activated the Beritra Power Generator.
-							sendMsgByRace(1403449, Race.PC_ALL, 0);
-							sp(802036, 589.974180f, 407.85278f, 610.20313f, (byte) 0, 0); //North Post Flag.
-							sp(806391, 589.974180f, 407.85278f, 610.20313f, (byte) 0, 3); //North Power Generator.
-							SkillEngine.getInstance().getSkill(npc, 21336, 1, player).useNoAnimationSkill(); //Shugo Alchemical Enhancement Device.
-							break;
-						case ASMODIANS:
-							// 魔族已激活贝里特拉能量发生器。 / The Asmodians have activated the Beritra Power Generator.
-							sendMsgByRace(1403450, Race.PC_ALL, 0);
-							sp(802037, 589.974180f, 407.85278f, 610.20313f, (byte) 0, 0); //North Post Flag.
-							sp(806391, 589.974180f, 407.85278f, 610.20313f, (byte) 0, 3); //North Power Generator.
-							SkillEngine.getInstance().getSkill(npc, 21337, 1, player).useNoAnimationSkill(); //Shugo Alchemical Enhancement Device.
-							break;
-					}
+					claimPowerGenerator(player, npc, NORTH_GENERATOR);
 				}
 				// 贝里特拉能量发生器已充满，可以使用。 / The Beritra Power Generator is completely charged and can be used.
 				// 装置即将过载，无法再充能。 / The device is close to being overloaded and cannot be charged anymore.
@@ -687,22 +692,7 @@ public class OphidanWarpathInstance extends FactionBattlefieldInstance {
 				deleteNpc(806425);
 				deleteNpc(806392);
 				if (powerGenerator == 2) {
-					switch (player.getRace()) {
-						case ELYOS:
-							// 天族已激活贝里特拉能量发生器。 / The Elyos have activated the Beritra Power Generator.
-							sendMsgByRace(1403449, Race.PC_ALL, 0);
-							sp(802039, 605.049130f, 553.60150f, 591.49310f, (byte) 0, 0); //South Post Flag.
-							sp(806392, 605.049130f, 553.60150f, 591.49310f, (byte) 0, 42); //South Power Generator.
-							SkillEngine.getInstance().getSkill(npc, 21336, 1, player).useNoAnimationSkill(); //Shugo Alchemical Enhancement Device.
-							break;
-						case ASMODIANS:
-							// 魔族已激活贝里特拉能量发生器。 / The Asmodians have activated the Beritra Power Generator.
-							sendMsgByRace(1403450, Race.PC_ALL, 0);
-							sp(802040, 605.049130f, 553.60150f, 591.49310f, (byte) 0, 0); //South Post Flag.
-							sp(806392, 605.049130f, 553.60150f, 591.49310f, (byte) 0, 42); //South Idle Power Generator.
-							SkillEngine.getInstance().getSkill(npc, 21337, 1, player).useNoAnimationSkill(); //Shugo Alchemical Enhancement Device.
-							break;
-					}
+					claimPowerGenerator(player, npc, SOUTH_GENERATOR);
 				}
 				// 贝里特拉能量发生器已充满，可以使用。 / The Beritra Power Generator is completely charged and can be used.
 				// 装置即将过载，无法再充能。 / The device is close to being overloaded and cannot be charged anymore.
@@ -722,6 +712,24 @@ public class OphidanWarpathInstance extends FactionBattlefieldInstance {
 				break;
 		}
 		updateScore(player, npc, point, false);
+	}
+
+	/**
+	 * 按占领者阵营刷新旗帜与发生器，并施放对应增益。
+	 * Spawn the flag and generator for the captor's race and apply the matching enhancement.
+	 *
+	 * @param player 占领者 / captor
+	 * @param npc 被使用的发生器 / used generator
+	 * @param generator 发生器配置 / generator configuration
+	 */
+	private void claimPowerGenerator(Player player, Npc npc, PowerGenerator generator) {
+		boolean elyos = player.getRace() == Race.ELYOS;
+		// 天族/魔族已激活贝里特拉能量发生器。 / The Elyos/Asmodians have activated the Beritra Power Generator.
+		sendMsgByRace(elyos ? 1403449 : 1403450, Race.PC_ALL, 0);
+		sp(elyos ? generator.elyosFlagId() : generator.asmodianFlagId(), generator.x(), generator.y(), generator.z(),
+			(byte) 0, 0);
+		sp(generator.generatorId(), generator.x(), generator.y(), generator.z(), (byte) 0, generator.delayMillis());
+		SkillEngine.getInstance().getSkill(npc, elyos ? 21336 : 21337, 1, player).useNoAnimationSkill();
 	}
 
 	/**

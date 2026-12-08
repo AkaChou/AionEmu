@@ -135,78 +135,7 @@ public class AnguishedDragonLordRefugeInstance extends GeneralInstanceHandler
 			    if (getNpcs(236274).isEmpty()) { //Calindi Flamelord.
 				    spawnIDTiamatDragonNamed65Al();
 			    } if (player != null) {
-				    switch (player.getRace()) {
-					    case ELYOS:
-						    sendMovie(player, 882);
-						    spawnIDTiamatT1CrackKeyNamed65Al();
-							// 进入内部通道，在凯希内尔对付提亚马特时摧毁其化身。 / Enter the Internal Passage and destroy Tiamat's Incarnations while Kaisinel is dealing with Tiamat.
-							sendMsgByRace(1401531, Race.ELYOS, 0);
-							// 与提亚马特的战斗将在 30 分钟后自动结束。 / The battle with Tiamat will automatically end in 30 minutes.
-							sendMsgByRace(1401547, Race.ELYOS, 10000);
-							// 主神凯希内尔正全力进攻。 / Empyrean Lord Kaisinel is attacking with all his might.
-							sendMsgByRace(1401538, Race.ELYOS, 15000);
-							// 消灭龙族通灵师，为主神施加增益。 / Eliminate the Balaur Spiritualist to grant a beneficial effect to the Empyrean Lord.
-							sendMsgByRace(1401550, Race.ELYOS, 25000);
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-						        /**
-						         * 处理 run。
-						         * Handle run.
-						         */
-						        @Override
-						        public void run() {
-									startGodKaisinelEvent();
-									spawn(283175, 551.78796f, 514.75494f, 417.40436f, (byte) 60); //Kaisinel Teleport.
-								}
-						    }, 15000);
-						    ThreadPoolManager.getInstance().schedule(new Runnable() {
-					            /**
-					             * 处理 run。
-					             * Handle run.
-					             */
-					            @Override
-					            public void run() {
-						            startRushWalkEvent1();
-						            spawnIDTiamatFOBJTeleportFuture1();
-						            spawn(856486, 463f, 461f, 417.405f, (byte) 17); //龙族通灵师。 / Balaur Spiritualist.
-				                }
-			                }, 25000);
-						break;
-						case ASMODIANS:
-							sendMovie(player, 884);
-							spawnIDTiamatT1CrackKeyNamed65Al();
-							// 进入内部通道，在凯希内尔对付提亚马特时摧毁其化身。 / Enter the Internal Passage and destroy Tiamat's Incarnations while Kaisinel is dealing with Tiamat.
-							sendMsgByRace(1401532, Race.ASMODIANS, 0);
-							// 与提亚马特的战斗将在 30 分钟后自动结束。 / The battle with Tiamat will automatically end in 30 minutes.
-							sendMsgByRace(1401547, Race.ASMODIANS, 10000);
-							// 主神玛尔库坦正全力进攻。 / Empyrean Lord Marchutan is attacking with all his might.
-							sendMsgByRace(1401539, Race.ASMODIANS, 15000);
-							// 消灭龙族通灵师，为主神施加增益。 / Eliminate the Balaur Spiritualist to grant a beneficial effect to the Empyrean Lord.
-							sendMsgByRace(1401550, Race.ASMODIANS, 25000);
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-						        /**
-						         * 处理 run。
-						         * Handle run.
-						         */
-						        @Override
-						        public void run() {
-									startGodMarchutanEvent();
-									spawn(283176, 551.78796f, 514.75494f, 417.40436f, (byte) 60); //Marchutan Teleport.
-								}
-						    }, 15000);
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-					            /**
-					             * 处理 run。
-					             * Handle run.
-					             */
-					            @Override
-					            public void run() {
-						            startRushWalkEvent1();
-						            spawnIDTiamatFOBJTeleportFuture1();
-						            spawn(856486, 463f, 461f, 417.405f, (byte) 17); //龙族通灵师。 / Balaur Spiritualist.
-					            }
-				            }, 25000);
-				        break;
-					}
+				    playCalindiDefeatScene(player);
 			    }
 			    instance.doOnAllPlayers(member -> {
 					// 龙主提亚马特以死亡咆哮击败了主神。 / Dragon Lord Tiamat used its Death Roar to defeat the Empyrean Lord.
@@ -446,6 +375,40 @@ public class AnguishedDragonLordRefugeInstance extends GeneralInstanceHandler
 			    finishTiamatEncounter();
 		    break;
 	    }
+	}
+
+	/**
+	 * 播放主神现身迎战提亚马特的开场场景。
+	 * Play the opening scene where the Empyrean Lord joins the fight against Tiamat.
+	 *
+	 * @param player 击杀者 / killer
+	 */
+	private void playCalindiDefeatScene(Player player) {
+		boolean elyos = player.getRace() == Race.ELYOS;
+		Race sceneRace = player.getRace();
+		spawnIDTiamatT1CrackKeyNamed65Al();
+		sendMovie(player, elyos ? 882 : 884);
+		// 进入内部通道，在凯希内尔对付提亚马特时摧毁其化身。 / Enter the Internal Passage and destroy Tiamat's Incarnations while Kaisinel is dealing with Tiamat.
+		sendMsgByRace(elyos ? 1401531 : 1401532, sceneRace, 0);
+		// 与提亚马特的战斗将在 30 分钟后自动结束。 / The battle with Tiamat will automatically end in 30 minutes.
+		sendMsgByRace(1401547, sceneRace, 10000);
+		// 主神凯希内尔/玛尔库坦正全力进攻。 / Empyrean Lord Kaisinel/Marchutan is attacking with all his might.
+		sendMsgByRace(elyos ? 1401538 : 1401539, sceneRace, 15000);
+		// 消灭龙族通灵师，为主神施加增益。 / Eliminate the Balaur Spiritualist to grant a beneficial effect to the Empyrean Lord.
+		sendMsgByRace(1401550, sceneRace, 25000);
+		scheduleInstanceTask(() -> {
+			if (elyos) {
+				startGodKaisinelEvent();
+			} else {
+				startGodMarchutanEvent();
+			}
+			spawn(elyos ? 283175 : 283176, 551.78796f, 514.75494f, 417.40436f, (byte) 60);
+		}, 15000);
+		scheduleInstanceTask(() -> {
+			startRushWalkEvent1();
+			spawnIDTiamatFOBJTeleportFuture1();
+			spawn(856486, 463f, 461f, 417.405f, (byte) 17); //龙族通灵师。 / Balaur Spiritualist.
+		}, 25000);
 	}
 
 	/**
