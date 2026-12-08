@@ -2,7 +2,6 @@ package com.aionemu.gameserver.instance.handlers.scripts.crucible;
 
 
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.instance.StageType;
 import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
@@ -13,8 +12,6 @@ import com.aionemu.gameserver.services.player.PlayerReviveService;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.world.WorldMapInstance;
 import com.aionemu.gameserver.world.zone.ZoneName;
-
-import java.util.List;
 
 /**
  * 熔炉副本事件处理器。
@@ -92,18 +89,6 @@ public class CrucibleInstance extends GeneralInstanceHandler
 
 	protected boolean isInZone(ZoneName zone, Player player) {
 		return player.isInsideZone(zone);
-	}
-
-	/**
-	 * 处理 despawnNpcs。
-	 * Handle despawnNpcs.
-	 * @param npcs npcs
-	 */
-
-	protected void despawnNpcs(List<Npc> npcs) {
-		for (Npc npc: npcs) {
-			npc.getController().onDelete();
-		}
 	}
 
 	/**

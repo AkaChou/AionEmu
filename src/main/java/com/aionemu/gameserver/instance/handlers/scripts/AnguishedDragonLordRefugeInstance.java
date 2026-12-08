@@ -595,17 +595,6 @@ public class AnguishedDragonLordRefugeInstance extends GeneralInstanceHandler
 	}
 
 	/**
-	 * 处理 despawnNpcs。
-	 * Handle despawnNpcs.
-	 * @param npcs NPC 列表 / npcs
-	 */
-
-	protected void despawnNpcs(List<Npc> npcs) {
-		for (Npc npc: npcs) {
-			npc.getController().onDelete();
-		}
-	}
-	/**
 	 * 返回 npc。
 	 * Return the npc.
 	 * @param npcId NPC / NPC

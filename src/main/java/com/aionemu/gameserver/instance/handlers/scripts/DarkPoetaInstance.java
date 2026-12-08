@@ -602,20 +602,6 @@ public class DarkPoetaInstance extends TimedScoreInstance<DarkPoetaReward> {
 	}
 
 	/**
-	 * 处理 despawnNpcs。
-	 * Handle despawnNpcs.
-	 *
-	 * @param npcs NPC 列表 / npcs
-	 */
-
-	protected void despawnNpcs(List<Npc> npcs) {
-		for (Npc npc : npcs) {
-			npc.getController().onDelete();
-		}
-	}
-
-
-	/**
 	 * 副本销毁时清理资源。
 	 * Clean up resources when the instance is destroyed.
 	 */

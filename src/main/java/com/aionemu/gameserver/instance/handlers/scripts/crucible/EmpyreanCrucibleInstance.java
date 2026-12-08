@@ -747,8 +747,8 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance {
 
 	private void onGoldenEyeMantutuDeath(Npc npc) {
 		despawnNpc(npc);
-		despawnNpcs(getNpcs(281128)); //Manduri Feed.
-		despawnNpcs(getNpcs(281129)); //Manduri Water Barrel.
+		deleteNpcs(281128); //Manduri Feed.
+		deleteNpcs(281129); //Manduri Water Barrel.
 		advanceRound(StageType.START_STAGE_5_ROUND_4);
 		switch (Rnd.get(1, 2)) {
 			case 1:
@@ -784,7 +784,7 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance {
 
 	private void onChiefGunnerKoakoaDeath(Npc npc) {
 		despawnNpc(npc);
-		despawnNpcs(getNpcs(701199));
+		deleteNpcs(701199);
 		advanceRound(StageType.START_STAGE_5_ROUND_5);
 		scheduleSpawn(217556, 1260.0372f, 796.80334f, 358.60562f, (byte) 30, 4000);
 	}
@@ -952,7 +952,7 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance {
 
 	private void onMarabataDeath(Npc npc) {
 		despawnNpc(npc);
-		despawnNpcs(getNpcs(700441));
+		deleteNpcs(700441);
 		advanceRound(StageType.START_STAGE_10_ROUND_4);
 		scheduleSpawn(217608, 1754.8065f, 1303.702f, 394.3f, (byte) 100, 2000);
 	}
@@ -1073,10 +1073,10 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance {
 			 */
 			@Override
 			public void run() {
-				despawnNpcs(getNpcs(217745));
-				despawnNpcs(getNpcs(217746));
-				despawnNpcs(getNpcs(217747));
-				despawnNpcs(getNpcs(217748));
+				deleteNpcs(217745);
+				deleteNpcs(217746);
+				deleteNpcs(217747);
+				deleteNpcs(217748);
 				despawnNpc(getNpc(217749)); //Administrator Arminos.
 				despawnNpc(getNpc(217778)); //Gate.
 				passStage(StageType.PASS_GROUP_STAGE_4);
@@ -1257,7 +1257,7 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance {
 			break;
 			case START_STAGE_2_ELEVATOR:
 				sendEventPacket(type, 0);
-				despawnNpcs(getNpcs(217756)); //Worthiness Ticket Box.
+				deleteNpcs(217756); //Worthiness Ticket Box.
 				stage = 2;
 				sendEventPacket(StageType.START_STAGE_2_ROUND_1, 2000);
 
@@ -1268,8 +1268,8 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance {
 			break;
 			case START_STAGE_3_ELEVATOR:
 				sendEventPacket(type, 0);
-				despawnNpcs(getNpcs(217737)); //King Saam.
-				despawnNpcs(getNpcs(799569));
+				deleteNpcs(217737); //King Saam.
+				deleteNpcs(799569);
 				stage = 3;
 				sendEventPacket(StageType.START_STAGE_3_ROUND_1, 2000);
 

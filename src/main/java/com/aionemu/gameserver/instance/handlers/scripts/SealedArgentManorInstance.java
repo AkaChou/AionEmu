@@ -172,7 +172,7 @@ public class SealedArgentManorInstance extends TimedScoreInstance<SealedArgentMa
 				break;
 			case 237195: //Elemental Iron Prison.
 				despawnNpc(npc);
-					deleteNpc(getNpc(701000)); //Nameless Wall.
+					deleteNpc(701000); //Nameless Wall.
 				break;
 			case 237180: //Sturdy Hetgolem.
 			case 237181: //Agile Hetgolem.
@@ -426,12 +426,6 @@ public class SealedArgentManorInstance extends TimedScoreInstance<SealedArgentMa
 		}
 	}
 
-
-	private void deleteNpc(Npc npc) {
-		if (npc != null) {
-			npc.getController().onDelete();
-		}
-	}
 
 	/**
 	 * 玩家从该副本登出时处理。

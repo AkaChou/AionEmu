@@ -536,20 +536,20 @@ public class CrucibleSpireInstance extends GeneralInstanceHandler {
                         isSpawning = false;
                         deleteNpc(701000);
 
-                        if (i + 1 == 5) despawnNpcs(getNpcs(247351));
-                        else if (i + 1 == 6) despawnNpcs(getNpcs(247352));
-                        else if (i + 1 == 7) despawnNpcs(getNpcs(247354));
+                        if (i + 1 == 5) deleteNpcs(247351);
+                        else if (i + 1 == 6) deleteNpcs(247352);
+                        else if (i + 1 == 7) deleteNpcs(247354);
                         else if (i + 1 == 8) {
-                            despawnNpcs(getNpcs(247353));
-                            despawnNpcs(getNpcs(247401));
+                            deleteNpcs(247353);
+                            deleteNpcs(247401);
                         }
                         else if (i + 1 == 29 || i + 1 == 30 || i + 1 == 31 || i + 1 == 32) {
-                            despawnNpcs(getNpcs(701692));
-                            despawnNpcs(getNpcs(247359));
-                            despawnNpcs(getNpcs(247360));
+                            deleteNpcs(701692);
+                            deleteNpcs(247359);
+                            deleteNpcs(247360);
                         }
                         else if (i + 1 == 36) {
-                            despawnNpcs(getNpcs(247373));
+                            deleteNpcs(247373);
                         }
 
                         spawn(701773, 280.65912f, 1249.3933f, 240.99275f, (byte) 0, 114);
@@ -685,20 +685,6 @@ public class CrucibleSpireInstance extends GeneralInstanceHandler {
         return false;
     }
 
-    /**
-     * 处理 despawnNpcs。
-     * Handle despawnNpcs.
-     * @param npcs npcs
-     */
-
-    protected void despawnNpcs(List<Npc> npcs) {
-        if (npcs == null) return;
-        for (Npc npc: npcs) {
-            if (npc != null) {
-                npc.getController().onDelete();
-            }
-        }
-    }
     /**
  * 返回 npcs。
      * Return the npcs.

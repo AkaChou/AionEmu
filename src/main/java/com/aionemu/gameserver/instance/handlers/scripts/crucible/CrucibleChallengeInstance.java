@@ -229,7 +229,7 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 					 */
 					@Override
 					public void run() {
-						despawnNpcs(getNpcs(217848));
+						deleteNpcs(217848);
 					}
 				}, 20000);
 			break;
@@ -246,7 +246,7 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 			case 217789:
 			case 217790:
 				despawnNpc(npc);
-				despawnNpcs(getNpcs(217786)); //Dukaki Guard.
+				deleteNpcs(217786); //Dukaki Guard.
 				setEvent(StageType.START_STAGE_4_ROUND_2, 2000);
 				//第 %0 轮开始！ / Round %0 begins!
 				sendMsgByRace(1400928, Race.PC_ALL, 4000);
@@ -258,7 +258,7 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 			case 217792:
 			case 217793:
 				despawnNpc(npc);
-				despawnNpcs(getNpcs(217787)); //Kaliga's Servant.
+				deleteNpcs(217787); //Kaliga's Servant.
 				setEvent(StageType.START_STAGE_4_ROUND_2, 2000);
 				//第 %0 轮开始！ / Round %0 begins!
 				sendMsgByRace(1400928, Race.PC_ALL, 4000);
@@ -383,7 +383,7 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 			break;
 			case 217802:
 				despawnNpc(npc);
-				despawnNpcs(getNpcs(217803));
+				deleteNpcs(217803);
 				// 波比被杜卡基厨师抓住……整只烤了！ / Poppy was captured by the Dukaki Cooks... and roasted whole!
 				sendMsgByRace(1401075, Race.PC_ALL, 0);
 				scheduleSpawn(218570, 1780.5371f, 307.3513f, 469.25f, (byte) 0, 0); //Whole Roast Poppy.
@@ -468,7 +468,7 @@ public class CrucibleChallengeInstance extends CrucibleInstance
 			default -> 0;
 		};
 		scheduleSpawn(bossId, 1287.6239f, 1724.2721f, 317.1485f, (byte) 6, 2000);
-		despawnNpcs(getNpcs(npcId));
+		deleteNpcs(npcId);
 		despawnNpc(getNpc(217840));
 		despawnNpc(getNpc(218560));
 		despawnNpc(getNpc(218561));

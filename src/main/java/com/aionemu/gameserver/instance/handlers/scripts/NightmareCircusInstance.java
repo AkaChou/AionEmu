@@ -303,20 +303,6 @@ public class NightmareCircusInstance extends GeneralInstanceHandler {
 	}
 
 	/**
-	 * 处理 despawnNpcs。
-	 * Handle despawnNpcs.
-	 *
-	 * @param npcs NPC 列表 / npcs
-	 */
-
-	protected void despawnNpcs(List<Npc> npcs) {
-		for (Npc npc : npcs) {
-			npc.getController().onDelete();
-		}
-	}
-
-
-	/**
 	 * 处理玩家复活事件。
 	 * Handle a player revive event.
 	 *
