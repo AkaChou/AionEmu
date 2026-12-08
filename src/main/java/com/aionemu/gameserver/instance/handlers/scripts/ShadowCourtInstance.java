@@ -32,7 +32,6 @@ public class ShadowCourtInstance extends GeneralInstanceHandler
 	 */
 	@Override
     public void onEnterInstance(Player player) {
-		super.onInstanceCreate(instance);
 		if (movies.contains(423)) {
             return;
         }

@@ -37,16 +37,6 @@ public class EsoterraceInstance extends GeneralInstanceHandler
 	private final List<Integer> movies = new ArrayList<>();
 
 	/**
-	 * 玩家进入副本时处理。
-	 * Handle a player entering the instance.
-	 * @param player 玩家 / player
-	 */
-	@Override
-    public void onEnterInstance(Player player) {
-		super.onInstanceCreate(instance);
-    }
-
-	/**
 	 * 副本创建时初始化逻辑。
 	 * Initialize logic when the instance is created.
 	 * @param instance 世界地图实例 / world-map instance

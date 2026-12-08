@@ -49,7 +49,6 @@ public class PadmarashkaCaveInstance extends GeneralInstanceHandler
 	 */
 	@Override
     public void onEnterInstance(Player player) {
-		super.onInstanceCreate(instance);
 		// 须在时限内击败守护者以唤醒处于防护沉眠的帕德玛拉什卡。 / You must defeat the protector within the time limit to wake Padmarashka from the Protective Slumber.
 		sendMsgByRace(1400711, Race.PC_ALL, 10000);
 		instance.doOnAllPlayers(member -> {

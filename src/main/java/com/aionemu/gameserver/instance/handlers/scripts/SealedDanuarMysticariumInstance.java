@@ -204,7 +204,6 @@ public class SealedDanuarMysticariumInstance extends GeneralInstanceHandler {
 	 */
 	@Override
 	public void onEnterInstance(Player player) {
-		super.onInstanceCreate(instance);
 		if (spawnRace == null) {
 			spawnRace = player.getRace();
 			spawnSealedMysticariumRace();

@@ -211,7 +211,6 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 	 */
 	@Override
 	public void onEnterInstance(Player player) {
-		super.onInstanceCreate(instance);
 		// 冥界魔法。 / Netherworld Magic.
 		sendInitialGauge();
 		if (instanceTimer == null) {

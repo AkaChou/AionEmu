@@ -103,7 +103,6 @@ public class CradleOfEternityInstance extends GeneralInstanceHandler
 	 */
 	@Override
 	public void onEnterInstance(Player player) {
-		super.onInstanceCreate(instance);
 		if (instanceTimer == null) {
 		    instanceTimer = ThreadPoolManager.getInstance().schedule(() -> {
 				deleteNpc(834123);

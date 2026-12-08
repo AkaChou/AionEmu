@@ -226,7 +226,6 @@ public class BastionOfSoulsInstance extends GeneralInstanceHandler
 	 */
 	@Override
 	public void onEnterInstance(Player player) {
-		super.onInstanceCreate(instance);
 		// 守护者救援。 / Daeva Rescue.
 		sendPacket("UI_Gauge_01", 1);
 		// 摧毁发生器。 / Destroy The Generator.

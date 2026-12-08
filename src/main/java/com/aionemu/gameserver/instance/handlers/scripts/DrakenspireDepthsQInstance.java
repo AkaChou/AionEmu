@@ -95,7 +95,6 @@ public class DrakenspireDepthsQInstance extends GeneralInstanceHandler {
 	 */
 	@Override
     public void onEnterInstance(Player player) {
-		super.onInstanceCreate(instance);
 		if (sealSceneRaceQ == null) {
             sealSceneRaceQ = player.getRace();
             ThreadPoolManager.getInstance().schedule(new Runnable() {

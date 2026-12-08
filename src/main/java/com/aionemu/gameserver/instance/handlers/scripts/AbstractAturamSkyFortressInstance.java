@@ -114,8 +114,6 @@ public abstract class AbstractAturamSkyFortressInstance extends GeneralInstanceH
 	 */
 	@Override
 	public void onEnterInstance(Player player) {
-		super.onInstanceCreate(instance);
-		doors = instance.getDoors();
 		if (movies.contains(ENTRY_MOVIE_ID)) {
 			return;
 		}

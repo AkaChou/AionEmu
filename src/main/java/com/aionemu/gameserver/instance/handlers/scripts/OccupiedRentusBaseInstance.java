@@ -145,7 +145,6 @@ public class OccupiedRentusBaseInstance extends GeneralInstanceHandler
 	 */
 	@Override
     public void onEnterInstance(Player player) {
-		super.onInstanceCreate(instance);
 		if (spawnRace == null) {
             spawnRace = player.getRace();
             spawnOccupiedDirectFiringGunIDYun();
