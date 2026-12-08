@@ -8,9 +8,7 @@ import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 
-import java.util.List;
 import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 
@@ -103,11 +101,11 @@ public class The_Brigade_General_ShebaAI2 extends AggressiveNpcAI2
 			SkillEngine.getInstance().getSkill(getOwner(), 21184, 0, getOwner()).useNoAnimationSkill(); // Danuar 引导 / Danuar Channeling.
 			switch (Rnd.get(1, 2)) {
 				case 1:
-					despawnNpcs(284436); // 被奴役的 Danuar / Enslaved Danuar.
+					despawnNpc(284436); // 被奴役的 Danuar / Enslaved Danuar.
 					spawn(284436, 900.12497f, 889.17401f, 412.1f, (byte) 0);
 				break;
 				case 2:
-					despawnNpcs(284436);
+					despawnNpc(284436);
 					spawn(284436, 913.12497f, 876.17401f, 412.1f, (byte) 45); // 被奴役的 Danuar / Enslaved Danuar.
 					spawn(284436, 900.12497f, 870.17401f, 412.1f, (byte) 30); // 被奴役的 Danuar / Enslaved Danuar.
 					spawn(284436, 886.12497f, 876.17401f, 412.1f, (byte) 16); // 被奴役的 Danuar / Enslaved Danuar.
@@ -139,23 +137,14 @@ public class The_Brigade_General_ShebaAI2 extends AggressiveNpcAI2
 		}
 	}
 
-	private void despawnNpcs(int npcId) {
-		List<Npc> npcs = getPosition().getWorldMapInstance().getNpcs(npcId);
-		for (Npc npc : npcs) {
-			if (npc != null) {
-				npc.getController().onDelete();
-			}
-		}
-	}
-
 	private void sendMsg(int msg) {
 		NpcShoutsService.getInstance().sendMsg(getOwner(), msg, getObjectId(), 0, 0);
 	}
 
 	@Override
 	protected void handleBackHome() {
-	    despawnNpcs(284435); // 堕落的 Danuar / Corrupted Danuar.
-	    despawnNpcs(284436); // 被奴役的 Danuar / Enslaved Danuar.
+	    despawnNpc(284435); // 堕落的 Danuar / Corrupted Danuar.
+	    despawnNpc(284436); // 被奴役的 Danuar / Enslaved Danuar.
 		super.handleBackHome();
 		isStart = false;
 		stage = 0;
@@ -163,8 +152,8 @@ public class The_Brigade_General_ShebaAI2 extends AggressiveNpcAI2
 
 	@Override
 	protected void handleDied() {
-	    despawnNpcs(284435); // 堕落的 Danuar / Corrupted Danuar.
-	    despawnNpcs(284436); // 被奴役的 Danuar / Enslaved Danuar.
+	    despawnNpc(284435); // 堕落的 Danuar / Corrupted Danuar.
+	    despawnNpc(284436); // 被奴役的 Danuar / Enslaved Danuar.
 		super.handleDied();
 		isStart = false;
 		stage = 0;

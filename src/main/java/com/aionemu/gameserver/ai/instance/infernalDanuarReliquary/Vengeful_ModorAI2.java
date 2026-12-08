@@ -10,7 +10,6 @@ import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.ai2.manager.EmoteManager;
 import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_FORCED_MOVE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
@@ -221,7 +220,7 @@ spawn(284381, 263.12497f, 276.17401f, 242.625f, (byte) 0); // 复仇死神 / Ven
 		SkillEngine.getInstance().getSkill(getOwner(), 21165, 60, getOwner()).useNoAnimationSkill();
         EmoteManager.emoteStopAttacking(getOwner());
 		ThreadPoolManager.getInstance().schedule(() -> {
-			despawnNpcs(234690); // 复仇的莫多尔 / Vengeful Modor.
+			despawnNpc(234690); // 复仇的莫多尔 / Vengeful Modor.
 			spawn(855244, 255.12497f, 293.17401f, 257.625f, (byte) 22);
 			spawn(855244, 284.12497f, 262.17401f, 249.625f, (byte) 0);
 			spawn(855244, 271.12497f, 230.17401f, 251.625f, (byte) 0);
@@ -267,12 +266,4 @@ spawn(284381, 263.12497f, 276.17401f, 242.625f, (byte) 0); // 复仇死神 / Ven
 		});
 	}
 
-	private void despawnNpcs(int npcId) {
-		List<Npc> npcs = getPosition().getWorldMapInstance().getNpcs(npcId);
-		for (Npc npc: npcs) {
-			if (npc != null) {
-				npc.getController().onDelete();
-			}
-		}
-	}
 }

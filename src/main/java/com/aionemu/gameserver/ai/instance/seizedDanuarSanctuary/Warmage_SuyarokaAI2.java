@@ -5,9 +5,7 @@ package com.aionemu.gameserver.ai.instance.seizedDanuarSanctuary;
 import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 
-import java.util.List;
 import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 
@@ -72,19 +70,10 @@ public class Warmage_SuyarokaAI2 extends AggressiveNpcAI2 {
 		}
 	}
 
-	private void despawnNpcs(int npcId) {
-		List<Npc> npcs = getPosition().getWorldMapInstance().getNpcs(npcId);
-		for (Npc npc : npcs) {
-			if (npc != null) {
-				npc.getController().onDelete();
-			}
-		}
-	}
-
 	@Override
 	protected void handleBackHome() {
 		super.handleBackHome();
-		despawnNpcs(284455); // Sheban Mystical Tyrhund 召唤兽。 / Sheban Mystical Tyrhund.
+		despawnNpc(284455); // Sheban Mystical Tyrhund 召唤兽。 / Sheban Mystical Tyrhund.
 		isStart = false;
 		stage = 0;
 	}
@@ -92,7 +81,7 @@ public class Warmage_SuyarokaAI2 extends AggressiveNpcAI2 {
 	@Override
 	protected void handleDied() {
 		super.handleDied();
-		despawnNpcs(284455); // Sheban Mystical Tyrhund 召唤兽。 / Sheban Mystical Tyrhund.
+		despawnNpc(284455); // Sheban Mystical Tyrhund 召唤兽。 / Sheban Mystical Tyrhund.
 		isStart = false;
 		stage = 0;
 	}

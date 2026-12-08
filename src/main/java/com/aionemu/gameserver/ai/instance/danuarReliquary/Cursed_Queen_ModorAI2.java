@@ -10,7 +10,6 @@ import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.ai2.manager.EmoteManager;
 import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_FORCED_MOVE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
@@ -220,7 +219,7 @@ spawn(284381, 263.12497f, 276.17401f, 242.625f, (byte) 0); //Vengeful Reaper.
 		SkillEngine.getInstance().getSkill(getOwner(), 21165, 60, getOwner()).useNoAnimationSkill();
         EmoteManager.emoteStopAttacking(getOwner());
 		ThreadPoolManager.getInstance().schedule(() -> {
-			despawnNpcs(231304); //Cursed Queen Modor.
+			despawnNpc(231304); //Cursed Queen Modor.
 			spawn(284383, 255.53348f, 293.31943f, 253.80542f, (byte) 89);
 spawn(284383, 232.61987f, 263.7199f, 248.63794f, (byte) 114);
 spawn(284383, 240.3703f, 235.24257f, 251.1346f, (byte) 18);
@@ -276,12 +275,4 @@ spawn(284383, 284.42993f, 262.8276f, 248.76474f, (byte) 63);
 		});
 	}
 
-	private void despawnNpcs(int npcId) {
-		List<Npc> npcs = getPosition().getWorldMapInstance().getNpcs(npcId);
-		for (Npc npc: npcs) {
-			if (npc != null) {
-				npc.getController().onDelete();
-			}
-		}
-	}
 }

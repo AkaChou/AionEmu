@@ -10,7 +10,6 @@ import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.ai2.manager.EmoteManager;
 import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_FORCED_MOVE;
 import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
@@ -189,7 +188,7 @@ spawn(284381, 263.12497f, 276.17401f, 242.625f, (byte) 0); // 复仇收割者 / 
         EmoteManager.emoteStopAttacking(getOwner());
 		sendMsg(1500744);
 		ThreadPoolManager.getInstance().schedule(() -> {
-			despawnNpcs(231304); // 被诅咒的葛兰达女王 / Cursed Queen Modor
+			despawnNpc(231304); // 被诅咒的葛兰达女王 / Cursed Queen Modor
 			spawn(284383, 255.12497f, 293.17401f, 257.625f, (byte) 22);
 			spawn(284383, 284.12497f, 262.17401f, 249.625f, (byte) 0);
 			spawn(284383, 271.12497f, 230.17401f, 251.625f, (byte) 0);
@@ -226,12 +225,4 @@ spawn(284381, 263.12497f, 276.17401f, 242.625f, (byte) 0); // 复仇收割者 / 
 		NpcShoutsService.getInstance().sendMsg(getOwner(), msg, getObjectId(), 0, 0);
 	}
 
-	private void despawnNpcs(int npcId) {
-		List<Npc> npcs = getPosition().getWorldMapInstance().getNpcs(npcId);
-		for (Npc npc: npcs) {
-			if (npc != null) {
-				npc.getController().onDelete();
-			}
-		}
-	}
 }
