@@ -3,26 +3,22 @@ package com.aionemu.gameserver.instance.handlers.scripts;
 
 import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
+import com.aionemu.gameserver.dataholders.DataManager;
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
-import com.aionemu.gameserver.dataholders.DataManager;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.items.storage.Storage;
-import com.aionemu.gameserver.network.aion.serverpackets.*;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.skillengine.model.Effect;
 import com.aionemu.gameserver.skillengine.model.SkillTemplate;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.Future;
 
 /**
  * 欧比斯碎片副本事件处理器。
@@ -38,20 +34,6 @@ public class AbyssalSplinterInstance extends GeneralInstanceHandler {
 		private int hugeAetherFragment;
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
-		/** abyssalsplinter 任务 / abyssal splinter task */
-		private final List<Future<?>> abyssalSplinterTask = new ArrayList<>();
-	/**
-	 * 登记延迟任务，供实例销毁时统一取消。
-	 * Registers delayed tasks so instance teardown can cancel them.
-	 * @param task 调度任务 / scheduled task
-	 * @return 同一任务 / the same task
-	 */
-	@Override
-	protected Future<?> trackScheduledTask(final Future<?> task) {
-		abyssalSplinterTask.add(task);
-		return task;
-	}
-
 	/**
 	 * 副本创建时初始化逻辑。
 	 * Initialize logic when the instance is created.
@@ -99,7 +81,6 @@ public class AbyssalSplinterInstance extends GeneralInstanceHandler {
 	 */
 	@Override
 	public void onDie(Npc npc) {
-		Player player = npc.getAggroList().getMostPlayerDamage();
 		switch (npc.getObjectTemplate().getTemplateId()) {
 			case 216945: //Enos Watcher.
 				doors.get(15).setOpen(true);
@@ -140,8 +121,9 @@ public class AbyssalSplinterInstance extends GeneralInstanceHandler {
 		        spawn(700934, 647.00446f, 357.2484f, 465.8960f, (byte) 0); // 创世宝箱 / Genesis Treasure Box
 		        spawn(700934, 653.8384f, 360.39508f, 466.4391f, (byte) 100); // 创世宝箱 / Genesis Treasure Box
 		        spawn(700860, 649.24286f, 361.33755f, 466.0427f, (byte) 33); // Abyssal Treasure Box
-                if (Rnd.chance(12))
-			    spawn(700861, 661.061f, 357.587f, 465.991f, (byte) 100, 67); // Pazuzu's Treasure Box
+                if (Rnd.chance(12)) {
+					spawn(700861, 661.061f, 357.587f, 465.991f, (byte) 100, 67); // Pazuzu's Treasure Box
+				}
 				sp(700955, npc.getX(), npc.getY(), npc.getZ(), (byte) 0, 3000, 0, null); //Huge Aether Fragment.
 			break;
 			case 216952: //Yamennes Blindsight.

@@ -47,7 +47,6 @@ public class AetherMineQInstance extends GeneralInstanceHandler
 	 */
 	@Override
 	public void onDie(Npc npc) {
-		Player player = npc.getAggroList().getMostPlayerDamage();
 		switch (npc.getObjectTemplate().getTemplateId()) {
 			case 244111: //LF6_Mission_Dark_Fi_75_An.
 			case 244112: //LF6_Mission_Dark_Wi_75_An.

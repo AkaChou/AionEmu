@@ -2,26 +2,22 @@ package com.aionemu.gameserver.instance.handlers.scripts;
 
 
 import com.aionemu.gameserver.controllers.effect.PlayerEffectController;
+import com.aionemu.gameserver.dataholders.DataManager;
 import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
-import com.aionemu.gameserver.dataholders.DataManager;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.items.storage.Storage;
-import com.aionemu.gameserver.network.aion.serverpackets.*;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.skillengine.model.Effect;
 import com.aionemu.gameserver.skillengine.model.SkillTemplate;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.Future;
 
 /**
  * 不稳定欧比斯碎片副本事件处理器。
@@ -37,20 +33,6 @@ public class UnstableAbyssalSplinterInstance extends GeneralInstanceHandler {
 		private int unstableLuminousWaterworm;
 	/** 门映射 / door map */
 	private Map<Integer, StaticDoor> doors;
-		/** abyssalsplinter 任务 / abyssal splinter task */
-		private final List<Future<?>> abyssalSplinterTask = new ArrayList<>();
-	/**
-	 * 登记延迟任务，供实例销毁时统一取消。
-	 * Registers delayed tasks so instance teardown can cancel them.
-	 * @param task 调度任务 / scheduled task
-	 * @return 同一任务 / the same task
-	 */
-	@Override
-	protected Future<?> trackScheduledTask(final Future<?> task) {
-		abyssalSplinterTask.add(task);
-		return task;
-	}
-
 	/**
 	 * 副本创建时初始化逻辑。
 	 * Initialize logic when the instance is created.
@@ -98,7 +80,6 @@ public class UnstableAbyssalSplinterInstance extends GeneralInstanceHandler {
 	 */
 	@Override
 	public void onDie(Npc npc) {
-		Player player = npc.getAggroList().getMostPlayerDamage();
 		switch (npc.getObjectTemplate().getTemplateId()) {
 			case 219548: //Unstable Enos Watcher.
 				doors.get(15).setOpen(true);
@@ -109,7 +90,7 @@ public class UnstableAbyssalSplinterInstance extends GeneralInstanceHandler {
 			case 219551: //Unstable Rukril.
 			case 219552: //Unstable Ebonsoul.
 			    Npc unstableRukril = instance.getNpc(219551); //Unstable Rukril.
-			    Npc unstableEbonsoul = instance.getNpc(216949); //Unstable Ebonsoul.
+			    Npc unstableEbonsoul = instance.getNpc(219552); //Unstable Ebonsoul.
 			    if (isDead(unstableRukril) && isDead(unstableEbonsoul)) {
 					// 出现了一个宝箱。 / A treasure chest has appeared.
 					sendMsgByRace(1400636, Race.PC_ALL, 3000);

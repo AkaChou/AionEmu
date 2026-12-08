@@ -61,7 +61,6 @@ public class UdasTempleInstance extends GeneralInstanceHandler {
 	public void onDropRegistered(Npc npc) {
 		Set<DropItem> dropItems = DropRegistrationService.getInstance().getCurrentDropMap().get(npc.getObjectId());
 		int npcId = npc.getNpcId();
-		int index = dropItems.size() + 1;
 		switch (npcId) {
 			case 215782: //Vallakhan.
 				dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 185000084, 1)); //Great Chapel Key.
@@ -84,7 +83,6 @@ public class UdasTempleInstance extends GeneralInstanceHandler {
 
 	@Override
     public void onDie(Npc npc) {
-        Player player = npc.getAggroList().getMostPlayerDamage();
 		switch (npc.getObjectTemplate().getTemplateId()) {
 			case 215783: //Nexus.
 				spawn(730255, 508.3610f, 362.7170f, 137.0000f, (byte) 31); //Udas Temple Exit.

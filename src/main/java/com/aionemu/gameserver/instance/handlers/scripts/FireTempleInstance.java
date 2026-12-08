@@ -11,6 +11,7 @@ import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -30,7 +31,6 @@ public class FireTempleInstance extends GeneralInstanceHandler
 	 */
 	@Override
     public void onDie(Npc npc) {
-		Player player = npc.getAggroList().getMostPlayerDamage();
 		switch (npc.getObjectTemplate().getTemplateId()) {
             case 212846: //Kromede The Corrupt.
 			    spawnKromedeTreasureChest();
@@ -91,61 +91,33 @@ public class FireTempleInstance extends GeneralInstanceHandler
         Set<DropItem> dropItems = DropRegistrationService.getInstance().getCurrentDropMap().get(npc.getObjectId());
 		int npcId = npc.getNpcId();
 		int index = dropItems.size() + 1;
-        switch (npcId) {
-            case 212846: //Kromede The Corrupt.
-                for (Player player: instance.getPlayersInside()) {
-                    if (player.isOnline()) {
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053994, 1)); //Kromede's Key Bundle.
-                    }
-                }
-				break;
-			case 214621: //Vile Judge Kromede.
-                for (Player player: instance.getPlayersInside()) {
-                    if (player.isOnline()) {
-                        dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053787, 1)); //烙印之石支援包。 / Stigma Support Bundle.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188053994, 1)); //Kromede's Key Bundle.
-                    }
-                }
-				break;
-			case 833523: //Kromede's Ornate Treasure Chest.
-                for (Player player: instance.getPlayersInside()) {
-                    if (player.isOnline()) {
-                        dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 170030000, 1)); //[Souvenir] Kromede's Mirror.
-                    }
-                }
-				break;
-			case 833524: //Kromede's Brilliant Treasure Chest.
-                for (Player player: instance.getPlayersInside()) {
-                    if (player.isOnline()) {
-                        dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 170030000, 1)); //[Souvenir] Kromede's Mirror.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188052826, 1)); //Judge's Fabled Weapon Chest
-                    }
-                }
-				break;
-			case 833525: //Kromede's Dazzling Treasure Chest.
-                for (Player player: instance.getPlayersInside()) {
-                    if (player.isOnline()) {
-                        dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 170030000, 1)); //[Souvenir] Kromede's Mirror.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188052826, 1)); //Judge's Fabled Weapon Chest
-                    }
-                }
-				break;
-			case 212840: //Lava Gatneri.
-                for (Player player: instance.getPlayersInside()) {
-                    if (player.isOnline()) {
-                        dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188051411, 1)); //Gatneri's Fabled Weapon Chest.
-                    }
-                }
-				break;
-			case 212842: //Black Smoke Asparn.
-                for (Player player: instance.getPlayersInside()) {
-                    if (player.isOnline()) {
-                        dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188051412, 1)); //Asparn's Fabled Weapon Chest.
-                    }
-                }
-				break;
-        }
+		for (Player player : instance.getPlayersInside()) {
+			if (player.isOnline()) {
+				for (int itemId : rewardItemIds(npcId)) {
+					dropItems.add(DropRegistrationService.getInstance()
+						.regDropItem(index++, player.getObjectId(), npcId, itemId, 1));
+				}
+			}
+		}
     }
+
+	/**
+	 * 返回击杀 NPC 时每名在线玩家获得的物品。
+	 * Return the items each online player receives for the killed NPC.
+	 * @param npcId NPC 模板 ID / NPC template id
+	 * @return 物品 ID 列表；没有奖励时为空列表 / item ids, empty when there is no reward
+	 */
+	private static List<Integer> rewardItemIds(int npcId) {
+		return switch (npcId) {
+			case 212846 -> List.of(188053994); //Kromede's Key Bundle.
+			case 214621 -> List.of(188053787, 188053994); //Stigma Support Bundle, Kromede's Key Bundle.
+			case 833523 -> List.of(170030000); //[Souvenir] Kromede's Mirror.
+			case 833524, 833525 -> List.of(170030000, 188052826); //Kromede's Mirror, Judge's Fabled Weapon Chest.
+			case 212840 -> List.of(188051411); //Gatneri's Fabled Weapon Chest.
+			case 212842 -> List.of(188051412); //Asparn's Fabled Weapon Chest.
+			default -> List.of();
+		};
+	}
 
 	/**
 	 * 副本创建时初始化逻辑。

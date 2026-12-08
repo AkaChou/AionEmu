@@ -67,14 +67,17 @@ class GetMostPlayerDamageNullGateTest {
 	 * 2026-12-07 清理 8 处未使用的击杀者读取后为 68 处；两版阿图拉姆天空要塞合并后共用一处死亡读取，
 	 * 随后又删除永恒摇篮中未使用的击杀者读取为 66 处；2026-12-08 删除提亚马特要塞未使用的击杀者读取为 65 处，
 	 * 同批清理拉克桑遗迹未使用的击杀者读取后为 64 处，传送门铸造厂和钢耙号船舱各删除一处未使用的击杀者读取后为 62 处。
-	 * 2026-12-08 删除奥菲丹桥两版与达努亚尔圣所两版未使用的击杀者读取后为 57 处。
+	 * 2026-12-08 删除奥菲丹桥两版与达努亚尔圣所两版未使用的击杀者读取后为 57 处，
+	 * 随后清理钢耙号、乌达斯神殿、以太矿脉、空裂谷、火焰神殿、神性之塔两版、深渊碎片两版
+	 * 等未使用的击杀者读取后为 47 处。
 	 * From 79 sites, obsolete reads were removed through the 2026-12-07 cleanup, leaving 68. The two Aturam sky
 	 * fortress variants now share one death handler read, the unused Cradle of Eternity read is gone, and the unused
 	 * Tiamat Stronghold and Raksang Ruins reads were removed on 2026-12-08; the unused reads in Linkgate Foundry
 	 * and the Steel Rake cabin are also gone, leaving 62. Removing the unused reads from both Ophidan Bridge variants
-	 * and both Danuar Sanctuary variants leaves 57.
+	 * and both Danuar Sanctuary variants leaves 57. Removing the remaining unused reads from Steel Rake, Udas Temple,
+	 * Aether Mine Q, Draupnir Cave, Fire Temple, both Divine Tower variants and both Abyssal Splinter variants leaves 47.
 	 */
-	private static final int MIN_CALL_SITES = 56;
+	private static final int MIN_CALL_SITES = 47;
 
 	/**
 	 * 闸门落地时的既有未判空站点基线：文件 → 允许的违规数。

@@ -109,7 +109,6 @@ public class DraupnirCaveInstance extends GeneralInstanceHandler
      */
     @Override
     public void onDie(Npc npc) {
-        Player player = npc.getAggroList().getMostPlayerDamage();
 		switch (npc.getObjectTemplate().getTemplateId()) {
 			case 213776: //Instructor Afrane.
 			case 237264:
@@ -175,10 +174,7 @@ public class DraupnirCaveInstance extends GeneralInstanceHandler
 				sendMsgByRace(1403063, Race.PC_ALL, 0);
 				// 龙族已察觉入侵者的存在。 / The Balaur have been alerted to the presence of intruders.
 				sendMsgByRace(1403064, Race.PC_ALL, 4000);
-				ThreadPoolManager.getInstance().schedule(() -> {
-					startAbyssGateRaid1();
-
-				}, 5000);
+				ThreadPoolManager.getInstance().schedule(this::startAbyssGateRaid1, 5000);
 				abyssGateTask = ThreadPoolManager.getInstance().schedule(() -> {
 					// 龙族蜂拥而至，保卫欧比斯之门增强器。 / Balaur are swarming to defend the Abyss Gate Enhancer.
 					sendMsgByRace(1403063, Race.PC_ALL, 0);

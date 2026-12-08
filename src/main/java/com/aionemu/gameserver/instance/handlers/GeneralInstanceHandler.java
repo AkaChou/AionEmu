@@ -75,6 +75,24 @@ public class GeneralInstanceHandler implements InstanceHandler {
 		return new DropChoice(itemId, quantity);
 	}
 
+	/**
+	 * 登记一件归属玩家的掉落并返回下一个可用索引。
+	 * Register one drop owned by the given player and return the next available index.
+	 *
+	 * @param dropItems 当前掉落集合 / current drop set
+	 * @param npcId NPC 模板 ID / NPC template id
+	 * @param index 当前掉落索引 / current drop index
+	 * @param playerObjId 玩家归属对象 ID / owning player id
+	 * @param itemId 物品 ID / item id
+	 * @param quantity 数量 / quantity
+	 * @return 下一个可用索引 / the next available index
+	 */
+	protected int addPlayerDrop(Set<DropItem> dropItems, int npcId, int index, int playerObjId, int itemId,
+		long quantity) {
+		dropItems.add(DropRegistrationService.getInstance().regDropItem(index, playerObjId, npcId, itemId, quantity));
+		return index + 1;
+	}
+
 	/** 四种随从契约各 2 个，第 5 项为 50 个米尼姆 / four contracts at 2 each, fifth choice 50 minium */
 	protected static final List<DropChoice> MINION_CONTRACT_DROPS_TWO_EACH = List.of(
 		dropChoice(190080005, 2),

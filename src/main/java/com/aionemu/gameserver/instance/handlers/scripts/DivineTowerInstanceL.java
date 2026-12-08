@@ -10,8 +10,7 @@ import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
-import java.util.*;
-import java.util.concurrent.Future;
+import java.util.Set;
 
 /**
  * 神性之塔（光明）副本事件处理器。
@@ -22,27 +21,14 @@ import java.util.concurrent.Future;
 @InstanceID(310160000)
 public class DivineTowerInstanceL extends GeneralInstanceHandler
 {
-		/** 英雄一波门 / idab1heroes1stwave door */
-		private int IDAb1Heroes1STWaveDoor;
-		/** idab1heroes2ndwave door / idab1heroes2ndwave door */
-		private int IDAb1Heroes2NDWaveDoor;
-		/** idab1heroes3rdwave door / idab1heroes3rdwave door */
-		private int IDAb1Heroes3RDWaveDoor;
-		/** idab1heroes4thwave door / idab1heroes4thwave door */
-		private int IDAb1Heroes4THWaveDoor;
-		/** divinetower 任务 / divine tower task */
-		private final List<Future<?>> divineTowerTask = new ArrayList<>();
-	/**
-	 * 登记延迟任务，供实例销毁时统一取消。
-	 * Registers delayed tasks so instance teardown can cancel them.
-	 * @param task 调度任务 / scheduled task
-	 * @return 同一任务 / the same task
-	 */
-	@Override
-	protected Future<?> trackScheduledTask(final Future<?> task) {
-		divineTowerTask.add(task);
-		return task;
-	}
+	/** 第一波门已触发的次数 / number of first-wave door triggers */
+	private int firstWaveDoorTriggers;
+	/** 第二波门已触发的次数 / number of second-wave door triggers */
+	private int secondWaveDoorTriggers;
+	/** 第三波门已触发的次数 / number of third-wave door triggers */
+	private int thirdWaveDoorTriggers;
+	/** 第四波门已触发的次数 / number of fourth-wave door triggers */
+	private int fourthWaveDoorTriggers;
 
 	/**
 	 * 副本创建时初始化逻辑。
@@ -73,42 +59,32 @@ public class DivineTowerInstanceL extends GeneralInstanceHandler
 		Set<DropItem> dropItems = DropRegistrationService.getInstance().getCurrentDropMap().get(npc.getObjectId());
 		int npcId = npc.getNpcId();
 		int index = dropItems.size() + 1;
-		switch (npcId) {
-			case 248025: //IDAb1_Heroes_Boss_73_Ah.
-				for (Player player: instance.getPlayersInside()) {
-				    if (player.isOnline()) {
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(1, 0, npcId, 188058413, 1)); //? ?  ??.
-						dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 152012758, 3)); //??.
-					} switch (Rnd.get(1, 2)) {
-						case 1:
-							dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 168300002, 1)); //Conditioning: Level 1.
-						break;
-						case 2:
-							dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 168300005, 1)); //Conditioning: Level 2.
-						break;
-					} switch (Rnd.get(1, 4)) {
-						case 1:
-						    dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188058135, 1)); //?    ?  ??.
-						break;
-						case 2:
-						    dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188058136, 1)); //?    ?  ??.
-						break;
-						case 3:
-						    dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188058137, 1)); //?   ?  ??.
-						break;
-						case 4:
-						    dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188058138, 1)); //?   ?  ??.
-						break;
-					} switch (Rnd.get(1, 2)) {
-						case 1:
-						    dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188058133, 1)); //?     .
-						break;
-						case 2:
-						    dropItems.add(DropRegistrationService.getInstance().regDropItem(index++, player.getObjectId(), npcId, 188058134, 1)); //?   .
-						break;
-					}
-				}
-			break;
+		if (npcId == 248025) { //IDAb1_Heroes_Boss_73_Ah.
+			registerBossDrops(dropItems, npcId, index);
+		}
+	}
+
+	/**
+	 * 为每名在线玩家登记本次总部首领战的掉落。
+	 * Register the drops for the current headquarters boss fight for every online player.
+	 * @param dropItems 当前掉落集合 / current drop set
+	 * @param npcId NPC 模板 ID / NPC template id
+	 * @param index 起始掉落序号 / starting drop index
+	 */
+	private void registerBossDrops(Set<DropItem> dropItems, int npcId, int index) {
+		int dropIndex = index;
+		for (Player player : instance.getPlayersInside()) {
+			if (player.isOnline()) {
+				dropIndex = addPlayerDrop(dropItems, npcId, dropIndex, player.getObjectId(), 188058413, 1);
+				dropIndex = addPlayerDrop(dropItems, npcId, dropIndex, player.getObjectId(),
+					152012758, 3);
+				dropIndex = addPlayerDrop(dropItems, npcId, dropIndex, player.getObjectId(),
+					Rnd.get(1, 2) == 1 ? 168300002 : 168300005, 1);
+				dropIndex = addPlayerDrop(dropItems, npcId, dropIndex, player.getObjectId(),
+					188058134 + Rnd.get(1, 4), 1);
+				dropIndex = addPlayerDrop(dropItems, npcId, dropIndex, player.getObjectId(),
+					188058132 + Rnd.get(1, 2), 1);
+			}
 		}
 	}
 
@@ -119,7 +95,6 @@ public class DivineTowerInstanceL extends GeneralInstanceHandler
 	 */
 	@Override
     public void onDie(Npc npc) {
-        Player player = npc.getAggroList().getMostPlayerDamage();
 		switch (npc.getObjectTemplate().getTemplateId()) {
 			case 248024: //IDAb1_Heroes_Drakan_High_Wi_73_Ae.
 				// 突击舱 1 / Asault Pod 1
@@ -129,8 +104,8 @@ public class DivineTowerInstanceL extends GeneralInstanceHandler
 				sp(248018, 272.33270f, 217.57129f, 381.2576f, (byte) 55, 0, 2500, 0, null);
 			break;
 			case 248440: //IDAb1_Heroes_1st_Wave_Door.
-			    IDAb1Heroes1STWaveDoor++;
-				if (IDAb1Heroes1STWaveDoor == 1) {
+			    firstWaveDoorTriggers++;
+				if (firstWaveDoorTriggers == 1) {
 					deleteNpc(248404); //IDAb1_Heroes_Raid_Wall_1
 				    deleteNpc(248437); //IDAb1_Heroes_Witch_73_An.
 					sp(248437, 291.55310f, 267.65878f, 388.91710f, (byte) 94, 0, 0, 0, null);
@@ -147,8 +122,8 @@ public class DivineTowerInstanceL extends GeneralInstanceHandler
 				}
 			break;
 			case 248441: //IDAb1_Heroes_2nd_Wave_Door.
-			    IDAb1Heroes2NDWaveDoor++;
-				if (IDAb1Heroes2NDWaveDoor == 2) {
+			    secondWaveDoorTriggers++;
+				if (secondWaveDoorTriggers == 2) {
 					deleteNpc(248405); //IDAb1_Heroes_Raid_Wall_2
 				    deleteNpc(248437); //IDAb1_Heroes_Witch_73_An.
 					sp(248437, 249.54076f, 293.02783f, 397.47150f, (byte) 1, 0, 0, 0, null);
@@ -170,8 +145,8 @@ public class DivineTowerInstanceL extends GeneralInstanceHandler
 				}
 			break;
 			case 248442: //IDAb1_Heroes_3rd_Wave_Door.
-			    IDAb1Heroes3RDWaveDoor++;
-				if (IDAb1Heroes3RDWaveDoor == 3) {
+			    thirdWaveDoorTriggers++;
+				if (thirdWaveDoorTriggers == 3) {
 					deleteNpc(248406); //IDAb1_Heroes_Raid_Wall_3
 				    deleteNpc(248437); //IDAb1_Heroes_Witch_73_An.
 					sp(248437, 218.84665f, 253.76576f, 402.57077f, (byte) 29, 0, 0, 0, null);
@@ -198,8 +173,8 @@ public class DivineTowerInstanceL extends GeneralInstanceHandler
 				}
 			break;
 			case 248443: //IDAb1_Heroes_4th_Wave_Door.
-			    IDAb1Heroes4THWaveDoor++;
-				if (IDAb1Heroes4THWaveDoor == 4) {
+			    fourthWaveDoorTriggers++;
+				if (fourthWaveDoorTriggers == 4) {
 					deleteNpc(248407); //IDAb1_Heroes_Raid_Wall_4
 					deleteNpc(248437); //IDAb1_Heroes_Witch_73_An.
 				}

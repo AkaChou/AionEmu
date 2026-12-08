@@ -250,7 +250,6 @@ public class SteelRakeInstance extends GeneralInstanceHandler {
 	 */
 	@Override
 	public void onDie(Npc npc)  {
-		Player player = npc.getAggroList().getMostPlayerDamage();
 		switch (npc.getObjectTemplate().getTemplateId()) {
 			case 700549: //Air Vent Cover.
 			    despawnNpc(npc);

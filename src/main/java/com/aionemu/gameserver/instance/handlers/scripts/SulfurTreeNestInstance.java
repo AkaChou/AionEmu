@@ -7,13 +7,12 @@ import com.aionemu.gameserver.model.flyring.FlyRing;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.templates.flyring.FlyRingTemplate;
 import com.aionemu.gameserver.model.utils3d.Point3D;
-import com.aionemu.gameserver.network.aion.serverpackets.*;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_QUEST_ACTION;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-
-import java.util.concurrent.Future;
 
 /**
  * 硫磺树巢副本事件处理器。
@@ -24,11 +23,8 @@ import java.util.concurrent.Future;
 @InstanceID(300060000)
 public class SulfurTreeNestInstance extends GeneralInstanceHandler
 {
-		/** sulfurtreenest 任务 / sulfur tree nest task */
-		/** sulfurtreenest 任务 / sulfur tree nest task */
-		private Future<?> sulfurTreeNestTask;
-		/** 是否启动计时器 / is start timer */
-		private boolean isStartTimer = false;
+	/** 是否启动计时器 / is start timer */
+	private boolean isStartTimer = false;
 
 	/**
 	 * 副本创建时初始化逻辑。
@@ -70,8 +66,8 @@ public class SulfurTreeNestInstance extends GeneralInstanceHandler
 	private void startSulfurTreeNestTimer() {
 		instance.doOnAllPlayers(member -> {
 			if (member.isOnline()) {
-				sulfurTreeNestTask = ThreadPoolManager.getInstance().schedule(() -> {
-					instance.doOnAllPlayers(participant -> onExitInstance(participant));
+				ThreadPoolManager.getInstance().schedule(() -> {
+					instance.doOnAllPlayers(this::onExitInstance);
 					onInstanceDestroy();
 				}, 910000); //15 Minutes + 10s.
 			}
