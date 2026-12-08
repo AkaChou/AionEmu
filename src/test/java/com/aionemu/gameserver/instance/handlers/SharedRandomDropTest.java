@@ -64,6 +64,22 @@ class SharedRandomDropTest {
 		}
 	}
 
+	@Test
+	void playerDropHelperKeepsSequentialIndices() throws NoSuchMethodException, IOException {
+		Method helper = GeneralInstanceHandler.class.getDeclaredMethod("addPlayerDrop",
+			Set.class, int.class, int.class, int.class, int.class, long.class);
+
+		assertTrue(Modifier.isProtected(helper.getModifiers()));
+		assertFalse(Modifier.isStatic(helper.getModifiers()));
+
+		for (String handler : List.of("DivineTowerInstanceD.java", "DivineTowerInstanceL.java")) {
+			String source = Files.readString(Path.of(SCRIPTS + handler));
+
+			assertTrue(source.contains("dropIndex = addPlayerDrop("), handler);
+			assertFalse(source.contains("index++"), handler);
+		}
+	}
+
 	private static int quantityOf(List<GeneralInstanceHandler.DropChoice> choices, int itemId) {
 		return choices.stream()
 			.filter(choice -> choice.itemId() == itemId)
