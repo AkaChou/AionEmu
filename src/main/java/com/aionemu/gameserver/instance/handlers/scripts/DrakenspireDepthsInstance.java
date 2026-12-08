@@ -1,27 +1,17 @@
 package com.aionemu.gameserver.instance.handlers.scripts;
 
 import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
-import com.aionemu.gameserver.model.gameobjects.StaticDoor;
-import com.aionemu.gameserver.model.gameobjects.VisibleObject;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_QUEST_ACTION;
 import com.aionemu.gameserver.services.NpcShoutsService;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
-import com.aionemu.gameserver.services.teleport.TeleportService2;
-import com.aionemu.gameserver.spawnengine.SpawnEngine;
-import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
-import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.Future;
 
 /**
  * 龙脊深渊副本事件处理器。
@@ -30,7 +20,7 @@ import java.util.concurrent.Future;
  */
 
 @InstanceID(301390000)
-public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
+public class DrakenspireDepthsInstance extends AbstractDrakenspireDepthsInstance {
 
 		/** death char / death char */
 		private int deathChar;
@@ -38,10 +28,6 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 		private Race sealSceneRace;
 		/** drakenspire protector / drakenspire protector */
 		private int drakenspireProtector;
-		/** drakenspire 任务 / drakenspire task */
-		private Future<?> drakenspireTask;
-	/** 门映射 / door map */
-	private Map<Integer, StaticDoor> doors;
 	/**
 	 * 副本创建时初始化逻辑。
 	 * Initialize logic when the instance is created.
@@ -50,15 +36,7 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 	@Override
 	public void onInstanceCreate(WorldMapInstance instance) {
 		super.onInstanceCreate(instance);
-		doors = instance.getDoors();
-		//** 破壁双生首领 / Breakwall Twin's Boss *//
-		SpawnTemplate IDsealFire1st = SpawnEngine.addNewSingleTimeSpawn(301390000, 702695, 558.32593f, 152.40855f, 1683.0303f, (byte) 0);
-		IDsealFire1st.setEntityId(408);
-		SpawnEngine.spawnObject(IDsealFire1st, instanceId);
-		//** 破壁双生首领 / Breakwall Twin's Boss *//
-		SpawnTemplate IDsealFire2st = SpawnEngine.addNewSingleTimeSpawn(301390000, 702696, 558.32593f, 212.02460f, 1683.0303f, (byte) 0);
-		IDsealFire2st.setEntityId(409);
-		SpawnEngine.spawnObject(IDsealFire2st, instanceId);
+		spawnBreakwallTwinBosses();
 		switch (Rnd.get(1, 3)) {
 			case 1:
 				spawn(236224, 850.943f, 343.2288f, 1723.6771f, (byte) 26); //Rapacious Kadena.
@@ -495,50 +473,11 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 							     */
 							    @Override
 								public void run() {
-								    spawn(209712, 811.5f, 583.0642f, 1701.0447f, (byte) 32);
-									spawn(209713, 810.85767f, 588.2299f, 1701.0449f, (byte) 32);
-									Npc PCGuard_Li = getNpc(209713);
-									NpcShoutsService.getInstance().sendMsg(PCGuard_Li, 1402727, PCGuard_Li.getObjectId(), 0, 2000);
-									NpcShoutsService.getInstance().sendMsg(PCGuard_Li, 1402728, PCGuard_Li.getObjectId(), 0, 6000);
-									NpcShoutsService.getInstance().sendMsg(PCGuard_Li, 1402729, PCGuard_Li.getObjectId(), 0, 10000);
-									NpcShoutsService.getInstance().sendMsg(PCGuard_Li, 1402730, PCGuard_Li.getObjectId(), 0, 14000);
+									spawnAdvanceSquadWithDialogue(209712, 209713);
 								}
 							}, 20000);
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-								/**
-								 * 处理 run。
-								 * Handle run.
-								 */
-								@Override
-								public void run() {
-									Npc Masionel = getNpc(209712);
-									// 多亏你，分遣队毫无损失通过。干得好！ / Thanks to you, the Detachment got through without any losses. Excellent work!
-									NpcShoutsService.getInstance().sendMsg(Masionel, 1501314, Masionel.getObjectId(), 0, 0);
-									// 此地受黑暗力量保护，无法摧毁。 / This place is protected by a dark power. It cannot be destroyed.
-									NpcShoutsService.getInstance().sendMsg(Masionel, 1501312, Masionel.getObjectId(), 0, 6000);
-									// 让我炸开一条路…… / Just let me blast us a path...
-									NpcShoutsService.getInstance().sendMsg(Masionel, 1501310, Masionel.getObjectId(), 0, 12000);
-								}
-							}, 35000);
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-								/**
-								 * 处理 run。
-								 * Handle run.
-								 */
-								@Override
-								public void run() {
-									killNpcs(getNpcs(700546));
-									Npc Masionel = getNpc(209712);
-									// 分遣队继续推进。 / The detachment continues to advance.
-									sendMsgByRace(1403000, Race.PC_ALL, 0);
-									// 在魂消迷宫滑翔以使用风道。 / Glide at the Soulfade Labyrinth to use the wind road.
-									sendMsgByRace(1402941, Race.PC_ALL, 5000);
-									// 现在可以通过了。 / We can get through now.
-									NpcShoutsService.getInstance().sendMsg(Masionel, 1501311, Masionel.getObjectId(), 0, 0);
-									// 请多保重。 / Please take care.
-									NpcShoutsService.getInstance().sendMsg(Masionel, 1501313, Masionel.getObjectId(), 0, 6000);
-								}
-							}, 50000);
+							scheduleDetachmentAdvanceDialogue(209712);
+							scheduleDetachmentClosingDialogue(209712, Race.PC_ALL, 50000);
 						break;
 						case ASMODIANS:
 							sendMovieOnce(player, 914);
@@ -573,50 +512,11 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 							     */
 							    @Override
 								public void run() {
-								    spawn(209777, 811.5f, 583.0642f, 1701.0447f, (byte) 32);
-									spawn(209778, 810.85767f, 588.2299f, 1701.0449f, (byte) 32);
-									Npc PCGuard_Da = getNpc(209778);
-									NpcShoutsService.getInstance().sendMsg(PCGuard_Da, 1402727, PCGuard_Da.getObjectId(), 0, 2000);
-									NpcShoutsService.getInstance().sendMsg(PCGuard_Da, 1402728, PCGuard_Da.getObjectId(), 0, 6000);
-									NpcShoutsService.getInstance().sendMsg(PCGuard_Da, 1402729, PCGuard_Da.getObjectId(), 0, 10000);
-									NpcShoutsService.getInstance().sendMsg(PCGuard_Da, 1402730, PCGuard_Da.getObjectId(), 0, 14000);
+									spawnAdvanceSquadWithDialogue(209777, 209778);
 								}
 							}, 20000);
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-								/**
-								 * 处理 run。
-								 * Handle run.
-								 */
-								@Override
-								public void run() {
-									Npc Parsia = getNpc(209777);
-									// 多亏你，分遣队毫无损失通过。干得好！ / Thanks to you, the Detachment got through without any losses. Excellent work!
-									NpcShoutsService.getInstance().sendMsg(Parsia, 1501314, Parsia.getObjectId(), 0, 0);
-									// 此地受黑暗力量保护，无法摧毁。 / This place is protected by a dark power. It cannot be destroyed.
-									NpcShoutsService.getInstance().sendMsg(Parsia, 1501312, Parsia.getObjectId(), 0, 6000);
-									// 让我炸开一条路…… / Just let me blast us a path...
-									NpcShoutsService.getInstance().sendMsg(Parsia, 1501310, Parsia.getObjectId(), 0, 12000);
-								}
-							}, 35000);
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-								/**
-								 * 处理 run。
-								 * Handle run.
-								 */
-								@Override
-								public void run() {
-									killNpcs(getNpcs(700546));
-									Npc Parsia = getNpc(209777);
-									// 分遣队继续推进。 / The detachment continues to advance.
-									sendMsgByRace(1403000, Race.PC_ALL, 0);
-									// 在魂消迷宫滑翔以使用风道。 / Glide at the Soulfade Labyrinth to use the wind road.
-									sendMsgByRace(1402941, Race.PC_ALL, 5000);
-									// 现在可以通过了。 / We can get through now.
-									NpcShoutsService.getInstance().sendMsg(Parsia, 1501311, Parsia.getObjectId(), 0, 0);
-									// 请多保重。 / Please take care.
-									NpcShoutsService.getInstance().sendMsg(Parsia, 1501313, Parsia.getObjectId(), 0, 6000);
-								}
-							}, 50000);
+							scheduleDetachmentAdvanceDialogue(209777);
+							scheduleDetachmentClosingDialogue(209777, Race.PC_ALL, 50000);
 						break;
 				    }
 				}
@@ -625,6 +525,8 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 				if (player != null) {
 				    switch (player.getRace()) {
 					    case ELYOS:
+							scheduleSiegeGuardBatches(new int[]{209722, 209722},
+								new int[]{209720, 209721, 209731, 209731}, 5000L, 10000L);
 							ThreadPoolManager.getInstance().schedule(new Runnable() {
 							    /**
 							     * 处理 run。
@@ -632,31 +534,7 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 							     */
 							    @Override
 								public void run() {
-								    spawn(209722, 631.6413f, 847.15717f, 1599.8486f, (byte) 90);
-									spawn(209722, 639.45526f, 847.40265f, 1599.9614f, (byte) 90);
-								}
-							}, 5000);
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-							    /**
-							     * 处理 run。
-							     * Handle run.
-							     */
-							    @Override
-								public void run() {
-									spawn(209720, 635.39325f, 886.9716f, 1600.7146f, (byte) 90);
-									spawn(209721, 635.0717f, 901.48553f, 1600.49f, (byte) 89);
-									spawn(209731, 640.8788f, 891.53687f, 1600.5566f, (byte) 94);
-									spawn(209731, 629.2198f, 891.1963f, 1600.5817f, (byte) 92);
-								}
-							}, 10000);
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-							    /**
-							     * 处理 run。
-							     * Handle run.
-							     */
-							    @Override
-								public void run() {
-								    spawnIDSeal4ThStageElyos();
+								    spawnElyosSealWave();
 								}
 							}, 12000);
 							ThreadPoolManager.getInstance().schedule(new Runnable() {
@@ -666,7 +544,7 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 							     */
 							    @Override
 								public void run() {
-									spawnEmpyreanLordsSiegeWeapon();
+									spawnEmpyreanSiegeWeapon(sealSceneRace);
 									// 主神的风暴加农正在为天火风暴充能。 / The Empyrean Lord's Stormcannon is being charged for the Empyrean Firestorm.
 									sendMsgByRace(1402703, Race.PC_ALL, 0);
 									// 保护分遣队及其攻城武器免受古赫纳军团攻击。 / Defend the Detachment and its siege weapons from the Guhena Legion.
@@ -687,56 +565,11 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 									sendMsgByRace(1402704, Race.PC_ALL, 0);
 								}
 							}, 25000);
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-							    /**
-							     * 处理 run。
-							     * Handle run.
-							     */
-							    @Override
-								public void run() {
-									startRaidSeal1();
-									openDoor(271);
-									// 古赫纳军团指挥官维尔沙已出现。必须击败所有队长与指挥官。 / The Guhena Legion's Commander Virtsha has appeared. You must defeat every captain and commander.
-									sendMsgByRace(1402710, Race.PC_ALL, 0);
-								}
-							}, 30000);
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-							    /**
-							     * 处理 run。
-							     * Handle run.
-							     */
-							    @Override
-								public void run() {
-									startRaidSeal2();
-									// 古赫纳军团第二波进攻开始。还将有三波。 / The Guhena Legion's second wave of attack has started. There will be three more attack waves.
-									sendMsgByRace(1402707, Race.PC_ALL, 0);
-								}
-							}, 65000);
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-							    /**
-							     * 处理 run。
-							     * Handle run.
-							     */
-							    @Override
-								public void run() {
-								    startRaidSeal2_1();
-								}
-							}, 67000);
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-							    /**
-							     * 处理 run。
-							     * Handle run.
-							     */
-							    @Override
-								public void run() {
-									startRaidSeal3();
-									openDoor(267);
-									// 古赫纳军团第三波进攻开始。还将有两波。 / The Guhena Legion's third wave of attack has started. There will be two more attack waves.
-									sendMsgByRace(1402708, Race.PC_ALL, 0);
-								}
-							}, 87000);
+							scheduleRaidSealProgression(Race.PC_ALL);
 						break;
 						case ASMODIANS:
+							scheduleSiegeGuardBatches(new int[]{209787, 209787},
+								new int[]{209785, 209786, 209796, 209796}, 5000L, 10000L);
 							ThreadPoolManager.getInstance().schedule(new Runnable() {
 							    /**
 							     * 处理 run。
@@ -744,31 +577,7 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 							     */
 							    @Override
 								public void run() {
-								    spawn(209787, 631.6413f, 847.15717f, 1599.8486f, (byte) 90);
-									spawn(209787, 639.45526f, 847.40265f, 1599.9614f, (byte) 90);
-								}
-							}, 5000);
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-							    /**
-							     * 处理 run。
-							     * Handle run.
-							     */
-							    @Override
-								public void run() {
-									spawn(209785, 635.39325f, 886.9716f, 1600.7146f, (byte) 90);
-									spawn(209786, 635.0717f, 901.48553f, 1600.49f, (byte) 89);
-									spawn(209796, 640.8788f, 891.53687f, 1600.5566f, (byte) 94);
-									spawn(209796, 629.2198f, 891.1963f, 1600.5817f, (byte) 92);
-								}
-							}, 10000);
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-							    /**
-							     * 处理 run。
-							     * Handle run.
-							     */
-							    @Override
-								public void run() {
-								    spawnIDSeal4ThStageAsmodians();
+								    spawnAsmodianSealWave();
 								}
 							}, 12000);
 							ThreadPoolManager.getInstance().schedule(new Runnable() {
@@ -778,7 +587,7 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 							     */
 							    @Override
 								public void run() {
-									spawnEmpyreanLordsSiegeWeapon();
+									spawnEmpyreanSiegeWeapon(sealSceneRace);
 									// 主神的风暴加农正在为天火风暴充能。 / The Empyrean Lord's Stormcannon is being charged for the Empyrean Firestorm.
 									sendMsgByRace(1402703, Race.PC_ALL, 0);
 									// 保护分遣队及其攻城武器免受古赫纳军团攻击。 / Defend the Detachment and its siege weapons from the Guhena Legion.
@@ -799,54 +608,7 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 									sendMsgByRace(1402704, Race.PC_ALL, 0);
 								}
 							}, 25000);
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-							    /**
-							     * 处理 run。
-							     * Handle run.
-							     */
-							    @Override
-								public void run() {
-									startRaidSeal1();
-									openDoor(271);
-									// 古赫纳军团指挥官维尔沙已出现。必须击败所有队长与指挥官。 / The Guhena Legion's Commander Virtsha has appeared. You must defeat every captain and commander.
-									sendMsgByRace(1402710, Race.PC_ALL, 0);
-								}
-							}, 30000);
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-							    /**
-							     * 处理 run。
-							     * Handle run.
-							     */
-							    @Override
-								public void run() {
-									startRaidSeal2();
-									// 古赫纳军团第二波进攻开始。还将有三波。 / The Guhena Legion's second wave of attack has started. There will be three more attack waves.
-									sendMsgByRace(1402707, Race.PC_ALL, 0);
-								}
-							}, 65000);
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-							    /**
-							     * 处理 run。
-							     * Handle run.
-							     */
-							    @Override
-								public void run() {
-								    startRaidSeal2_1();
-								}
-							}, 67000);
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-							    /**
-							     * 处理 run。
-							     * Handle run.
-							     */
-							    @Override
-								public void run() {
-									startRaidSeal3();
-									openDoor(267);
-									// 古赫纳军团第三波进攻开始。还将有两波。 / The Guhena Legion's third wave of attack has started. There will be two more attack waves.
-									sendMsgByRace(1402708, Race.PC_ALL, 0);
-								}
-							}, 87000);
+							scheduleRaidSealProgression(Race.PC_ALL);
 						break;
 					}
 				}
@@ -854,26 +616,13 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 			case 236235: //Flamesquelch Command Destroyer.
 				despawnNpc(npc);
 				if (player != null && (player.getRace() == Race.ELYOS || player.getRace() == Race.ASMODIANS)) {
-					scheduleInstanceTask(() -> {
-						startRaidSeal4();
-						startRaidSeal5();
-						openDoor(7);
-						openDoor(310);
-						// 古赫纳军团第四波进攻开始。还将有一波。 / The Guhena Legion's fourth wave of attack has started. There will be one more attack wave.
-						sendMsgByRace(1402709, Race.PC_ALL, 0);
-					}, 15000);
+					scheduleFourthRaidWave(Race.PC_ALL);
 				}
 			break;
 			case 236236: //Flamesquelch Command Destroyer.
 				despawnNpc(npc);
 				if (player != null && (player.getRace() == Race.ELYOS || player.getRace() == Race.ASMODIANS)) {
-					scheduleInstanceTask(() -> {
-						startRaidSeal6();
-						openDoor(210);
-						openDoor(312);
-						// 分遣队损失惨重，无法再提供协助。 / The Detachment has suffered severe losses and will not be able to assist any further.
-						sendMsgByRace(1402712, Race.PC_ALL, 0);
-					}, 15000);
+					scheduleFifthRaidWave(Race.PC_ALL, 0, 0);
 				}
 			break;
 			case 236237: //Flamesquelch Command Sorcerer.
@@ -898,40 +647,7 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 							sendMsgByRace(1402714, Race.PC_ALL, 5000);
 							// 你成功保护了分遣队。他们将在对抗贝里特拉时协助你。 / You have successfully protected the Detachment. They will assist you during the battle against Beritra.
 							sendMsgByRace(1402715, Race.PC_ALL, 10000);
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-								/**
-								 * 处理 run。
-								 * Handle run.
-								 */
-								@Override
-								public void run() {
-									Npc Masionel = getNpc(209720);
-									// 多亏你，分遣队毫无损失通过。干得好！ / Thanks to you, the Detachment got through without any losses. Excellent work!
-									NpcShoutsService.getInstance().sendMsg(Masionel, 1501314, Masionel.getObjectId(), 0, 0);
-									// 此地受黑暗力量保护，无法摧毁。 / This place is protected by a dark power. It cannot be destroyed.
-									NpcShoutsService.getInstance().sendMsg(Masionel, 1501312, Masionel.getObjectId(), 0, 6000);
-									// 黑暗阻挡了道路。是时候使用主神的攻城武器了。 / Darkness blocks our path It is time to use the Empyrean Lord's siege weapon.
-									NpcShoutsService.getInstance().sendMsg(Masionel, 1501318, Masionel.getObjectId(), 0, 12000);
-								}
-							}, 15000);
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-								/**
-								 * 处理 run。
-								 * Handle run.
-								 */
-								@Override
-								public void run() {
-									killNpcs(getNpcs(700545));
-									Npc Masionel = getNpc(209720);
-									spawnEternalAltarOfTormentEntrance();
-									// 主神的风暴加农已轰开黑暗封印。 / The Empyrean Lord's Stormcannon has blown open the Seal of Darkness.
-									sendMsgByRace(1402711, Race.PC_ALL, 0);
-									// 充能完成！开火！！ / Charge complete! Fire!!
-									NpcShoutsService.getInstance().sendMsg(Masionel, 1501320, Masionel.getObjectId(), 0, 0);
-									// 谢谢。现在，让我们把战斗带给贝里特拉！ / Thank you. Now, let's bring the fight to Beritra!
-									NpcShoutsService.getInstance().sendMsg(Masionel, 1501321, Masionel.getObjectId(), 0, 6000);
-								}
-							}, 30000);
+							scheduleDetachmentRelicScene(209720);
 						break;
 						case ASMODIANS:
 						    // 灭焰军团因指挥官阵亡而陷入混乱。 / The Flamesquelch Legion is in disaray from the loss of its commanders.
@@ -940,40 +656,7 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 							sendMsgByRace(1402714, Race.PC_ALL, 5000);
 							// 你成功保护了分遣队。他们将在对抗贝里特拉时协助你。 / You have successfully protected the Detachment. They will assist you during the battle against Beritra.
 							sendMsgByRace(1402715, Race.PC_ALL, 10000);
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-								/**
-								 * 处理 run。
-								 * Handle run.
-								 */
-								@Override
-								public void run() {
-									Npc Parsia = getNpc(209785);
-									// 多亏你，分遣队毫无损失通过。干得好！ / Thanks to you, the Detachment got through without any losses. Excellent work!
-									NpcShoutsService.getInstance().sendMsg(Parsia, 1501314, Parsia.getObjectId(), 0, 0);
-									// 此地受黑暗力量保护，无法摧毁。 / This place is protected by a dark power. It cannot be destroyed.
-									NpcShoutsService.getInstance().sendMsg(Parsia, 1501312, Parsia.getObjectId(), 0, 6000);
-									// 黑暗阻挡了道路。是时候使用主神的攻城武器了。 / Darkness blocks our path It is time to use the Empyrean Lord's siege weapon.
-									NpcShoutsService.getInstance().sendMsg(Parsia, 1501318, Parsia.getObjectId(), 0, 12000);
-								}
-							}, 15000);
-							ThreadPoolManager.getInstance().schedule(new Runnable() {
-								/**
-								 * 处理 run。
-								 * Handle run.
-								 */
-								@Override
-								public void run() {
-									killNpcs(getNpcs(700545));
-									Npc Parsia = getNpc(209785);
-									spawnEternalAltarOfTormentEntrance();
-									// 主神的风暴加农已轰开黑暗封印。 / The Empyrean Lord's Stormcannon has blown open the Seal of Darkness.
-									sendMsgByRace(1402711, Race.PC_ALL, 0);
-									// 充能完成！开火！！ / Charge complete! Fire!!
-									NpcShoutsService.getInstance().sendMsg(Parsia, 1501320, Parsia.getObjectId(), 0, 0);
-									// 谢谢。现在，让我们把战斗带给贝里特拉！ / Thank you. Now, let's bring the fight to Beritra!
-									NpcShoutsService.getInstance().sendMsg(Parsia, 1501321, Parsia.getObjectId(), 0, 6000);
-								}
-							}, 30000);
+							scheduleDetachmentRelicScene(209785);
 						break;
 					}
 				}
@@ -994,68 +677,8 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 			case 855463: //Drakenspire Protector.
 			case 855464: //Drakenspire Protector.
 			case 855465: //Drakenspire Protector.
-				Npc beritra1 = instance.getNpc(236244); //Beritra.
-				Npc beritra2 = instance.getNpc(236245); //Enraged Beritra.
-				Npc beritra3 = instance.getNpc(236246); //Crazed Beritra.
 				drakenspireProtector++;
-				if (beritra1 != null) {
-				    if (drakenspireProtector == 2) {
-						beritra1.getEffectController().removeEffect(21610); //Dark Affinity.
-					} else if (drakenspireProtector == 4) {
-						beritra1.getEffectController().removeEffect(21611); //Wall Of Blades.
-					} else if (drakenspireProtector == 6) {
-						deleteNpc(236244); //Beritra.
-						killNpcs(getNpcs(702695));
-						killNpcs(getNpcs(702697));
-						killNpcs(getNpcs(702699));
-						beritra1.getEffectController().removeEffect(21612); //Everlasting Life.
-						spawn(236247, 127.77517f, 508.3428f, 1749.8322f, (byte) 8); //Beritra [Dragon Form]
-						instance.doOnAllPlayers(member -> {
-							if (member.isOnline()) {
-								startDrakenspireTimer();
-								PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 420)); //7 Minutes.
-							}
-						});
-					}
-				} else if (beritra2 != null) {
-				    if (drakenspireProtector == 2) {
-						beritra2.getEffectController().removeEffect(21610); //Dark Affinity.
-					} else if (drakenspireProtector == 4) {
-						beritra2.getEffectController().removeEffect(21611); //Wall Of Blades.
-					} else if (drakenspireProtector == 6) {
-						deleteNpc(236245); //Enraged Beritra.
-						killNpcs(getNpcs(702695));
-						killNpcs(getNpcs(702697));
-						killNpcs(getNpcs(702699));
-						beritra2.getEffectController().removeEffect(21612); //Everlasting Life.
-						spawn(236247, 127.77517f, 508.3428f, 1749.8322f, (byte) 8); //Beritra [Dragon Form]
-						instance.doOnAllPlayers(member -> {
-							if (member.isOnline()) {
-								startDrakenspireTimer();
-								PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 420)); //7 Minutes.
-							}
-						});
-					}
-				} else if (beritra3 != null) {
-				    if (drakenspireProtector == 2) {
-						beritra3.getEffectController().removeEffect(21610); //Dark Affinity.
-					} else if (drakenspireProtector == 4) {
-						beritra3.getEffectController().removeEffect(21611); //Wall Of Blades.
-					} else if (drakenspireProtector == 6) {
-						deleteNpc(236246); //Crazed Beritra.
-						killNpcs(getNpcs(702695));
-						killNpcs(getNpcs(702697));
-						killNpcs(getNpcs(702699));
-						beritra3.getEffectController().removeEffect(21612); //Everlasting Life.
-						spawn(236247, 127.77517f, 508.3428f, 1749.8322f, (byte) 8); //Beritra [Dragon Form]
-						instance.doOnAllPlayers(member -> {
-							if (member.isOnline()) {
-								startDrakenspireTimer();
-								PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 420)); //7 Minutes.
-							}
-						});
-					}
-				}
+				handleProtectorKill();
 				despawnNpc(npc);
 			break;
 			/* 若玩家提前击杀贝里特拉将被移出副本：须先移除 3 枚封印才能挑战龙形态。
@@ -1086,7 +709,8 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 				if (player != null) {
 					Race sceneRace = player.getRace();
 					if (sceneRace == Race.ELYOS || sceneRace == Race.ASMODIANS) {
-						playDrakenspireEnding(player, sceneRace == Race.ASMODIANS ? 209804 : 209739);
+						sendMovieOnce(player, 916);
+						playDrakenspireEnding(sceneRace, 10000, sceneRace == Race.ASMODIANS ? 209804 : 209739, true);
 					}
 				}
 			break;
@@ -1094,65 +718,42 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 	}
 
 	/**
-	 * 播放龙脊深渊击败贝里特拉后的结束场景。
-	 * Play the Drakenspire Depths ending scene after Beritra is defeated.
-	 *
-	 * @param player 击杀者 / killer
-	 * @param sceneNpcId 场景 NPC ID / scene NPC id
+	 * 处理龙脊保护者死亡后的贝里特拉封印削弱。
+	 * Handle the Beritra seal weakening after a Drakenspire Protector dies.
 	 */
-	private void playDrakenspireEnding(Player player, int sceneNpcId) {
-		sendMovieOnce(player, 916);
-		scheduleInstanceTask(() -> {
-			spawnIDSealSceneEnding();
-			if (drakenspireTask != null) {
-				drakenspireTask.cancel(true);
-			}
-			// 黑暗封印已被摧毁。 / The Seal of Darkness has been destroyed.
-			sendMsgByRace(1403008, Race.PC_ALL, 0);
-			// 代理人的武器内部正在发生反应。 / A reaction is taking place within the agent's weapon.
-			sendMsgByRace(1403012, Race.PC_ALL, 5000);
-			sendMsg("[Congratulation]: you finish <Drakenspire Depths>");
-			spawn(731548, 147.01088f, 517.9374f, 1749.5007f, (byte) 2); //Drakenspire Depths Exit.
-			spawn(702769, 152.10716f, 518.6436f, 1749.5945f, (byte) 68); //Ominous Darkness.
-			spawn(731578, 152.10033f, 518.63507f, 1749.605f, (byte) 0, 211);
-			spawn(833012, 152.30666f, 522.0088f, 1749.5466f, (byte) 88); //Cloak Of Balaur Lord Beritra.
-			spawn(833015, 161.93251f, 518.47626f, 1749.4482f, (byte) 59); //Sacred Beast Of Balaur Lord Beritra.
-			Npc sceneNpc = getNpc(sceneNpcId);
-			// 贝里特拉或许逃脱了，但我们已拿下龙脊深渊。干得好。 / Beritra may have gotten away, but we've taken Drakenspire Depths. You've done an excellent job.
-			NpcShoutsService.getInstance().sendMsg(sceneNpc, 1501326, sceneNpc.getObjectId(), 0, 12000);
-			// 贝里特拉逃走了！他或许逃脱，但我们给他留下了深刻印象！ / Beritra has fled! He may have escaped, but we gave him something to remember us by!
-			NpcShoutsService.getInstance().sendMsg(sceneNpc, 1501327, sceneNpc.getObjectId(), 0, 22000);
+	private void handleProtectorKill() {
+		Npc beritra = instance.getNpc(236244);
+		int beritraNpcId = 236244;
+		if (beritra == null) {
+			beritra = instance.getNpc(236245);
+			beritraNpcId = 236245;
+		}
+		if (beritra == null) {
+			beritra = instance.getNpc(236246);
+			beritraNpcId = 236246;
+		}
+		if (beritra == null) {
+			return;
+		}
+		if (drakenspireProtector == 2) {
+			beritra.getEffectController().removeEffect(21610); //Dark Affinity.
+		} else if (drakenspireProtector == 4) {
+			beritra.getEffectController().removeEffect(21611); //Wall Of Blades.
+		} else if (drakenspireProtector == 6) {
+			deleteNpc(beritraNpcId);
+			killNpcs(getNpcs(702695));
+			killNpcs(getNpcs(702697));
+			killNpcs(getNpcs(702699));
+			beritra.getEffectController().removeEffect(21612); //Everlasting Life.
+			spawn(236247, 127.77517f, 508.3428f, 1749.8322f, (byte) 8); //Beritra [Dragon Form]
+			startDrakenspireTimer();
 			instance.doOnAllPlayers(member -> {
 				if (member.isOnline()) {
-					PacketSendUtility.sendPacket(member, new SM_QUEST_ACTION(0, 0));
+					sendRelicCountdown(member);
 				}
 			});
-		}, 10000);
+		}
 	}
-
-	private void startDrakenspireTimer() {
-		// 贝里特拉变身为龙。 / Beritra transforms into a dragon.
-		sendMsgByRace(1402721, Race.PC_ALL, 0);
-		// 遗物将在 7 分钟后提取完毕，贝里特拉将消失。 / Beritra will disappear when the relic is completely extracted in 7 minutes.
-		sendMsgByRace(1402722, Race.PC_ALL, 10000);
-		// 遗物即将提取完毕，贝里特拉将消失。 / Beritra will disappear when the relic is completely extracted in a moment.
-		sendMsgByRace(1402726, Race.PC_ALL, 390000);
-		// 遗物将在 5 分钟后提取完毕，贝里特拉将消失。 / Beritra will disappear when the relic is completely extracted in 5 minutes.
-		this.sendMessage(1402724, 2 * 60 * 1000);
-		// 遗物将在 1 分钟后提取完毕，贝里特拉将消失。 / Beritra will disappear when the relic is completely extracted in 1 minute.
-		this.sendMessage(1402725, 6 * 60 * 1000);
-		// 龙主遗物提取完成，贝里特拉已消失。 / The extraction of the Balaur Lord's Relic is complete and Beritra has disappeared.
-		this.sendMessage(1402720, 7 * 60 * 1000);
-		instance.doOnAllPlayers(member -> {
-			if (!member.isOnline()) {
-				return;
-			}
-			drakenspireTask = ThreadPoolManager.getInstance().schedule(() -> {
-				instance.doOnAllPlayers(this::onExitInstance);
-				onInstanceDestroy();
-			}, 420000); //7 Min.
-		});
-    }
 
 	private void spawnIDSealScene01() {
 		// 与盟友一起挺进龙脊深渊。 / Advance into Drakenspire Depths with your allies.
@@ -1169,69 +770,8 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
         spawn(pcGuard4, 349.34637f, 173.6827f, 1684.2164f, (byte) 1);
     }
 
-	private void spawnIDSealSceneEnding() {
-        final int IDSealSceneEndingQuestNPC = sealSceneRace == Race.ASMODIANS ? 209804 : 209739; //Parsia/Masionel.
-		final int IDSealSceneEndingPCGuard1 = sealSceneRace == Race.ASMODIANS ? 209807 : 209742;
-        final int IDSealSceneEndingPCGuard2 = sealSceneRace == Race.ASMODIANS ? 209807 : 209742;
-        final int IDSealSceneEndingPCGuard3 = sealSceneRace == Race.ASMODIANS ? 209807 : 209742;
-		final int IDSealSceneEndingPCGuard4 = sealSceneRace == Race.ASMODIANS ? 209807 : 209742;
-		spawn(IDSealSceneEndingQuestNPC, 156.73125f, 518.6457f, 1749.5138f, (byte) 0);
-		spawn(IDSealSceneEndingPCGuard1, 155.51422f, 514.9752f, 1749.5044f, (byte) 106);
-        spawn(IDSealSceneEndingPCGuard2, 155.3807f, 521.9788f, 1749.5118f, (byte) 15);
-        spawn(IDSealSceneEndingPCGuard3, 148.80602f, 521.83466f, 1749.516f, (byte) 45);
-		spawn(IDSealSceneEndingPCGuard4, 148.60063f, 515.0635f, 1749.5034f, (byte) 75);
-    }
-
-	private void spawnEmpyreanLordsSiegeWeapon() {
-		final int empyreanLordsSiegeWeapon = sealSceneRace == Race.ASMODIANS ? 702720 : 702719; //Empyrean Lord's Siege Weapon.
-		spawn(empyreanLordsSiegeWeapon, 635.24457f, 890.4639f, 1600.5914f, (byte) 90);
-    }
-
-	private void spawnEternalAltarOfTormentEntrance() {
-		if (isInstanceDestroyed) {
-			return;
-		}
-		SpawnTemplate EnvSkyBoxObject = SpawnEngine.addNewSingleTimeSpawn(301390000, 804697, 635.69067f, 959.46039f, 1615.0714f, (byte) 0);
-		EnvSkyBoxObject.setEntityId(50);
-		SpawnEngine.spawnObject(EnvSkyBoxObject, instanceId);
-    }
-
-	private void spawnWaveDoor() {
-		if (isInstanceDestroyed) {
-			return;
-		}
-	    SpawnTemplate AionFXPostGlow = SpawnEngine.addNewSingleTimeSpawn(301390000, 731581, 635.3889f, 784.05261f, 1596.7184f, (byte) 0);
-		AionFXPostGlow.setEntityId(548);
-		SpawnEngine.spawnObject(AionFXPostGlow, instanceId);
-	}
-
-	private void moveToSealForward(final Npc npc, float x, float y, float z) {
-		if (npc == null) {
-			return;
-		}
-		moveNpcToPoint(npc, x, y, z);
-	}
-
-	private void spawnIDSeal4ThStageElyos() {
-		spawnSealWave(209722);
-	}
-
-	private void spawnIDSeal4ThStageAsmodians() {
-		spawnSealWave(209787);
-	}
-
-	private static final float[][] SEAL_WAVE_TARGETS = {
-		{632.21173f, 887.62164f, 1600.698f},
-		{638.4854f, 889.0385f, 1600.6517f},
-		{638.0168f, 896.49756f, 1600.4114f},
-		{631.50134f, 895.16174f, 1600.5238f}
-	};
-
-	private void spawnSealWave(int npcId) {
-		for (float[] target : SEAL_WAVE_TARGETS) {
-			moveToSealForward((Npc) spawn(npcId, 636.07764f, 846.96954f, 1599.9142f, (byte) 30),
-				target[0], target[1], target[2]);
-		}
+	protected int relicEntranceNpcId() {
+		return 804697;
 	}
 
 	private void raidSeal(final Npc npc) {
@@ -1322,76 +862,5 @@ public class DrakenspireDepthsInstance extends GeneralInstanceHandler {
 
 
 
-
-	/**
-	 * 副本销毁后不再补刷对象。
-	 * Suppresses spawns once the instance is destroyed.
-	 * <p>场景延迟任务在副本销毁后仍会执行，此时世界实例已经拆除，底层生成必然 NPE
-	 * （见 {@code 生成 NPC 209679 时出错 ... mapRegion is null}）。返回 null 由调用方的判空兜住。
-	 * Delayed scene tasks still fire after teardown, when the world instance is gone and the underlying spawn NPEs
-	 * (see {@code 生成 NPC 209679 时出错 ... mapRegion is null}). The {@code null} result is absorbed by the
-	 * callers' null checks.</p>
-	 * @param npcId NPC 模板 ID / NPC template id
-	 * @param x X 坐标 / X coordinate
-	 * @param y Y 坐标 / Y coordinate
-	 * @param z Z 坐标 / Z coordinate
-	 * @param heading 朝向 / heading
-	 * @return 生成的对象；副本已销毁时返回 {@code null} / spawned object, or {@code null} when the instance is gone
-	 */
-	@Override
-	protected VisibleObject spawn(int npcId, float x, float y, float z, byte heading) {
-		if (isInstanceDestroyed) {
-			return null;
-		}
-		return super.spawn(npcId, x, y, z, heading);
-	}
-
-	protected Npc getNpc(int npcId) {
-		if (!isInstanceDestroyed) {
-			return instance.getNpc(npcId);
-		}
-		return null;
-	}
-
-	private boolean isDead(Npc npc) {
-		return (npc == null || npc.getLifeStats().isAlreadyDead());
-	}
-
-	/**
-	 * 副本销毁时清理资源。
-	 * Clean up resources when the instance is destroyed.
-	 */
-	@Override
-	public void onInstanceDestroy() {
-		if (doors != null) {
-			doors.clear();
-		}
-		isInstanceDestroyed = true;
-	}
-
-	/**
-	 * 安全开门；副本销毁或门未加载时忽略延迟任务请求。
-	 * Opens a door safely; delayed tasks are ignored after teardown or when the door is absent.
-	 * @param doorId 门 ID / door id
-	 */
-	private void openDoor(int doorId) {
-		if (isInstanceDestroyed || doors == null) {
-			return;
-		}
-		StaticDoor door = doors.get(doorId);
-		if (door != null) {
-			door.setOpen(true);
-		}
-	}
-
-	/**
-	 * 玩家请求退出副本时处理。
-	 * Handle a player exit request.
-	 * @param player 玩家 / player
-	 */
-
-	public void onExitInstance(Player player) {
-		TeleportService2.moveToInstanceExit(player, mapId, player.getRace());
-	}
 
 	}

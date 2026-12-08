@@ -21,6 +21,8 @@ class DrakenspireDepthsQOrissanSceneTest {
 
 	private static final Path SOURCE = Path.of(
 			"src/main/java/com/aionemu/gameserver/instance/handlers/scripts/DrakenspireDepthsQInstance.java");
+	private static final Path SHARED_SOURCE = Path.of(
+			"src/main/java/com/aionemu/gameserver/instance/handlers/scripts/AbstractDrakenspireDepthsInstance.java");
 	private static final String FALLBACK = "ensureExhaustedOrissanSpawned(npc)";
 
 	@Test
@@ -53,7 +55,8 @@ class DrakenspireDepthsQOrissanSceneTest {
 	void delayedSceneHelpersTolerateSuppressedSpawns() throws IOException {
 		String source = Files.readString(SOURCE);
 		assertTrue(methodBody(source, "private void raidSeal(final Npc npc)").contains("if (npc == null) {"));
-		assertTrue(methodBody(source, "private void moveToSealForward(").contains("if (npc == null) {"));
+		assertTrue(methodBody(Files.readString(SHARED_SOURCE), "private void moveSealGuardForward(")
+			.contains("if (npc == null) {"));
 	}
 
 	@Test
@@ -80,14 +83,20 @@ class DrakenspireDepthsQOrissanSceneTest {
 	void closingGossipWaitsForTheDemolisherInBothRaces() throws IOException {
 		String scene = orissanScene();
 
-		assertEquals(2, closingDelayCount(scene),
-			"both races must close the scene after the demolisher exists");
-		int elyosDoor = scene.indexOf("killNpcs(getNpcs(700546));");
-		int asmodianDoor = scene.indexOf("killNpcs(getNpcs(700546));", elyosDoor + 1);
-		assertTrue(scene.substring(elyosDoor, scene.indexOf("1501311", elyosDoor)).contains("getNpc(209711)"),
-			"ELYOS closing gossip must resolve the spawned demolisher");
-		assertTrue(scene.substring(asmodianDoor, scene.indexOf("1501311", asmodianDoor)).contains("getNpc(209776)"),
-			"ASMODIAN closing gossip must resolve the spawned demolisher");
+		assertTrue(scene.contains("scheduleDetachmentClosingDialogue(209711, Race.ELYOS, 10000);"),
+			"ELYOS must close the scene after the demolisher exists");
+		assertTrue(scene.contains("scheduleDetachmentClosingDialogue(209776, Race.ASMODIANS, 10000);"),
+			"ASMODIAN must close the scene after the demolisher exists");
+
+		String shared = methodBody(Files.readString(SHARED_SOURCE),
+			"protected final void scheduleDetachmentClosingDialogue(int detachmentNpcId, Race race, "
+				+ "long delayMillis)");
+		assertTrue(shared.contains("killNpcs(getNpcs(700546));"));
+		assertTrue(shared.contains("Npc detachment = getNpc(detachmentNpcId);"),
+			"the closing gossip must resolve the demolisher passed by the caller");
+		assertTrue(shared.contains("1501311") && shared.contains("1501313"));
+		assertTrue(shared.contains("}, delayMillis);"),
+			"both races must close the scene after the configured delay");
 	}
 
 	private static void assertGossipSpawnedWithDemolisher(String scene, String spawnAnchor) {
@@ -99,17 +108,6 @@ class DrakenspireDepthsQOrissanSceneTest {
 		assertTrue(gossip > spawn, gossipAnchor + " must follow " + spawnAnchor);
 		assertFalse(scene.substring(spawn, gossip).contains(lingeringTaskMarker),
 			gossipAnchor + " must be sent from the task that spawns " + spawnAnchor);
-	}
-
-	private static int closingDelayCount(String source) {
-		String text = "}, 10000);";
-		int count = 0;
-		int index = 0;
-		while ((index = source.indexOf(text, index)) >= 0) {
-			count++;
-			index += text.length();
-		}
-		return count;
 	}
 
 	private static String orissanScene() throws IOException {

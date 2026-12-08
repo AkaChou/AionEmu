@@ -24,6 +24,8 @@ class DrakenspireDepthsInstanceTeardownGuardTest {
 		"src/main/java/com/aionemu/gameserver/instance/handlers/scripts/DrakenspireDepthsQInstance.java");
 	private static final Path STORY_HANDLER_SOURCE = Path.of(
 		"src/main/java/com/aionemu/gameserver/instance/handlers/scripts/DrakenspireDepthsInstance.java");
+	private static final Path SHARED_HANDLER_SOURCE = Path.of(
+		"src/main/java/com/aionemu/gameserver/instance/handlers/scripts/AbstractDrakenspireDepthsInstance.java");
 
 	@Test
 	void questInstanceSuppressesSpawnsAndNullNpcListsAfterTeardown() {
@@ -66,18 +68,24 @@ class DrakenspireDepthsInstanceTeardownGuardTest {
 		for (Path path : List.of(QUEST_HANDLER_SOURCE, STORY_HANDLER_SOURCE)) {
 			String source = Files.readString(path);
 
-			assertEquals(1, occurrences(source, "doors.get("),
-				path + " must resolve doors only inside the guarded helper");
-			assertEquals(9, occurrences(source, "openDoor("),
-				path + " must route every delayed door opening through openDoor");
-			assertTrue(source.contains("private void openDoor(int doorId) {"));
-			assertTrue(source.contains("if (isInstanceDestroyed || doors == null) {"));
-			assertTrue(source.contains("if (door != null) {"));
-			assertFalse(source.contains("doors.get(267).setOpen(true)"));
-			assertFalse(source.contains("doors.get(271).setOpen(true)"));
-			assertTrue(source.contains("if (doors != null) {"),
-				path + " must guard teardown cleanup when the door map was never installed");
+			assertEquals(0, occurrences(source, "doors.get("),
+				path + " must leave door resolution to the shared guarded helper");
+			assertEquals(0, occurrences(source, "openDoor("),
+				path + " must leave door opening to the shared guarded helper");
 		}
+
+		String shared = Files.readString(SHARED_HANDLER_SOURCE);
+		assertEquals(1, occurrences(shared, "doors.get("),
+			"the shared base must resolve doors only inside the guarded helper");
+		assertEquals(7, occurrences(shared, "openDoor("),
+			"the shared base must route every delayed door opening through openDoor");
+		assertTrue(shared.contains("void openDoor(int doorId) {"));
+		assertTrue(shared.contains("if (isInstanceDestroyed || doors == null) {"));
+		assertTrue(shared.contains("if (door != null) {"));
+		assertFalse(shared.contains("doors.get(267).setOpen(true)"));
+		assertFalse(shared.contains("doors.get(271).setOpen(true)"));
+		assertTrue(shared.contains("if (doors != null) {"),
+			"the shared base must guard teardown cleanup when the door map was never installed");
 	}
 
 	private static int occurrences(String source, String text) {
