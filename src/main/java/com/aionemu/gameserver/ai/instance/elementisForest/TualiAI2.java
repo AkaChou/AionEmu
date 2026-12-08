@@ -14,7 +14,6 @@ import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 import com.aionemu.gameserver.world.WorldPosition;
-import java.util.List;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -128,13 +127,6 @@ public class TualiAI2 extends AggressiveNpcAI2 {
 		isStart.set(false);
 	}
 
-	private void deleteNpcs(List<Npc> npcs) {
-		for (Npc npc : npcs) {
-			if (npc != null) {
-				npc.getController().onDelete();
-			}
-		}
-	}
 
 	private void scheduleSkills() {
 		if (isAlreadyDead() || !isStart.get()) {

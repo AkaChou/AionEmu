@@ -9,7 +9,6 @@ import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldPosition;
 
-import java.util.List;
 
 /**
  * Fallen Poeta 副本 NPC AI：Brigade General Tahabata（@AIName "Brigade_General_Tahabata"），继承 AggressiveNpcAI2。
@@ -63,11 +62,4 @@ public class Brigade_General_TahabataAI2 extends AggressiveNpcAI2
 		AI2Actions.deleteOwner(this);
 	}
 
-	private void deleteNpcs(List<Npc> npcs) {
-		for (Npc npc: npcs) {
-			if (npc != null) {
-				npc.getController().onDelete();
-			}
-		}
-	}
 }

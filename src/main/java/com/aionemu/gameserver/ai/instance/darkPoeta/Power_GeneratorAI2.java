@@ -161,11 +161,4 @@ public class Power_GeneratorAI2 extends AggressiveNpcAI2
 		super.handleDied();
 	}
 
-	private void deleteNpcs(List<Npc> npcs) {
-		for (Npc npc: npcs) {
-			if (npc != null) {
-				npc.getController().onDelete();
-			}
-		}
-	}
 }

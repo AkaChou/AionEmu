@@ -65,13 +65,6 @@ public class Watcher_Silikor_Of_MemoryAI2 extends AggressiveNpcAI2 {
 		spawn(npcId, p.getX() + x1, p.getY() + y1, p.getZ(), p.getHeading());
 	}
 
-	private void deleteNpcs(List<Npc> npcs) {
-		for (Npc npc : npcs) {
-			if (npc != null) {
-				npc.getController().onDelete();
-			}
-		}
-	}
 
 	@Override
 	protected void handleSpawned() {

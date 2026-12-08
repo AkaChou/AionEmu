@@ -189,11 +189,4 @@ public class Test_Weapon_DynatoumAI2 extends AggressiveNpcAI2
 	    SkillEngine.getInstance().getSkill(getOwner(), 21671, 1, getOwner()).useNoAnimationSkill(); // 高速机动 I / Boost.
 	}
 
-	private void deleteNpcs(List<Npc> npcs) {
-		for (Npc npc: npcs) {
-			if (npc != null) {
-				npc.getController().onDelete();
-			}
-		}
-	}
 }

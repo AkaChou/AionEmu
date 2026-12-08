@@ -329,13 +329,6 @@ spawn(284664, 268.12497f, 271.17401f, 242.625f, (byte) 90);
 		AI2Actions.deleteOwner(this);
 	}
 
-	private void deleteNpcs(List<Npc> npcs) {
-		for (Npc npc: npcs) {
-			if (npc != null) {
-				npc.getController().onDelete();
-			}
-		}
-	}
 
 	@Override
 	protected void handleCreatureAggro(Creature creature) {

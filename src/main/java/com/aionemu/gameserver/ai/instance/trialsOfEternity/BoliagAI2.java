@@ -110,11 +110,4 @@ public class BoliagAI2 extends AggressiveNpcAI2 {
 		super.handleBackHome();
 	}
 
-	private void deleteNpcs(List<Npc> npcs) {
-		for (Npc npc : npcs) {
-			if (npc != null) {
-				npc.getController().onDelete();
-			}
-		}
-	}
 }

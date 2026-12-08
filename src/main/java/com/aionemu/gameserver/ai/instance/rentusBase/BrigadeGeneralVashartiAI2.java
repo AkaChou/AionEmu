@@ -214,13 +214,6 @@ public class BrigadeGeneralVashartiAI2 extends AggressiveNpcAI2
 		return flameSmashs;
 	}
 
-	private void deleteNpcs(List<Npc> npcs) {
-		for (Npc npc : npcs) {
-			if (npc != null) {
-				npc.getController().onDelete();
-			}
-		}
-	}
 
 	private void cancelAirEvent() {
 		canThink = true;

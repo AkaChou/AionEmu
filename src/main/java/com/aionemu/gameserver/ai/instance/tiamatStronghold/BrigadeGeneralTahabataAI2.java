@@ -11,7 +11,6 @@ import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldPosition;
 
-import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -96,13 +95,6 @@ public class BrigadeGeneralTahabataAI2 extends AggressiveNpcAI2
 		AI2Actions.deleteOwner(this);
 	}
 
-	private void deleteNpcs(List<Npc> npcs) {
-		for (Npc npc: npcs) {
-			if (npc != null) {
-				npc.getController().onDelete();
-			}
-		}
-	}
 
 	private void sendMsg(int msg) {
 		NpcShoutsService.getInstance().sendMsg(getOwner(), msg, getObjectId(), 0, 0);

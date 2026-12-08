@@ -166,13 +166,6 @@ public class Shadow_Judge_KaligaAI2 extends AggressiveNpcAI2
 		super.handleDied();
 	}
 
-	private void deleteNpcs(List<Npc> npcs) {
-		for (Npc npc: npcs) {
-			if (npc != null) {
-				npc.getController().onDelete();
-			}
-		}
-	}
 
 	private void sendMsg(int msg, int Obj, boolean isShout, int time) {
 		NpcShoutsService.getInstance().sendMsg(getPosition().getWorldMapInstance(), msg, Obj, isShout, 0, time);

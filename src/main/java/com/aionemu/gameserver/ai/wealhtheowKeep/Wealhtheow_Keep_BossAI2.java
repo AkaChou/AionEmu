@@ -170,13 +170,6 @@ spawn(701481, 793.9525f, 289.05054f, 143.18248f, (byte) 15);
 		super.handleDied();
 	}
 
-	private void deleteNpcs(List<Npc> npcs) {
-		for (Npc npc: npcs) {
-			if (npc != null) {
-				npc.getController().onDelete();
-			}
-		}
-	}
 
 	private void treasureChest() {
 		getPosition().getWorldMapInstance().doOnAllPlayers(player -> {

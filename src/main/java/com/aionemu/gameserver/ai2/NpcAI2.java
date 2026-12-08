@@ -140,9 +140,20 @@ public class NpcAI2 extends AITemplate {
 	 * @param npcId NPC 模板 ID / NPC template id
 	 */
 	protected void despawnNpc(int npcId) {
-		if (getPosition().getWorldMapInstance().getNpcs(npcId) != null) {
-			List<Npc> npcs = getPosition().getWorldMapInstance().getNpcs(npcId);
-			for (Npc npc : npcs) {
+		deleteNpcs(getPosition().getWorldMapInstance().getNpcs(npcId));
+	}
+
+	/**
+	 * 移除列表中的全部 NPC；空列表与 {@code null} 元素忽略。
+	 * Despawns every NPC in the list; an empty list and {@code null} elements are ignored.
+	 * @param npcs 目标 NPC 列表 / target NPC list
+	 */
+	protected void deleteNpcs(List<Npc> npcs) {
+		if (npcs == null) {
+			return;
+		}
+		for (Npc npc : npcs) {
+			if (npc != null) {
 				npc.getController().onDelete();
 			}
 		}

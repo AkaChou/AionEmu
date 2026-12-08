@@ -141,13 +141,6 @@ public class IDTiamatKalrindyNamed65AlAI2 extends AggressiveNpcAI2
 		super.handleDied();
     }
 
-	private void deleteNpcs(List<Npc> npcs) {
-		for (Npc npc: npcs) {
-			if (npc != null) {
-				npc.getController().onDelete();
-			}
-		}
-	}
 
 	@Override
 	public boolean canThink() {

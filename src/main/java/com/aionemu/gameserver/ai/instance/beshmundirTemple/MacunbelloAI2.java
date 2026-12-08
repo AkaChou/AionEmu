@@ -14,7 +14,6 @@ import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldPosition;
 
-import java.util.List;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -102,13 +101,6 @@ public class MacunbelloAI2 extends AggressiveNpcAI2
 		}, 14000);
 	}
 
-	private void deleteNpcs(List<Npc> npcs) {
-		for (Npc npc : npcs) {
-			if (npc != null) {
-				npc.getController().onDelete();
-			}
-		}
-	}
 
 	private void spawnMacumbelloRightHandEvent() {
 		moveToBoss((Npc)spawn(281698, 1007.2226f, 109.83921f, 242.70653f, (byte) 30));
