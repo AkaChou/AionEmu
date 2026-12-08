@@ -191,9 +191,7 @@ public class RightWingChamberInstance extends GeneralInstanceHandler {
 		ThreadPoolManager.getInstance().schedule(() -> {
 			sendInstanceMessage(1400245);
 			ThreadPoolManager.getInstance().schedule(() -> sendInstanceMessage(1400244), ALL_BOXES_MISSING_DELAY_MS);
-			for (Npc treasureBox : ancientTreasureBoxes) {
-				treasureBox.getController().onDelete();
-			}
+			deleteNpcs(ancientTreasureBoxes);
 		}, BOX_REMOVAL_DELAY_MS);
 	}
 
