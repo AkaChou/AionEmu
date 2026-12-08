@@ -204,34 +204,8 @@ public class SealedDanuarMysticariumInstance extends GeneralInstanceHandler {
 			@Override
 			public void run() {
 				spawn(702715, 172.09422f, 206.95068f, 188.01584f, (byte) 118); //Experimental Prison Teleporter.
-				AncientBox1.get(0).getController().onDelete();
-				AncientBox1.get(1).getController().onDelete();
-				AncientBox1.get(2).getController().onDelete();
-				AncientBox1.get(3).getController().onDelete();
-				AncientBox1.get(4).getController().onDelete();
-				AncientBox1.get(5).getController().onDelete();
-				AncientBox1.get(6).getController().onDelete();
-				AncientBox1.get(7).getController().onDelete();
-				AncientBox1.get(8).getController().onDelete();
-				AncientBox1.get(9).getController().onDelete();
-				AncientBox1.get(10).getController().onDelete();
-				AncientBox1.get(11).getController().onDelete();
-				AncientBox1.get(12).getController().onDelete();
-				AncientBox1.get(13).getController().onDelete();
-				AncientBox1.get(14).getController().onDelete();
-				AncientBox1.get(15).getController().onDelete();
-				AncientBox1.get(16).getController().onDelete();
-				AncientBox1.get(17).getController().onDelete();
-				AncientBox1.get(18).getController().onDelete();
-				AncientBox1.get(19).getController().onDelete();
-				// 古代箱 2 / Ancient Box 2
-				AncientBox2.get(0).getController().onDelete();
-				AncientBox2.get(1).getController().onDelete();
-				AncientBox2.get(2).getController().onDelete();
-				AncientBox2.get(3).getController().onDelete();
-				AncientBox2.get(4).getController().onDelete();
-				AncientBox2.get(5).getController().onDelete();
-				AncientBox2.get(6).getController().onDelete();
+				deleteNpcs(AncientBox1);
+				deleteNpcs(AncientBox2);
 			}
 		}, 300000); //5 Minute.
 	}
@@ -256,14 +230,14 @@ public class SealedDanuarMysticariumInstance extends GeneralInstanceHandler {
 			 */
 			@Override
 			public void run() {
-				TestSubject48012C.getFirst().getController().onDelete();
-				TestSubject48013C.getFirst().getController().onDelete();
-				TestSubject48015C.getFirst().getController().onDelete();
-				TestSubject48023B.getFirst().getController().onDelete();
-				TestSubject48025B.getFirst().getController().onDelete();
-				TestSubject48027B.getFirst().getController().onDelete();
-				TestSubject48039A.getFirst().getController().onDelete();
-				TestSubject48123A.getFirst().getController().onDelete();
+				deleteNpcs(TestSubject48012C);
+				deleteNpcs(TestSubject48013C);
+				deleteNpcs(TestSubject48015C);
+				deleteNpcs(TestSubject48023B);
+				deleteNpcs(TestSubject48025B);
+				deleteNpcs(TestSubject48027B);
+				deleteNpcs(TestSubject48039A);
+				deleteNpcs(TestSubject48123A);
 				spawn(702717, 331.80203f, 495.63107f, 147.172f, (byte) 44); //Sealed Danuar Mysticarium Exit.
 			}
 		}, 300000); //5 Minute.

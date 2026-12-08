@@ -19,7 +19,6 @@ import com.aionemu.gameserver.world.WorldMapInstance;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.Future;
 
 /**
  * 卡普斯岛储藏室副本事件处理器。
@@ -30,9 +29,6 @@ import java.util.concurrent.Future;
 @InstanceID(300050000)
 public class CarpusIsleStoreroomInstance extends GeneralInstanceHandler
 {
-		/** carpus 岛储藏室任务 / carpus isle storeroom task */
-		/** carpus 岛储藏室任务 / carpus isle storeroom task */
-		private Future<?> carpusIsleStoreroomTask;
 		/** 是否启动计时器 / is start timer */
 		private boolean isStartTimer = false;
 		/** carpus isle storeroom treasure box suscess / carpus isle storeroom treasure box suscess */
@@ -134,7 +130,7 @@ public class CarpusIsleStoreroomInstance extends GeneralInstanceHandler
 	}
 
 	private void startCarpusIsleStoreroomChamberTimer() {
-		carpusIsleStoreroomTask = ThreadPoolManager.getInstance().schedule(new Runnable() {
+		ThreadPoolManager.getInstance().schedule(new Runnable() {
 			/**
 			 * 处理 run。
 			 * Handle run.
@@ -143,9 +139,7 @@ public class CarpusIsleStoreroomInstance extends GeneralInstanceHandler
 			public void run() {
 				// 所有龙族宝箱已消失。 / All Balaur treasure chests have disappeared.
 				sendMsg(1400244);
-				CarpusIsleStoreroomTreasureBoxSuscess.get(0).getController().onDelete();
-				CarpusIsleStoreroomTreasureBoxSuscess.get(1).getController().onDelete();
-				CarpusIsleStoreroomTreasureBoxSuscess.get(2).getController().onDelete();
+				deleteNpcs(CarpusIsleStoreroomTreasureBoxSuscess);
 			}
 		}, 900000); //15 Minutes.
     }

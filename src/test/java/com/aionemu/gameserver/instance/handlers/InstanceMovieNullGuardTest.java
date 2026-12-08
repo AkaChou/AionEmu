@@ -32,8 +32,11 @@ class InstanceMovieNullGuardTest {
 	/**
 	 * 至少应检查到的实例脚本数量，防止包路径变动导致闸门静默失效。
 	 * Minimum number of inspected scripts so a package move cannot silently disable the gate.
+	 * <p>2026-12-08 两版达努亚尔圣所合并到共享基类后，两个重复助手收敛为一个，现为 19 个。
+	 * After both Danuar Sanctuary variants were merged into one shared base on 2026-12-08,
+	 * their two duplicate helpers collapsed into one, leaving 19.</p>
 	 */
-	private static final int MIN_INSPECTED_SCRIPTS = 20;
+	private static final int MIN_INSPECTED_SCRIPTS = 19;
 
 	@Test
 	void everyInstanceSendMovieGuardsAgainstNullPlayer() throws IOException {

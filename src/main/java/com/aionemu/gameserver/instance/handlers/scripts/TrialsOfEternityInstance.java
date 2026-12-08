@@ -285,30 +285,7 @@ public class TrialsOfEternityInstance extends GeneralInstanceHandler
 			@Override
 			public void run() {
 				// 假书。 / Fake Book.
-				ScatteredEnergyBook.get(0).getController().onDelete();
-				ScatteredEnergyBook.get(1).getController().onDelete();
-				ScatteredEnergyBook.get(2).getController().onDelete();
-				ScatteredEnergyBook.get(3).getController().onDelete();
-				ScatteredEnergyBook.get(4).getController().onDelete();
-				ScatteredEnergyBook.get(5).getController().onDelete();
-				ScatteredEnergyBook.get(6).getController().onDelete();
-				ScatteredEnergyBook.get(7).getController().onDelete();
-				ScatteredEnergyBook.get(8).getController().onDelete();
-				ScatteredEnergyBook.get(9).getController().onDelete();
-				ScatteredEnergyBook.get(10).getController().onDelete();
-				ScatteredEnergyBook.get(11).getController().onDelete();
-				ScatteredEnergyBook.get(12).getController().onDelete();
-				ScatteredEnergyBook.get(13).getController().onDelete();
-				ScatteredEnergyBook.get(14).getController().onDelete();
-				ScatteredEnergyBook.get(15).getController().onDelete();
-				ScatteredEnergyBook.get(16).getController().onDelete();
-				ScatteredEnergyBook.get(17).getController().onDelete();
-				ScatteredEnergyBook.get(18).getController().onDelete();
-				ScatteredEnergyBook.get(19).getController().onDelete();
-				ScatteredEnergyBook.get(20).getController().onDelete();
-				ScatteredEnergyBook.get(21).getController().onDelete();
-				ScatteredEnergyBook.get(22).getController().onDelete();
-				ScatteredEnergyBook.get(23).getController().onDelete();
+				deleteNpcs(ScatteredEnergyBook);
 			}
 		}, 600000); //10 Minutes.
     }

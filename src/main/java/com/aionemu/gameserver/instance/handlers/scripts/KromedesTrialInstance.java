@@ -140,12 +140,6 @@ public class KromedesTrialInstance extends GeneralInstanceHandler
 				|| questState.getQuestId() == QUEST_INTO_THE_UNKNOWN);
 	}
 
-	private void deleteNpcs(int npcId) {
-		for (Npc npc : instance.getNpcs(npcId)) {
-			npc.getController().onDelete();
-		}
-	}
-
 	private void keepSingleNpc(int npcId) {
 		List<Npc> npcs = instance.getNpcs(npcId);
 		for (int i = 1; i < npcs.size(); i++) {

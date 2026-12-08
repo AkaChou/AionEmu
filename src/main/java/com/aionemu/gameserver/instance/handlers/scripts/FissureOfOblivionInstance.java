@@ -211,21 +211,6 @@ public class FissureOfOblivionInstance extends AbstractFissureOfOblivionInstance
 		}
 	}
 
-	/**
-	 * 删除当前实例中指定模板的全部 NPC，包括同模板的成对空气墙控制实体。
-	 * Deletes every NPC with the given template, including paired air-wall controllers.
-	 *
-	 * @param npcId NPC 模板 ID / NPC template id
-	 */
-	private void deleteNpcs(int npcId) {
-		List<Npc> npcs = getNpcs(npcId);
-		if (npcs != null) {
-			for (Npc npc : npcs) {
-				npc.getController().onDelete();
-			}
-		}
-	}
-
 	@Override
 	protected void killNpcs(List<Npc> npcs) {
 		for (Npc npc : npcs) {

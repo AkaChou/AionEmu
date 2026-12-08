@@ -20,7 +20,6 @@ import com.aionemu.gameserver.world.WorldMapInstance;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.Future;
 
 /**
  * 哈马特岛储藏室副本事件处理器。
@@ -31,9 +30,6 @@ import java.util.concurrent.Future;
 @InstanceID(300070000)
 public class HamateIsleStoreroomInstance extends GeneralInstanceHandler
 {
-		/** 哈马特岛储藏室任务 / hamate isle storeroom task */
-		/** 哈马特岛储藏室任务 / hamate isle storeroom task */
-		private Future<?> hamateIsleStoreroomTask;
 		/** 是否启动计时器 / is start timer */
 		private boolean isStartTimer = false;
 		/** hamate isle storeroom treasure box suscess / hamate isle storeroom treasure box suscess */
@@ -160,7 +156,7 @@ public class HamateIsleStoreroomInstance extends GeneralInstanceHandler
 	}
 
 	private void startHamateIsleStoreroomTimer() {
-		hamateIsleStoreroomTask = ThreadPoolManager.getInstance().schedule(new Runnable() {
+		ThreadPoolManager.getInstance().schedule(new Runnable() {
 			/**
 			 * 处理 run。
 			 * Handle run.
@@ -169,9 +165,7 @@ public class HamateIsleStoreroomInstance extends GeneralInstanceHandler
 			public void run() {
 				// 所有龙族宝箱已消失。 / All Balaur treasure chests have disappeared.
 				sendMsg(1400244);
-				HamateIsleStoreroomTreasureBoxSuscess.get(0).getController().onDelete();
-				HamateIsleStoreroomTreasureBoxSuscess.get(1).getController().onDelete();
-				HamateIsleStoreroomTreasureBoxSuscess.get(2).getController().onDelete();
+				deleteNpcs(HamateIsleStoreroomTreasureBoxSuscess);
 			}
 		}, 900000); //15 Minutes.
     }

@@ -65,11 +65,15 @@ class FissureOfOblivionInstanceTest {
 		assertTrue(room66.contains("spawn(245402, 762.08215f, 514.16248f, 346.31735f, (byte) 0, 18);"));
 		assertTrue(room66.contains("spawn(245402, 762.08215f, 514.16248f, 346.31735f, (byte) 0, 107);"));
 
-		String deleteNpcs = methodBody(Files.readString(INSTANCE_SOURCE), "private void deleteNpcs(int npcId)");
-		assertTrue(deleteNpcs.contains("List<Npc> npcs = getNpcs(npcId);"));
-		assertTrue(deleteNpcs.contains("for (Npc npc : npcs)"));
-		assertTrue(deleteNpcs.contains("npc.getController().onDelete();"));
-		assertFalse(deleteNpcs.contains("getNpc(npcId)"), "cleanup must not stop after the first matching controller");
+		String clearController = methodBody(Files.readString(INSTANCE_SOURCE),
+				"protected void clearRoomController(int controllerId)");
+		assertTrue(clearController.contains("deleteNpcs(controllerId);"),
+			"cleanup must delete every matching air-wall controller");
+		String instanceSource = Files.readString(INSTANCE_SOURCE);
+		assertFalse(instanceSource.contains("private void deleteNpcs(int npcId)"),
+			"the handler must reuse the shared delete-by-template helper");
+		assertFalse(instanceSource.contains("getNpc(controllerId)"),
+			"cleanup must not stop after the first matching controller");
 	}
 
 	@Test

@@ -344,9 +344,29 @@ public class GeneralInstanceHandler implements InstanceHandler {
 	 * @param npcId NPC 模板 ID / NPC template id
 	 */
 	protected void deleteNpc(final int npcId) {
-		Npc npc = getNpc(npcId);
-		if (npc != null) {
-			npc.getController().onDelete();
+		despawnNpc(getNpc(npcId));
+	}
+
+	/**
+	 * 按 NPC 模板 ID 删除当前实例中的全部匹配 NPC；副本已销毁或没有匹配项时忽略。
+	 * Delete every NPC matching the template id in the current instance; ignore a destroyed instance or no match.
+	 * @param npcId NPC 模板 ID / NPC template id
+	 */
+	protected void deleteNpcs(final int npcId) {
+		deleteNpcs(getNpcs(npcId));
+	}
+
+	/**
+	 * 删除列表中的全部 NPC；{@code null} 列表与 {@code null} 元素忽略。
+	 * Delete every NPC in the list; a {@code null} list and {@code null} elements are ignored.
+	 * @param npcs NPC 列表 / NPC list
+	 */
+	protected void deleteNpcs(final List<Npc> npcs) {
+		if (npcs == null) {
+			return;
+		}
+		for (Npc npc : npcs) {
+			despawnNpc(npc);
 		}
 	}
 
