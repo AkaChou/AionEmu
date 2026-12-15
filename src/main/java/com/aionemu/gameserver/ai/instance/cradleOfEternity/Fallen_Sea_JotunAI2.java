@@ -1,95 +1,34 @@
 package com.aionemu.gameserver.ai.instance.cradleOfEternity;
 
-
-import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
+import com.aionemu.gameserver.ai.AbstractPeriodicSummonBossAI2;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.WorldPosition;
-
-import java.util.List;
-import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Cradle Of Eternity 副本 NPC AI：Fallen Sea Jotun（@AIName "Fallen_Sea_Jotun"），继承 AggressiveNpcAI2。
- * Cradle Of Eternity instance NPC AI: Fallen Sea Jotun (@AIName "Fallen_Sea_Jotun"), extends AggressiveNpcAI2.
+ * Cradle Of Eternity 副本 NPC AI：Fallen Sea Jotun（@AIName "Fallen_Sea_Jotun"），继承 AbstractPeriodicSummonBossAI2。
+ * Cradle Of Eternity instance NPC AI: Fallen Sea Jotun (@AIName "Fallen_Sea_Jotun"), extends AbstractPeriodicSummonBossAI2.
  * @author Encom
  */
 @AIName("Fallen_Sea_Jotun")
-public class Fallen_Sea_JotunAI2 extends AggressiveNpcAI2
-{
-	private Future<?> phaseTask;
-	private boolean canThink = true;
-	private final AtomicBoolean isAggred = new AtomicBoolean(false);
-	private final AtomicBoolean isStartedEvent = new AtomicBoolean(false);
+public class Fallen_Sea_JotunAI2 extends AbstractPeriodicSummonBossAI2 {
+	private static final int AREA_NPC_ID = 220537;
+	private static final int SUMMON_NPC_ID = 220535;
+	private static final int GEYSER_SKILL_ID = 23008;
+	private static final int GEYSER_SKILL_LEVEL = 60;
 
 	@Override
-	protected void handleAttack(Creature creature) {
-		super.handleAttack(creature);
-		isAggred.compareAndSet(false, true);
-		checkPercentage(getLifeStats().getHpPercentage());
-	}
-
-	private void checkPercentage(int hpPercentage) {
-		if (hpPercentage <= 95) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 70) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 50) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 30) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 10) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		}
-	}
-
-	private void startPhaseTask() {
-		phaseTask = ThreadPoolManager.getInstance().scheduleAtFixedRate(() -> {
-			if (isAlreadyDead()) {
-				cancelPhaseTask();
-			} else {
-				// 尤顿战斗人员开始集结支援水尤顿。 / Jotun’s combatants started to gather to support the Water Jotun.
-				PacketSendUtility.npcSendPacketTime(getOwner(), SM_SYSTEM_MESSAGE.STR_IDEternity_02_Nepilim_Summon_MSG_01, 0);
-				// 尤顿战斗人员的支援再次开始。 / The support of the Jotun combatants has started again.
-				PacketSendUtility.npcSendPacketTime(getOwner(), SM_SYSTEM_MESSAGE.STR_IDEternity_02_Nepilim_Summon_MSG_03, 10000);
-				SkillEngine.getInstance().getSkill(getOwner(), 23008, 60, getOwner()).useNoAnimationSkill(); // 蒸腾的间歇泉 / Steaming Geyser.
-				List<Player> players = getLifedPlayers();
-				if (!players.isEmpty()) {
-					int size = players.size();
-					if (players.size() < 6) {
-						for (Player p: players) {
-							spawnNepilimSummon(p);
-						}
-					} else {
-						int count = Rnd.get(6, size);
-						for (int i = 0; i < count; i++) {
-							if (players.isEmpty()) {
-								break;
-							}
-							spawnNepilimSummon(players.get(Rnd.get(players.size())));
-						}
-					}
-				}
-			}
-		}, 20000, 40000);
+	protected void runPhaseTick() {
+		// 尤顿战斗人员开始集结支援水尤顿。 / Jotun’s combatants started to gather to support the Water Jotun.
+		PacketSendUtility.npcSendPacketTime(getOwner(), SM_SYSTEM_MESSAGE.STR_IDEternity_02_Nepilim_Summon_MSG_01, 0);
+		// 尤顿战斗人员的支援再次开始。 / The support of the Jotun combatants has started again.
+		PacketSendUtility.npcSendPacketTime(getOwner(), SM_SYSTEM_MESSAGE.STR_IDEternity_02_Nepilim_Summon_MSG_03, 10000);
+		SkillEngine.getInstance().getSkill(getOwner(), GEYSER_SKILL_ID, GEYSER_SKILL_LEVEL, getOwner())
+			.useNoAnimationSkill();
+		spawnPhaseHelpers(this::spawnNepilimSummon);
 	}
 
 	private void spawnNepilimSummon(Player player) {
@@ -97,59 +36,14 @@ public class Fallen_Sea_JotunAI2 extends AggressiveNpcAI2
 		final float y = player.getY();
 		final float z = player.getZ();
 		if (x > 0 && y > 0 && z > 0) {
-			spawn(220537, x, y, z, (byte) 0); //IDEternity_02_Nepilim_Boss_Area.
-			ThreadPoolManager.getInstance().schedule(() -> {
-				if (!isAlreadyDead()) {
-					spawn(220535, x, y, z, (byte) 0); //IDEternity_02_Nepilim_Boss_Summon.
-				}
-			}, 3000);
+			spawn(AREA_NPC_ID, x, y, z, (byte) 0);
+			spawnPhaseHelperAtPlayer(player, SUMMON_NPC_ID);
 		}
 	}
 
 	@Override
-	public boolean canThink() {
-		return canThink;
-	}
-
-	private void cancelPhaseTask() {
-		if (phaseTask != null && !phaseTask.isDone()) {
-			phaseTask.cancel(true);
-		}
-	}
-
-	private void deleteHelpers() {
-		WorldMapInstance instance = getPosition().getWorldMapInstance();
-		if (instance != null) {
-			deleteNpcs(instance.getNpcs(220535)); //IDEternity_02_Nepilim_Boss_Summon.
-			deleteNpcs(instance.getNpcs(220537)); //IDEternity_02_Nepilim_Boss_Area.
-		}
-	}
-
-	@Override
-	protected void handleDied() {
-		cancelPhaseTask();
-		final WorldPosition p = getPosition();
-		if (p != null) {
-			deleteNpcs(p.getWorldMapInstance().getNpcs(220535)); //IDEternity_02_Nepilim_Boss_Summon.
-			deleteNpcs(p.getWorldMapInstance().getNpcs(220537)); //IDEternity_02_Nepilim_Boss_Area.
-		}
-		super.handleDied();
-	}
-
-
-	@Override
-	protected void handleDespawned() {
-		cancelPhaseTask();
-		super.handleDespawned();
-	}
-
-	@Override
-	protected void handleBackHome() {
-		canThink = true;
-		cancelPhaseTask();
-		deleteHelpers();
-		isAggred.set(false);
-		isStartedEvent.set(false);
-		super.handleBackHome();
+	protected void deletePhaseHelpers(WorldMapInstance instance) {
+		deleteNpcs(instance.getNpcs(SUMMON_NPC_ID));
+		deleteNpcs(instance.getNpcs(AREA_NPC_ID));
 	}
 }

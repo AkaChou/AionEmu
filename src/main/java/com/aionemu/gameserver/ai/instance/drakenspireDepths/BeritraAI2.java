@@ -1,184 +1,64 @@
 package com.aionemu.gameserver.ai.instance.drakenspireDepths;
 
-
-import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
+import com.aionemu.gameserver.ai.AbstractPeriodicSummonBossAI2;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.WorldPosition;
-
-import java.util.List;
-import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Drakenspire Depths 副本 NPC AI：Beritra（@AIName "beritra"），继承 AggressiveNpcAI2。
- * Drakenspire Depths instance NPC AI: Beritra (@AIName "beritra"), extends AggressiveNpcAI2.
+ * Drakenspire Depths 副本 NPC AI：Beritra（@AIName "beritra"），继承 AbstractPeriodicSummonBossAI2。
+ * Drakenspire Depths instance NPC AI: Beritra (@AIName "beritra"), extends AbstractPeriodicSummonBossAI2.
  * @author Encom
  */
 @AIName("beritra")
-public class BeritraAI2 extends AggressiveNpcAI2
-{
-	private Future<?> phaseTask;
-	private boolean canThink = true;
-	private final AtomicBoolean isAggred = new AtomicBoolean(false);
-	private final AtomicBoolean isStartedEvent = new AtomicBoolean(false);
+public class BeritraAI2 extends AbstractPeriodicSummonBossAI2 {
+	private static final int[] SPAWN_SKILL_IDS = {21610, 21611, 21612};
+	private static final int SPAWN_SKILL_LEVEL = 60;
+	private static final int[] SUMMON_NPC_IDS = {855444, 855445, 855446};
 
 	@Override
 	protected void handleSpawned() {
 		super.handleSpawned();
-		SkillEngine.getInstance().getSkill(getOwner(), 21610, 60, getOwner()).useNoAnimationSkill(); //Dark Affinity.
-		SkillEngine.getInstance().getSkill(getOwner(), 21611, 60, getOwner()).useNoAnimationSkill(); //Wall Of Blades.
-		SkillEngine.getInstance().getSkill(getOwner(), 21612, 60, getOwner()).useNoAnimationSkill(); //Everlasting Life.
-	}
-
-	@Override
-	protected void handleAttack(Creature creature) {
-		super.handleAttack(creature);
-		if (isAggred.compareAndSet(false, true)) {
-			switch (getNpcId()) {
-				case 236244: //Beritra.
-				case 236245: //Enraged Beritra.
-				case 236246: //Crazed Beritra.
-					// 若不解除其力量，无法击败贝里特拉。 / Unless his Power is deactivated, Beritra cannot be vanquished.
-					PacketSendUtility.npcSendPacketTime(getOwner(), SM_SYSTEM_MESSAGE.STR_MSG_IDSeal_Vritra_Human_02, 60000);
-					// 贝里特拉使用不朽活力完全恢复生命。 / Beritra uses Immortal Vitality to recover his health completely.
-					PacketSendUtility.npcSendPacketTime(getOwner(), SM_SYSTEM_MESSAGE.STR_MSG_IDSeal_Vritra_Human_03, 120000);
-					// 龙主遗物提取即将完成。提取完毕后贝里特拉将消失。 / The extraction of the Dragon Lord's Relic will soon be complete. Beritra will disappear when the relic is completely extracted.
-					PacketSendUtility.npcSendPacketTime(getOwner(), SM_SYSTEM_MESSAGE.STR_MSG_IDSeal_Vritra_Human_04, 240000);
-				break;
-			}
-		}
-		checkPercentage(getLifeStats().getHpPercentage());
-	}
-
-	private void checkPercentage(int hpPercentage) {
-		if (hpPercentage <= 95) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 70) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 50) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 30) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 10) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		}
-	}
-
-	private void startPhaseTask() {
-		phaseTask = ThreadPoolManager.getInstance().scheduleAtFixedRate(() -> {
-			if (isAlreadyDead()) {
-				cancelPhaseTask();
-			} else {
-				// 贝里特拉使用其力量。 / Beritra uses his Power.
-				PacketSendUtility.npcSendPacketTime(getOwner(), SM_SYSTEM_MESSAGE.STR_MSG_IDSeal_Vritra_Human_01, 0);
-				List<Player> players = getLifedPlayers();
-				if (!players.isEmpty()) {
-					int size = players.size();
-					if (players.size() < 6) {
-						for (Player p: players) {
-							spawnBeritraSummon(p);
-						}
-					} else {
-						int count = Rnd.get(6, size);
-						for (int i = 0; i < count; i++) {
-							if (players.isEmpty()) {
-								break;
-							}
-							spawnBeritraSummon(players.get(Rnd.get(players.size())));
-						}
-					}
-				}
-			}
-		}, 20000, 40000);
-	}
-
-	private void spawnBeritraSummon(Player player) {
-		final float x = player.getX();
-		final float y = player.getY();
-		final float z = player.getZ();
-		if (x > 0 && y > 0 && z > 0) {
-			ThreadPoolManager.getInstance().schedule(() -> {
-				if (!isAlreadyDead()) {
-					switch (Rnd.get(1, 3)) {
-						case 1:
-							spawn(855444, x, y, z, (byte) 0); //Drakenspire Reaper.
-						break;
-						case 2:
-							spawn(855445, x, y, z, (byte) 0); //Drakenspire Tomescale.
-						break;
-						case 3:
-							spawn(855446, x, y, z, (byte) 0); //Drakenspire Pustule.
-						break;
-					}
-				}
-			}, 3000);
+		for (int skillId : SPAWN_SKILL_IDS) {
+			SkillEngine.getInstance().getSkill(getOwner(), skillId, SPAWN_SKILL_LEVEL, getOwner())
+				.useNoAnimationSkill();
 		}
 	}
 
 	@Override
-	public boolean canThink() {
-		return canThink;
-	}
-
-	private void cancelPhaseTask() {
-		if (phaseTask != null && !phaseTask.isDone()) {
-			phaseTask.cancel(true);
-		}
-	}
-
-	private void deleteHelpers() {
-		WorldMapInstance instance = getPosition().getWorldMapInstance();
-		if (instance != null) {
-			deleteNpcs(instance.getNpcs(855444)); //Drakenspire Reaper.
-			deleteNpcs(instance.getNpcs(855445)); //Drakenspire Tomescale.
-			deleteNpcs(instance.getNpcs(855446)); //Drakenspire Pustule.
+	protected void onFirstAggro() {
+		switch (getNpcId()) {
+			case 236244, 236245, 236246 -> {
+				// 若不解除其力量，无法击败贝里特拉。 / Unless his Power is deactivated, Beritra cannot be vanquished.
+				PacketSendUtility.npcSendPacketTime(getOwner(), SM_SYSTEM_MESSAGE.STR_MSG_IDSeal_Vritra_Human_02, 60000);
+				// 贝里特拉使用不朽活力完全恢复生命。 / Beritra uses Immortal Vitality to recover his health completely.
+				PacketSendUtility.npcSendPacketTime(getOwner(), SM_SYSTEM_MESSAGE.STR_MSG_IDSeal_Vritra_Human_03, 120000);
+				// 龙主遗物提取即将完成。提取完毕后贝里特拉将消失。 / The extraction of the Dragon Lord's Relic will soon be complete. Beritra will disappear when the relic is completely extracted.
+				PacketSendUtility.npcSendPacketTime(getOwner(), SM_SYSTEM_MESSAGE.STR_MSG_IDSeal_Vritra_Human_04, 240000);
+			}
+			default -> {
+			}
 		}
 	}
 
 	@Override
-	protected void handleDied() {
-		cancelPhaseTask();
-		final WorldPosition p = getPosition();
-		if (p != null) {
-			deleteNpcs(p.getWorldMapInstance().getNpcs(855444)); //Drakenspire Reaper.
-			deleteNpcs(p.getWorldMapInstance().getNpcs(855445)); //Drakenspire Tomescale.
-			deleteNpcs(p.getWorldMapInstance().getNpcs(855446)); //Drakenspire Pustule.
+	protected void runPhaseTick() {
+		// 贝里特拉使用其力量。 / Beritra uses his Power.
+		PacketSendUtility.npcSendPacketTime(getOwner(), SM_SYSTEM_MESSAGE.STR_MSG_IDSeal_Vritra_Human_01, 0);
+		spawnPhaseHelpers(this::spawnSummon);
+	}
+
+	private void spawnSummon(Player player) {
+		spawnRandomPhaseHelperAtPlayer(player, SUMMON_NPC_IDS);
+	}
+
+	@Override
+	protected void deletePhaseHelpers(WorldMapInstance instance) {
+		for (int npcId : SUMMON_NPC_IDS) {
+			deleteNpcs(instance.getNpcs(npcId));
 		}
-		super.handleDied();
-	}
-
-
-	@Override
-	protected void handleDespawned() {
-		cancelPhaseTask();
-		super.handleDespawned();
-	}
-
-	@Override
-	protected void handleBackHome() {
-		canThink = true;
-		cancelPhaseTask();
-		deleteHelpers();
-		isAggred.set(false);
-		isStartedEvent.set(false);
-		super.handleBackHome();
 	}
 }

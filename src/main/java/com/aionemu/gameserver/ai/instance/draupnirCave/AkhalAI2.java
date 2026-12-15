@@ -1,156 +1,38 @@
 package com.aionemu.gameserver.ai.instance.draupnirCave;
 
-
-import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
+import com.aionemu.gameserver.ai.AbstractPeriodicSummonBossAI2;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.skillengine.SkillEngine;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.WorldPosition;
-
-import java.util.List;
-import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Draupnir Cave 副本 NPC AI：Akhal（@AIName "akhal"），继承 AggressiveNpcAI2。
- * Draupnir Cave instance NPC AI: Akhal (@AIName "akhal"), extends AggressiveNpcAI2.
+ * Draupnir Cave 副本 NPC AI：Akhal（@AIName "akhal"），继承 AbstractPeriodicSummonBossAI2。
+ * Draupnir Cave instance NPC AI: Akhal (@AIName "akhal"), extends AbstractPeriodicSummonBossAI2.
  * @author Rinzler
  * @author Ranastic (Encom)
  */
 @AIName("akhal")
-public class AkhalAI2 extends AggressiveNpcAI2
-{
-	private Future<?> phaseTask;
-	private boolean canThink = true;
-	private final AtomicBoolean isAggred = new AtomicBoolean(false);
-	private final AtomicBoolean isStartedEvent = new AtomicBoolean(false);
+public class AkhalAI2 extends AbstractPeriodicSummonBossAI2 {
+	private static final int STONE_SKIN_SKILL_ID = 22772;
+	private static final int STONE_SKIN_SKILL_LEVEL = 60;
+	private static final int[] SUMMON_NPC_IDS = {237277, 237278};
 
 	@Override
-	protected void handleAttack(Creature creature) {
-		super.handleAttack(creature);
-		isAggred.compareAndSet(false, true);
-		checkPercentage(getLifeStats().getHpPercentage());
-	}
-
-	private void checkPercentage(int hpPercentage) {
-		if (hpPercentage <= 95) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 70) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 50) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 30) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 10) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		}
-	}
-
-	private void startPhaseTask() {
-		phaseTask = ThreadPoolManager.getInstance().scheduleAtFixedRate(() -> {
-			if (isAlreadyDead()) {
-				cancelPhaseTask();
-			} else {
-				SkillEngine.getInstance().getSkill(getOwner(), 22772, 60, getOwner()).useNoAnimationSkill(); // 钢铁护膜 I / Stone Skin.
-				List<Player> players = getLifedPlayers();
-				if (!players.isEmpty()) {
-					int size = players.size();
-					if (players.size() < 6) {
-						for (Player p: players) {
-							spawnDarkMessengerAssaulter(p);
-						}
-					} else {
-						int count = Rnd.get(6, size);
-						for (int i = 0; i < count; i++) {
-							if (players.isEmpty()) {
-								break;
-							}
-							spawnDarkMessengerAssaulter(players.get(Rnd.get(players.size())));
-						}
-					}
-				}
-			}
-		}, 20000, 40000);
+	protected void runPhaseTick() {
+		SkillEngine.getInstance().getSkill(getOwner(), STONE_SKIN_SKILL_ID,
+			STONE_SKIN_SKILL_LEVEL, getOwner()).useNoAnimationSkill();
+		spawnPhaseHelpers(this::spawnDarkMessengerAssaulter);
 	}
 
 	private void spawnDarkMessengerAssaulter(Player player) {
-		final float x = player.getX();
-		final float y = player.getY();
-		final float z = player.getZ();
-		if (x > 0 && y > 0 && z > 0) {
-			ThreadPoolManager.getInstance().schedule(() -> {
-				if (!isAlreadyDead()) {
-					switch (Rnd.get(1, 2)) {
-						case 1:
-							spawn(237277, x, y, z, (byte) 0); //Dark Messenger's Assaulter.
-						break;
-						case 2:
-							spawn(237278, x, y, z, (byte) 0); //Dark Messenger's Assassin.
-						break;
-					}
-				}
-			}, 3000);
-		}
+		spawnRandomPhaseHelperAtPlayer(player, SUMMON_NPC_IDS);
 	}
 
 	@Override
-	public boolean canThink() {
-		return canThink;
-	}
-
-	private void cancelPhaseTask() {
-		if (phaseTask != null && !phaseTask.isDone()) {
-			phaseTask.cancel(true);
+	protected void deletePhaseHelpers(WorldMapInstance instance) {
+		for (int npcId : SUMMON_NPC_IDS) {
+			deleteNpcs(instance.getNpcs(npcId));
 		}
-	}
-
-	private void deleteHelpers() {
-		WorldMapInstance instance = getPosition().getWorldMapInstance();
-		if (instance != null) {
-			deleteNpcs(instance.getNpcs(237277)); //Dark Messenger's Assaulter.
-			deleteNpcs(instance.getNpcs(237278)); //Dark Messenger's Assassin.
-		}
-	}
-
-	@Override
-	protected void handleDied() {
-		cancelPhaseTask();
-		final WorldPosition p = getPosition();
-		if (p != null) {
-			deleteNpcs(p.getWorldMapInstance().getNpcs(237277)); //Dark Messenger's Assaulter.
-			deleteNpcs(p.getWorldMapInstance().getNpcs(237278)); //Dark Messenger's Assassin.
-		}
-		super.handleDied();
-	}
-
-
-	@Override
-	protected void handleDespawned() {
-		cancelPhaseTask();
-		super.handleDespawned();
-	}
-
-	@Override
-	protected void handleBackHome() {
-		canThink = true;
-		cancelPhaseTask();
-		deleteHelpers();
-		isAggred.set(false);
-		isStartedEvent.set(false);
-		super.handleBackHome();
 	}
 }

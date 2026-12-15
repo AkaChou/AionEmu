@@ -1,7 +1,6 @@
 package com.aionemu.gameserver.ai.beritraInvasion;
 
-import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
+import com.aionemu.gameserver.ai.AbstractPeriodicSummonBossAI2;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.gameobjects.Creature;
@@ -11,204 +10,86 @@ import com.aionemu.gameserver.services.AbyssLandingService;
 import com.aionemu.gameserver.services.abyss.AbyssPointsService;
 import com.aionemu.gameserver.utils.MathUtil;
 import com.aionemu.gameserver.utils.PacketSendUtility;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.World;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.WorldPosition;
-
-import java.util.List;
-import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * 贝里特拉入侵相关 NPC AI：Tumon（@AIName "tumon"），继承 AggressiveNpcAI2。
- * Beritra-invasion related NPC AI: Tumon (@AIName "tumon"), extends AggressiveNpcAI2.
+ * 贝里特拉入侵相关 NPC AI：Tumon（@AIName "tumon"），继承 AbstractPeriodicSummonBossAI2。
+ * Beritra-invasion related NPC AI: Tumon (@AIName "tumon"), extends AbstractPeriodicSummonBossAI2.
  * @author Encom
  */
 @AIName("tumon")
-public class TumonAI2 extends AggressiveNpcAI2
-{
-	private Future<?> phaseTask;
-	private boolean canThink = true;
-	private final AtomicBoolean isAggred = new AtomicBoolean(false);
-	private final AtomicBoolean isStartedEvent = new AtomicBoolean(false);
+public class TumonAI2 extends AbstractPeriodicSummonBossAI2 {
+	private static final int CANNON_BALL_NPC_ID = 287261;
+	private static final int GP_REWARD = 500;
+	private static final float GP_REWARD_RANGE = 15;
+	private static final float MONUMENT_REWARD_RANGE = 20;
 
 	@Override
-	protected void handleAttack(Creature creature) {
-		super.handleAttack(creature);
-		isAggred.compareAndSet(false, true);
-		checkPercentage(getLifeStats().getHpPercentage());
-	}
-
-	private void checkPercentage(int hpPercentage) {
-		if (hpPercentage <= 95) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 70) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 50) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 30) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 10) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		}
-	}
-
-	private void startPhaseTask() {
-		phaseTask = ThreadPoolManager.getInstance().scheduleAtFixedRate(() -> {
-			if (isAlreadyDead()) {
-				cancelPhaseTask();
-			} else {
-				List<Player> players = getLifedPlayers();
-				if (!players.isEmpty()) {
-					int size = players.size();
-					if (players.size() < 6) {
-						for (Player p: players) {
-							spawnCannonBall(p);
-						}
-					} else {
-						int count = Rnd.get(6, size);
-						for (int i = 0; i < count; i++) {
-							if (players.isEmpty()) {
-								break;
-							}
-							spawnCannonBall(players.get(Rnd.get(players.size())));
-						}
-					}
-				}
-			}
-		}, 20000, 40000);
+	protected void runPhaseTick() {
+		spawnPhaseHelpers(this::spawnCannonBall);
 	}
 
 	private void spawnCannonBall(Player player) {
-		final float x = player.getX();
-		final float y = player.getY();
-		final float z = player.getZ();
-		if (x > 0 && y > 0 && z > 0) {
-			ThreadPoolManager.getInstance().schedule(() -> {
-				if (!isAlreadyDead()) {
-					spawn(287261, x, y, z, (byte) 0); // 炮弹。 / Cannon Ball.
-				}
-			}, 3000);
-		}
+		spawnPhaseHelperAtPlayer(player, CANNON_BALL_NPC_ID);
 	}
 
 	@Override
-	public boolean canThink() {
-		return canThink;
-	}
-
-	private void cancelPhaseTask() {
-		if (phaseTask != null && !phaseTask.isDone()) {
-			phaseTask.cancel(true);
-		}
-	}
-
-	private void deleteHelpers() {
-		WorldMapInstance instance = getPosition().getWorldMapInstance();
-		if (instance != null) {
-			deleteNpcs(instance.getNpcs(287261)); // 炮弹。 / Cannon Ball.
-		}
+	protected void deletePhaseHelpers(WorldMapInstance instance) {
+		deleteNpcs(instance.getNpcs(CANNON_BALL_NPC_ID));
 	}
 
 	@Override
-	protected void handleDied() {
-		cancelPhaseTask();
-		final WorldPosition p = getPosition();
-		if (p != null) {
-			deleteNpcs(p.getWorldMapInstance().getNpcs(287261)); // 炮弹。 / Cannon Ball.
-		} switch (getNpcId()) {
-		    // 图蒙与主图蒙与精英图蒙。 / Tumon & Prime Tumon & Elite Tumon.
-			case 236722:
-			case 236726:
-			    announceTumonDie();
-			break;
+	protected void onPhaseDied() {
+		switch (getNpcId()) {
+			// 图蒙与主图蒙与精英图蒙。 / Tumon & Prime Tumon & Elite Tumon.
+			case 236722, 236726 -> announceTumonDie();
 			// 雷登与主雷登。 / Radeon & Prime Radeon.
-			case 234589:
-			case 234594:
-			    announceRadeonDie();
-			break;
-			case 234590:
-			    addGpPlayer();
+			case 234589, 234594 -> announceRadeonDie();
+			case 234590 -> {
+				addGpPlayer();
 				announceRadeonDie();
-				updateTumonLanding1();
-			break;
-			case 234609:
-			    addGpPlayer();
+				rewardLandingMonuments(21, 9);
+			}
+			case 234609 -> {
+				addGpPlayer();
 				announceRadeonDie();
-			break;
-			case 234591:
-			    addGpPlayer();
+			}
+			case 234591 -> {
+				addGpPlayer();
 				announceTumonDie();
-				updateTumonLanding2();
-			break;
-			case 234592:
-			case 234615:
-			    addGpPlayer();
+				rewardLandingMonuments(22, 10);
+			}
+			case 234592, 234615 -> {
+				addGpPlayer();
 				announceTumonDie();
-			break;
+			}
+			default -> {
+			}
 		}
-		super.handleDied();
 	}
 
 	private void addGpPlayer() {
 		World.getInstance().doOnAllPlayers(player -> {
-			if (MathUtil.isIn3dRange(player, getOwner(), 15)) {
-				AbyssPointsService.addGp(player, 500);
+			if (MathUtil.isIn3dRange(player, getOwner(), GP_REWARD_RANGE)) {
+				AbyssPointsService.addGp(player, GP_REWARD);
 			}
 		});
 	}
 
-	private void updateTumonLanding1() {
-		final com.aionemu.gameserver.model.gameobjects.Creature mostHated = getOwner().getAggroList().getMostHated();
-		World.getInstance().doOnAllPlayers(player -> {
-			if (mostHated != null && MathUtil.isIn3dRange(mostHated, getOwner(), 20)) {
-				if (getOwner().getAggroList().getPlayerWinnerRace() == Race.ASMODIANS) {
-					AbyssLandingService.getInstance().onRewardMonuments(Race.ASMODIANS, 21, 0);
-				} else if (getOwner().getAggroList().getPlayerWinnerRace() == Race.ELYOS) {
-					AbyssLandingService.getInstance().onRewardMonuments(Race.ELYOS, 9, 0);
-				}
+	private void rewardLandingMonuments(int asmodianMonument, int elyosMonument) {
+		final Creature mostHated = getOwner().getAggroList().getMostHated();
+		World.getInstance().doOnAllPlayers(_ -> {
+			if (mostHated == null || !MathUtil.isIn3dRange(mostHated, getOwner(), MONUMENT_REWARD_RANGE)) {
+				return;
+			}
+			Race winnerRace = getOwner().getAggroList().getPlayerWinnerRace();
+			if (winnerRace == Race.ASMODIANS) {
+				AbyssLandingService.getInstance().onRewardMonuments(Race.ASMODIANS, asmodianMonument, 0);
+			} else if (winnerRace == Race.ELYOS) {
+				AbyssLandingService.getInstance().onRewardMonuments(Race.ELYOS, elyosMonument, 0);
 			}
 		});
-	}
-	private void updateTumonLanding2() {
-		final com.aionemu.gameserver.model.gameobjects.Creature mostHated = getOwner().getAggroList().getMostHated();
-		World.getInstance().doOnAllPlayers(player -> {
-			if (mostHated != null && MathUtil.isIn3dRange(mostHated, getOwner(), 20)) {
-				if (getOwner().getAggroList().getPlayerWinnerRace() == Race.ASMODIANS) {
-					AbyssLandingService.getInstance().onRewardMonuments(Race.ASMODIANS, 22, 0);
-				} else if (getOwner().getAggroList().getPlayerWinnerRace() == Race.ELYOS) {
-					AbyssLandingService.getInstance().onRewardMonuments(Race.ELYOS, 10, 0);
-				}
-			}
-		});
-	}
-
-
-	@Override
-	protected void handleDespawned() {
-		cancelPhaseTask();
-		super.handleDespawned();
-	}
-
-	@Override
-	protected void handleBackHome() {
-		canThink = true;
-		cancelPhaseTask();
-		deleteHelpers();
-		isAggred.set(false);
-		isStartedEvent.set(false);
-		super.handleBackHome();
 	}
 
 	private void announceTumonDie() {
