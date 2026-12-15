@@ -1,151 +1,73 @@
 package com.aionemu.gameserver.ai.instance.rentusBase;
 
-import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
+import com.aionemu.gameserver.ai.AbstractPeriodicSummonBossAI2;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.services.NpcShoutsService;
 import com.aionemu.gameserver.skillengine.SkillEngine;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 
-import java.util.List;
-import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicBoolean;
-
 /**
- * Rentus Base 副本 NPC AI：Captain Xasta（@AIName "captain_xasta"），继承 AggressiveNpcAI2。
- * Rentus Base instance NPC AI: Captain Xasta (@AIName "captain_xasta"), extends AggressiveNpcAI2.
- * @author Encom
+ * Rentus Base 夏斯塔队长的治疗、增援召唤和死亡通告流程。
+ * Healing, reinforcement summon and death notice flow for Captain Xasta in Rentus Base.
  */
 @AIName("captain_xasta")
-public class CaptainXastaAI2 extends AggressiveNpcAI2
-{
-	private Future<?> phaseTask;
-	private boolean canThink = true;
-	private final AtomicBoolean isAggred = new AtomicBoolean(false);
-	private final AtomicBoolean isStartedEvent = new AtomicBoolean(false);
+public class CaptainXastaAI2 extends AbstractPeriodicSummonBossAI2 {
+
+	private static final int INHIBITOR_SIKAR_NPC_ID = 282604;
+	private static final int MANA_TREATMENT_SKILL_ID = 19729;
+	private static final int SKILL_LEVEL = 60;
+	private static final int ENGAGEMENT_MESSAGE_ID = 1500388;
+	private static final int PHASE_MESSAGE_ID = 1500392;
+	private static final int FIRST_DEATH_MESSAGE_ID = 1500390;
+	private static final int SECOND_DEATH_MESSAGE_ID = 1500391;
+	private static final int PLAYERS_FOR_RANDOM_SIKARS = 6;
+	private static final int MINIMUM_RANDOM_SIKARS = 1;
 
 	@Override
-	protected void handleAttack(Creature creature) {
-		super.handleAttack(creature);
-		if (isAggred.compareAndSet(false, true)) {
-			sendMsg(1500388);
-		}
-		checkPercentage(getLifeStats().getHpPercentage());
+	protected int phaseHealthPercent() {
+		return 90;
 	}
 
-	private void checkPercentage(int hpPercentage) {
-		if (hpPercentage <= 90) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 70) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 50) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 30) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 10) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		}
+	@Override
+	protected void onFirstAggro() {
+		sendMessage(ENGAGEMENT_MESSAGE_ID);
 	}
 
-	private void startPhaseTask() {
-		phaseTask = ThreadPoolManager.getInstance().scheduleAtFixedRate(() -> {
-			if (isAlreadyDead()) {
-				cancelPhaseTask();
-			} else {
-				SkillEngine.getInstance().getSkill(getOwner(), 19729, 60, getOwner()).useNoAnimationSkill(); // 魔力治疗 V / Mana Treatment V.
-				sendMsg(1500392);
-				List<Player> players = getLifedPlayers();
-				if (!players.isEmpty()) {
-					int size = players.size();
-					if (players.size() < 6) {
-						for (Player p: players) {
-							spawnInhibitorSikar(p);
-						}
-					} else {
-						int count = Rnd.get(1, size);
-						for (int i = 0; i < count; i++) {
-							if (players.isEmpty()) {
-								break;
-							}
-							spawnInhibitorSikar(players.get(Rnd.get(players.size())));
-						}
-					}
-				}
-			}
-		}, 20000, 40000);
+	@Override
+	protected void runPhaseTick() {
+		SkillEngine.getInstance().getSkill(getOwner(), MANA_TREATMENT_SKILL_ID, SKILL_LEVEL, getOwner())
+			.useNoAnimationSkill();
+		sendMessage(PHASE_MESSAGE_ID);
+		spawnPhaseHelpers(PLAYERS_FOR_RANDOM_SIKARS, MINIMUM_RANDOM_SIKARS, this::spawnInhibitorSikar);
 	}
 
 	private void spawnInhibitorSikar(Player player) {
-		final float x = player.getX();
-		final float y = player.getY();
-		final float z = player.getZ();
-		if (x > 0 && y > 0 && z > 0) {
-			ThreadPoolManager.getInstance().schedule(() -> {
-				if (!isAlreadyDead()) {
-					spawn(282604, x, y, z, (byte) 0); // 抑制者西卡尔 / Inhibitor Sikar.
-				}
-			}, 3000);
-		}
+		spawnPhaseHelperAtPlayer(player, INHIBITOR_SIKAR_NPC_ID);
 	}
 
 	@Override
-	public boolean canThink() {
-		return canThink;
-	}
-
-	private void cancelPhaseTask() {
-		if (phaseTask != null && !phaseTask.isDone()) {
-			phaseTask.cancel(true);
-		}
-	}
-
-	private void deleteHelpers() {
-		WorldMapInstance instance = getPosition().getWorldMapInstance();
-		if (instance != null) {
-			deleteNpcs(instance.getNpcs(282604)); // 抑制者西卡尔 / Inhibitor Sikar.
-		}
+	protected void deletePhaseHelpers(WorldMapInstance instance) {
+		deleteNpcs(instance.getNpcs(INHIBITOR_SIKAR_NPC_ID));
 	}
 
 	@Override
-	protected void handleDied() {
-		deleteHelpers();
-		cancelPhaseTask();
-		sendMsg(1500390);
-		sendMsg(1500391);
-		super.handleDied();
-	}
-
-
-	private void sendMsg(int msg) {
-		NpcShoutsService.getInstance().sendMsg(getOwner(), msg, getObjectId(), 0, 0);
+	protected boolean cancelsPhaseTaskBeforeHelperCleanup() {
+		return false;
 	}
 
 	@Override
-	protected void handleDespawned() {
-		cancelPhaseTask();
-		super.handleDespawned();
+	protected void onPhaseDied() {
+		sendMessage(FIRST_DEATH_MESSAGE_ID);
+		sendMessage(SECOND_DEATH_MESSAGE_ID);
 	}
 
 	@Override
-	protected void handleBackHome() {
-		canThink = true;
-		cancelPhaseTask();
-		deleteHelpers();
-		isAggred.set(false);
-		isStartedEvent.set(false);
-		super.handleBackHome();
+	protected boolean resetsFirstAggroOnBackHome() {
+		return true;
+	}
+
+	private void sendMessage(int messageId) {
+		NpcShoutsService.getInstance().sendMsg(getOwner(), messageId, getObjectId(), 0, 0);
 	}
 }

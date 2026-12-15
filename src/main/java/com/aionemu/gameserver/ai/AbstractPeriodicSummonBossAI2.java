@@ -39,6 +39,7 @@ public abstract class AbstractPeriodicSummonBossAI2 extends AggressiveNpcAI2 {
 		}
 		if (getLifeStats().getHpPercentage() <= phaseHealthPercent()
 			&& phaseStarted.compareAndSet(false, true)) {
+			onPhaseStarted();
 			startPhaseTask();
 		}
 	}
@@ -72,6 +73,13 @@ public abstract class AbstractPeriodicSummonBossAI2 extends AggressiveNpcAI2 {
 	 * Runs additional handling once when the boss is first attacked.
 	 */
 	protected void onFirstAggro() {
+	}
+
+	/**
+	 * 在首次进入周期阶段时、启动周期任务前执行附加处理。
+	 * Runs extra handling when the first periodic phase is entered and before its task starts.
+	 */
+	protected void onPhaseStarted() {
 	}
 
 	/**
@@ -179,6 +187,29 @@ public abstract class AbstractPeriodicSummonBossAI2 extends AggressiveNpcAI2 {
 	 */
 	protected final void spawnRandomPhaseHelperAtPlayerWithDelay(Player player, int delayMillis, int... npcIds) {
 		schedulePhaseHelper(player, () -> Rnd.get(npcIds), delayMillis);
+	}
+
+	/**
+	 * 在玩家坐标按指定延迟生成一组固定增援 NPC。
+	 * Spawns a fixed group of reinforcement NPCs at the player's coordinates after a delay.
+	 *
+	 * @param player 目标玩家 / target player
+	 * @param delayMillis 生成延迟 / spawn delay
+	 * @param npcIds 按顺序生成的 NPC ID / NPC ids to spawn in order
+	 */
+	protected final void spawnPhaseHelperGroupAtPlayer(Player player, int delayMillis, int... npcIds) {
+		float x = player.getX();
+		float y = player.getY();
+		float z = player.getZ();
+		if (x > 0 && y > 0 && z > 0) {
+			ThreadPoolManager.getInstance().schedule(() -> {
+				if (!isAlreadyDead()) {
+					for (int npcId : npcIds) {
+						spawn(npcId, x, y, z, SPAWN_HEADING);
+					}
+				}
+			}, delayMillis);
+		}
 	}
 
 	private void schedulePhaseHelper(Player player, IntSupplier npcIdSupplier, int delayMillis) {

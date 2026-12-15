@@ -1,159 +1,65 @@
 package com.aionemu.gameserver.ai.instance.aturamSkyFortress;
 
-
-import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
+import com.aionemu.gameserver.ai.AbstractPeriodicSummonBossAI2;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.skillengine.SkillEngine;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
-import com.aionemu.gameserver.world.WorldPosition;
-
-import java.util.List;
-import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Aturam Sky Fortress 副本 NPC AI：Popuchin（@AIName "popuchin"），继承 AggressiveNpcAI2。
- * Aturam Sky Fortress instance NPC AI: Popuchin (@AIName "popuchin"), extends AggressiveNpcAI2.
- * @author Encom
+ * Aturam Sky Fortress 波普钦的炸弹召唤、房间门和死亡清理流程。
+ * Bomb summon, chamber door and death cleanup flow for Popuchin in Aturam Sky Fortress.
  */
 @AIName("popuchin")
-public class PopuchinAI2 extends AggressiveNpcAI2
-{
-	private Future<?> bombTask;
-	private boolean canThink = true;
-	private final AtomicBoolean isAggred = new AtomicBoolean(false);
-	private final AtomicBoolean isStartedEvent = new AtomicBoolean(false);
+public class PopuchinAI2 extends AbstractPeriodicSummonBossAI2 {
+
+	private static final int CHAMBER_DOOR_ID = 126;
+	private static final int GUIDED_BOMB_NPC_ID = 217374;
+	private static final int THERMO_BOMB_NPC_ID = 217375;
+	private static final int DROP_DRANA_BOMB_SKILL_ID = 19412;
+	private static final int SKILL_LEVEL = 1;
+	private static final int BOMB_SPAWN_DELAY_MILLIS = 1000;
 
 	@Override
-	protected void handleAttack(Creature creature) {
-		super.handleAttack(creature);
-		if (isAggred.compareAndSet(false, true)) {
-			getPosition().getWorldMapInstance().getDoors().get(126).setOpen(false);
-		}
-		checkPercentage(getLifeStats().getHpPercentage());
+	protected int phaseHealthPercent() {
+		return 90;
 	}
 
-	private void checkPercentage(int hpPercentage) {
-		if (hpPercentage <= 90) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 70) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 50) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 30) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 10) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		}
+	@Override
+	protected void onFirstAggro() {
+		getPosition().getWorldMapInstance().getDoors().get(CHAMBER_DOOR_ID).setOpen(false);
 	}
 
-	private void startPhaseTask() {
-		bombTask = ThreadPoolManager.getInstance().scheduleAtFixedRate(() -> {
-			if (isAlreadyDead()) {
-				cancelBombTaskTask();
-			} else {
-				SkillEngine.getInstance().getSkill(getOwner(), 19412, 1, getOwner()).useNoAnimationSkill(); //Drop The Drana Bomb.
-				List<Player> players = getLifedPlayers();
-				if (!players.isEmpty()) {
-					int size = players.size();
-					if (players.isEmpty()) {
-						for (Player p: players) {
-							spawnShulackBomb(p);
-						}
-					} else {
-						int count = Rnd.get(1, size);
-						for (int i = 0; i < count; i++) {
-							if (players.isEmpty()) {
-								break;
-							}
-							spawnShulackBomb(players.get(Rnd.get(players.size())));
-						}
-					}
-				}
-			}
-		}, 20000, 40000);
+	@Override
+	protected void runPhaseTick() {
+		SkillEngine.getInstance().getSkill(getOwner(), DROP_DRANA_BOMB_SKILL_ID, SKILL_LEVEL, getOwner())
+			.useNoAnimationSkill();
+		spawnRandomPhaseHelpers(this::spawnShulackBomb);
 	}
 
 	private void spawnShulackBomb(Player player) {
-		final float x = player.getX();
-		final float y = player.getY();
-		final float z = player.getZ();
-		if (x > 0 && y > 0 && z > 0) {
-			ThreadPoolManager.getInstance().schedule(() -> {
-				if (!isAlreadyDead()) {
-					switch (Rnd.get(1, 2)) {
-						case 1:
-							spawn(217374, x, y, z, (byte) 0); //Shulack Guided Bomb.
-						break;
-						case 2:
-							spawn(217375, x, y, z, (byte) 0); //Shulack Thermo Bomb.
-						break;
-					}
-				}
-			}, 1000);
-		}
+		spawnRandomPhaseHelperAtPlayerWithDelay(player, BOMB_SPAWN_DELAY_MILLIS,
+			GUIDED_BOMB_NPC_ID, THERMO_BOMB_NPC_ID);
 	}
 
 	@Override
-	public boolean canThink() {
-		return canThink;
-	}
-
-	private void cancelBombTaskTask() {
-		if (bombTask != null && !bombTask.isDone()) {
-			bombTask.cancel(true);
-		}
-	}
-
-
-	@Override
-	protected void handleDespawned() {
-		cancelBombTaskTask();
-		super.handleDespawned();
+	protected void deletePhaseHelpers(WorldMapInstance instance) {
+		deleteNpcs(instance.getNpcs(GUIDED_BOMB_NPC_ID));
+		deleteNpcs(instance.getNpcs(THERMO_BOMB_NPC_ID));
 	}
 
 	@Override
-	protected void handleBackHome() {
-		canThink = true;
-		deleteHelpers();
-		isAggred.set(false);
-		cancelBombTaskTask();
-		isStartedEvent.set(false);
-		getPosition().getWorldMapInstance().getDoors().get(126).setOpen(true);
-		super.handleBackHome();
-	}
-
-	private void deleteHelpers() {
-		WorldMapInstance instance = getPosition().getWorldMapInstance();
-		if (instance != null) {
-			deleteNpcs(instance.getNpcs(217374)); //Shulack Guided Bomb.
-			deleteNpcs(instance.getNpcs(217375)); //Shulack Thermo Bomb.
-		}
+	protected void onPhaseDied() {
+		getPosition().getWorldMapInstance().getDoors().get(CHAMBER_DOOR_ID).setOpen(false);
 	}
 
 	@Override
-	protected void handleDied() {
-		cancelBombTaskTask();
-		final WorldPosition p = getPosition();
-		if (p != null) {
-			deleteNpcs(p.getWorldMapInstance().getNpcs(217374)); //Shulack Guided Bomb.
-			deleteNpcs(p.getWorldMapInstance().getNpcs(217375)); //Shulack Thermo Bomb.
-		}
-		getPosition().getWorldMapInstance().getDoors().get(126).setOpen(false);
-		super.handleDied();
+	protected void onPhaseBackHome() {
+		getPosition().getWorldMapInstance().getDoors().get(CHAMBER_DOOR_ID).setOpen(true);
+	}
+
+	@Override
+	protected boolean resetsFirstAggroOnBackHome() {
+		return true;
 	}
 }
