@@ -1,117 +1,24 @@
 package com.aionemu.gameserver.ai.instance.empyreanCrucible;
 
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
-import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.model.actions.PlayerActions;
-import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.gameobjects.Npc;
-import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.skillengine.SkillEngine;
-import com.aionemu.gameserver.utils.MathUtil;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
-import com.aionemu.gameserver.world.WorldPosition;
-
-import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicBoolean;
+
+import com.aionemu.gameserver.ai2.AIName;
 
 /**
- * Empyrean Crucible 副本 NPC AI：Priest Elyos Preceptor（@AIName "priest_elyos_preceptor"），继承 AggressiveNpcAI2。
- * Empyrean Crucible instance NPC AI: Priest Elyos Preceptor (@AIName "priest_elyos_preceptor"), extends AggressiveNpcAI2.
+ * 永恒之塔试炼 NPC AI：天族祭司首领（@AIName "priest_elyos_preceptor"），
+ * 继承 AbstractPriestPreceptorAI2。
+ * Empyrean Crucible NPC AI: Elyos priest preceptor (@AIName "priest_elyos_preceptor"),
+ * extends AbstractPriestPreceptorAI2.
+ *
  * @author Encom
  */
 @AIName("priest_elyos_preceptor")
-public class PriestElyosPreceptorAI2 extends AggressiveNpcAI2 {
+public class PriestElyosPreceptorAI2 extends AbstractPriestPreceptorAI2 {
 
-	private final AtomicBoolean is75EventStarted = new AtomicBoolean(false);
-	private final AtomicBoolean is25EventStarted = new AtomicBoolean(false);
-
-	@Override
-	public void handleSpawned() {
-		super.handleSpawned();
-		ThreadPoolManager.getInstance().schedule(() -> SkillEngine.getInstance().getSkill(getOwner(), 19612, 46, getOwner()).useNoAnimationSkill(), 1000);
-	}
+	private static final List<Integer> SUMMON_NPC_IDS = List.of(282366, 282367, 282368);
 
 	@Override
-	public void handleAttack(Creature creature) {
-		super.handleAttack(creature);
-		checkPercentage(getLifeStats().getHpPercentage());
+	protected List<Integer> summonNpcIds() {
+		return SUMMON_NPC_IDS;
 	}
-
-	private void checkPercentage(int percentage) {
-		if (percentage <= 75) {
-			if (is75EventStarted.compareAndSet(false, true)) {
-				SkillEngine.getInstance().getSkill(getOwner(), 19611, 46, getTargetPlayer()).useNoAnimationSkill();
-			}
-		} if (percentage <= 25) {
-			if (is25EventStarted.compareAndSet(false, true)) {
-				startEvent();
-			}
-		}
-	}
-
-	private void startEvent() {
-		SkillEngine.getInstance().getSkill(getOwner(), 19610, 46, getOwner()).useNoAnimationSkill();
-		ThreadPoolManager.getInstance().schedule(() -> {
-			SkillEngine.getInstance().getSkill(getOwner(), 19614, 46, getOwner()).useNoAnimationSkill();
-			ThreadPoolManager.getInstance().schedule(() -> {
-				WorldPosition p = getPosition();
-				switch (Rnd.get(1, 3)) {
-					case 1:
-						applySoulSickness((Npc) spawn(282366, p.getX(), p.getY(), p.getZ(), p.getHeading())); // 布雷亚斯 / Boreas
-					break;
-					case 2:
-						applySoulSickness((Npc) spawn(282367, p.getX(), p.getY(), p.getZ(), p.getHeading())); // 尤贝恩图斯 / Jumentis
-					break;
-					case 3:
-						applySoulSickness((Npc) spawn(282368, p.getX(), p.getY(), p.getZ(), p.getHeading())); // 黑卡泰 / Charna
-					break;
-				}
-			}, 5000);
-		}, 2000);
-	}
-
-	private Player getTargetPlayer() {
-		List<Player> players = new ArrayList<>();
-		for (Player player : getKnownList().getKnownPlayers().values()) {
-			if (!PlayerActions.isAlreadyDead(player) && MathUtil.isIn3dRange(player, getOwner(), 25)) {
-				players.add(player);
-			}
-		}
-		return players.get(Rnd.get(players.size()));
-	}
-
-	private void applySoulSickness(final Npc npc) {
-		ThreadPoolManager.getInstance().schedule(() -> {
-			npc.getLifeStats().setCurrentHpPercent(50);
-			SkillEngine.getInstance().getSkill(npc, 19594, 4, npc).useNoAnimationSkill();
-		}, 1000);
-	}
-
-	@Override
-	public void handleDespawned() {
-		despawnNpcs();
-		super.handleDespawned();
-	}
-
-	@Override
-	public void handleDied() {
-		despawnNpcs();
-		super.handleDied();
-	}
-
-	private void despawnNpcs() {
-		despawnNpc(getPosition().getWorldMapInstance().getNpc(282366)); // 布雷亚斯 / Boreas
-		despawnNpc(getPosition().getWorldMapInstance().getNpc(282367)); // 尤贝恩图斯 / Jumentis
-		despawnNpc(getPosition().getWorldMapInstance().getNpc(282368)); // 黑卡泰 / Charna
-	}
-
-	@Override
-	protected void handleBackHome() {
-		is75EventStarted.set(false);
-		is25EventStarted.set(false);
-		super.handleDied();
-	}
-
 }
