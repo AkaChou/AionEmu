@@ -5,7 +5,6 @@ import java.util.List;
 import com.aionemu.gameserver.model.autogroup.AGPlayer;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.instance.playerreward.HarmonyGroupReward;
-import com.aionemu.gameserver.model.instance.playerreward.InstancePlayerReward;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_INSTANCE_SCORE;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.world.WorldMapInstance;
@@ -29,8 +28,7 @@ public class HarmonyArenaReward extends PvPArenaReward {
 
 	/** 返回 harmony group reward / Returns the harmony group reward */
 	public HarmonyGroupReward getHarmonyGroupReward(Integer object) {
-		for (InstancePlayerReward reward : groups) {
-			HarmonyGroupReward harmonyReward = (HarmonyGroupReward) reward;
+		for (HarmonyGroupReward harmonyReward : groups) {
 			if (harmonyReward.containPlayer(object)) {
 				return harmonyReward;
 			}
@@ -70,10 +68,8 @@ public class HarmonyArenaReward extends PvPArenaReward {
 
 	/** 发送数据包。 / Send packet. */
 	public void sendPacket(final int type, final Integer object) {
-		instance.doOnAllPlayers(member -> {
-			PacketSendUtility.sendPacket(member,
-				new SM_INSTANCE_SCORE(type, getTime(), getInstanceReward(), object));
-		});
+		instance.doOnAllPlayers(member -> PacketSendUtility.sendPacket(member,
+			new SM_INSTANCE_SCORE(type, getTime(), getInstanceReward(), object)));
 	}
 
 	/** 获取军阶。 / Returns the rank. */

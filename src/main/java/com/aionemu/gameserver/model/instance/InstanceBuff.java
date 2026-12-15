@@ -35,21 +35,16 @@ public class InstanceBuff implements StatOwner {
 
 	/** 应用效果。 / Apply effect. */
 	public void applyEffect(Player player, int time) {
-
 		if (hasInstanceBuff() || instanceBonusAttr == null) {
 			return;
 		}
-		if (time != 0) {
-			task = ThreadPoolManager.getInstance().schedule(new InstanceBuffTask(player), time);
-		}
-		startTime = System.currentTimeMillis();
-		for (InstancePenaltyAttr instancePenaltyAttr : instanceBonusAttr.getPenaltyAttr()) {
-			StatEnum stat = instancePenaltyAttr.getStat();
-			int statToModified = player.getGameStats().getStat(stat, 0).getBase();
-			int value = instancePenaltyAttr.getValue();
-			int valueModified = instancePenaltyAttr.getFunc().equals(Func.PERCENT) ? (statToModified * value / 100)
-					: (value);
-			functions.add(new StatAddFunction(stat, valueModified, true));
+		startTimedEffect(player, time);
+		for (InstancePenaltyAttr penaltyAttr : instanceBonusAttr.getPenaltyAttr()) {
+			StatEnum stat = penaltyAttr.getStat();
+			int baseStat = player.getGameStats().getStat(stat, 0).getBase();
+			int value = penaltyAttr.getValue();
+			int modifiedValue = penaltyAttr.getFunc().equals(Func.PERCENT) ? baseStat * value / 100 : value;
+			functions.add(new StatAddFunction(stat, modifiedValue, true));
 		}
 		player.getGameStats().addEffect(this, functions);
 	}
@@ -68,16 +63,7 @@ public class InstanceBuff implements StatOwner {
 		if (instanceBonusAttr == null) {
 			return;
 		}
-		for (InstancePenaltyAttr instancePenaltyAttr : instanceBonusAttr.getPenaltyAttr()) {
-			if (instancePenaltyAttr.getFunc().equals(Func.PERCENT)) {
-				functions
-						.add(new StatRateFunction(instancePenaltyAttr.getStat(), instancePenaltyAttr.getValue(), true));
-			} else {
-				functions.add(new StatAddFunction(instancePenaltyAttr.getStat(), instancePenaltyAttr.getValue(), true));
-			}
-		}
-		player.setBonusId(buffId);
-		player.getGameStats().addEffect(this, functions);
+		applyPledgeEffect(player, buffId);
 	}
 
 	/** 结束誓约。 / End pledge. */
@@ -92,20 +78,8 @@ public class InstanceBuff implements StatOwner {
 		if (hasInstanceBuff() || instanceBonusAttr == null) {
 			return;
 		}
-		if (time != 0) {
-			task = ThreadPoolManager.getInstance().schedule(new InstanceBuffTask(player), time);
-		}
-		startTime = System.currentTimeMillis();
-		for (InstancePenaltyAttr instancePenaltyAttr : instanceBonusAttr.getPenaltyAttr()) {
-			if (instancePenaltyAttr.getFunc().equals(Func.PERCENT)) {
-				functions
-						.add(new StatRateFunction(instancePenaltyAttr.getStat(), instancePenaltyAttr.getValue(), true));
-			} else {
-				functions.add(new StatAddFunction(instancePenaltyAttr.getStat(), instancePenaltyAttr.getValue(), true));
-			}
-		}
-		player.setBonusId(buffId);
-		player.getGameStats().addEffect(this, functions);
+		startTimedEffect(player, time);
+		applyPledgeEffect(player, buffId);
 	}
 
 	/** 结束带时长的誓约效果。 / End pledge duration. */
@@ -121,6 +95,25 @@ public class InstanceBuff implements StatOwner {
 	/** 返回剩余时间。 / Returns the remaining time. */
 	public int getRemaningTime() {
 		return (int) ((System.currentTimeMillis() - startTime) / 1000);
+	}
+
+	private void startTimedEffect(Player player, int time) {
+		if (time != 0) {
+			task = ThreadPoolManager.getInstance().schedule(new InstanceBuffTask(player), time);
+		}
+		startTime = System.currentTimeMillis();
+	}
+
+	private void applyPledgeEffect(Player player, int buffId) {
+		for (InstancePenaltyAttr penaltyAttr : instanceBonusAttr.getPenaltyAttr()) {
+			if (penaltyAttr.getFunc().equals(Func.PERCENT)) {
+				functions.add(new StatRateFunction(penaltyAttr.getStat(), penaltyAttr.getValue(), true));
+			} else {
+				functions.add(new StatAddFunction(penaltyAttr.getStat(), penaltyAttr.getValue(), true));
+			}
+		}
+		player.setBonusId(buffId);
+		player.getGameStats().addEffect(this, functions);
 	}
 
 	private class InstanceBuffTask implements Runnable {

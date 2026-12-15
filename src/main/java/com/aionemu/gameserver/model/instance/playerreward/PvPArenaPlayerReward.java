@@ -13,6 +13,7 @@ import lombok.Setter;
 @Getter
 @Setter
 public class PvPArenaPlayerReward extends AbyssPointPlayerReward {
+	private static final int MORALE_DURATION_SECONDS = 20;
 	/** 获取坐标。 / Returns the position. */
 	private int position;
 	private int timeBonus;
@@ -72,7 +73,7 @@ public class PvPArenaPlayerReward extends AbyssPointPlayerReward {
 
 	/** 返回时间加成 / Returns the time bonus*/
 	public int getTimeBonus() {
-		return timeBonus > 0 ? timeBonus : 0;
+		return Math.max(timeBonus, 0);
 	}
 
 	/** 更新 log out time / Update log out time */
@@ -83,7 +84,7 @@ public class PvPArenaPlayerReward extends AbyssPointPlayerReward {
 	/** 更新加成时间 / Update bonus time*/
 	public void updateBonusTime() {
 		int offlineTime = (int) (System.currentTimeMillis() - logoutTime);
-		timeBonus -= offlineTime * timeBonusModifier;
+		timeBonus = (int) (timeBonus - offlineTime * timeBonusModifier);
 	}
 
 	/** 返回 participation / Returns the participation */
@@ -105,7 +106,7 @@ public class PvPArenaPlayerReward extends AbyssPointPlayerReward {
 
 	/** 应用士气强化效果 / Apply boost morale effect */
 	public void applyBoostMoraleEffect(Player player) {
-		boostMorale.applyEffect(player, 20000);
+		boostMorale.applyEffect(player, MORALE_DURATION_SECONDS * 1000);
 	}
 
 	/** 结束士气强化效果 / End Boost Morale Effect */
@@ -115,9 +116,9 @@ public class PvPArenaPlayerReward extends AbyssPointPlayerReward {
 
 	/** 返回 remaning time / Returns the remaning time */
 	public int getRemaningTime() {
-		int time = boostMorale.getRemaningTime();
-		if (time >= 0 && time < 20) {
-			return 20 - time;
+		int elapsedSeconds = boostMorale.getRemaningTime();
+		if (elapsedSeconds >= 0 && elapsedSeconds < MORALE_DURATION_SECONDS) {
+			return MORALE_DURATION_SECONDS - elapsedSeconds;
 		}
 		return 0;
 	}

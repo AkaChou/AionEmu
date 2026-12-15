@@ -235,9 +235,8 @@ public class PvPArenaReward extends InstanceReward<PvPArenaPlayerReward> {
 	/** 发送数据包。 / Send packet. */
 	public void sendPacket() {
 		final List<Player> players = instance.getPlayersInside();
-		instance.doOnAllPlayers(member -> {
-			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(getTime(), getInstanceReward(), players));
-		});
+		instance.doOnAllPlayers(member ->
+			PacketSendUtility.sendPacket(member, new SM_INSTANCE_SCORE(getTime(), getInstanceReward(), players)));
 	}
 
 	/** 清空。 / Clear. */
