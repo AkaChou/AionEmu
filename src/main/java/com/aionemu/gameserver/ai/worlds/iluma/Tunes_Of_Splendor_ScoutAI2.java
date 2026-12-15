@@ -1,14 +1,11 @@
 package com.aionemu.gameserver.ai.worlds.iluma;
 
-import com.aionemu.gameserver.services.NpcShoutsService;
-
 import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.ai2.NpcAI2;
-import com.aionemu.gameserver.model.gameobjects.Npc;
+import com.aionemu.gameserver.services.NpcShoutsService;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
-import com.aionemu.gameserver.world.WorldPosition;
 
 /**
  * Iluma 区域 NPC AI：Tunes Of Splendor Scout（@AIName "tunes_of_splendor_scout"），继承 NpcAI2。
@@ -43,15 +40,7 @@ public class Tunes_Of_Splendor_ScoutAI2 extends NpcAI2 {
 	}
 
 	private void spawnRiftEscape(int npcId) {
-		rndSpawnInRange(npcId, Rnd.get(1, 3));
-	}
-
-	private Npc rndSpawnInRange(int npcId, float distance) {
-		float direction = Rnd.get(0, 199) / 100f;
-		float x1 = (float) (Math.cos(Math.PI * direction) * distance);
-		float y1 = (float) (Math.sin(Math.PI * direction) * distance);
-		WorldPosition p = getPosition();
-		return (Npc) spawn(npcId, p.getX() + x1, p.getY() + y1, p.getZ(), (byte) 0);
+		spawnAtRandomDirection(npcId, Rnd.get(1, 3));
 	}
 
 	private void sendMsg(int msg, int Obj, boolean isShout, int time) {

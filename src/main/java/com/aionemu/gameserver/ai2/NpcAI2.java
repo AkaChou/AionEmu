@@ -1,5 +1,6 @@
 package com.aionemu.gameserver.ai2;
 
+import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.ai2.handler.ActivateEventHandler;
 import com.aionemu.gameserver.ai2.handler.DiedEventHandler;
 import com.aionemu.gameserver.ai2.handler.ShoutEventHandler;
@@ -30,6 +31,7 @@ import com.aionemu.gameserver.network.aion.serverpackets.SM_USE_OBJECT;
 import com.aionemu.gameserver.utils.MathUtil;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
+import com.aionemu.gameserver.world.WorldPosition;
 import com.aionemu.gameserver.world.knownlist.KnownList;
 
 import java.util.List;
@@ -43,6 +45,8 @@ import java.util.List;
 public class NpcAI2 extends AITemplate {
 	private static final int START_USE_ANIMATION = 1;
 	private static final int CANCEL_USE_ANIMATION = 2;
+	private static final int DIRECTION_STEPS = 200;
+	private static final float DIRECTION_UNITS_PER_HALF_TURN = 100f;
 
 	/**
 	 * 获取 NPC 所有者。
@@ -70,6 +74,23 @@ public class NpcAI2 extends AITemplate {
 	 */
 	protected SpawnTemplate getSpawnTemplate() {
 		return getOwner().getSpawn();
+	}
+
+	/**
+	 * 在 NPC 当前位置周围按随机方向刷新指定距离的新 NPC。
+	 * Spawns a new NPC at the supplied distance in a random direction around this NPC.
+	 *
+	 * @param npcId 新 NPC 模板 ID / new NPC template ID
+	 * @param distance 距当前 NPC 的半径 / radius around this NPC
+	 * @return 新刷新的 NPC / spawned NPC
+	 */
+	protected final Npc spawnAtRandomDirection(int npcId, float distance) {
+		float direction = Rnd.get(0, DIRECTION_STEPS - 1) / DIRECTION_UNITS_PER_HALF_TURN;
+		float xOffset = (float) (Math.cos(Math.PI * direction) * distance);
+		float yOffset = (float) (Math.sin(Math.PI * direction) * distance);
+		WorldPosition position = getPosition();
+		return (Npc) spawn(npcId, position.getX() + xOffset, position.getY() + yOffset,
+			position.getZ(), (byte) 0);
 	}
 
 	/**

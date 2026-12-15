@@ -1,8 +1,8 @@
 package com.aionemu.gameserver.ai.instance.beshmundirTemple;
 
 
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.commons.utils.Rnd;
+import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
@@ -46,17 +46,10 @@ public class ManadarAI2 extends AggressiveNpcAI2
                     case 2 -> 281756;
                     default -> nrNpc;
                 };
-				rndSpawnInRange(nrNpc, distance);
+				spawnAtRandomDirection(nrNpc, distance);
 			}
 			doSchedule();
 		}
-	}
-
-	private void rndSpawnInRange(int npcId, float distance) {
-		float direction = Rnd.get(0, 199) / 100f;
-		float x1 = (float) (Math.cos(Math.PI * direction) * distance);
-		float y1 = (float) (Math.sin(Math.PI * direction) * distance);
-		spawn(npcId, getPosition().getX() + x1, getPosition().getY() + y1, getPosition().getZ(), (byte) 0);
 	}
 
 	private void doSchedule() {

@@ -1,14 +1,12 @@
 package com.aionemu.gameserver.ai.housing;
 
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.commons.utils.Rnd;
+import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.world.World;
-import com.aionemu.gameserver.world.WorldPosition;
 
 /**
  * 房屋相关 NPC AI：Agrint（@AIName "agrint"），继承 AggressiveNpcAI2。
@@ -18,6 +16,10 @@ import com.aionemu.gameserver.world.WorldPosition;
  */
 @AIName("agrint")
 public class AgrintAI2 extends AggressiveNpcAI2 {
+	private static final int SPAWN_COUNT = 6;
+	private static final int MIN_SPAWN_DISTANCE = 1;
+	private static final int MAX_SPAWN_DISTANCE = 5;
+
 	private final boolean canThink = true;
 
 	@Override
@@ -107,20 +109,9 @@ public class AgrintAI2 extends AggressiveNpcAI2 {
 	}
 
 	private void spawnUmbronite(int npcId) {
-		rndSpawnInRange(npcId, Rnd.get(1, 5));
-		rndSpawnInRange(npcId, Rnd.get(1, 5));
-		rndSpawnInRange(npcId, Rnd.get(1, 5));
-		rndSpawnInRange(npcId, Rnd.get(1, 5));
-		rndSpawnInRange(npcId, Rnd.get(1, 5));
-		rndSpawnInRange(npcId, Rnd.get(1, 5));
-	}
-
-	private void rndSpawnInRange(int npcId, float distance) {
-		float direction = Rnd.get(0, 199) / 100f;
-		float x1 = (float) (Math.cos(Math.PI * direction) * distance);
-		float y1 = (float) (Math.sin(Math.PI * direction) * distance);
-		WorldPosition p = getPosition();
-		spawn(npcId, p.getX() + x1, p.getY() + y1, p.getZ(), (byte) 0);
+		for (int i = 0; i < SPAWN_COUNT; i++) {
+			spawnAtRandomDirection(npcId, Rnd.get(MIN_SPAWN_DISTANCE, MAX_SPAWN_DISTANCE));
+		}
 	}
 
 	@Override

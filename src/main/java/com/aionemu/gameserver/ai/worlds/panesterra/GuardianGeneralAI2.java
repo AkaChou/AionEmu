@@ -1,16 +1,14 @@
 package com.aionemu.gameserver.ai.worlds.panesterra;
 
 
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.commons.utils.Rnd;
+import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.World;
-import com.aionemu.gameserver.world.WorldPosition;
 
 /**
  * Panesterra 区域 NPC AI：Guardian General（@AIName "guardian_general"），继承 AggressiveNpcAI2。
@@ -57,20 +55,12 @@ public class GuardianGeneralAI2 extends AggressiveNpcAI2 {
 	}
 
 	private void spawnTreasureChest(int npcId) {
-		rndSpawnInRange(npcId, Rnd.get(1, 4));
-		rndSpawnInRange(npcId, Rnd.get(1, 4));
-		rndSpawnInRange(npcId, Rnd.get(1, 4));
-		rndSpawnInRange(npcId, Rnd.get(1, 4));
-		rndSpawnInRange(npcId, Rnd.get(1, 4));
-		rndSpawnInRange(npcId, Rnd.get(1, 4));
-	}
-
-	private Npc rndSpawnInRange(int npcId, float distance) {
-		float direction = Rnd.get(0, 199) / 100f;
-		float x1 = (float) (Math.cos(Math.PI * direction) * distance);
-		float y1 = (float) (Math.sin(Math.PI * direction) * distance);
-		WorldPosition p = getPosition();
-		return (Npc) spawn(npcId, p.getX() + x1, p.getY() + y1, p.getZ(), (byte) 0);
+		spawnAtRandomDirection(npcId, Rnd.get(1, 4));
+		spawnAtRandomDirection(npcId, Rnd.get(1, 4));
+		spawnAtRandomDirection(npcId, Rnd.get(1, 4));
+		spawnAtRandomDirection(npcId, Rnd.get(1, 4));
+		spawnAtRandomDirection(npcId, Rnd.get(1, 4));
+		spawnAtRandomDirection(npcId, Rnd.get(1, 4));
 	}
 
 	private void killedTheGuardianGeneral() {
