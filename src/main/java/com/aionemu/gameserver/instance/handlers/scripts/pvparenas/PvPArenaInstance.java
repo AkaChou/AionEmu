@@ -60,6 +60,17 @@ public class PvPArenaInstance extends GeneralInstanceHandler
 	/** 副本奖励对象 / instance reward object */
 	protected PvPArenaReward instanceReward;
 
+	private static final int BASE_REWARD_POINTS = 100;
+	private static final int OPPORTUNITY_TOKEN_QUANTITY = 4;
+	private static final int GLORY_TICKET_RANK_LIMIT = 2;
+	private static final float RESOURCE_SCORE_RATIO = 0.01f;
+	private static final float PARTICIPANT_RANK_DISCOUNT = 0.077f;
+	private static final float RANK_DISCOUNT_BASE = 0.167f;
+	private static final RankedArenaFormula RANKED_FORMULA = new RankedArenaFormula(8, 750.0f, 250.0f,
+		500.0f, 100.0f, 100.0f, 0.095f);
+	private static final RankedArenaFormula GLORY_FORMULA = new RankedArenaFormula(4, 30800.0f, 800.0f,
+		0.0f, 0.0f, 0.0f, 0.227f);
+
 	/**
 	 * 处理死亡事件。
 	 * Handle a death event.
@@ -496,53 +507,25 @@ public class PvPArenaInstance extends GeneralInstanceHandler
 	 */
 	private void applyRankedRewards() {
 		int totalPoints = instanceReward.getTotalPoints();
-		int size = instanceReward.getInstanceRewards().size();
-		float totalScoreAP = (1.0f * size) * 100;
-		float totalScoreGP = (1.0f * size) * 100;
-		float totalScoreCrucible = (0.01f * size) * 100;
-		float totalScoreCourage = (0.01f * size) * 100;
-		float totalScoreInfinity = (0.01f * size) * 100;
-		float rankingRate = size > 1 ? 0.077f * (8 - size) : 0;
-		float totalRankingAP = 750 - 750 * rankingRate;
-		float totalRankingGP = 250 - 250 * rankingRate;
-		float totalRankingCrucible = 500 - 500 * rankingRate;
-		float totalRankingCourage = 100 - 100 * rankingRate;
-		float totalRankingInfinity = 100 - 100 * rankingRate;
+		int participants = instanceReward.getInstanceRewards().size();
+		ScoreRewardPool scores = ScoreRewardPool.forParticipants(participants);
 		forEachUnrewardedReward(totalPoints, (reward, context) -> {
 			int rank = context.rank();
 			float percent = context.percent();
 			float playerRate = context.playerRate();
 			float scoreRate = context.scoreRate();
-			float generalRate = 0.167f + rank * 0.095f;
-			float rankingAP = taperedRanking(totalRankingAP, rank, generalRate);
-			float rankingGP = taperedRanking(totalRankingGP, rank, generalRate);
-			float rankingCrucible = taperedRanking(totalRankingCrucible, rank, generalRate);
-			float rankingCourage = taperedRanking(totalRankingCourage, rank, generalRate);
-			float rankingInfinity = taperedRanking(totalRankingInfinity, rank, generalRate);
-			int basicAp = (int) (100 * percent);
-			float rankingAp = rankingAP * percent;
-			rankingAp *= playerRate;
-			applyCoreRewards(reward, basicAp, (int) rankingAp, (int) (totalScoreAP * scoreRate));
-			int basicGp = (int) (100 * percent);
-			float rankingGp = rankingGP * percent * playerRate;
-			int scoreGp = (int) (totalScoreGP * scoreRate);
-			applyGloryPointRewards(reward, basicGp, (int) rankingGp, scoreGp);
-			float rankingCr = rankingCrucible;
-			rankingCr *= percent;
-			rankingCr *= playerRate;
-			applyCrucibleRewards(reward, (int) rankingCr, (int) (totalScoreCrucible * scoreRate));
-			float rankingCo = rankingCourage;
-			rankingCo *= percent;
-			rankingCo *= playerRate;
-			applyCourageRewards(reward, (int) rankingCo, (int) (totalScoreCourage * scoreRate));
-			float rankingCi = rankingInfinity;
-			rankingCi *= percent;
-			rankingCi *= playerRate;
-			applyInfinityRewards(reward, (int) rankingCi, (int) (totalScoreInfinity * scoreRate));
+			RankRewardTiers ranking = RANKED_FORMULA.forRank(participants, rank);
+			applyProportionalCoreRewards(reward, context, ranking, scores);
+			applyCrucibleRewards(reward, scaleFloatingRanking(ranking.cruciblePoints(), percent, playerRate),
+				(int) (scores.cruciblePoints() * scoreRate));
+			applyCourageRewards(reward, scaleFloatingRanking(ranking.couragePoints(), percent, playerRate),
+				(int) (scores.couragePoints() * scoreRate));
+			applyInfinityRewards(reward, scaleFloatingRanking(ranking.infinityPoints(), percent, playerRate),
+				(int) (scores.infinityPoints() * scoreRate));
 			if (instanceReward.canRewardOpportunityToken(reward)) {
-				reward.setOpportunity(4);
+				reward.setOpportunity(OPPORTUNITY_TOKEN_QUANTITY);
 			}
-			if (rank < 2) {
+			if (rank < GLORY_TICKET_RANK_LIMIT) {
 				reward.setGloryTicket(1);
 			}
 		});
@@ -554,41 +537,37 @@ public class PvPArenaInstance extends GeneralInstanceHandler
 	 */
 	private void applyDisciplineRewards() {
 		int totalPoints = instanceReward.getTotalPoints();
-		int size = instanceReward.getInstanceRewards().size();
-		float totalAP = (1.0f * size) * 100;
-		float totalGP = (1.0f * size) * 100;
-		float totalCrucible = (0.01f * size) * 100;
-		float totalCourage = (0.01f * size) * 100;
-		float totalInfinity = (0.01f * size) * 100;
+		int participants = instanceReward.getInstanceRewards().size();
+		ScoreRewardPool scores = ScoreRewardPool.forParticipants(participants);
 		forEachUnrewardedReward(totalPoints, (reward, context) -> {
 			int rank = context.rank();
 			float percent = context.percent();
 			float playerRate = context.playerRate();
 			float scoreRate = context.scoreRate();
-			int rankingAP = size > 1 && rank == 0 ? 1108 : 431;
-			int rankingGP = size > 1 && rank == 0 ? 908 : 231;
-			int rankingCrucible = size > 1 && rank == 0 ? 500 : 150;
-			int rankingCourage = size > 1 && rank == 0 ? 59 : 23;
-			int basicAp = (int) (100 * percent);
+			boolean winner = participants > 1 && rank == 0;
+			int rankingAP = winner ? 1108 : 431;
+			int rankingGP = winner ? 908 : 231;
+			int rankingCrucible = winner ? 500 : 150;
+			int rankingCourage = winner ? 59 : 23;
+			int basicPoints = (int) (BASE_REWARD_POINTS * percent);
 			int rankingAp = (int) (rankingAP * percent);
 			rankingAp = (int) (rankingAp * playerRate);
-			applyCoreRewards(reward, basicAp, rankingAp, (int) (totalAP * scoreRate));
-			int basicGp = (int) (100 * percent);
+			applyCoreRewards(reward, basicPoints, rankingAp, (int) (scores.abyssPoints() * scoreRate));
 			int rankingGp = (int) (rankingGP * percent);
 			rankingGp = (int) (rankingGp * playerRate);
-			int scoreGp = (int) (totalGP * scoreRate);
-			applyGloryPointRewards(reward, basicGp, rankingGp, scoreGp);
+			applyGloryPointRewards(reward, basicPoints, rankingGp, (int) (scores.gloryPoints() * scoreRate));
 			int rankingCr = (int) (rankingCrucible * percent);
 			rankingCr = (int) (rankingCr * playerRate);
-			applyCrucibleRewards(reward, rankingCr, (int) (totalCrucible * scoreRate));
+			applyCrucibleRewards(reward, rankingCr, (int) (scores.cruciblePoints() * scoreRate));
 			int rankingCo = (int) (rankingCourage * percent);
 			rankingCo = (int) (rankingCo * playerRate);
-			applyCourageRewards(reward, rankingCo, (int) (totalCourage * scoreRate));
+			applyCourageRewards(reward, rankingCo, (int) (scores.couragePoints() * scoreRate));
+			// 无限奖励沿用勇气档位。 / Infinity reuses the courage tier.
 			int rankingCi = (int) (rankingCourage * percent);
 			rankingCi = (int) (rankingCi * playerRate);
-			applyInfinityRewards(reward, rankingCi, (int) (totalInfinity * scoreRate));
+			applyInfinityRewards(reward, rankingCi, (int) (scores.infinityPoints() * scoreRate));
 			if (instanceReward.canRewardOpportunityToken(reward)) {
-				reward.setOpportunity(4);
+				reward.setOpportunity(OPPORTUNITY_TOKEN_QUANTITY);
 			}
 		});
 	}
@@ -599,28 +578,12 @@ public class PvPArenaInstance extends GeneralInstanceHandler
 	 */
 	private void applyGloryRewards() {
 		int totalPoints = instanceReward.getTotalPoints();
-		int size = instanceReward.getInstanceRewards().size();
-		float totalScoreAP = (1.0f * size) * 100;
-		float totalScoreGP = (1.0f * size) * 100;
-		float rankingRate = size > 1 ? 0.077f * (4 - size) : 0;
-		float totalRankingAP = 30800 - 30800 * rankingRate;
-		float totalRankingGP = 800 - 800 * rankingRate;
+		int participants = instanceReward.getInstanceRewards().size();
+		ScoreRewardPool scores = ScoreRewardPool.forParticipants(participants);
 		forEachUnrewardedReward(totalPoints, (reward, context) -> {
 			int rank = context.rank();
-			float percent = context.percent();
-			float playerRate = context.playerRate();
-			float scoreRate = context.scoreRate();
-			float generalRate = 0.167f + rank * 0.227f;
-			float rankingAP = taperedRanking(totalRankingAP, rank, generalRate);
-			float rankingGP = taperedRanking(totalRankingGP, rank, generalRate);
-			int basicAp = (int) (100 * percent);
-			float rankingAp = rankingAP * percent;
-			rankingAp *= playerRate;
-			applyCoreRewards(reward, basicAp, (int) rankingAp, (int) (totalScoreAP * scoreRate));
-			int basicGp = (int) (100 * percent);
-			float rankingGp = rankingGP * percent * playerRate;
-			int scoreGp = (int) (totalScoreGP * scoreRate);
-			applyGloryPointRewards(reward, basicGp, (int) rankingGp, scoreGp);
+			RankRewardTiers ranking = GLORY_FORMULA.forRank(participants, rank);
+			applyProportionalCoreRewards(reward, context, ranking, scores);
 			switch (rank) {
 				case 0:
 					reward.setGloriousInsignia(1);
@@ -638,6 +601,43 @@ public class PvPArenaInstance extends GeneralInstanceHandler
 					break;
 			}
 		});
+	}
+
+	/**
+	 * 按比例写入竞技场的欧比斯点数与荣耀点数。
+	 * Writes the arena's proportional Abyss Points and Glory Points.
+	 *
+	 * @param reward 玩家奖励 / player reward
+	 * @param context 结算输入 / settlement inputs
+	 * @param ranking 排名档位 / ranking tiers
+	 * @param scores 参与人数收益池 / participant score pool
+	 */
+	private static void applyProportionalCoreRewards(PvPArenaPlayerReward reward, RewardContext context,
+		RankRewardTiers ranking, ScoreRewardPool scores) {
+		float percent = context.percent();
+		float playerRate = context.playerRate();
+		float scoreRate = context.scoreRate();
+		int basicPoints = (int) (BASE_REWARD_POINTS * percent);
+		float rankingAp = ranking.abyssPoints() * percent;
+		rankingAp *= playerRate;
+		applyCoreRewards(reward, basicPoints, (int) rankingAp, (int) (scores.abyssPoints() * scoreRate));
+		float rankingGp = ranking.gloryPoints() * percent * playerRate;
+		applyGloryPointRewards(reward, basicPoints, (int) rankingGp, (int) (scores.gloryPoints() * scoreRate));
+	}
+
+	/**
+	 * 按参与率和玩家倍率缩放浮点排名奖励。
+	 * Scales a floating-point ranking reward by participation and the player multiplier.
+	 *
+	 * @param rankingPoints 排名奖励 / ranking reward
+	 * @param percent 参与率 / participation ratio
+	 * @param playerRate 玩家倍率 / player multiplier
+	 * @return 缩放后的整数奖励 / scaled integer reward
+	 */
+	private static int scaleFloatingRanking(float rankingPoints, float percent, float playerRate) {
+		rankingPoints *= percent;
+		rankingPoints *= playerRate;
+		return (int) rankingPoints;
 	}
 
 	/**
@@ -760,6 +760,41 @@ public class PvPArenaInstance extends GeneralInstanceHandler
 	 * @param scoreRate 得分占比 / score share
 	 */
 	private record RewardContext(int rank, float percent, float playerRate, float scoreRate) {
+	}
+
+	/** 按人数计算的满额积分池。 / Full score pools calculated from the participant count. */
+	private record ScoreRewardPool(float abyssPoints, float gloryPoints, float cruciblePoints,
+		float couragePoints, float infinityPoints) {
+
+		private static ScoreRewardPool forParticipants(int participants) {
+			float pointPool = (1.0f * participants) * BASE_REWARD_POINTS;
+			float resourcePool = (RESOURCE_SCORE_RATIO * participants) * BASE_REWARD_POINTS;
+			return new ScoreRewardPool(pointPool, pointPool, resourcePool, resourcePool, resourcePool);
+		}
+	}
+
+	/** 排名竞技场的奖励公式参数。 / Reward formula parameters for a ranked arena. */
+	private record RankedArenaFormula(int participantLimit, float abyssPoints, float gloryPoints,
+		float cruciblePoints, float couragePoints, float infinityPoints, float generalRateStep) {
+
+		private RankRewardTiers forRank(int participants, int rank) {
+			float participantDiscount = participants > 1
+				? PARTICIPANT_RANK_DISCOUNT * (participantLimit - participants) : 0;
+			float generalRate = RANK_DISCOUNT_BASE + rank * generalRateStep;
+			float abyssTotal = abyssPoints - abyssPoints * participantDiscount;
+			float gloryTotal = gloryPoints - gloryPoints * participantDiscount;
+			float crucibleTotal = cruciblePoints - cruciblePoints * participantDiscount;
+			float courageTotal = couragePoints - couragePoints * participantDiscount;
+			float infinityTotal = infinityPoints - infinityPoints * participantDiscount;
+			return new RankRewardTiers(taperedRanking(abyssTotal, rank, generalRate),
+				taperedRanking(gloryTotal, rank, generalRate), taperedRanking(crucibleTotal, rank, generalRate),
+				taperedRanking(courageTotal, rank, generalRate), taperedRanking(infinityTotal, rank, generalRate));
+		}
+	}
+
+	/** 参与人数折扣和名次折扣后的各项排名奖励。 / Ranking rewards after participant-count and rank discounts. */
+	private record RankRewardTiers(float abyssPoints, float gloryPoints, float cruciblePoints,
+		float couragePoints, float infinityPoints) {
 	}
 
 	/**
