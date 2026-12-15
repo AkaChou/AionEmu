@@ -1,155 +1,19 @@
 package com.aionemu.gameserver.ai.instance.dragonLordRefuge;
 
-import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.model.actions.PlayerActions;
-import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.services.NpcShoutsService;
-import com.aionemu.gameserver.skillengine.SkillEngine;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
-import com.aionemu.gameserver.world.WorldPosition;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Dragon Lord Refuge 副本 NPC AI：Graviwing（@AIName "graviwing"），继承 AggressiveNpcAI2。
- * Dragon Lord Refuge instance NPC AI: Graviwing (@AIName "graviwing"), extends AggressiveNpcAI2.
+ * Dragon Lord Refuge 副本 NPC AI：Graviwing（@AIName "graviwing"）。
+ * Dragon Lord Refuge instance NPC AI: Graviwing (@AIName "graviwing").
  * @author Encom
  */
 @AIName("graviwing")
-public class GraviwingAI2 extends AggressiveNpcAI2
-{
-	private Future<?> phaseTask;
-	private final AtomicBoolean isAggred = new AtomicBoolean(false);
-	private final AtomicBoolean isStartedEvent = new AtomicBoolean(false);
+public class GraviwingAI2 extends AbstractDragonLordAttackAI2 {
 
-	@Override
-	protected void handleDespawned() {
-		cancelPhaseTask();
-		super.handleDespawned();
-	}
+	private static final int ATTACK_SKILL_ID = 20155;
+	private static final int THUNDERBOLT_WHIRLPOOL_NPC_ID = 282729;
 
-	@Override
-	protected void handleAttack(Creature creature) {
-		super.handleAttack(creature);
-		if (isAggred.compareAndSet(false, true)) {
-			sendMsg(1401152);
-		}
-		checkPercentage(getLifeStats().getHpPercentage());
-	}
-
-	private void checkPercentage(int hpPercentage) {
-		if (hpPercentage <= 95) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				sendMsg(1401154);
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 75) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				sendMsg(1401154);
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 55) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				sendMsg(1401154);
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 35) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				sendMsg(1401154);
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 15) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				sendMsg(1401154);
-				startPhaseTask();
-			}
-		}
-	}
-
-	private void startPhaseTask() {
-		phaseTask = ThreadPoolManager.getInstance().scheduleAtFixedRate(() -> {
-			if (isAlreadyDead()) {
-				cancelPhaseTask();
-			} else {
-				SkillEngine.getInstance().getSkill(getOwner(), 20155, 60, getOwner()).useNoAnimationSkill(); //Gravitational Collapse.
-				List<Player> players = getLifedPlayers();
-				if (!players.isEmpty()) {
-					int size = players.size();
-					if (players.size() < 6) {
-						for (Player p: players) {
-							spawnThunderboltWhirlpool(p);
-						}
-					} else {
-						int count = Rnd.get(6, size);
-						for (int i = 0; i < count; i++) {
-							if (players.isEmpty()) {
-								break;
-							}
-							spawnThunderboltWhirlpool(players.get(Rnd.get(players.size())));
-						}
-					}
-				}
-			}
-		}, 3000, 15000);
-	}
-
-	private void spawnThunderboltWhirlpool(Player player) {
-		final float x = player.getX();
-		final float y = player.getY();
-		final float z = player.getZ();
-		if (x > 0 && y > 0 && z > 0) {
-			ThreadPoolManager.getInstance().schedule(() -> {
-				if (!isAlreadyDead()) {
-					spawn(282729, x, y, z, (byte) 0); //Thunderbolt Whirlpool.
-				}
-			}, 3000);
-		}
-	}
-
-	private List<Player> getLifedPlayers() {
-		List<Player> players = new ArrayList<>();
-		for (Player player: getKnownList().getKnownPlayers().values()) {
-			if (!PlayerActions.isAlreadyDead(player)) {
-				players.add(player);
-			}
-		}
-		return players;
-	}
-
-	private void cancelPhaseTask() {
-		if (phaseTask != null && !phaseTask.isDone()) {
-			phaseTask.cancel(true);
-		}
-	}
-
-	@Override
-	protected void handleBackHome() {
-		cancelPhaseTask();
-		isStartedEvent.set(false);
-		isAggred.set(false);
-		super.handleBackHome();
-	}
-
-	@Override
-	protected void handleDied() {
-		final WorldPosition p = getPosition();
-		if (p != null) {
-			deleteNpcs(p.getWorldMapInstance().getNpcs(282729)); //Thunderbolt Whirlpool.
-		}
-		cancelPhaseTask();
-		sendMsg(1401141);
-		sendMsg(1401151);
-		super.handleDied();
-	}
-
-
-	private void sendMsg(int msg) {
-		NpcShoutsService.getInstance().sendMsg(getOwner(), msg, getObjectId(), false, 0, 0);
+	public GraviwingAI2() {
+		super(ATTACK_SKILL_ID, THUNDERBOLT_WHIRLPOOL_NPC_ID);
 	}
 }

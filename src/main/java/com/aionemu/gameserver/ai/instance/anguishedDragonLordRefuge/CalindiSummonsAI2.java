@@ -1,44 +1,19 @@
 package com.aionemu.gameserver.ai.instance.anguishedDragonLordRefuge;
 
-
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
-import com.aionemu.gameserver.ai2.AI2Actions;
+import com.aionemu.gameserver.ai.instance.dragonLordRefuge.AbstractCalindiSummonsAI2;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.ai2.poll.AIAnswer;
 import com.aionemu.gameserver.ai2.poll.AIAnswers;
 import com.aionemu.gameserver.ai2.poll.AIQuestion;
 
-import java.util.concurrent.Future;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
-
 /**
- * Anguished Dragon Lord Refuge 副本 NPC AI：Calindi Summons（@AIName "calindisummon"），继承 AggressiveNpcAI2。
- * Anguished Dragon Lord Refuge instance NPC AI: Calindi Summons (@AIName "calindisummon"), extends AggressiveNpcAI2.
- *
+ * Anguished Dragon Lord Refuge 副本 NPC AI：Calindi Summons（@AIName "anguished_dragon_lord_refuge_calindisummon"）。
+ * Anguished Dragon Lord Refuge instance NPC AI: Calindi Summons
+ * (@AIName "anguished_dragon_lord_refuge_calindisummon").
  * @author Encom
  */
 @AIName("anguished_dragon_lord_refuge_calindisummon")
-public class CalindiSummonsAI2 extends AggressiveNpcAI2 {
-	private Future<?> task;
-
-	@Override
-	protected void handleSpawned() {
-		super.handleSpawned();
-		final int skill = getOwner().getNpcId() == 283132 ? 20914 : 20916;
-		int delay = getNpcId() == 283132 ? 500 : 2000;
-		task = ThreadPoolManager.getInstance().scheduleAtFixedRate(() -> AI2Actions.useSkill(CalindiSummonsAI2.this, skill), delay, delay);
-		despawn();
-	}
-
-	private void despawn() {
-		ThreadPoolManager.getInstance().schedule(() -> getOwner().getController().onDelete(), 15000);
-	}
-
-	@Override
-	public void handleDespawned() {
-		task.cancel(true);
-		super.handleDespawned();
-	}
+public class CalindiSummonsAI2 extends AbstractCalindiSummonsAI2 {
 
 	@Override
 	protected AIAnswer pollInstance(AIQuestion question) {

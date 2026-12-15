@@ -1,59 +1,19 @@
 package com.aionemu.gameserver.ai.instance.anguishedDragonLordRefuge;
 
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
-import com.aionemu.gameserver.ai2.AI2Actions;
+import com.aionemu.gameserver.ai.instance.dragonLordRefuge.AbstractTiamatWomanFormAI2;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.services.NpcShoutsService;
-import com.aionemu.gameserver.skillengine.SkillEngine;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
 
 /**
- * Anguished Dragon Lord Refuge 副本 NPC AI：ID Tiamat Drakan Named65 Al（@AIName "tiamat_woman_form2"），继承 AggressiveNpcAI2。
- * Anguished Dragon Lord Refuge instance NPC AI: ID Tiamat Drakan Named65 Al (@AIName "tiamat_woman_form2"), extends AggressiveNpcAI2.
+ * Anguished Dragon Lord Refuge 副本 NPC AI：ID Tiamat Drakan Named65 Al（@AIName "tiamat_woman_form2"）。
+ * Anguished Dragon Lord Refuge instance NPC AI: ID Tiamat Drakan Named65 Al (@AIName "tiamat_woman_form2").
  * @author Encom
  */
 @AIName("tiamat_woman_form2")
-public class IDTiamatDrakanNamed65AlAI2 extends AggressiveNpcAI2
-{
-	@Override
-	public void think() {
-	}
+public class IDTiamatDrakanNamed65AlAI2 extends AbstractTiamatWomanFormAI2 {
 
-	@Override
-	protected void handleSpawned() {
-		super.handleSpawned();
-		ThreadPoolManager.getInstance().schedule(() -> {
-			startLifeTask();
-			// 你……在威胁我？你们就是这样开玩笑的吗？ / Are you... threatening me? Is this what passes for a joke among you people?.
-			sendMsg(1500613, getObjectId(), 3000);
-			// 别担心。悲剧全是你们的。 / Don't worry. The tragedy will be all yours.
-			sendMsg(1500614, getObjectId(), 9000);
-			// 你将感受到前所未有的绝望！ / You will feel despair such as you have never felt!
-			sendMsg(1500615, getObjectId(), 15000);
-			// 在让卡林迪摧毁你之前，先让你瞥见族人的末日。 / Before I let Calindi destroy you, I will show you a glimpse of your people's ruin.
-			sendMsg(1500616, getObjectId(), 21000);
-			// 我……是的。我们很感激。没有你的帮助不知该怎么办…… / I... yes. We are grateful. I don't know what we'd have done without your help...
-			sendMsg(1500617, getObjectId(), 27000);
-			SkillEngine.getInstance().getSkill(getOwner(), 20917, 1, getOwner()).useNoAnimationSkill(); //Charge Siel's Relics.
-			// 充能希埃尔的遗物。 / Charge Siel's Relics.
-		}, 1000);
-	}
+	private static final int KALRINDY_NPC_ID = 236274;
 
-	private void startLifeTask() {
-		ThreadPoolManager.getInstance().schedule(() -> {
-			spawn(236274, 470.5909f, 515.02856f, 417.40436f, (byte) 119); //IDTiamat_Kalrindy_Named_65_Al.
-			spawn(283174, 457.7215f, 514.4464f, 417.53998f, (byte) 0);
-			AI2Actions.deleteOwner(IDTiamatDrakanNamed65AlAI2.this);
-		}, 35000);
-	}
-
-	private void sendMsg(int msg, int targetObjectId, int delayMillis) {
-		NpcShoutsService.getInstance().sendMsg(getPosition().getWorldMapInstance(), msg, targetObjectId, false, 0,
-			delayMillis);
-	}
-
-	@Override
-	public boolean isMoveSupported() {
-		return false;
+	public IDTiamatDrakanNamed65AlAI2() {
+		super(KALRINDY_NPC_ID);
 	}
 }
