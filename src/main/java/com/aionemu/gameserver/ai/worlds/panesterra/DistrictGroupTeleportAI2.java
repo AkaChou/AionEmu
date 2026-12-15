@@ -1,42 +1,32 @@
 package com.aionemu.gameserver.ai.worlds.panesterra;
 
+import com.aionemu.gameserver.ai.AbstractProximityTriggerAI2;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.ai2.NpcAI2;
 import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.gameobjects.player.RequestResponseHandler;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_QUESTION_WINDOW;
 import com.aionemu.gameserver.services.teleport.TeleportService2;
-import com.aionemu.gameserver.utils.MathUtil;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 
 /**
- * Panesterra 区域 NPC AI：District Group Teleport（@AIName "teleport_district"），继承 NpcAI2。
- * Panesterra zone NPC AI: District Group Teleport (@AIName "teleport_district"), extends NpcAI2.
- * @author Encom
+ * 潘塞特拉区域传送器，玩家进入范围后发起确认传送请求。
+ * Panesterra district teleporter that sends a teleport confirmation request when a player enters range.
  */
 @AIName("teleport_district")
-public class District_Group_TeleportAI2 extends NpcAI2
-{
+public class DistrictGroupTeleportAI2 extends AbstractProximityTriggerAI2 {
+
 	@Override
-    protected void handleCreatureSee(Creature creature) {
-        checkDistance(this, creature);
-    }
+	protected float activationRange() {
+		return 5;
+	}
 
-    @Override
-    protected void handleCreatureMoved(Creature creature) {
-        checkDistance(this, creature);
-    }
+	@Override
+	protected void activate(Player player) {
+		sendDistrictGroupRequest(player);
+	}
 
-	private void checkDistance(NpcAI2 ai, Creature creature) {
-        if (creature instanceof Player player && !creature.getLifeStats().isAlreadyDead()) {
-			if (MathUtil.isIn3dRange(getOwner(), creature, 5)) {
-        		sendDistrictGroupRequest(player);
-        	}
-        }
-    }
-
-	public void sendDistrictGroupRequest(final Player player) {
+	private void sendDistrictGroupRequest(final Player player) {
         String message = "Accept use District Group Teleport ?";
         RequestResponseHandler responseHandler = new RequestResponseHandler(player) {
             @Override
@@ -118,8 +108,4 @@ public class District_Group_TeleportAI2 extends NpcAI2
         }
     }
 
-	@Override
-	public boolean isMoveSupported() {
-		return false;
-	}
 }
