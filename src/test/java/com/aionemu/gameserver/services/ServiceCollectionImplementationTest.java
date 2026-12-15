@@ -1,33 +1,21 @@
 package com.aionemu.gameserver.services;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.AfterEach;
+import com.aionemu.gameserver.configs.administration.AdminConfig;
 import com.aionemu.gameserver.lifecycle.TestServiceProviders;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import com.aionemu.gameserver.services.instance.*;
+import com.aionemu.gameserver.utils.audit.GMService;
+import com.aionemu.gameserver.utils.chathandlers.ChatProcessor;
+import com.aionemu.testutil.ConfigSnapshot;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
-import org.junit.jupiter.api.Test;
-
-import com.aionemu.gameserver.configs.administration.AdminConfig;
-import com.aionemu.gameserver.services.instance.AsyunatarService;
-import com.aionemu.gameserver.services.instance.DredgionService2;
-import com.aionemu.gameserver.services.instance.EngulfedOphidanBridgeService;
-import com.aionemu.gameserver.services.instance.GrandArenaTrainingCampService;
-import com.aionemu.gameserver.services.instance.HallOfTenacityService;
-import com.aionemu.gameserver.services.instance.IDRunService;
-import com.aionemu.gameserver.services.instance.IdgelDomeLandmarkService;
-import com.aionemu.gameserver.services.instance.IdgelDomeService;
-import com.aionemu.gameserver.services.instance.IronWallWarfrontService;
-import com.aionemu.gameserver.services.instance.KamarBattlefieldService;
-import com.aionemu.gameserver.services.instance.SuspiciousOphidanBridgeService;
-import com.aionemu.gameserver.utils.audit.GMService;
-import com.aionemu.gameserver.utils.chathandlers.ChatProcessor;
-import com.aionemu.testutil.ConfigSnapshot;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class ServiceCollectionImplementationTest {
 
@@ -56,52 +44,64 @@ class ServiceCollectionImplementationTest {
 
 	@Test
 	void serviceListFieldsExposeJdkListInterface() throws Exception {
-		assertFieldType(AdminService.class, "list", List.class);
-		assertFieldType(CuringZoneService.class, "curingObjects", List.class);
-		assertFieldType(SpringZoneService.class, "springObjects", List.class);
-		assertFieldType(AsyunatarService.class, "playersWithCooldown", List.class);
-		assertFieldType(DredgionService2.class, "playersWithCooldown", List.class);
-		assertFieldType(EngulfedOphidanBridgeService.class, "playersWithCooldown", List.class);
-		assertFieldType(GrandArenaTrainingCampService.class, "playersWithCooldown", List.class);
-		assertFieldType(HallOfTenacityService.class, "playersWithCooldown", List.class);
-		assertFieldType(IDRunService.class, "playersWithCooldown", List.class);
-		assertFieldType(IdgelDomeLandmarkService.class, "playersWithCooldown", List.class);
-		assertFieldType(IdgelDomeService.class, "playersWithCooldown", List.class);
-		assertFieldType(IronWallWarfrontService.class, "playersWithCooldown", List.class);
-		assertFieldType(KamarBattlefieldService.class, "playersWithCooldown", List.class);
-		assertFieldType(SuspiciousOphidanBridgeService.class, "playersWithCooldown", List.class);
+		assertListField(AdminService.class, "list");
+		assertListField(CuringZoneService.class, "curingObjects");
+		assertListField(SpringZoneService.class, "springObjects");
+		assertListField(AsyunatarService.class, "playersWithCooldown");
+		assertListField(DredgionService2.class, "playersWithCooldown");
+		assertListField(EngulfedOphidanBridgeService.class, "playersWithCooldown");
+		assertListField(GrandArenaTrainingCampService.class, "playersWithCooldown");
+		assertListField(HallOfTenacityService.class, "playersWithCooldown");
+		assertListField(IDRunService.class, "playersWithCooldown");
+		assertListField(IdgelDomeLandmarkService.class, "playersWithCooldown");
+		assertListField(IdgelDomeService.class, "playersWithCooldown");
+		assertListField(IronWallWarfrontService.class, "playersWithCooldown");
+		assertListField(KamarBattlefieldService.class, "playersWithCooldown");
+		assertListField(SuspiciousOphidanBridgeService.class, "playersWithCooldown");
 	}
 
 	@Test
 	void instanceCooldownServicesUseArrayLists() throws Exception {
-		assertArrayList(new AsyunatarService(new AutoGroupService()), "playersWithCooldown");
-		assertArrayList(new EngulfedOphidanBridgeService(new AutoGroupService()), "playersWithCooldown");
-		assertArrayList(new GrandArenaTrainingCampService(new AutoGroupService()), "playersWithCooldown");
-		assertArrayList(new HallOfTenacityService(new AutoGroupService()), "playersWithCooldown");
-		assertArrayList(new IDRunService(new AutoGroupService()), "playersWithCooldown");
-		assertArrayList(new IdgelDomeLandmarkService(new AutoGroupService()), "playersWithCooldown");
-		assertArrayList(new IdgelDomeService(new AutoGroupService()), "playersWithCooldown");
-		assertArrayList(new IronWallWarfrontService(new AutoGroupService()), "playersWithCooldown");
-		assertArrayList(new KamarBattlefieldService(new AutoGroupService()), "playersWithCooldown");
-		assertArrayList(new SuspiciousOphidanBridgeService(new AutoGroupService()), "playersWithCooldown");
+		assertCooldownList(new AsyunatarService(new AutoGroupService()));
+		assertCooldownList(new EngulfedOphidanBridgeService(new AutoGroupService()));
+		assertCooldownList(new GrandArenaTrainingCampService(new AutoGroupService()));
+		assertCooldownList(new HallOfTenacityService(new AutoGroupService()));
+		assertCooldownList(new IDRunService(new AutoGroupService()));
+		assertCooldownList(new IdgelDomeLandmarkService(new AutoGroupService()));
+		assertCooldownList(new IdgelDomeService(new AutoGroupService()));
+		assertCooldownList(new IronWallWarfrontService(new AutoGroupService()));
+		assertCooldownList(new KamarBattlefieldService(new AutoGroupService()));
+		assertCooldownList(new SuspiciousOphidanBridgeService(new AutoGroupService()));
 	}
 
-	private void assertFieldType(Class<?> type, String fieldName, Class<?> expectedType) throws Exception {
-		assertEquals(expectedType, type.getDeclaredField(fieldName).getType());
+	private void assertListField(Class<?> type, String fieldName) throws Exception {
+		assertEquals(List.class, declaredField(type, fieldName).getType());
 	}
 
 	private void assertHashMap(Object target, String fieldName) throws Exception {
 		assertFieldImplementation(target, fieldName, HashMap.class);
 	}
 
-	private void assertArrayList(Object target, String fieldName) throws Exception {
-		assertFieldImplementation(target, fieldName, ArrayList.class);
+	private void assertCooldownList(Object target) throws Exception {
+		assertFieldImplementation(target, "playersWithCooldown", ArrayList.class);
 	}
 
 	private void assertFieldImplementation(Object target, String fieldName, Class<?> expectedType) throws Exception {
-		Field field = target.getClass().getDeclaredField(fieldName);
+		Field field = declaredField(target.getClass(), fieldName);
 		field.setAccessible(true);
 
 		assertEquals(expectedType, field.get(target).getClass());
+	}
+
+	private static Field declaredField(Class<?> type, String fieldName) throws NoSuchFieldException {
+		Class<?> current = type;
+		while (current != null) {
+			try {
+				return current.getDeclaredField(fieldName);
+			} catch (NoSuchFieldException ignored) {
+				current = current.getSuperclass();
+			}
+		}
+		throw new NoSuchFieldException(fieldName);
 	}
 }

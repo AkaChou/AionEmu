@@ -3,25 +3,13 @@ package com.aionemu.gameserver.services.instance;
 
 import com.aionemu.boot.i18n.I18n;
 import com.aionemu.commons.services.CronService;
-import com.aionemu.gameserver.services.AutoGroupService;
-import java.util.Objects;
-import lombok.NonNull;
-import lombok.extern.slf4j.Slf4j;
-
-
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
-
-import org.springframework.beans.factory.ObjectProvider;
-
 import com.aionemu.gameserver.configs.main.AutoGroupConfig;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_AUTO_GROUP;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
-import com.aionemu.gameserver.utils.PacketSendUtility;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
-import com.aionemu.gameserver.world.World;
+import com.aionemu.gameserver.services.AutoGroupService;
+import lombok.NonNull;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 
 
 /**
@@ -31,8 +19,7 @@ import com.aionemu.gameserver.world.World;
 
 @Slf4j
 
-public class AsyunatarService {
-	private final AutoGroupService autoGroupService;
+public class AsyunatarService extends AbstractAutoGroupRegistrationService {
 
 	/**
 	 * 使用 Spring 提供的 AutoGroupService 构造服务。
@@ -41,12 +28,10 @@ public class AsyunatarService {
 	 * @param autoGroupService AutoGroupService 实例 / AutoGroupService instance
 	 */
 	public AsyunatarService(@NonNull AutoGroupService autoGroupService) {
-		this.autoGroupService = Objects.requireNonNull(autoGroupService, "autoGroupService must not be null");
+		super(autoGroupService, minLevel, capLevel, maskId);
 	}
 	private static volatile ObjectProvider<AsyunatarService> instanceProvider;
 	private static volatile AsyunatarService resolvedInstance;
-	private boolean registerAvailable;
-	private final List<Integer> playersWithCooldown = new ArrayList<>();
 	public static final byte minLevel = 66, capLevel = 76;
 	public static final int maskId = 121;
 
@@ -66,41 +51,10 @@ public class AsyunatarService {
 		}
 	}
 
-	private void startUregisterAsyunatarTask() {
-        ThreadPoolManager.getInstance().schedule(() -> {
-			 registerAvailable = false;
-			 playersWithCooldown.clear();
-			 autoGroupService.unRegisterInstance(maskId);
-			 Iterator<Player> iter = World.getInstance().getPlayersIterator();
-			 while (iter.hasNext()) {
-				 Player player = iter.next();
-				 if (player.getLevel() > minLevel) {
-					 int instanceMaskId = getInstanceMaskId(player);
-					 if (instanceMaskId > 0) {
-						 PacketSendUtility.sendPacket(player,
-								 new SM_AUTO_GROUP(instanceMaskId, SM_AUTO_GROUP.wnd_EntryIcon, true));
-					 }
-				 }
-			 }
-		 }, AutoGroupConfig.ASHUNATAL_TIMER * 60 * 1000);
-	}
-
 	private void startAsyunatarRegistration() {
-		this.registerAvailable = true;
-		startUregisterAsyunatarTask();
-		Iterator<Player> iter = World.getInstance().getPlayersIterator();
-		while (iter.hasNext()) {
-			Player player = iter.next();
-			if (player.getLevel() > minLevel && player.getLevel() < capLevel) {
-				int instanceMaskId = getInstanceMaskId(player);
-				if (instanceMaskId > 0) {
-					PacketSendUtility.sendPacket(player,
-							new SM_AUTO_GROUP(instanceMaskId, SM_AUTO_GROUP.wnd_EntryIcon));
-					// 进入阿舒纳塔尔战舰的传送现已开放。 / Transport into Ashunatal Dredgion has now been opened.
-					PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_MSG_INSTANCE_OPEN_IDDREADGION_04);
-				}
-			}
-		}
+		// 进入阿舒纳塔尔战舰的传送现已开放。 / Transport into Ashunatal Dredgion has now been opened.
+		openRegistrationWindow(AutoGroupConfig.ASHUNATAL_TIMER,
+			SM_SYSTEM_MESSAGE.STR_MSG_INSTANCE_OPEN_IDDREADGION_04);
 	}
 
 	/**
@@ -109,7 +63,7 @@ public class AsyunatarService {
 	 * @return 是否可用 / result
 	 */
 	public boolean isAsyunatarAvailable() {
-		return this.registerAvailable;
+		return isRegistrationAvailable();
 	}
 
 	/**
@@ -119,30 +73,7 @@ public class AsyunatarService {
 	 * @return 掩码 ID / result
 	 */
 	public byte getInstanceMaskId(Player player) {
-		int level = player.getLevel();
-		if (level < minLevel || level >= capLevel) {
-			return 0;
-		}
-		return maskId;
-	}
-
-	/**
-	 * 添加冷却。
-	 * Adds a cooldown.
-	 * @param player 玩家 / player
-	 */
-	public void addCoolDown(Player player) {
-		this.playersWithCooldown.add(player.getObjectId());
-	}
-
-	/**
-	 * 玩家是否处于报名冷却。
-	 * Whether the player is on registration cooldown.
-	 * @param player 玩家 / player
-	 * @return 是否冷却中 / result
-	 */
-	public boolean hasCoolDown(Player player) {
-		return this.playersWithCooldown.contains(player.getObjectId());
+		return (byte) resolveInstanceMaskId(player);
 	}
 
 	/**
@@ -152,12 +83,7 @@ public class AsyunatarService {
 	 * @param instanceMaskId 副本掩码 ID / instance mask id
 	 */
 	public void showWindow(Player player, byte instanceMaskId) {
-		if (getInstanceMaskId(player) != instanceMaskId) {
-			return;
-		}
-		if (!this.playersWithCooldown.contains(player.getObjectId())) {
-			PacketSendUtility.sendPacket(player, new SM_AUTO_GROUP(instanceMaskId));
-		}
+		showRegistrationWindow(player, instanceMaskId);
 	}
 
 	/**

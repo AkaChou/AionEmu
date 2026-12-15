@@ -3,25 +3,13 @@ package com.aionemu.gameserver.services.instance;
 
 import com.aionemu.boot.i18n.I18n;
 import com.aionemu.commons.services.CronService;
-import com.aionemu.gameserver.services.AutoGroupService;
-import java.util.Objects;
-import lombok.NonNull;
-import lombok.extern.slf4j.Slf4j;
-
-
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
-
-import org.springframework.beans.factory.ObjectProvider;
-
 import com.aionemu.gameserver.configs.main.AutoGroupConfig;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_AUTO_GROUP;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
-import com.aionemu.gameserver.utils.PacketSendUtility;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
-import com.aionemu.gameserver.world.World;
+import com.aionemu.gameserver.services.AutoGroupService;
+import lombok.NonNull;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 
 
 /**
@@ -31,8 +19,7 @@ import com.aionemu.gameserver.world.World;
 
 @Slf4j
 
-public class EngulfedOphidanBridgeService {
-	private final AutoGroupService autoGroupService;
+public class EngulfedOphidanBridgeService extends AbstractAutoGroupRegistrationService {
 
 	/**
 	 * 使用 Spring 提供的 AutoGroupService 构造服务。
@@ -41,12 +28,10 @@ public class EngulfedOphidanBridgeService {
 	 * @param autoGroupService AutoGroupService 实例 / AutoGroupService instance
 	 */
 	public EngulfedOphidanBridgeService(@NonNull AutoGroupService autoGroupService) {
-		this.autoGroupService = Objects.requireNonNull(autoGroupService, "autoGroupService must not be null");
+		super(autoGroupService, minLevel, capLevel, maskId);
 	}
 	private static volatile ObjectProvider<EngulfedOphidanBridgeService> instanceProvider;
 	private static volatile EngulfedOphidanBridgeService resolvedInstance;
-	private boolean registerAvailable;
-	private final List<Integer> playersWithCooldown = new ArrayList<>();
 	public static final byte minLevel = 61, capLevel = 66;
 	public static final int maskId = 108;
 
@@ -64,41 +49,10 @@ public class EngulfedOphidanBridgeService {
 		}
 	}
 
-	private void startUregisterOphidanTask() {
-        ThreadPoolManager.getInstance().schedule(() -> {
-			 registerAvailable = false;
-			 playersWithCooldown.clear();
-			 autoGroupService.unRegisterInstance(maskId);
-			 Iterator<Player> iter = World.getInstance().getPlayersIterator();
-			 while (iter.hasNext()) {
-				 Player player = iter.next();
-				 if (player.getLevel() > minLevel) {
-					 int instanceMaskId = getInstanceMaskId(player);
-					 if (instanceMaskId > 0) {
-						 PacketSendUtility.sendPacket(player,
-								 new SM_AUTO_GROUP(instanceMaskId, SM_AUTO_GROUP.wnd_EntryIcon, true));
-					 }
-				 }
-			 }
-		 }, AutoGroupConfig.OPHIDAN_TIMER * 60 * 1000);
-	}
-
 	private void startOphidanRegistration() {
-		this.registerAvailable = true;
-		startUregisterOphidanTask();
-		Iterator<Player> iter = World.getInstance().getPlayersIterator();
-		while (iter.hasNext()) {
-			Player player = iter.next();
-			if (player.getLevel() > minLevel && player.getLevel() < capLevel) {
-				int instanceMaskId = getInstanceMaskId(player);
-				if (instanceMaskId > 0) {
-					PacketSendUtility.sendPacket(player,
-							new SM_AUTO_GROUP(instanceMaskId, SM_AUTO_GROUP.wnd_EntryIcon));
-					// 你现在可参与奥菲丹桥战斗。 / You can now participate in the Ophidan Bridge battle.
-					PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_MSG_INSTANCE_OPEN_IDLDF5_Under_01_War);
-				}
-			}
-		}
+		// 你现在可参与奥菲丹桥战斗。 / You can now participate in the Ophidan Bridge battle.
+		openRegistrationWindow(AutoGroupConfig.OPHIDAN_TIMER,
+			SM_SYSTEM_MESSAGE.STR_MSG_INSTANCE_OPEN_IDLDF5_Under_01_War);
 	}
 
 	/**
@@ -107,7 +61,7 @@ public class EngulfedOphidanBridgeService {
 	 * @return 结果 / result
 	 */
 	public boolean isOphidanAvailable() {
-		return this.registerAvailable;
+		return isRegistrationAvailable();
 	}
 
 	/**
@@ -117,30 +71,7 @@ public class EngulfedOphidanBridgeService {
 	 * @return 结果 / result
 	 */
 	public byte getInstanceMaskId(Player player) {
-		int level = player.getLevel();
-		if (level < minLevel || level >= capLevel) {
-			return 0;
-		}
-		return maskId;
-	}
-
-	/**
-	 * 添加冷却。
-	 * Adds a cooldown.
-	 * @param player 玩家 / player
-	 */
-	public void addCoolDown(Player player) {
-		this.playersWithCooldown.add(player.getObjectId());
-	}
-
-	/**
-	 * 是否处于冷却。
-	 * Whether cooldown is active.
-	 * 玩家 / player
-	 * @return 结果 / result
-	 */
-	public boolean hasCoolDown(Player player) {
-		return this.playersWithCooldown.contains(player.getObjectId());
+		return (byte) resolveInstanceMaskId(player);
 	}
 
 	/**
@@ -150,12 +81,7 @@ public class EngulfedOphidanBridgeService {
 	 * @param instanceMaskId 副本掩码 ID / instance mask id
 	 */
 	public void showWindow(Player player, byte instanceMaskId) {
-		if (getInstanceMaskId(player) != instanceMaskId) {
-			return;
-		}
-		if (!this.playersWithCooldown.contains(player.getObjectId())) {
-			PacketSendUtility.sendPacket(player, new SM_AUTO_GROUP(instanceMaskId));
-		}
+		showRegistrationWindow(player, instanceMaskId);
 	}
 
 	/**
