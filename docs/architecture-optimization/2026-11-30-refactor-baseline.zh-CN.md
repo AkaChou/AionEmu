@@ -793,3 +793,29 @@ PVP 竞技场的三套奖励循环保留原系数、名次折扣和奖章档位�
 - 最终全量 `mvn -o -B package`：`Tests run: 4596, Failures: 0, Errors: 0, Skipped: 9`，`BUILD SUCCESS`。本次 surefire XML 汇总同为 4,596 / 0 / 0 / 9；产物 `target/AionEmu.jar` 为 61.1 MB。
 - IDEA 对本轮修改文件复检无 error；剩余提示是 `@AIName` 反射注册导致的未使用类假阳性，以及未纳入本批的既有弱重复。没有宣称全仓诊断归零。
 - 本批 Java 编辑均通过 `apply_patch` 和 IDEA 原生重命名完成。更早 Dredgion 等批次曾使用 Python 直接改写 Java，违反编辑规则，该披露继续有效。未启动、停止或重启服务端，未创建 worktree。
+
+## 2026-12-15 第二批：共享助手、Evergale 与 AI 触发器
+
+本批从 `9b477dd98` 继续到 `948a3e2`，共 6 个提交，138 个 Java 文件变更（+2,992 / −5,068）。全部 Java 编辑采用 `apply_patch`，类名调整保留原 `@AIName` 与 `@InstanceID` 字符串。
+
+| 提交 | 内容 |
+|---|---|
+| `6d8cf64` | 共享玩家坐标延迟召唤、随机存活玩家选择和 Balaurea/副本首领调用迁移 |
+| `4f912f5` | Evergale 12 个传送节点共用基类与四处固定配置；`ActionItemNpcAI2.usesActionItemDialog()` |
+| `3959e96` | 忘却之裂缝四间房间按等级刷怪表，目录由 `IDTransformTransRoom*` 改为 `TransformRoom*` |
+| `68037a5` | 接近触发/传送点基类与 19 个实现迁入，`AbstractDayshadeAI2` 合并两种 Dayshade |
+| `8915d6f` | 8 个 RvR 奖励运输载具共用 `AbstractRewardTransportAI2` |
+| `948a3e2` | 10 个阈值变身 AI 共用 `AbstractThresholdTransformAI2` 与 `afterAttack` 扩展点 |
+
+关键合同如下：
+
+- 延迟召唤保留正坐标守卫、死亡检查、零朝向和调用方可读的延迟参数；随机选择在人数不足阈值时处理全员，否则从存活玩家中随机抽取至少 N 个并允许重复命中。
+- Evergale 节点统一 despawn 对方阵营节点与标记物，再刷新目标节点。中立节点来源保持普通 NPC 对话框行为，只有激活的阵营节点使用交互道具流程。
+- 忘却之裂缝前三间房间立即刷新两个控制器，延迟 2 秒刷新四只连续模板 ID 的暗影单位；第四间延迟 2 秒刷新单只暗影首领。等级步进 41，覆盖 66–75 级。
+- 绑定点和传送点保留原距离、公告时机、固定坐标或激活物坐标、entity ID；Archives 的四选一随机传送器和 `AtomicBoolean` 单次触发保持不变。
+- RvR 运输载具保留 `220110001..220110004` 与 `210100001..210100004` 路线、`246463..246466` 与 `246481..246484` 模板、全部攻击/摧毁公告和 17774 技能。
+- 阈值变身保留 Betrayer Icaronix 的 40 米支援仇恨传播，以及 Fountless 两个变体在 30% 阈值后的 `scheduleRespawn`。
+
+新增或更新的测试包括 `SharedPlayerSpawnHelpersTest`、`EvergaleTeleportAiTest`、`TransformRoomAiTest`、`ProximityTriggerAiTest`、`DayshadeAiTest`、`RewardTransportAiTest`、`ThresholdTransformDeathFallbackGateTest`、`BetrayerIcaronixAI2Test` 与 `ImmortalOrissanAI2Test`。逐批定向测试通过 12、7、6、10、7、13 项；最终全量 `mvn -o -B package` 为 **4,609 项测试、0 失败、0 错误、9 跳过**，`BUILD SUCCESS`，`target/AionEmu.jar` 已重新生成（61.1 MB）。
+
+IDEA 编译和 lint 无 error；仍有 `@AIName`/`@InstanceID` 反射注册假阳性和既有弱重复。历史 `docs/quest` 记录中的旧类名属于当时修复证据，未回写改写。更早 Dredgion 批次违规使用 Python 直接改写 Java 的披露、共享 `killNpcs` 在销毁期将 `null` 集合按空处理的披露继续有效。未启动、停止或重启服务端，未创建 worktree。

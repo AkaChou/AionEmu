@@ -650,3 +650,30 @@ IDEA 原生重命名去掉 13 个实现类名中的下划线：`InfernoDemonAI2`
 新增 `RandomPlayerSummonBossAiTest`、`PassableGateAiTest`、`ClassAiPhaseTest` 与 `BalaureaBossAiTest`，覆盖继承关系、阈值顺序、倒计时表、能量节点、城门距离和技能/召唤物配置。本批定向组合最终共 20 项通过；随后全量 `mvn -o -B package` 为 **4,596 项测试、0 失败、0 错误、9 跳过**，`BUILD SUCCESS`，重新生成 `target/AionEmu.jar`（约 61.1 MB）。
 
 IDEA MCP 对改动文件分批执行编译与诊断，error 为 0。剩余 warning 主要是 `@AIName` 反射注册造成的“类从未使用”假阳性。`PvPArenaInstance` 等既有不同公式循环的弱重复没有为了凑零而强行合并。此前批次违规使用 Python 直接改写 Java，以及共享 `killNpcs` 在销毁期把 `null` 集合按空处理的披露继续有效。
+
+### 2026-12-15 第二批：Evergale、房间触发、传送点、运输载具与阈值变身
+
+这一批从 `9b477dd98` 继续到 `948a3e2`，共 6 个提交，138 个 Java 文件变更（+2,992 / −5,068）。所有 Java 编辑均通过 `apply_patch` 完成，类名重命名通过 `apply_patch` 或 IDEA 原生工具完成，`@AIName` 与 `@InstanceID` 注册值保持原样。
+
+| 提交 | 内容 |
+|---|---|
+| `6d8cf64` | 抽取共享玩家位置延迟召唤与存活玩家随机选择助手，迁移 11 个调用方 |
+| `4f912f5` | 12 个 Evergale Canyon 传送节点共用抽象基类与四处固定配置表 |
+| `3959e96` | 忘却之裂缝四个房间的 40 份等级分支收敛为共享房间基类与配置 |
+| `68037a5` | 14 个绑定点/传送点与 5 个接近触发器共用检测、公告和替换 NPC 流程 |
+| `8915d6f` | 8 个 RvR 奖励运输载具共用 `AbstractRewardTransportAI2` |
+| `948a3e2` | 10 个阈值变身 AI 共用 `AbstractThresholdTransformAI2` |
+
+`6d8cf64` 在 `AbstractAI` 中保留 `spawnNpcAtPlayerWithDelay`、`spawnNpcGroupAtPlayerWithDelay`，在 `AggressiveNpcAI2` 中统一 `forEachLivingPlayerOrRandomSubset`。人数不足阈值时全体处理、达到阈值时随机抽取且允许重复命中的旧选择语义保持不变。`AbstractPeriodicSummonBossAI2`、Tahabata、熔岩与热风守卫、Orissan、Balaurea 首领、龙主避难所、Omega 和 Ragnarok 都切换到共享助手；`InvincibleShabokanAI2` 与 `TraitorKumbandaAI2` 删除了恒真的 `canThink` 字段。`SharedPlayerSpawnHelpersTest` 锁定方法签名与调用点。
+
+`4f912f5` 删除 12 个 Evergale 传送节点的重复接近检测、节点切换、公告与传送代码，改为 `AbstractEvergaleTeleportAI2` 与 `EvergaleTeleportSites` 数据表。节点切换统一移除对方阵营节点与标记物，再按激活阵营刷新目标节点，固定坐标、entity ID、朝向、公告文本和天族/魔族目的地均保持原值。为保留中立节点原先普通 NPC 的对话框行为，`ActionItemNpcAI2` 新增 `usesActionItemDialog()`，`DialogService` 只在返回 `true` 时按交互道具处理。`EvergaleTeleportAiTest` 覆盖 12 个注册名、状态、四处配置、目的地与交互方式。
+
+`3959e96` 将忘却之裂缝四个房间中 66–75 级共 40 份重复方法替换为 `AbstractTransformRoomAI2`。每间房保留 8 个清理 NPC、立即刷新的控制器、2 秒延迟刷新的四只暗影单位（前三间共 4 个连续模板 ID，步骤为 41）或第四间的单只暗影首领（`244490 + 41 × (level − 66)`）。`TransformRoom01AI2..TransformRoom04AI2` 只提供配置表；`TransformRoomAiTest` 覆盖全部 10 个等级，原有控制器与首领刷新顺序的测试同步更新。
+
+`68037a5` 提取 `AbstractProximityTriggerAI2` 与 `AbstractProximitySpawnAI2`。它统一存活玩家、固定距离、公告时机、删除自身和替换 NPC 的流程，覆盖 cradles 四个绑定点、fissure 四块传送石/绑定点、trials 五个 Kisk 点、archives 随机四选一传送器和观察室通道，并迁入 Dayshade/Unstable Dayshade、Blood Wing、Celestial Observation Chamber Passage 与 Panesterra District Group Teleport。触发距离保持原值：默认 10 米、Kisk 15 米、Dayshade 30 米、Blood Wing 15 米、District 5 米、观察室通道 15 米。Archives 保留 `AtomicBoolean` 单次触发和四种传送器随机选择；`AbstractDayshadeAI2` 合并两种形态的双首领刷新与公告。`ProximityTriggerAiTest`、`DayshadeAiTest` 与 `AI2EngineRegistrationValidationTest` 锁定注册、配置和继承关系。仍保留的 3 个带额外阵营、任务或队伍条件的 `checkDistance` 实现未强行并入通用基类。
+
+`8915d6f` 把基诺维坎四辆装甲运输与泰特兰四辆轻甲运输统一到 `AbstractRewardTransportAI2`。每辆载具保留原路线 `walkerId`、NPC 模板 ID、首次受击公告、摧毁公告、17774 级技能、100 米启动距离和 `canThink` 随启动状态关闭的语义。`RewardTransportAiTest` 覆盖八辆载具的全部配置。
+
+`948a3e2` 把 10 个阈值变身 AI 的阈值路径、死亡兜底和一次性生成收敛到 `AbstractThresholdTransformAI2`。各子类保留原目标 NPC 与阈值：Betrayer Icaronix 75%、Crazy Scar 75%、Fountless 热风/熔岩守卫 30% 且安排原 NPC 重生、Immortal Orissan 80%、Unfaithful Ntuamu 与 Tiamaranta Eye 四类 50%。Betrayer Icaronix 通过 `afterAttack` 扩展点继续在阈值检查前向附近 NPC 传播仇恨。`ThresholdTransformDeathFallbackGateTest`、`BetrayerIcaronixAI2Test` 与 `ImmortalOrissanAI2Test` 已同步更新。
+
+本批逐批定向测试分别通过 12、7、6、10、7、13 项。最终全量 `mvn -o -B package` 为 **4,609 项测试、0 失败、0 错误、9 跳过**，`BUILD SUCCESS`，重新生成 `target/AionEmu.jar`（61.1 MB）。IDEA 编译与改动文件 lint 无 error；剩余 warning 仍包括 `@AIName`/`@InstanceID` 反射注册的“类从未使用”假阳性以及未纳入本批的既有弱重复，重复诊断没有清零。
