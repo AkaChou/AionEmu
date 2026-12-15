@@ -677,3 +677,23 @@ IDEA MCP 对改动文件分批执行编译与诊断，error 为 0。剩余 warni
 `948a3e2` 把 10 个阈值变身 AI 的阈值路径、死亡兜底和一次性生成收敛到 `AbstractThresholdTransformAI2`。各子类保留原目标 NPC 与阈值：Betrayer Icaronix 75%、Crazy Scar 75%、Fountless 热风/熔岩守卫 30% 且安排原 NPC 重生、Immortal Orissan 80%、Unfaithful Ntuamu 与 Tiamaranta Eye 四类 50%。Betrayer Icaronix 通过 `afterAttack` 扩展点继续在阈值检查前向附近 NPC 传播仇恨。`ThresholdTransformDeathFallbackGateTest`、`BetrayerIcaronixAI2Test` 与 `ImmortalOrissanAI2Test` 已同步更新。
 
 本批逐批定向测试分别通过 12、7、6、10、7、13 项。最终全量 `mvn -o -B package` 为 **4,609 项测试、0 失败、0 错误、9 跳过**，`BUILD SUCCESS`，重新生成 `target/AionEmu.jar`（61.1 MB）。IDEA 编译与改动文件 lint 无 error；剩余 warning 仍包括 `@AIName`/`@InstanceID` 反射注册的“类从未使用”假阳性以及未纳入本批的既有弱重复，重复诊断没有清零。
+
+### 2026-12-16 AI 共享流程、命名与全量验收
+
+这一轮从 `9f6079cff` 继续到 `93e4592`，共 13 个提交，138 个 Java 路径变更（+3,953 / −4,238），其中 102 个现存文件、36 个被删除或重命名的旧路径。改动分为共享基类、共享助手和类名整理三类，所有 `@AIName` 注册值均保持原样。
+
+| 提交组 | 已落地内容 |
+|---|---|
+| `b126d8f`、`7cc8793` | 阶段首领生命周期、5 个毒系首领、2 个提尔洪召唤者、4 个独立首领、4 个深渊降临设施和 3 个纪念碑 |
+| `ba71d5a`、`6915331` | 两阵营 12 个战舰入侵 AI、守卫将军、3 个解封世界首领、攻城宝箱与掉落表 |
+| `1551f9f`、`59fd306`、`93e4592` | `NpcAI2` 的随机方向刷新和两个静默击杀重载、`GeneralNpcAI2` 的出生技能施放助手，覆盖 14 个调用方 |
+| `6adea48`、`7c2d00c`、`e50aeb9` | 永恒档案向导、普通与隐藏复活石、两阵营试炼祭司 |
+| `c599450`、`baeee3e`、`e5e2630` | 四个奥菲丹桥后援合并为单类多别名、灵魂堡垒调查官与征服供奉首领 |
+
+共享流程保留了每个地图或模式的历史差异。例如阶段首领的阈值与技能延迟、深渊降临的八档积分与纪念碑编号、战舰指挥官的坐标与四段喊话、解封宝箱和守卫将军的延迟、祭司召唤 NPC 表、奥菲丹桥四个传送目的地和宝箱装备掉落概率都按原值保留。`NpcAI2.spawnAtRandomDirection` 维持原随机方向公式，`killNpcs` 对空列表和空元素执行空操作。
+
+命名整理去掉了多个 AI 实现类名中的下划线，并把 `PriestAsmodiansPreceptorAI2` 统一为 `PriestAsmodianPreceptorAI2`。四个奥菲丹桥后援原本行为完全相同，现已由一个 `EngulfedOphidanRearguardAI2` 声明四个 `@AIName` 值。所有旧注册字符串仍由 `AI2EngineRegistrationValidationTest` 与新增测试覆盖。
+
+新增 13 个测试类、38 项用例，覆盖继承关系、注册值、配置表、阈值、技能、召唤物、坐标、公告延迟、宝箱掉落、静默击杀的空集合行为和执行顺序。逐批定向测试共 13 组，均为 0 失败、0 错误、0 跳过。最终全量 `mvn -o -B package` 为 **4,647 项测试、0 失败、0 错误、9 跳过**，`BUILD SUCCESS`，`target/AionEmu.jar` 为 61.1 MB，`git diff --check` 通过。
+
+IDEA MCP 对今日全部现存改动 Java 文件执行 error 级复查，结果为 0，完整项目构建通过。残余 warning 仍包含现有长行、历史未使用参数和弱重复标记，重复诊断没有全仓清零。本轮 Java 编辑全部通过 `apply_patch`，更早 Dredgion 等批次使用 Python 的直接改写违规披露继续有效。共享 `killNpcs` 对 `null` 集合与元素的空操作归一也已记录。未启动、停止或重启服务端，未创建 worktree。
