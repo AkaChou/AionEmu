@@ -128,7 +128,7 @@ public class FissureOfOblivionInstance extends AbstractFissureOfOblivionInstance
 
 	/**
 	 * 原版 Boss_Base on_battle_timer 召唤链的副本扫描面。Boss_Base 由第四房 AI
-	 * ({@code IDTransformTransRoom04AI2})按玩家等级刷出(244490 轴);本循环每 5s 扫描实例内的
+	 * ({@code TransformRoom04AI2})按玩家等级刷出(244490 轴);本循环每 5s 扫描实例内的
 	 * Base 并按原版 on_battle_timer 语义推进:Base 在战斗中且 HP&lt;80% 时,对未召唤的 TypeA..D
 	 * 各按 30% 独立判定召唤(位置 = Base 自身,原版 SPAWN_LOCATION_MY_POINT)。Base 本体杀掉
 	 * 不计任务数(原版 on_killed_by_user 只置 boss=3),TypeA..D 才是 SECTION_2 的计数目标
@@ -136,7 +136,7 @@ public class FissureOfOblivionInstance extends AbstractFissureOfOblivionInstance
 	 * (Base 脱战即消失),本服 Type 存活至死亡或副本清理。
 	 * <p>
 	 * Instance-scan face of the retail Boss_Base on_battle_timer chain. Boss_Base is spawned by the
-	 * fourth-room AI ({@code IDTransformTransRoom04AI2}) per player level; this cycle scans the
+	 * fourth-room AI ({@code TransformRoom04AI2}) per player level; this cycle scans the
 	 * instance every 5s and, while a base is in battle below 80% HP, rolls each un-summoned
 	 * TypeA..D independently at 30% (spawned at the base's own point, retail MY_POINT). The base
 	 * itself never counts; only its summons feed SECTION_2. Known deviation: retail types despawn

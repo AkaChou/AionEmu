@@ -30,9 +30,11 @@ class FissureOfOblivionInstanceTest {
 	private static final Path OPPORTUNITY_INSTANCE_SOURCE = Path.of(
 			"src/main/java/com/aionemu/gameserver/instance/handlers/scripts/event/Opportunity_FissureOfOblivionInstance.java");
 	private static final Path FIRST_ROOM_AI_SOURCE = Path.of(
-			"src/main/java/com/aionemu/gameserver/ai/instance/fissureOfOblivion/IDTransformTransRoom01AI2.java");
+			"src/main/java/com/aionemu/gameserver/ai/instance/fissureOfOblivion/TransformRoom01AI2.java");
 	private static final Path FOURTH_ROOM_AI_SOURCE = Path.of(
-			"src/main/java/com/aionemu/gameserver/ai/instance/fissureOfOblivion/IDTransformTransRoom04AI2.java");
+			"src/main/java/com/aionemu/gameserver/ai/instance/fissureOfOblivion/TransformRoom04AI2.java");
+	private static final Path ABSTRACT_ROOM_AI_SOURCE = Path.of(
+			"src/main/java/com/aionemu/gameserver/ai/instance/fissureOfOblivion/AbstractTransformRoomAI2.java");
 	private static final Path INSTANCE_SPAWNS = Path.of(
 			"src/main/resources/aion/data/static_data/spawns/Instances/302100000_Fissure_Of_Oblivion.xml");
 	private static final Path NPC_TEMPLATES = Path.of(
@@ -60,10 +62,9 @@ class FissureOfOblivionInstanceTest {
 
 	@Test
 	void firstRoomSpawnsTwoControllersAndCleanupDeletesBoth() throws Exception {
-		String room66 = methodBody(Files.readString(FIRST_ROOM_AI_SOURCE),
-				"private void IDTransformTransRoom01_66()");
-		assertTrue(room66.contains("spawn(245402, 762.08215f, 514.16248f, 346.31735f, (byte) 0, 18);"));
-		assertTrue(room66.contains("spawn(245402, 762.08215f, 514.16248f, 346.31735f, (byte) 0, 107);"));
+		String immediateSpawns = methodBody(Files.readString(FIRST_ROOM_AI_SOURCE), "immediateSpawns()");
+		assertTrue(immediateSpawns.contains("new RoomSpawn(245402, 762.08215f, 514.16248f, 346.31735f, (byte) 0, 18)"));
+		assertTrue(immediateSpawns.contains("new RoomSpawn(245402, 762.08215f, 514.16248f, 346.31735f, (byte) 0, 107)"));
 
 		String clearController = methodBody(Files.readString(INSTANCE_SOURCE),
 				"protected void clearRoomController(int controllerId)");
@@ -116,14 +117,16 @@ class FissureOfOblivionInstanceTest {
 					"Shadow of Oblivion form " + npcId + " must remain attackable");
 		}
 
-		String room66 = methodBody(Files.readString(FOURTH_ROOM_AI_SOURCE),
-				"private void IDTransformTransRoom04_66()");
-		int controllerSpawn = room66.indexOf(
-				"spawn(245405, 301.12494f, 513.34650f, 352.99631f, (byte) 0, 33);");
-		int bossSpawn = room66.indexOf(
-				"spawn(244490, 301.1525f, 512.97736f, 350.8281f, (byte) 0);");
-		assertTrue(controllerSpawn >= 0, "the fourth-room air-wall controller must still spawn");
-		assertTrue(bossSpawn > controllerSpawn,
+		String roomSource = Files.readString(FOURTH_ROOM_AI_SOURCE);
+		assertTrue(roomSource.contains("245405, 301.12494f, 513.34650f, 352.99631f, (byte) 0, 33"),
+				"the fourth-room air-wall controller must still spawn");
+		assertTrue(roomSource.contains("FIRST_LEVEL_NPC_ID = 244490"),
+				"the attackable boss must still use the level-66 Shadow of Oblivion form");
+		assertTrue(roomSource.contains("301.1525f, 512.97736f, 350.8281f"),
+				"the attackable boss must still spawn at its original point");
+		String abstractSource = Files.readString(ABSTRACT_ROOM_AI_SOURCE);
+		String transform = methodBody(abstractSource, "private void transformRoom(int playerLevel)");
+		assertTrue(transform.indexOf("spawnAll(immediateSpawns())") < transform.indexOf("delayedSpawns(playerLevel)"),
 				"the attackable boss must spawn after the overlapping non-attackable controller");
 	}
 
