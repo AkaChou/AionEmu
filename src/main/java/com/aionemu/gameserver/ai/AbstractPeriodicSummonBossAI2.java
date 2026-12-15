@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
-import java.util.function.IntSupplier;
 
 /**
  * 周期性召唤首领共用的血量触发、定时任务、增援生成与清理流程。
@@ -25,8 +24,6 @@ public abstract class AbstractPeriodicSummonBossAI2 extends AggressiveNpcAI2 {
 	private static final int MIN_PLAYERS_FOR_RANDOM_SELECTION = 6;
 	private static final int MIN_RANDOM_HELPER_COUNT = 1;
 	private static final int HELPER_SPAWN_DELAY_MILLIS = 3000;
-	private static final byte SPAWN_HEADING = 0;
-
 	private Future<?> phaseTask;
 	private final AtomicBoolean firstAggroHandled = new AtomicBoolean();
 	private final AtomicBoolean phaseStarted = new AtomicBoolean();
@@ -167,7 +164,7 @@ public abstract class AbstractPeriodicSummonBossAI2 extends AggressiveNpcAI2 {
 	 * Spawns one reinforcement NPC at the player's coordinates after the given delay.
 	 */
 	protected final void spawnPhaseHelperAtPlayer(Player player, int npcId, int delayMillis) {
-		schedulePhaseHelper(player, () -> npcId, delayMillis);
+		spawnNpcAtPlayerWithDelay(player, npcId, delayMillis);
 	}
 
 	/**
@@ -178,7 +175,7 @@ public abstract class AbstractPeriodicSummonBossAI2 extends AggressiveNpcAI2 {
 	 * @param npcIds 候选增援 NPC ID / candidate reinforcement NPC ids
 	 */
 	protected final void spawnRandomPhaseHelperAtPlayer(Player player, int... npcIds) {
-		schedulePhaseHelper(player, () -> Rnd.get(npcIds), HELPER_SPAWN_DELAY_MILLIS);
+		spawnRandomNpcAtPlayerWithDelay(player, HELPER_SPAWN_DELAY_MILLIS, npcIds);
 	}
 
 	/**
@@ -186,7 +183,7 @@ public abstract class AbstractPeriodicSummonBossAI2 extends AggressiveNpcAI2 {
 	 * Spawns one random candidate reinforcement NPC at the player's coordinates after the given delay.
 	 */
 	protected final void spawnRandomPhaseHelperAtPlayerWithDelay(Player player, int delayMillis, int... npcIds) {
-		schedulePhaseHelper(player, () -> Rnd.get(npcIds), delayMillis);
+		spawnRandomNpcAtPlayerWithDelay(player, delayMillis, npcIds);
 	}
 
 	/**
@@ -198,31 +195,7 @@ public abstract class AbstractPeriodicSummonBossAI2 extends AggressiveNpcAI2 {
 	 * @param npcIds 按顺序生成的 NPC ID / NPC ids to spawn in order
 	 */
 	protected final void spawnPhaseHelperGroupAtPlayer(Player player, int delayMillis, int... npcIds) {
-		float x = player.getX();
-		float y = player.getY();
-		float z = player.getZ();
-		if (x > 0 && y > 0 && z > 0) {
-			ThreadPoolManager.getInstance().schedule(() -> {
-				if (!isAlreadyDead()) {
-					for (int npcId : npcIds) {
-						spawn(npcId, x, y, z, SPAWN_HEADING);
-					}
-				}
-			}, delayMillis);
-		}
-	}
-
-	private void schedulePhaseHelper(Player player, IntSupplier npcIdSupplier, int delayMillis) {
-		final float x = player.getX();
-		final float y = player.getY();
-		final float z = player.getZ();
-		if (x > 0 && y > 0 && z > 0) {
-			ThreadPoolManager.getInstance().schedule(() -> {
-				if (!isAlreadyDead()) {
-					spawn(npcIdSupplier.getAsInt(), x, y, z, SPAWN_HEADING);
-				}
-			}, delayMillis);
-		}
+		spawnNpcGroupAtPlayerWithDelay(player, delayMillis, npcIds);
 	}
 
 	/**

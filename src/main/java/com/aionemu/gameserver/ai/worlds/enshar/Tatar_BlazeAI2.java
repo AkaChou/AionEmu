@@ -126,14 +126,7 @@ public class Tatar_BlazeAI2 extends AggressiveNpcAI2
 					setStateIfNot(AIState.FIGHT);
 					think();
 				} else {
-					getMoveController().abortMove();
-					getOwner().setTarget(creature);
-					getOwner().getGameStats().renewLastAttackTime();
-					getOwner().getGameStats().renewLastAttackedTime();
-					getOwner().getGameStats().renewLastChangeTargetTime();
-					getOwner().getGameStats().renewLastSkillTime();
-					setStateIfNot(AIState.FIGHT);
-					handleMoveValidate();
+					resumeAttackAgainst(creature);
 					cancelspecialSkillTask();
 					startSpecialSkillTask();
 				}

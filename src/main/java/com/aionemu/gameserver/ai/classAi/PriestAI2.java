@@ -1,7 +1,5 @@
 package com.aionemu.gameserver.ai.classAi;
 
-
-import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.model.gameobjects.Creature;
@@ -13,23 +11,25 @@ import com.aionemu.gameserver.spawnengine.SpawnEngine;
 import com.aionemu.gameserver.spawnengine.VisibleObjectSpawner;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 
-import java.util.List;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * 职业技能召唤物/陷阱 AI：Priest（@AIName "priest"），继承 AggressiveNpcAI2。
- * Class-skill summon/trap AI: Priest (@AIName "priest"), extends AggressiveNpcAI2.
- *
- * @author Encom
+ * 祭司职业技能召唤物的血量阶段与从者召唤流程。
+ * Health phases and servant summon flow for the class-skill Priest NPC.
  */
 @AIName("priest")
 public class PriestAI2 extends AggressiveNpcAI2 {
-	private int priestPhase = 0;
+
+	private static final int HIGH_HEALTH_THRESHOLD = 95;
+	private static final int LOW_HEALTH_THRESHOLD = 15;
+	private static final int PHASE_INITIAL_DELAY_MILLIS = 3000;
+	private static final int PHASE_PERIOD_MILLIS = 15000;
+
+	private int priestPhase;
 	private Future<?> phaseTask;
 	private final Object servantLock = new Object();
 	private boolean canSpawnServants;
-	private boolean canThink = true;
 	private final AtomicBoolean isAggred = new AtomicBoolean(false);
 
 	@Override
@@ -43,11 +43,11 @@ public class PriestAI2 extends AggressiveNpcAI2 {
 		if (getServantNpcId(getNpcId()) == 0) {
 			return;
 		}
-		if (hpPercentage == 95 && priestPhase < 1) {
+		if (hpPercentage == HIGH_HEALTH_THRESHOLD && priestPhase < 1) {
 			priestPhase = 1;
 			startPhaseTask();
 		}
-		if (hpPercentage == 15 && priestPhase < 2) {
+		if (hpPercentage == LOW_HEALTH_THRESHOLD && priestPhase < 2) {
 			priestPhase = 2;
 			startPhaseTask();
 		}
@@ -63,25 +63,9 @@ public class PriestAI2 extends AggressiveNpcAI2 {
 				if (isAlreadyDead()) {
 					cancelPhaseTask();
 				} else {
-					List<Player> players = getLifedPlayers();
-					if (!players.isEmpty()) {
-						int size = players.size();
-						if (players.isEmpty()) {
-							for (Player p : players) {
-								spawnServant(p);
-							}
-						} else {
-							int count = Rnd.get(1, size);
-							for (int i = 0; i < count; i++) {
-								if (players.isEmpty()) {
-									break;
-								}
-								spawnServant(players.get(Rnd.get(players.size())));
-							}
-						}
-					}
+					forEachRandomLivingPlayer(this::spawnServant);
 				}
-			}, 3000, 15000);
+			}, PHASE_INITIAL_DELAY_MILLIS, PHASE_PERIOD_MILLIS);
 		}
 	}
 
@@ -92,7 +76,8 @@ public class PriestAI2 extends AggressiveNpcAI2 {
 				&& player.getX() > 0 && player.getY() > 0 && player.getZ() > 0) {
 				SpawnTemplate template = SpawnEngine.addNewSingleTimeSpawn(getOwner().getWorldId(), servantNpcId,
 					player.getX(), player.getY(), player.getZ(), (byte) 0);
-				VisibleObjectSpawner.spawnEnemyServant(template, getOwner().getInstanceId(), getOwner(), getOwner().getLevel());
+				VisibleObjectSpawner.spawnEnemyServant(template, getOwner().getInstanceId(), getOwner(),
+					getOwner().getLevel());
 			}
 		}
 	}
@@ -106,12 +91,6 @@ public class PriestAI2 extends AggressiveNpcAI2 {
 			default -> 0;
 		};
 	}
-
-	@Override
-	public boolean canThink() {
-		return canThink;
-	}
-
 
 	private void cancelPhaseTask() {
 		if (phaseTask != null && !phaseTask.isDone()) {
@@ -133,7 +112,6 @@ public class PriestAI2 extends AggressiveNpcAI2 {
 
 	@Override
 	protected void handleBackHome() {
-		canThink = true;
 		stopPhaseAndDeleteHelpers();
 		isAggred.set(false);
 		super.handleBackHome();

@@ -1,27 +1,33 @@
 package com.aionemu.gameserver.ai.classAi;
 
-import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 
-import java.util.List;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * 职业技能召唤物/陷阱 AI：Mage（@AIName "mage"），继承 AggressiveNpcAI2。
- * Class-skill summon/trap AI: Mage (@AIName "mage"), extends AggressiveNpcAI2.
- *
- * @author Encom
+ * 法师职业技能召唤物的血量阶段与元素精灵召唤流程。
+ * Health phases and elemental spirit summon flow for the class-skill Mage NPC.
  */
 @AIName("mage")
 public class MageAI2 extends AggressiveNpcAI2 {
-	private int magePhase = 0;
+
+	private static final int HIGH_HEALTH_THRESHOLD = 95;
+	private static final int LOW_HEALTH_THRESHOLD = 15;
+	private static final int PHASE_INITIAL_DELAY_MILLIS = 3000;
+	private static final int PHASE_PERIOD_MILLIS = 15000;
+	private static final int SPIRIT_SPAWN_DELAY_MILLIS = 1000;
+	private static final int WATER_SPIRIT_NPC_ID = 285470;
+	private static final int FIRE_SPIRIT_NPC_ID = 285473;
+	private static final int EARTH_SPIRIT_NPC_ID = 285469;
+	private static final int WIND_SPIRIT_NPC_ID = 285471;
+
+	private int magePhase;
 	private Future<?> phaseTask;
-	private boolean canThink = true;
 	private final AtomicBoolean isAggred = new AtomicBoolean(false);
 
 	@Override
@@ -32,11 +38,11 @@ public class MageAI2 extends AggressiveNpcAI2 {
 	}
 
 	private void checkPercentage(int hpPercentage) {
-		if (hpPercentage == 95 && magePhase < 1) {
+		if (hpPercentage == HIGH_HEALTH_THRESHOLD && magePhase < 1) {
 			magePhase = 1;
 			startPhaseTask();
 		}
-		if (hpPercentage == 15 && magePhase < 2) {
+		if (hpPercentage == LOW_HEALTH_THRESHOLD && magePhase < 2) {
 			magePhase = 2;
 			startPhaseTask();
 		}
@@ -47,56 +53,14 @@ public class MageAI2 extends AggressiveNpcAI2 {
 			if (isAlreadyDead()) {
 				cancelPhaseTask();
 			} else {
-				List<Player> players = getLifedPlayers();
-				if (!players.isEmpty()) {
-					int size = players.size();
-					if (players.isEmpty()) {
-						for (Player p : players) {
-							spawnSpirit(p);
-						}
-					} else {
-						int count = Rnd.get(1, size);
-						for (int i = 0; i < count; i++) {
-							if (players.isEmpty()) {
-								break;
-							}
-							spawnSpirit(players.get(Rnd.get(players.size())));
-						}
-					}
-				}
+				forEachRandomLivingPlayer(this::scheduleSpiritSpawn);
 			}
-		}, 3000, 15000);
+		}, PHASE_INITIAL_DELAY_MILLIS, PHASE_PERIOD_MILLIS);
 	}
 
-	private void spawnSpirit(Player player) {
-		final float x = player.getX();
-		final float y = player.getY();
-		final float z = player.getZ();
-		if (x > 0 && y > 0 && z > 0) {
-			ThreadPoolManager.getInstance().schedule(() -> {
-				if (!isAlreadyDead()) {
-					switch (Rnd.get(1, 4)) {
-						case 1:
-							spawn(285470, x, y, z, (byte) 0); //Water Spirit.
-							break;
-						case 2:
-							spawn(285473, x, y, z, (byte) 0); //Fire Spirit.
-							break;
-						case 3:
-							spawn(285469, x, y, z, (byte) 0); //Earth Spirit.
-							break;
-						case 4:
-							spawn(285471, x, y, z, (byte) 0); //Wind Spirit.
-							break;
-					}
-				}
-			}, 1000);
-		}
-	}
-
-	@Override
-	public boolean canThink() {
-		return canThink;
+	private void scheduleSpiritSpawn(Player player) {
+		spawnRandomNpcAtPlayerWithDelay(player, SPIRIT_SPAWN_DELAY_MILLIS,
+			WATER_SPIRIT_NPC_ID, FIRE_SPIRIT_NPC_ID, EARTH_SPIRIT_NPC_ID, WIND_SPIRIT_NPC_ID);
 	}
 
 	private void cancelPhaseTask() {
@@ -119,7 +83,6 @@ public class MageAI2 extends AggressiveNpcAI2 {
 
 	@Override
 	protected void handleBackHome() {
-		canThink = true;
 		deleteHelpers();
 		cancelPhaseTask();
 		isAggred.set(false);
@@ -127,21 +90,16 @@ public class MageAI2 extends AggressiveNpcAI2 {
 	}
 
 	private void deleteHelpers() {
-		despawnNpc(285470); //Water Spirit.
-		despawnNpc(285473); //Fire Spirit.
-		despawnNpc(285469); //Earth Spirit.
-		despawnNpc(285471); //Wind Spirit.
+		despawnNpc(WATER_SPIRIT_NPC_ID);
+		despawnNpc(FIRE_SPIRIT_NPC_ID);
+		despawnNpc(EARTH_SPIRIT_NPC_ID);
+		despawnNpc(WIND_SPIRIT_NPC_ID);
 	}
 
 	@Override
 	protected void handleDied() {
 		deleteHelpers();
 		cancelPhaseTask();
-		despawnNpc(285470); //Water Spirit.
-		despawnNpc(285473); //Fire Spirit.
-		despawnNpc(285469); //Earth Spirit.
-		despawnNpc(285471); //Wind Spirit.
 		super.handleDied();
 	}
-
 }

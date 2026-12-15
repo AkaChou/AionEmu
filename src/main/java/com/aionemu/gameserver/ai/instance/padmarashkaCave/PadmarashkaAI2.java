@@ -116,12 +116,13 @@ public class PadmarashkaAI2 extends AggressiveNpcAI2 {
 				if (!players.isEmpty()) {
 					if (players.size() < PLAYERS_FOR_RANDOM_COLUMN_SELECTION) {
 						for (Player player : players) {
-							spawnVotaicColumn(player);
+							spawnNpcAtPlayerWithDelay(player, VOTAIC_COLUMN_NPC_ID, HELPER_SPAWN_DELAY_MILLIS);
 						}
 					} else {
 						int count = Rnd.get(MINIMUM_RANDOM_COLUMN_COUNT, players.size());
 						for (int i = 0; i < count; i++) {
-							spawnVotaicColumn(players.get(Rnd.get(players.size())));
+							spawnNpcAtPlayerWithDelay(players.get(Rnd.get(players.size())), VOTAIC_COLUMN_NPC_ID,
+								HELPER_SPAWN_DELAY_MILLIS);
 						}
 					}
 				}
@@ -140,19 +141,6 @@ public class PadmarashkaAI2 extends AggressiveNpcAI2 {
 		NpcShoutsService.getInstance().sendMsg(getOwner(), ROCKSLAM_SPAWN_MESSAGE_ID, 0);
 		for (SpawnPoint point : ROCKSLAM_SPAWNS) {
 			spawn(ROCKSLAM_NPC_ID, point.x(), point.y(), point.z(), point.heading());
-		}
-	}
-
-	private void spawnVotaicColumn(Player player) {
-		float x = player.getX();
-		float y = player.getY();
-		float z = player.getZ();
-		if (x > 0 && y > 0 && z > 0) {
-			ThreadPoolManager.getInstance().schedule(() -> {
-				if (!isAlreadyDead()) {
-					spawn(VOTAIC_COLUMN_NPC_ID, x, y, z, (byte) 0);
-				}
-			}, HELPER_SPAWN_DELAY_MILLIS);
 		}
 	}
 

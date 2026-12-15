@@ -1,7 +1,5 @@
 package com.aionemu.gameserver.ai.classAi;
 
-
-import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.model.gameobjects.Creature;
@@ -9,19 +7,27 @@ import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldPosition;
 
-import java.util.List;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * 职业技能召唤物/陷阱 AI：Ranger（@AIName "ranger"），继承 AggressiveNpcAI2。
- * Class-skill summon/trap AI: Ranger (@AIName "ranger"), extends AggressiveNpcAI2.
- *
- * @author Encom
+ * 游侠职业技能陷阱的血量阶段与随机陷阱召唤流程。
+ * Health phases and random trap summon flow for the class-skill Ranger NPC.
  */
 @AIName("ranger")
 public class RangerAI2 extends AggressiveNpcAI2 {
-	private int rangerPhase = 0;
+
+	private static final int HIGH_HEALTH_THRESHOLD = 95;
+	private static final int LOW_HEALTH_THRESHOLD = 15;
+	private static final int PHASE_INITIAL_DELAY_MILLIS = 3000;
+	private static final int PHASE_PERIOD_MILLIS = 15000;
+	private static final int TRAP_SPAWN_DELAY_MILLIS = 1000;
+	private static final int SPIKE_BITE_TRAP_NPC_ID = 282372;
+	private static final int SLOWING_TRAP_NPC_ID = 294706;
+	private static final int SLEEP_TRAP_NPC_ID = 294707;
+	private static final int EXPLOSIVE_TRAP_NPC_ID = 294708;
+
+	private int rangerPhase;
 	private Future<?> phaseTask;
 	private final AtomicBoolean isAggred = new AtomicBoolean(false);
 
@@ -33,11 +39,11 @@ public class RangerAI2 extends AggressiveNpcAI2 {
 	}
 
 	private void checkPercentage(int hpPercentage) {
-		if (hpPercentage == 95 && rangerPhase < 1) {
+		if (hpPercentage == HIGH_HEALTH_THRESHOLD && rangerPhase < 1) {
 			rangerPhase = 1;
 			startPhaseTask();
 		}
-		if (hpPercentage == 15 && rangerPhase < 2) {
+		if (hpPercentage == LOW_HEALTH_THRESHOLD && rangerPhase < 2) {
 			rangerPhase = 2;
 			startPhaseTask();
 		}
@@ -48,53 +54,15 @@ public class RangerAI2 extends AggressiveNpcAI2 {
 			if (isAlreadyDead()) {
 				cancelPhaseTask();
 			} else {
-				List<Player> players = getLifedPlayers();
-				if (!players.isEmpty()) {
-					int size = players.size();
-					if (players.isEmpty()) {
-						for (Player p : players) {
-							spawnTrap(p);
-						}
-					} else {
-						int count = Rnd.get(1, size);
-						for (int i = 0; i < count; i++) {
-							if (players.isEmpty()) {
-								break;
-							}
-							spawnTrap(players.get(Rnd.get(players.size())));
-						}
-					}
-				}
+				forEachRandomLivingPlayer(this::scheduleTrapSpawn);
 			}
-		}, 3000, 15000);
+		}, PHASE_INITIAL_DELAY_MILLIS, PHASE_PERIOD_MILLIS);
 	}
 
-	private void spawnTrap(Player player) {
-		final float x = player.getX();
-		final float y = player.getY();
-		final float z = player.getZ();
-		if (x > 0 && y > 0 && z > 0) {
-			ThreadPoolManager.getInstance().schedule(() -> {
-				if (!isAlreadyDead()) {
-					switch (Rnd.get(1, 4)) {
-						case 1:
-							spawn(282372, x, y, z, (byte) 0); //Spike Bite Trap I.
-							break;
-						case 2:
-							spawn(294706, x, y, z, (byte) 0); //Trap Of Slowing III.
-							break;
-						case 3:
-							spawn(294707, x, y, z, (byte) 0); //Sleep Trap I.
-							break;
-						case 4:
-							spawn(294708, x, y, z, (byte) 0); //Explosive I.
-							break;
-					}
-				}
-			}, 1000);
-		}
+	private void scheduleTrapSpawn(Player player) {
+		spawnRandomNpcAtPlayerWithDelay(player, TRAP_SPAWN_DELAY_MILLIS,
+			SPIKE_BITE_TRAP_NPC_ID, SLOWING_TRAP_NPC_ID, SLEEP_TRAP_NPC_ID, EXPLOSIVE_TRAP_NPC_ID);
 	}
-
 
 	private void cancelPhaseTask() {
 		if (phaseTask != null && !phaseTask.isDone()) {
@@ -123,14 +91,13 @@ public class RangerAI2 extends AggressiveNpcAI2 {
 
 	@Override
 	protected void handleDied() {
-		final WorldPosition p = getPosition();
-		if (p != null) {
-			deleteNpcs(p.getWorldMapInstance().getNpcs(282372)); //Spike Bite Trap I.
-			deleteNpcs(p.getWorldMapInstance().getNpcs(294706)); //Trap Of Slowing III.
-			deleteNpcs(p.getWorldMapInstance().getNpcs(294707)); //Sleep Trap I.
-			deleteNpcs(p.getWorldMapInstance().getNpcs(294708)); //Explosive I.
+		WorldPosition position = getPosition();
+		if (position != null) {
+			deleteNpcs(position.getWorldMapInstance().getNpcs(SPIKE_BITE_TRAP_NPC_ID));
+			deleteNpcs(position.getWorldMapInstance().getNpcs(SLOWING_TRAP_NPC_ID));
+			deleteNpcs(position.getWorldMapInstance().getNpcs(SLEEP_TRAP_NPC_ID));
+			deleteNpcs(position.getWorldMapInstance().getNpcs(EXPLOSIVE_TRAP_NPC_ID));
 		}
 		super.handleDied();
 	}
-
 }

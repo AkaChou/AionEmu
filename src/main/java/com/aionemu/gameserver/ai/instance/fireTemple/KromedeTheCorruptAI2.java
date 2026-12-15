@@ -102,26 +102,14 @@ public class KromedeTheCorruptAI2 extends AggressiveNpcAI2 {
 		}
 		if (players.size() < PLAYERS_FOR_RANDOM_TRAP_SELECTION) {
 			for (Player player : players) {
-				spawnStickyTrap(player);
+				spawnNpcAtPlayerWithDelay(player, STICKY_TRAP_NPC_ID, STICKY_TRAP_SPAWN_DELAY_MILLIS);
 			}
 			return;
 		}
 		int count = Rnd.get(MINIMUM_RANDOM_TRAP_COUNT, players.size());
 		for (int i = 0; i < count; i++) {
-			spawnStickyTrap(players.get(Rnd.get(players.size())));
-		}
-	}
-
-	private void spawnStickyTrap(Player player) {
-		float x = player.getX();
-		float y = player.getY();
-		float z = player.getZ();
-		if (x > 0 && y > 0 && z > 0) {
-			ThreadPoolManager.getInstance().schedule(() -> {
-				if (!isAlreadyDead()) {
-					spawn(STICKY_TRAP_NPC_ID, x, y, z, (byte) 0);
-				}
-			}, STICKY_TRAP_SPAWN_DELAY_MILLIS);
+			spawnNpcAtPlayerWithDelay(players.get(Rnd.get(players.size())), STICKY_TRAP_NPC_ID,
+				STICKY_TRAP_SPAWN_DELAY_MILLIS);
 		}
 	}
 

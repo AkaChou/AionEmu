@@ -5,7 +5,9 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Supplier;
 
+import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.ai2.event.AIEventLog;
 import com.aionemu.gameserver.ai2.event.AIEventType;
 import com.aionemu.gameserver.ai2.handler.FollowEventHandler;
@@ -29,6 +31,7 @@ import com.aionemu.gameserver.model.templates.npcshout.ShoutEventType;
 import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
 import com.aionemu.gameserver.spawnengine.SpawnEngine;
 import com.aionemu.gameserver.utils.MathUtil;
+import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldPosition;
 import com.google.common.base.Preconditions;
 import lombok.Getter;
@@ -927,6 +930,49 @@ public abstract class AbstractAI implements AI2 {
 		SpawnTemplate template = SpawnEngine.addNewSingleTimeSpawn(worldId, npcId, x, y, z, heading);
 		template.setEntityId(entityId);
 		return SpawnEngine.spawnObject(template, instanceId);
+	}
+
+	/**
+	 * 在玩家当前坐标延迟刷新一个 NPC。
+	 * Spawns one NPC at the player's current coordinates after a delay.
+	 *
+	 * @param player      目标玩家 / target player
+	 * @param npcId       NPC ID / NPC id
+	 * @param delayMillis 刷新延迟 / spawn delay
+	 */
+	protected final void spawnNpcAtPlayerWithDelay(Player player, int npcId, int delayMillis) {
+		scheduleNpcSpawnsAtPlayer(player, delayMillis, () -> new int[] {npcId});
+	}
+
+	/**
+	 * 在玩家当前坐标按指定延迟随机刷新一个候选 NPC。
+	 * Spawns one randomly selected candidate NPC at the player's coordinates after a delay.
+	 */
+	protected final void spawnRandomNpcAtPlayerWithDelay(Player player, int delayMillis, int... npcIds) {
+		scheduleNpcSpawnsAtPlayer(player, delayMillis, () -> new int[] {Rnd.get(npcIds)});
+	}
+
+	/**
+	 * 在玩家当前坐标按指定延迟依次刷新一组固定 NPC。
+	 * Spawns a fixed group of NPCs at the player's coordinates after a delay.
+	 */
+	protected final void spawnNpcGroupAtPlayerWithDelay(Player player, int delayMillis, int... npcIds) {
+		scheduleNpcSpawnsAtPlayer(player, delayMillis, () -> npcIds);
+	}
+
+	private void scheduleNpcSpawnsAtPlayer(Player player, int delayMillis, Supplier<int[]> npcIds) {
+		float x = player.getX();
+		float y = player.getY();
+		float z = player.getZ();
+		if (x > 0 && y > 0 && z > 0) {
+			ThreadPoolManager.getInstance().schedule(() -> {
+				if (!isAlreadyDead()) {
+					for (int npcId : npcIds.get()) {
+						spawn(npcId, x, y, z, (byte) 0);
+					}
+				}
+			}, delayMillis);
+		}
 	}
 
 	/**

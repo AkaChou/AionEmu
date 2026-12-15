@@ -182,14 +182,7 @@ public abstract class AbstractKuharaTheVolatileAI2 extends AggressiveNpcAI2 {
 							setStateIfNot(AIState.FIGHT);
 							think();
 						} else {
-							getMoveController().abortMove();
-							getOwner().setTarget(creature);
-							getOwner().getGameStats().renewLastAttackTime();
-							getOwner().getGameStats().renewLastAttackedTime();
-							getOwner().getGameStats().renewLastChangeTargetTime();
-							getOwner().getGameStats().renewLastSkillTime();
-							setStateIfNot(AIState.FIGHT);
-							handleMoveValidate();
+							resumeAttackAgainst(creature);
 							SkillEngine.getInstance().getSkill(getOwner(), RESUME_SKILL_ID, EVENT_SKILL_LEVEL, getOwner())
 								.useNoAnimationSkill();
 						}

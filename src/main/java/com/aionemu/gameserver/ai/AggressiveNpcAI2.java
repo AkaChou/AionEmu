@@ -1,25 +1,23 @@
 package com.aionemu.gameserver.ai;
 
+import com.aionemu.commons.utils.Rnd;
 
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.ai2.AttackIntention;
-import com.aionemu.gameserver.ai2.event.AIEventType;
+import com.aionemu.gameserver.ai2.AIState;
 import com.aionemu.gameserver.ai2.handler.AggroEventHandler;
 import com.aionemu.gameserver.ai2.handler.CreatureEventHandler;
 import com.aionemu.gameserver.ai2.handler.TargetEventHandler;
-import com.aionemu.gameserver.ai2.manager.SkillAttackManager;
 import com.aionemu.gameserver.ai2.poll.AIAnswer;
 import com.aionemu.gameserver.ai2.poll.AIAnswers;
 import com.aionemu.gameserver.ai2.poll.AIQuestion;
 import com.aionemu.gameserver.model.actions.PlayerActions;
 import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.gameobjects.VisibleObject;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.model.skill.NpcSkillEntry;
 import com.aionemu.gameserver.skillengine.SkillEngine;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 
 /**
@@ -111,37 +109,6 @@ public class AggressiveNpcAI2 extends GeneralNpcAI2
 	}
 
 	/**
-	 * 选择下一次攻击意图（普攻/技能/换目标/结束）。
-	 * Choose the next attack intention (simple/skill/switch/finish).
-	 */
-    @Override
-	public AttackIntention chooseAttackIntention() {
-		VisibleObject currentTarget = getTarget();
-		Creature mostHated = getAggroList().getMostHated();
-		if (mostHated == null || mostHated.getLifeStats().isAlreadyDead()) {
-			return AttackIntention.FINISH_ATTACK;
-		} if (currentTarget == null || !currentTarget.getObjectId().equals(mostHated.getObjectId())) {
-			onCreatureEvent(AIEventType.TARGET_CHANGED, mostHated);
-			return AttackIntention.SWITCH_TARGET;
-		} if (getOwner().getObjectTemplate().getMaxAttackRange() == 0) {
-			NpcSkillEntry skill = getOwner().getSkillList().getRandomSkill();
-			if (skill != null) {
-				skillId = skill.getSkillId();
-				skillLevel = skill.getSkillLevel();
-				return AttackIntention.SKILL_ATTACK;
-			}
-		} else {
-			NpcSkillEntry skill = SkillAttackManager.chooseNextSkill(this);
-			if (skill != null) {
-				skillId = skill.getSkillId();
-				skillLevel = skill.getSkillLevel();
-				return AttackIntention.SKILL_ATTACK;
-			}
-		}
-		return AttackIntention.SIMPLE_ATTACK;
-	}
-
-	/**
 	 * 返回已知范围内仍存活的玩家，顺序与已知列表一致。
 	 * Returns living players in known-list order.
 	 * @return 存活玩家 / living players
@@ -154,5 +121,43 @@ public class AggressiveNpcAI2 extends GeneralNpcAI2
 			}
 		}
 		return players;
+	}
+
+	/**
+	 * 从存活玩家中按可重复随机抽取的方式执行指定次数的动作。
+	 * Runs the action a random number of times against living players, allowing repeated selections.
+	 */
+	protected final void forEachRandomLivingPlayer(Consumer<Player> action) {
+		List<Player> players = getLifedPlayers();
+		if (players.isEmpty()) {
+			return;
+		}
+		int count = Rnd.get(1, players.size());
+		for (int i = 0; i < count; i++) {
+			action.accept(players.get(Rnd.get(players.size())));
+		}
+	}
+
+	/**
+	 * 停止移动并恢复对指定目标的标准战斗状态。
+	 * Stops movement and restores the standard combat state against the given target.
+	 */
+	protected final void resumeAttackAgainst(Creature target) {
+		getMoveController().abortMove();
+		resumeAttackAfterEvent(target);
+	}
+
+	/**
+	 * 保持当前移动状态，恢复对指定目标的标准战斗状态。
+	 * Keeps the current movement state and restores the standard combat state against the given target.
+	 */
+	protected final void resumeAttackAfterEvent(Creature target) {
+		getOwner().setTarget(target);
+		getOwner().getGameStats().renewLastAttackTime();
+		getOwner().getGameStats().renewLastAttackedTime();
+		getOwner().getGameStats().renewLastChangeTargetTime();
+		getOwner().getGameStats().renewLastSkillTime();
+		setStateIfNot(AIState.FIGHT);
+		handleMoveValidate();
 	}
 }
