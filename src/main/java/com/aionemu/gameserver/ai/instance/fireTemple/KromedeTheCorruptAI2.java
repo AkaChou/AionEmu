@@ -1,5 +1,8 @@
 package com.aionemu.gameserver.ai.instance.fireTemple;
 
+import java.util.List;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.ai.AggressiveNpcAI2;
@@ -9,25 +12,32 @@ import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 
-import java.util.List;
-import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicBoolean;
-
 /**
- * Fire Temple 副本 NPC AI：Kromede The Corrupt（@AIName "kromedethecorrupt"），继承 AggressiveNpcAI2。
- * Fire Temple instance NPC AI: Kromede The Corrupt (@AIName "kromedethecorrupt"), extends AggressiveNpcAI2.
- * @author Encom
+ * 火之神殿副本腐化克罗梅德的五阶段有罪判决、痛苦挣扎和粘性陷阱流程。
+ * Five-stage Guilty Verdict, Miserable Struggle and Sticky Trap flow for Kromede the Corrupt in Fire Temple.
  */
 @AIName("kromedethecorrupt")
-public class KromedeTheCorruptAI2 extends AggressiveNpcAI2
-{
+public class KromedeTheCorruptAI2 extends AggressiveNpcAI2 {
+
+	private static final int GUILTY_VERDICT_SKILL_ID = 16674;
+	private static final int MISERABLE_STRUGGLE_SKILL_ID = 17056;
+	private static final int PHASE_SKILL_LEVEL = 1;
+	private static final int PHASE_INITIAL_DELAY_MILLIS = 3000;
+	private static final int GUILTY_VERDICT_PERIOD_MILLIS = 15000;
+	private static final int MISERABLE_STRUGGLE_PERIOD_MILLIS = 10000;
+	private static final int STICKY_TRAP_NPC_ID = 281243;
+	private static final int STICKY_TRAP_SPAWN_DELAY_MILLIS = 3000;
+	private static final int PLAYERS_FOR_RANDOM_TRAP_SELECTION = 4;
+	private static final int MINIMUM_RANDOM_TRAP_COUNT = 3;
+	private static final List<Stage> STAGES = List.of(
+		new Stage(95, StageAction.GUILTY_VERDICT),
+		new Stage(75, StageAction.GUILTY_VERDICT_AND_STRUGGLE),
+		new Stage(55, StageAction.GUILTY_VERDICT),
+		new Stage(25, StageAction.GUILTY_VERDICT_AND_STRUGGLE),
+		new Stage(15, StageAction.GUILTY_VERDICT));
+
+	private final AtomicBoolean[] triggeredStages = createTriggerFlags();
 	private Future<?> phaseTask;
-	private final AtomicBoolean isAggred = new AtomicBoolean(false);
-	private final AtomicBoolean isStartedEvent = new AtomicBoolean(false);
-	private final AtomicBoolean isStartedEvent2 = new AtomicBoolean(false);
-	private final AtomicBoolean isStartedEvent3 = new AtomicBoolean(false);
-	private final AtomicBoolean isStartedEvent4 = new AtomicBoolean(false);
-	private final AtomicBoolean isStartedEvent5 = new AtomicBoolean(false);
 
 	@Override
 	protected void handleDespawned() {
@@ -44,83 +54,74 @@ public class KromedeTheCorruptAI2 extends AggressiveNpcAI2
 	@Override
 	protected void handleAttack(Creature creature) {
 		super.handleAttack(creature);
-		isAggred.compareAndSet(false, true);
 		checkPercentage(getLifeStats().getHpPercentage());
 	}
 
 	private void checkPercentage(int hpPercentage) {
-		if (hpPercentage <= 95) {
-			if (isStartedEvent.compareAndSet(false, true)) {
+		for (int i = 0; i < STAGES.size(); i++) {
+			Stage stage = STAGES.get(i);
+			if (hpPercentage <= stage.hpPercent() && triggeredStages[i].compareAndSet(false, true)) {
 				startPhaseTask();
-			}
-		} if (hpPercentage <= 75) {
-			if (isStartedEvent2.compareAndSet(false, true)) {
-				startPhaseTask();
-				startMiserablyStruggle();
-			}
-		} if (hpPercentage <= 55) {
-			if (isStartedEvent3.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 25) {
-			if (isStartedEvent4.compareAndSet(false, true)) {
-				startPhaseTask();
-				startMiserablyStruggle();
-			}
-		} if (hpPercentage <= 15) {
-			if (isStartedEvent5.compareAndSet(false, true)) {
-				startPhaseTask();
+				if (stage.action() == StageAction.GUILTY_VERDICT_AND_STRUGGLE) {
+					startMiserablyStruggle();
+				}
 			}
 		}
 	}
 
 	private void startMiserablyStruggle() {
-		phaseTask = ThreadPoolManager.getInstance().scheduleAtFixedRate(() -> {
-			if (isAlreadyDead()) {
-				cancelPhaseTask();
-			} else {
-				SkillEngine.getInstance().getSkill(getOwner(), 17056, 1, getOwner()).useNoAnimationSkill(); // 痛苦的挣扎。 / Miserably Struggle.
-			}
-		}, 3000, 10000);
+		startRepeatingTask(MISERABLE_STRUGGLE_PERIOD_MILLIS,
+			() -> useSkill(MISERABLE_STRUGGLE_SKILL_ID));
 	}
 
 	private void startPhaseTask() {
+		startRepeatingTask(GUILTY_VERDICT_PERIOD_MILLIS, () -> {
+			useSkill(GUILTY_VERDICT_SKILL_ID);
+			spawnStickyTraps();
+		});
+	}
+
+	private void startRepeatingTask(int periodMillis, Runnable action) {
 		phaseTask = ThreadPoolManager.getInstance().scheduleAtFixedRate(() -> {
 			if (isAlreadyDead()) {
 				cancelPhaseTask();
 			} else {
-				SkillEngine.getInstance().getSkill(getOwner(), 16674, 1, getOwner()).useNoAnimationSkill(); // 有罪判决。 / Guilty Verdict.
-				List<Player> players = getLifedPlayers();
-				if (!players.isEmpty()) {
-					int size = players.size();
-					if (players.size() < 4) {
-						for (Player p: players) {
-							spawnStickyTrap(p);
-						}
-					} else {
-						int count = Rnd.get(3, size);
-						for (int i = 0; i < count; i++) {
-							if (players.isEmpty()) {
-								break;
-							}
-							spawnStickyTrap(players.get(Rnd.get(players.size())));
-						}
-					}
-				}
+				action.run();
 			}
-		}, 3000, 15000);
+		}, PHASE_INITIAL_DELAY_MILLIS, periodMillis);
+	}
+
+	private void useSkill(int skillId) {
+		SkillEngine.getInstance().getSkill(getOwner(), skillId, PHASE_SKILL_LEVEL, getOwner()).useNoAnimationSkill();
+	}
+
+	private void spawnStickyTraps() {
+		List<Player> players = getLifedPlayers();
+		if (players.isEmpty()) {
+			return;
+		}
+		if (players.size() < PLAYERS_FOR_RANDOM_TRAP_SELECTION) {
+			for (Player player : players) {
+				spawnStickyTrap(player);
+			}
+			return;
+		}
+		int count = Rnd.get(MINIMUM_RANDOM_TRAP_COUNT, players.size());
+		for (int i = 0; i < count; i++) {
+			spawnStickyTrap(players.get(Rnd.get(players.size())));
+		}
 	}
 
 	private void spawnStickyTrap(Player player) {
-		final float x = player.getX();
-		final float y = player.getY();
-		final float z = player.getZ();
+		float x = player.getX();
+		float y = player.getY();
+		float z = player.getZ();
 		if (x > 0 && y > 0 && z > 0) {
 			ThreadPoolManager.getInstance().schedule(() -> {
 				if (!isAlreadyDead()) {
-					spawn(281243, x, y, z, (byte) 0); // 粘性陷阱。 / Sticky Trap.
+					spawn(STICKY_TRAP_NPC_ID, x, y, z, (byte) 0);
 				}
-			}, 3000);
+			}, STICKY_TRAP_SPAWN_DELAY_MILLIS);
 		}
 	}
 
@@ -133,12 +134,33 @@ public class KromedeTheCorruptAI2 extends AggressiveNpcAI2
 	@Override
 	protected void handleBackHome() {
 		cancelPhaseTask();
-		isStartedEvent.set(false);
-		isStartedEvent2.set(false);
-		isStartedEvent3.set(false);
-		isStartedEvent4.set(false);
-		isStartedEvent5.set(false);
-		isAggred.set(false);
+		for (AtomicBoolean triggeredStage : triggeredStages) {
+			triggeredStage.set(false);
+		}
 		super.handleBackHome();
+	}
+
+	private static AtomicBoolean[] createTriggerFlags() {
+		AtomicBoolean[] flags = new AtomicBoolean[STAGES.size()];
+		for (int i = 0; i < flags.length; i++) {
+			flags[i] = new AtomicBoolean(false);
+		}
+		return flags;
+	}
+
+	/**
+	 * 血量阶段触发的技能组合。
+	 * Skill combination triggered by a health stage.
+	 */
+	private enum StageAction {
+		GUILTY_VERDICT,
+		GUILTY_VERDICT_AND_STRUGGLE,
+	}
+
+	/**
+	 * 单个血量阶段及其动作。
+	 * One health stage and its action.
+	 */
+	private record Stage(int hpPercent, StageAction action) {
 	}
 }
