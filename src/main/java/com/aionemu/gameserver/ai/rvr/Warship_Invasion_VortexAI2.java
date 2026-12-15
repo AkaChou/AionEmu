@@ -37,14 +37,12 @@ public class Warship_Invasion_VortexAI2 extends NpcAI2 {
 				@Override
 				public void acceptRequest(Creature requester, Player responder) {
 					if (!decisionTaken) {
-						switch (getNpcId()) {
-							case 833766: //F6_INVADE_Direct_Portal_Start.
-								if (responder.getCommonData().getRace() == Race.ELYOS) {
-									transferInvasion1(responder);
-								} else if (responder.getCommonData().getRace() == Race.ASMODIANS) {
-									transferInvasion2(responder);
-								}
-								break;
+						if (getNpcId() == 833766) {
+							if (responder.getCommonData().getRace() == Race.ELYOS) {
+								transferInvasion1(responder);
+							} else if (responder.getCommonData().getRace() == Race.ASMODIANS) {
+								transferInvasion2(responder);
+							}
 						}
 						decisionTaken = true;
 					}

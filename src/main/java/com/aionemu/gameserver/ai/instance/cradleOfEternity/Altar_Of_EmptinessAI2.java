@@ -32,13 +32,11 @@ public class Altar_Of_EmptinessAI2 extends NpcAI2
 	@Override
     public boolean onDialogSelect(final Player player, int dialogId, int questId, int extendedRewardIndex) {
         if (dialogId == 10000 && player.getInventory().decreaseByItemId(182215992, 1)) { // 完整的生命记录 / Completed Records Of Life.
-            switch (getNpcId()) {
-                case 833999: // 虚无祭坛 / Altar Of Emptiness.
-                    handleUseItemStart(player);
-					// 空虚祭坛正在移动。 / The Altar of Emptiness is moving.
-					PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1403506));
-                break;
-            }
+			if (getNpcId() == 833999) { // 虚无祭坛 / Altar Of Emptiness.
+				handleUseItemStart(player);
+				// 空虚祭坛正在移动。 / The Altar of Emptiness is moving.
+				PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1403506));
+			}
         }
 		PacketSendUtility.sendPacket(player, new SM_DIALOG_WINDOW(getObjectId(), 0));
         return true;

@@ -1,15 +1,12 @@
 package com.aionemu.gameserver.ai.worlds.cygnea;
 
-import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.services.NpcShoutsService;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldPosition;
 
-import java.util.List;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -25,11 +22,14 @@ public class Black_Fin_ShamanAI2 extends AggressiveNpcAI2
 	private final AtomicBoolean isAggred = new AtomicBoolean(false);
 	private final AtomicBoolean isStartedEvent = new AtomicBoolean(false);
 
+	private static final int SHARK_SPECIES_NPC_ID = 235838;
+	private static final int SHARK_SPAWN_DELAY_MILLIS = 1000;
+
 	@Override
 	protected void handleAttack(Creature creature) {
 		super.handleAttack(creature);
 		if (isAggred.compareAndSet(false, true)) {
-			sendMsg(342739);
+			NpcShoutsService.getInstance().sendMsg(getOwner(), 342739, getObjectId(), false, 0, 0);
 		}
 		checkPercentage(getLifeStats().getHpPercentage());
 	}
@@ -51,36 +51,10 @@ public class Black_Fin_ShamanAI2 extends AggressiveNpcAI2
 			if (isAlreadyDead()) {
 				cancelPhaseTask();
 			} else {
-				List<Player> players = getLifedPlayers();
-				if (!players.isEmpty()) {
-					int size = players.size();
-					int count = Rnd.get(1, size);
-					for (int i = 0; i < count; i++) {
-						if (players.isEmpty()) {
-							break;
-						}
-						spawnSharkSpecies(players.get(Rnd.get(players.size())));
-					}
-				}
+				forEachRandomLivingPlayer(player ->
+					spawnNpcAtPlayerWithDelay(player, SHARK_SPECIES_NPC_ID, SHARK_SPAWN_DELAY_MILLIS));
 			}
 		}, 3000, 15000);
-	}
-
-	private void spawnSharkSpecies(Player player) {
-		final float x = player.getX();
-		final float y = player.getY();
-		final float z = player.getZ();
-		if (x > 0 && y > 0 && z > 0) {
-			ThreadPoolManager.getInstance().schedule(() -> {
-				if (!isAlreadyDead()) {
-					spawn(235838, x, y, z, (byte) 0); //LF5_P1_SharkSpecies_Wi_58_sum_Ah.
-				}
-			}, 1000);
-		}
-	}
-
-	private void sendMsg(int msg) {
-		NpcShoutsService.getInstance().sendMsg(getOwner(), msg, getObjectId(), false, 0, 0);
 	}
 
 	private void cancelPhaseTask() {

@@ -38,7 +38,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class Berserk_AnohaAI2 extends AggressiveNpcAI2
 {
 	public Player player;
-	private Future<?> phaseTask;
 	private Future<?> thinkTask;
 	private boolean think = true;
 	private int curentPercent = 100;
@@ -72,7 +71,7 @@ public class Berserk_AnohaAI2 extends AggressiveNpcAI2
 		if (isAggred.compareAndSet(false, true)) {
 			startSpecialSkillTask();
 			// 谁敢唤醒我？ / Who dares awaken me ?
-			sendMsg(1501392, getObjectId(), false, 0);
+			sendMsg(1501392, getObjectId(), 0);
 		}
 		checkPercentage(getLifeStats().getHpPercentage());
 	}
@@ -90,9 +89,9 @@ public class Berserk_AnohaAI2 extends AggressiveNpcAI2
 						EmoteManager.emoteStopAttacking(getOwner());
 						SkillEngine.getInstance().getSkill(getOwner(), 21765, 60, getOwner()).useNoAnimationSkill();
 						// 我为埃雷什基伽尔而战。你不得打扰她。 / I fight for Ereshkigal. You shall not distrub her.
-						sendMsg(1501393, getObjectId(), false, 0);
+						sendMsg(1501393, getObjectId(), 0);
 						// 离开埃雷什基伽尔的要塞！ / Leave Ereshkigal's fortress!
-						sendMsg(1501394, getObjectId(), false, 5000);
+						sendMsg(1501394, getObjectId(), 5000);
 						ThreadPoolManager.getInstance().schedule(() -> {
 							if (!isAlreadyDead()) {
 								SkillEngine.getInstance().getSkill(getOwner(), 21767, 60, getOwner()).useNoAnimationSkill();
@@ -151,9 +150,9 @@ public class Berserk_AnohaAI2 extends AggressiveNpcAI2
 	private void startPhaseTask() {
 		SkillEngine.getInstance().getSkill(getOwner(), 21755, 60, getOwner()).useNoAnimationSkill();
 		// 你一定是想找死。那就如你所愿！ / You must want to perish. So be it!
-		sendMsg(1501395, getObjectId(), false, 0);
+		sendMsg(1501395, getObjectId(), 0);
 		// 冻结并面对遗忘！ / Freeze and face oblivion!
-		sendMsg(1501397, getObjectId(), false, 5000);
+		sendMsg(1501397, getObjectId(), 5000);
 		ThreadPoolManager.getInstance().schedule(() -> {
 			if (!isAlreadyDead()) {
 				deleteNpcs(282746); // 熔岩 / Lava.
@@ -183,7 +182,7 @@ if (total == 0 || (8 - total) != 0) {
 										if (!isAlreadyDead()) {
 											SkillEngine.getInstance().getSkill(getOwner(), 21764, 60, getOwner()).useNoAnimationSkill();
 											// 哈哈哈！见识真正的力量！ / Muhahaha! Experience true power!
-											sendMsg(1501157, getObjectId(), false, 0);
+											sendMsg(1501157, getObjectId(), 0);
 											ThreadPoolManager.getInstance().schedule(() -> {
 												if (!isAlreadyDead()) {
 													deleteNpcs(282747); // 熔岩 / Lava.
@@ -230,12 +229,6 @@ if (total == 0 || (8 - total) != 0) {
         return total.get();
     }
 
-	private void cancelPhaseTask() {
-		if (phaseTask != null && !phaseTask.isDone()) {
-			phaseTask.cancel(true);
-		}
-	}
-
 	private void cancelThinkTask() {
 		if (thinkTask != null && !thinkTask.isDone()) {
 			thinkTask.cancel(true);
@@ -259,7 +252,6 @@ if (total == 0 || (8 - total) != 0) {
 	@Override
 	protected void handleDespawned() {
 		cancelThinkTask();
-		cancelPhaseTask();
 		cancelSpecialSkillTask();
 		percents.clear();
 		super.handleDespawned();
@@ -268,9 +260,8 @@ if (total == 0 || (8 - total) != 0) {
 	@Override
 	protected void handleDied() {
 		// 呃……我……还会回来…… / Urgh… I... shall return...
-		sendMsg(1501396, getObjectId(), false, 0);
+		sendMsg(1501396, getObjectId(), 0);
 		cancelThinkTask();
-		cancelPhaseTask();
 		cancelSpecialSkillTask();
 		percents.clear();
 		deleteNpcs(282746); // 熔岩 / Lava.
@@ -300,7 +291,6 @@ if (total == 0 || (8 - total) != 0) {
 	protected void handleBackHome() {
 		think = true;
 		cancelThinkTask();
-		cancelPhaseTask();
 		cancelSpecialSkillTask();
 		addPercent();
 		curentPercent = 100;
@@ -311,7 +301,8 @@ if (total == 0 || (8 - total) != 0) {
 		super.handleBackHome();
 	}
 
-	private void sendMsg(int msg, int Obj, boolean isShout, int time) {
-		NpcShoutsService.getInstance().sendMsg(getPosition().getWorldMapInstance(), msg, Obj, isShout, 0, time);
+	private void sendMsg(int messageId, int objectId, int delayMillis) {
+		NpcShoutsService.getInstance().sendMsg(getPosition().getWorldMapInstance(), messageId, objectId, false, 0,
+			delayMillis);
 	}
 }
