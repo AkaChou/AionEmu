@@ -5,17 +5,16 @@ import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AI2Request;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.ai2.NpcAI2;
-import com.aionemu.gameserver.controllers.observer.ItemUseObserver;
-import com.aionemu.gameserver.model.EmotionType;
-import com.aionemu.gameserver.model.TaskId;
 import com.aionemu.gameserver.model.gameobjects.AionObject;
 import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.network.aion.serverpackets.*;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_QUESTION_WINDOW;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_TARGET_UPDATE;
+import com.aionemu.gameserver.network.aion.serverpackets.SM_TRANSFORM;
 import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.utils.MathUtil;
 import com.aionemu.gameserver.utils.PacketSendUtility;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.World;
 
 /**
@@ -26,38 +25,10 @@ import com.aionemu.gameserver.world.World;
  */
 @AIName("Soul_Anchor_Barrier")
 public class Soul_Anchor_BarrierAI2 extends NpcAI2 {
-	protected int startBarAnimation = 1;
-	protected int cancelBarAnimation = 2;
 
 	@Override
 	protected void handleDialogStart(Player player) {
 		handleUseItemStart(player);
-	}
-
-	protected void handleUseItemStart(final Player player) {
-		final int delay = getTalkDelay();
-		if (delay != 0) {
-			final ItemUseObserver observer = new ItemUseObserver() {
-				@Override
-				public void abort() {
-					player.getController().cancelTask(TaskId.ACTION_ITEM_NPC);
-					PacketSendUtility.broadcastPacket(player, new SM_EMOTION(player, EmotionType.END_QUESTLOOT, 0, getObjectId()), true);
-					PacketSendUtility.sendPacket(player, new SM_USE_OBJECT(player.getObjectId(), getObjectId(), 0, cancelBarAnimation));
-					player.getObserveController().removeObserver(this);
-				}
-			};
-			player.getObserveController().attach(observer);
-			PacketSendUtility.sendPacket(player, new SM_USE_OBJECT(player.getObjectId(), getObjectId(), getTalkDelay(), startBarAnimation));
-			PacketSendUtility.broadcastPacket(player, new SM_EMOTION(player, EmotionType.START_QUESTLOOT, 0, getObjectId()), true);
-			player.getController().addTask(TaskId.ACTION_ITEM_NPC, ThreadPoolManager.getInstance().schedule(() -> {
-				PacketSendUtility.broadcastPacket(player, new SM_EMOTION(player, EmotionType.END_QUESTLOOT, 0, getObjectId()), true);
-				PacketSendUtility.sendPacket(player, new SM_USE_OBJECT(player.getObjectId(), getObjectId(), getTalkDelay(), cancelBarAnimation));
-				player.getObserveController().removeObserver(observer);
-				handleUseItemFinish(player);
-			}, delay));
-		} else {
-			handleUseItemFinish(player);
-		}
 	}
 
 	protected void handleUseItemFinish(Player player) {
@@ -106,10 +77,6 @@ public class Soul_Anchor_BarrierAI2 extends NpcAI2 {
 				PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1301049, kill.getRace().getRaceDescriptionId(), kill.getName()));
 			}
 		});
-	}
-
-	protected int getTalkDelay() {
-		return getObjectTemplate().getTalkDelay() * 1000;
 	}
 
 	@Override

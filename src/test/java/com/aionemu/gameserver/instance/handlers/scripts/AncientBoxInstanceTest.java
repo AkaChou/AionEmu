@@ -23,8 +23,8 @@ class AncientBoxInstanceTest {
 		"src/main/resources/aion/data/static_data/npcs");
 	private static final Path CHEST_TEMPLATES = Path.of(
 		"src/main/resources/aion/data/static_data/chests/chest_templates.xml");
-	private static final Path ACTION_ITEM_AI = Path.of(
-		"src/main/java/com/aionemu/gameserver/ai/ActionItemNpcAI2.java");
+	private static final Path NPC_AI = Path.of(
+		"src/main/java/com/aionemu/gameserver/ai2/NpcAI2.java");
 	private static final Path CHEST_AI = Path.of(
 		"src/main/java/com/aionemu/gameserver/ai/ChestAI2.java");
 	private static final Path INSTANCE = Path.of(
@@ -46,12 +46,12 @@ class AncientBoxInstanceTest {
 
 	@Test
 	void actionItemUseCanBeInterruptedBeforeTheChestOpens() throws Exception {
-		String source = Files.readString(ACTION_ITEM_AI);
+		String source = Files.readString(NPC_AI);
 		String start = methodBody(source, "protected void handleUseItemStart(final Player player)");
 
 		int observer = start.indexOf("new ItemUseObserver()");
 		int cancelTask = start.indexOf("cancelTask(TaskId.ACTION_ITEM_NPC)", observer);
-		int cancelProgress = start.indexOf("cancelBarAnimation", cancelTask);
+		int cancelProgress = start.indexOf("CANCEL_USE_ANIMATION", cancelTask);
 		int schedule = start.indexOf("addTask(TaskId.ACTION_ITEM_NPC", observer);
 		int finish = start.indexOf("handleUseItemFinish(player)", schedule);
 
