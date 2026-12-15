@@ -202,6 +202,13 @@ public abstract class AbstractPeriodicSummonBossAI2 extends AggressiveNpcAI2 {
 	}
 
 	/**
+	 * 在死亡流程取消周期任务后、清理增援前执行附加处理。
+	 * Runs extra handling after the death flow cancels the periodic task and before helper cleanup.
+	 */
+	protected void beforePhaseCleanupOnDeath() {
+	}
+
+	/**
 	 * 判断死亡时是否先取消周期任务，再清理阶段增援。
 	 * Determines whether death cancels the periodic task before phase helpers are removed.
 	 */
@@ -232,17 +239,33 @@ public abstract class AbstractPeriodicSummonBossAI2 extends AggressiveNpcAI2 {
 		return false;
 	}
 
+	/**
+	 * 在重置阶段状态后、通知返回出生点前执行附加处理。
+	 * Runs extra handling after resetting phase state and before notifying the return home transition.
+	 */
+	protected void onPhaseBackHome() {
+	}
+
+	/**
+	 * 在退场时取消周期任务后执行附加清理。
+	 * Runs extra cleanup after the periodic task is cancelled during despawn.
+	 */
+	protected void onPhaseDespawned() {
+	}
+
 	@Override
 	protected void handleDied() {
 		boolean cancelBeforeCleanup = cancelsPhaseTaskBeforeHelperCleanup();
 		if (cancelBeforeCleanup) {
 			cancelPhaseTask();
+			beforePhaseCleanupOnDeath();
 		}
 		WorldPosition position = getPosition();
 		if (position != null) {
 			deletePhaseHelpers(position.getWorldMapInstance());
 		}
 		if (!cancelBeforeCleanup) {
+			beforePhaseCleanupOnDeath();
 			onAfterHelperCleanupBeforeTaskCancellation();
 			cancelPhaseTask();
 		}
@@ -253,6 +276,7 @@ public abstract class AbstractPeriodicSummonBossAI2 extends AggressiveNpcAI2 {
 	@Override
 	protected void handleDespawned() {
 		cancelPhaseTask();
+		onPhaseDespawned();
 		super.handleDespawned();
 	}
 
@@ -269,6 +293,7 @@ public abstract class AbstractPeriodicSummonBossAI2 extends AggressiveNpcAI2 {
 		if (resetsFirstAggroOnBackHome()) {
 			firstAggroHandled.set(false);
 		}
+		onPhaseBackHome();
 		super.handleBackHome();
 	}
 
