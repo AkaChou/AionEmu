@@ -1,131 +1,22 @@
 package com.aionemu.gameserver.ai.instance.dredgionDefense;
 
-
-import com.aionemu.gameserver.ai.GeneralNpcAI2;
-import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.ai2.manager.WalkManager;
-import com.aionemu.gameserver.model.EmotionType;
-import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_EMOTION;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
-import com.aionemu.gameserver.services.item.ItemService;
-import com.aionemu.gameserver.utils.MathUtil;
-import com.aionemu.gameserver.utils.PacketSendUtility;
-
-import java.util.concurrent.atomic.AtomicBoolean;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
 
 /**
- * Dredgion Defense 副本 NPC AI：Pandaemonium Tank 2（@AIName "Pandaemonium_Tank_2"），继承 GeneralNpcAI2。
- * Dredgion Defense instance NPC AI: Pandaemonium Tank 2 (@AIName "Pandaemonium_Tank_2"), extends GeneralNpcAI2.
+ * Dredgion Defense 副本 NPC AI：Pandaemonium Tank 2（@AIName "Pandaemonium_Tank_2"）。
+ * Dredgion Defense instance NPC AI: Pandaemonium Tank 2 (@AIName "Pandaemonium_Tank_2").
  * @author Encom
  */
 @AIName("Pandaemonium_Tank_2")
-public class Pandaemonium_Tank_2AI2 extends GeneralNpcAI2
-{
-	private boolean canThink = true;
-	private final AtomicBoolean isAggred = new AtomicBoolean(false);
-	private final AtomicBoolean startedEvent = new AtomicBoolean(false);
+public class Pandaemonium_Tank_2AI2 extends AbstractDredgionDefenseTankAI2 {
 
-	@Override
-	public boolean canThink() {
-		return canThink;
-	}
+	private static final TankProfile TANK = new TankProfile("302300002", 220825, 185000287, 318000,
+		new SpawnPoint(834257, 941.10925f, 1129.3489f, 206.85745f, (byte) 16),
+		new SpawnPoint(220826, 947.12330f, 1124.4325f, 206.84692f, (byte) 35),
+		new int[] {3, 5, 7, 9, 13},
+		new SpawnPoint(834256, 1219.054f, 1505.9453f, 213.83618f, (byte) 67));
 
-	@Override
-	protected void handleCreatureMoved(Creature creature) {
-		if (creature instanceof Player player) {
-			if (MathUtil.getDistance(getOwner(), player) <= 5) {
-				if (startedEvent.compareAndSet(false, true)) {
-					canThink = false;
-					getSpawnTemplate().setWalkerId("302300002");
-					WalkManager.startWalking(this);
-					getOwner().setState(1);
-					PacketSendUtility.broadcastPacket(getOwner(), new SM_EMOTION(getOwner(), EmotionType.START_EMOTE2, 0, getObjectId()));
-					ThreadPoolManager.getInstance().schedule(() -> {
-						if (!isAlreadyDead()) {
-							despawn();
-							giveItem();
-							ItemService.addItem(player, 185000287, 1); //Pandaemonium Defense Turret Energy Source.
-							spawn(834257, 941.10925f, 1129.3489f, 206.85745f, (byte) 16); //Saranerk.
-							spawn(220826, 947.12330f, 1124.4325f, 206.84692f, (byte) 35); //Dreadgion_Turret_Carrier_D_Da.
-						}
-					}, 318000);
-				}
-			}
-		}
-	}
-
-	@Override
-	protected void handleMoveArrived() {
-		int point = getOwner().getMoveController().getCurrentPoint();
-		super.handleMoveArrived();
-		if (getNpcId() == 220825) { //Pandaemonium Tank B.
-			if (point == 3) {
-				spawn(220810, getOwner().getX(), getOwner().getY(), getOwner().getZ(), getOwner().getHeading());
-				spawn(220814, getOwner().getX(), getOwner().getY(), getOwner().getZ(), getOwner().getHeading());
-			} else if (point == 5) {
-				spawn(220810, getOwner().getX(), getOwner().getY(), getOwner().getZ(), getOwner().getHeading());
-				spawn(220814, getOwner().getX(), getOwner().getY(), getOwner().getZ(), getOwner().getHeading());
-			} else if (point == 7) {
-				spawn(220810, getOwner().getX(), getOwner().getY(), getOwner().getZ(), getOwner().getHeading());
-				spawn(220814, getOwner().getX(), getOwner().getY(), getOwner().getZ(), getOwner().getHeading());
-			} else if (point == 9) {
-				spawn(220810, getOwner().getX(), getOwner().getY(), getOwner().getZ(), getOwner().getHeading());
-				spawn(220814, getOwner().getX(), getOwner().getY(), getOwner().getZ(), getOwner().getHeading());
-			} else if (point == 13) {
-				spawn(220810, getOwner().getX(), getOwner().getY(), getOwner().getZ(), getOwner().getHeading());
-				spawn(220814, getOwner().getX(), getOwner().getY(), getOwner().getZ(), getOwner().getHeading());
-			}
-		}
-	}
-
-	@Override
-	protected void handleAttack(Creature creature) {
-		super.handleAttack(creature);
-		if (isAggred.compareAndSet(false, true)) {
- 			if (getNpcId() == 220825) {
- 				//Pandaemonium Tank B.
- 				announcePandaemoniumTankB();
- 			}
-		}
-	}
-
-	private void announcePandaemoniumTankB() {
-		getPosition().getWorldMapInstance().doOnAllPlayers(player -> {
-			if (player.isOnline()) {
-				// 埃雷什基伽尔军团正在攻击战车！ / The Ereshkigal Legion is attacking the chariot!
-				PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1403978));
-			}
-		});
-	}
-	private void announcePandaemoniumTankBDie() {
-		getPosition().getWorldMapInstance().doOnAllPlayers(player -> {
-			if (player.isOnline()) {
-				// 运输战车被摧毁！你得回去再找一辆！ / The transportation chariot was destroyed! You'll have to go back for another!
-				PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1403975));
-			}
-		});
-	}
-	private void giveItem() {
-		getPosition().getWorldMapInstance().doOnAllPlayers(player -> {
-			if (player.isOnline()) {
-				// 成功！用战车能量核心为防御炮塔充能！ / Success! Use the energy core from the chariot to charge the defense turret!
-				PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1403976));
-			}
-		});
-	}
-
-	@Override
-	protected void handleDied() {
-		announcePandaemoniumTankBDie();
-		spawn(834256, 1219.054f, 1505.9453f, 213.83618f, (byte) 67); // 索依伦伦 / Sorunerk.
-		super.handleDied();
-	}
-
-	private void despawn() {
-		AI2Actions.deleteOwner(this);
+	public Pandaemonium_Tank_2AI2() {
+		super(TANK);
 	}
 }
