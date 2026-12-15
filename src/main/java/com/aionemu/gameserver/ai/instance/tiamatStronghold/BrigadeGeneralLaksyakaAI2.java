@@ -1,9 +1,8 @@
 package com.aionemu.gameserver.ai.instance.tiamatStronghold;
 
 
-
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.commons.utils.Rnd;
+import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.model.NpcType;
@@ -146,16 +145,6 @@ public class BrigadeGeneralLaksyakaAI2 extends AggressiveNpcAI2
 		}
 		Player player = !players.isEmpty() ? players.get(Rnd.get(players.size())) : null;
 		SkillEngine.getInstance().applyEffectDirectly(20865, tiamatEye, player, 30000); //Body Snatch.
-	}
-
-	private List<Player> getLifedPlayers() {
-		List<Player> players = new ArrayList<>();
-		for (Player player: getKnownList().getKnownPlayers().values()) {
-			if (!PlayerActions.isAlreadyDead(player)) {
-				players.add(player);
-			}
-		}
-		return players;
 	}
 
 	@Override

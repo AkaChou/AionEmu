@@ -4,15 +4,22 @@ package com.aionemu.gameserver.ai;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.ai2.AttackIntention;
 import com.aionemu.gameserver.ai2.event.AIEventType;
-import com.aionemu.gameserver.ai2.handler.*;
+import com.aionemu.gameserver.ai2.handler.AggroEventHandler;
+import com.aionemu.gameserver.ai2.handler.CreatureEventHandler;
+import com.aionemu.gameserver.ai2.handler.TargetEventHandler;
 import com.aionemu.gameserver.ai2.manager.SkillAttackManager;
 import com.aionemu.gameserver.ai2.poll.AIAnswer;
 import com.aionemu.gameserver.ai2.poll.AIAnswers;
 import com.aionemu.gameserver.ai2.poll.AIQuestion;
+import com.aionemu.gameserver.model.actions.PlayerActions;
 import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.VisibleObject;
+import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.skill.NpcSkillEntry;
 import com.aionemu.gameserver.skillengine.SkillEngine;
+
+import java.util.ArrayList;
+import java.util.List;
 
 
 /**
@@ -132,5 +139,20 @@ public class AggressiveNpcAI2 extends GeneralNpcAI2
 			}
 		}
 		return AttackIntention.SIMPLE_ATTACK;
+	}
+
+	/**
+	 * 返回已知范围内仍存活的玩家，顺序与已知列表一致。
+	 * Returns living players in known-list order.
+	 * @return 存活玩家 / living players
+	 */
+	protected final List<Player> getLifedPlayers() {
+		List<Player> players = new ArrayList<>();
+		for (Player player : getKnownList().getKnownPlayers().values()) {
+			if (!PlayerActions.isAlreadyDead(player)) {
+				players.add(player);
+			}
+		}
+		return players;
 	}
 }

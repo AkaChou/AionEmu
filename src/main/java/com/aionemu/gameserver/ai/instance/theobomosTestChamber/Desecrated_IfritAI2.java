@@ -1,13 +1,10 @@
 package com.aionemu.gameserver.ai.instance.theobomosTestChamber;
 
 
-
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.commons.utils.Rnd;
+import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.model.actions.PlayerActions;
 import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.skillengine.SkillEngine;
@@ -16,7 +13,6 @@ import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 import com.aionemu.gameserver.world.WorldPosition;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -132,16 +128,6 @@ public class Desecrated_IfritAI2 extends AggressiveNpcAI2
 	@Override
 	public boolean canThink() {
 		return canThink;
-	}
-
-	private List<Player> getLifedPlayers() {
-		List<Player> players = new ArrayList<>();
-		for (Player player: getKnownList().getKnownPlayers().values()) {
-			if (!PlayerActions.isAlreadyDead(player)) {
-				players.add(player);
-			}
-		}
-		return players;
 	}
 
 	private void cancelPhaseTask() {
