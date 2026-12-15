@@ -2,6 +2,7 @@ package com.aionemu.gameserver.ai.instance.azoturanFortress;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.aionemu.gameserver.ai.AbstractThresholdTransformAI2;
 import com.aionemu.gameserver.controllers.NpcController;
 import com.aionemu.gameserver.controllers.attack.AggroList;
 import com.aionemu.gameserver.model.gameobjects.Creature;
@@ -18,15 +19,15 @@ import org.objenesis.ObjenesisStd;
  * 锁定伊卡罗尼斯最终形态的幂等生成合同。
  * Locks the idempotent spawn contract for Icaronix's final form.
  */
-class Betrayer_IcaronixAI2Test {
+class BetrayerIcaronixAI2Test {
 
 	@Test
 	void spawnsFinalFormOnceWhenThresholdAndDeathFallbackBothRequestIt() throws Exception {
 		RecordingAI ai = new RecordingAI();
 
-		invokeCheckPercentage(ai, 75);
+		invokeCheckPercentage(ai);
 		assertEquals(List.of(214599), ai.spawnedNpcIds, "the threshold request must spawn the final form");
-		ai.handleDied();
+		ai.triggerDied();
 
 		assertEquals(List.of(214599), ai.spawnedNpcIds);
 	}
@@ -35,18 +36,18 @@ class Betrayer_IcaronixAI2Test {
 	void spawnsFinalFormWhenEntryFormDiesBeforeThreshold() {
 		RecordingAI ai = new RecordingAI();
 
-		ai.handleDied();
+		ai.triggerDied();
 
 		assertEquals(List.of(214599), ai.spawnedNpcIds);
 	}
 
-	private static void invokeCheckPercentage(Betrayer_IcaronixAI2 ai, int hpPercentage) throws Exception {
-		Method method = Betrayer_IcaronixAI2.class.getDeclaredMethod("checkPercentage", int.class);
+	private static void invokeCheckPercentage(BetrayerIcaronixAI2 ai) throws Exception {
+		Method method = AbstractThresholdTransformAI2.class.getDeclaredMethod("checkPercentage", int.class);
 		method.setAccessible(true);
-		method.invoke(ai, hpPercentage);
+		method.invoke(ai, 75);
 	}
 
-	private static final class RecordingAI extends Betrayer_IcaronixAI2 {
+	private static final class RecordingAI extends BetrayerIcaronixAI2 {
 		private final List<Integer> spawnedNpcIds = new ArrayList<>();
 		private final Npc owner = owner();
 
@@ -64,6 +65,10 @@ class Betrayer_IcaronixAI2Test {
 		protected VisibleObject spawn(int npcId, float x, float y, float z, byte heading) {
 			spawnedNpcIds.add(npcId);
 			return null;
+		}
+
+		private void triggerDied() {
+			handleDied();
 		}
 	}
 

@@ -10,6 +10,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.objenesis.ObjenesisStd;
 
+import com.aionemu.gameserver.ai.AbstractThresholdTransformAI2;
 import com.aionemu.gameserver.controllers.NpcController;
 import com.aionemu.gameserver.controllers.attack.AggroList;
 import com.aionemu.gameserver.model.gameobjects.Creature;
@@ -28,9 +29,9 @@ class ImmortalOrissanAI2Test {
 	void spawnsExhaustedOrissanOnceWhenThresholdAndDeathFallbackBothRequestIt() throws Exception {
 		RecordingAI ai = new RecordingAI();
 
-		invokeCheckPercentage(ai, 80);
+		invokeCheckPercentage(ai);
 		assertEquals(List.of(237231), ai.spawnedNpcIds, "the 80% threshold must spawn the quest kill target");
-		ai.handleDied();
+		ai.triggerDied();
 
 		assertEquals(List.of(237231), ai.spawnedNpcIds, "the death fallback must not duplicate the quest kill target");
 	}
@@ -39,18 +40,18 @@ class ImmortalOrissanAI2Test {
 	void spawnsExhaustedOrissanWhenImmortalOrissanDiesBeforeThreshold() {
 		RecordingAI ai = new RecordingAI();
 
-		ai.handleDied();
+		ai.triggerDied();
 
 		assertEquals(List.of(237231), ai.spawnedNpcIds, "a lethal blow must still create the quest kill target");
 	}
 
-	private static void invokeCheckPercentage(immortalOrissanAI2 ai, int hpPercentage) throws Exception {
-		Method method = immortalOrissanAI2.class.getDeclaredMethod("checkPercentage", int.class);
+	private static void invokeCheckPercentage(ImmortalOrissanAI2 ai) throws Exception {
+		Method method = AbstractThresholdTransformAI2.class.getDeclaredMethod("checkPercentage", int.class);
 		method.setAccessible(true);
-		method.invoke(ai, hpPercentage);
+		method.invoke(ai, 80);
 	}
 
-	private static final class RecordingAI extends immortalOrissanAI2 {
+	private static final class RecordingAI extends ImmortalOrissanAI2 {
 		private final List<Integer> spawnedNpcIds = new ArrayList<>();
 		private final Npc owner = owner();
 
@@ -68,6 +69,10 @@ class ImmortalOrissanAI2Test {
 		protected VisibleObject spawn(int npcId, float x, float y, float z, byte heading) {
 			spawnedNpcIds.add(npcId);
 			return null;
+		}
+
+		private void triggerDied() {
+			handleDied();
 		}
 	}
 

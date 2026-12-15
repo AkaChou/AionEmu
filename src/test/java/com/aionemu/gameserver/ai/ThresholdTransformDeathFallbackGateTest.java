@@ -1,70 +1,83 @@
 package com.aionemu.gameserver.ai;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 
+import com.aionemu.gameserver.ai.instance.azoturanFortress.BetrayerIcaronixAI2;
+import com.aionemu.gameserver.ai.instance.darkPoeta.CrazyScarAI2;
+import com.aionemu.gameserver.ai.instance.drakenspireDepths.FountlessHeatventProtectorAI2;
+import com.aionemu.gameserver.ai.instance.drakenspireDepths.FountlessLavaProtectorAI2;
+import com.aionemu.gameserver.ai.instance.drakenspireDepths.ImmortalOrissanAI2;
+import com.aionemu.gameserver.ai.worlds.brusthonin.UnfaithfulNtuamuAI2;
+import com.aionemu.gameserver.ai.worlds.tiamaranta_eye.AideIranatiAI2;
+import com.aionemu.gameserver.ai.worlds.tiamaranta_eye.DrakanPagatiNamed60AI2;
+import com.aionemu.gameserver.ai.worlds.tiamaranta_eye.DrakanSikaraNamed60AI2;
+import com.aionemu.gameserver.ai.worlds.tiamaranta_eye.MasterAtArmsRaniganAI2;
+import com.aionemu.gameserver.ai2.AIName;
+
 /**
- * 阈值变身 AI 的幂等 + 死亡兜底闸门。
- * Gate for idempotent threshold transforms that must also survive a lethal blow.
- * <p>背景：{@code handleAttack} 由 {@code AggroList#addDamage} 触发，早于 {@code LifeStats#reduceHp}，
- * 因此阈值检查读到的是本次伤害前的 HP；一击/爆发致死会跳过整个变身，任务或场景永远等不到替代形态。
- * 本闸门锁定同族 AI“阈值路径与死亡路径共用一次性生成”的合同，避免新增成员时只写阈值分支。</p>
+ * 阈值变身 AI 的幂等、死亡兜底和共享基类配置闸门。
+ * Gate for idempotent threshold transformations, lethal-blow fallback and shared-base configuration.
  */
 class ThresholdTransformDeathFallbackGateTest {
 
 	private static final Path AI_ROOT = Path.of("src/main/java/com/aionemu/gameserver/ai");
+	private static final Path BASE_SOURCE = AI_ROOT.resolve("AbstractThresholdTransformAI2.java");
 
-	private record Entry(String path, int transformedNpcId) {}
+	private record Entry(Class<? extends AbstractThresholdTransformAI2> type, String registrationName,
+		int transformedNpcId, int threshold, boolean respawns) {
+	}
 
 	private static final List<Entry> FAMILY = List.of(
-		new Entry("instance/azoturanFortress/Betrayer_IcaronixAI2.java", 214599),
-		new Entry("instance/darkPoeta/Crazy_ScarAI2.java", 281116),
-		new Entry("instance/drakenspireDepths/Fountless_Heatvent_ProtectorAI2.java", 236228),
-		new Entry("instance/drakenspireDepths/Fountless_Lava_ProtectorAI2.java", 236227),
-		new Entry("instance/drakenspireDepths/immortalOrissanAI2.java", 237231),
-		new Entry("worlds/brusthonin/Unfaithful_NtuamuAI2.java", 214583),
-		new Entry("worlds/tiamaranta_eye/Aide_IranatiAI2.java", 218555),
-		new Entry("worlds/tiamaranta_eye/Master_At_Arms_RaniganAI2.java", 218558),
-		new Entry("worlds/tiamaranta_eye/TDown_M_Drakan_Pagati_Named_60_AeAI2.java", 249099),
-		new Entry("worlds/tiamaranta_eye/TDown_M_Drakan_Sikara_Named_60_AeAI2.java", 249102));
+		new Entry(BetrayerIcaronixAI2.class, "betrayer_icaronix", 214599, 75, false),
+		new Entry(CrazyScarAI2.class, "crazy_scar", 281116, 75, false),
+		new Entry(FountlessHeatventProtectorAI2.class, "fountless_heatvent_protector", 236228, 30, true),
+		new Entry(FountlessLavaProtectorAI2.class, "fountless_lava_protector", 236227, 30, true),
+		new Entry(ImmortalOrissanAI2.class, "immortal_orissan_quest", 237231, 80, false),
+		new Entry(UnfaithfulNtuamuAI2.class, "unfaithfulntuamu", 214583, 50, false),
+		new Entry(AideIranatiAI2.class, "Aide_Iranati", 218555, 50, false),
+		new Entry(MasterAtArmsRaniganAI2.class, "Master_At_Arms_Ranigan", 218558, 50, false),
+		new Entry(DrakanPagatiNamed60AI2.class, "TDown_M_Drakan_Pagati_Named_60_Ae", 249099, 50, false),
+		new Entry(DrakanSikaraNamed60AI2.class, "TDown_M_Drakan_Sikara_Named_60_Ae", 249102, 50, false));
 
 	@Test
-	void everyThresholdTransformSpawnsOnceAndSurvivesALethalBlow() throws IOException {
+	void familyKeepsItsRegistrationThresholdsAndTransformedNpcs() throws ReflectiveOperationException {
 		for (Entry entry : FAMILY) {
-			String source = Files.readString(AI_ROOT.resolve(entry.path()));
-
-			assertTrue(source.contains("handleDied()"), entry.path() + " must override handleDied");
-			assertTrue(source.contains("compareAndSet"), entry.path() + " must guard the transform idempotently");
-			assertTrue(source.contains("AI2Actions.deleteOwner(this)"), entry.path() + " must remove the entry form");
-			assertTrue(source.contains("= " + entry.transformedNpcId() + ";"),
-				entry.path() + " must keep transformed npc " + entry.transformedNpcId());
-			assertTrue(methodBody(source, "handleDied()").contains("Once();"),
-				entry.path() + " must spawn the transformed form when it dies before the threshold");
+			AbstractThresholdTransformAI2 ai = entry.type().getDeclaredConstructor().newInstance();
+			assertSame(AbstractThresholdTransformAI2.class, entry.type().getSuperclass());
+			assertEquals(entry.registrationName(), entry.type().getAnnotation(AIName.class).value());
+			assertEquals(entry.transformedNpcId(), ai.transformedNpcId());
+			assertEquals(entry.threshold(), ai.transformHpThreshold());
+			assertEquals(entry.respawns(), ai.respawnsOwner());
 		}
 	}
 
 	@Test
-	void thresholdAndDeathPathsShareTheSameSpawnOnceHelper() throws IOException {
-		for (Entry entry : FAMILY) {
-			String source = Files.readString(AI_ROOT.resolve(entry.path()));
-			String death = methodBody(source, "handleDied()");
-			Matcher matcher = Pattern.compile("(\\w+Once)\\(\\)").matcher(death);
-			assertTrue(matcher.find(), entry.path() + " must call a spawn-once helper after death");
+	void sharedBaseSpawnsOnceOnBothThresholdAndDeathPaths() throws IOException {
+		String source = Files.readString(BASE_SOURCE);
+		assertTrue(source.contains("compareAndSet(false, true)"));
+		assertTrue(methodBody(source, "protected void handleDied()").contains("spawnTransformedOnce();"));
+		String thresholdPath = methodBody(source, "private void checkPercentage(int hpPercentage)");
+		assertTrue(thresholdPath.contains("spawnTransformedOnce()"));
+		assertTrue(thresholdPath.contains("AI2Actions.deleteOwner(this)"));
+		assertTrue(thresholdPath.contains("AI2Actions.scheduleRespawn(this)"));
+	}
 
-			String helper = matcher.group(1);
-			assertTrue(source.contains("boolean " + helper + "()"),
-				entry.path() + " must declare " + helper + " as its single spawn guard");
-			assertTrue(methodBody(source, "private void checkPercentage(").contains(helper + "()"),
-				entry.path() + " threshold path must share " + helper);
-		}
+	@Test
+	void betrayerStillPropagatesAggroToNearbyNpcsBeforeTheThresholdCheck() throws IOException {
+		String source = Files.readString(AI_ROOT.resolve("instance/azoturanFortress/BetrayerIcaronixAI2.java"));
+		assertTrue(methodBody(source, "protected void afterAttack(Creature creature)").contains("checkForSupport(creature)"));
+		String support = methodBody(source, "private void checkForSupport(Creature creature)");
+		assertTrue(support.contains("AIEventType.CREATURE_AGGRO"));
+		assertTrue(support.contains("isInRange(object, 40)"));
 	}
 
 	private static String methodBody(String source, String signature) {
