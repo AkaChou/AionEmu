@@ -769,3 +769,27 @@ PVP 竞技场的三套奖励循环保留原系数、名次折扣和奖章档位�
 - IDEA MCP 对副本处理器分批运行诊断和告警复核；error 为 0。剩余提示主要是 `@InstanceID` 反射注册造成的“类从未使用”假阳性，以及 `PvPArenaInstance` 公式循环中系数不同带来的弱重复标记，重复诊断没有全部清零。
 
 本批所有 Java 编辑均通过 `apply_patch` 完成。此前 `af17aca0d` 和更早 Dredgion 批次使用 Python 直接改写 Java 的问题仍然存在，没有回填修正。共享 `killNpcs` 在销毁期把 `null` 集合当作空集合处理，这是有意的安全性归一。
+
+## 2026-12-15 AI 阶段与召唤流程基线
+
+相对 `8631789cf`，当前累计 17 个提交，173 个现存 Java 文件涉及改动，源码差异 +5,723 / −12,876 行。本轮继续以 IDEA MCP 的编译、诊断和原生重命名为准，提交按共享基础设施和独立行为分批落地。
+
+### 阶段和召唤配置
+
+- `AbstractPeriodicSummonBossAI2` 增加阶段启动、死亡清理前、退场和返回出生点的扩展点，仍负责 20 秒初始延迟、40 秒周期的任务和存活玩家随机召唤。炼狱恶魔保留 95% 阈值、1000 毫秒双召唤与 `856597`；两种迪纳图姆保留 85% 阈值、85%/55%/35% 表中的首档触发语义、4 条倒计时通告、360 秒删除首领和 `284861` 维护装置。
+- 波普钦、达莉亚·查兰兹、夏斯塔、克罗班领主与迦内什都保留旧共享标志的首档触发语义。波普钦保留门 `126` 和 `1..N` 随机炸弹；达莉亚保留 `<6` 全员、`>=6` 随机 1..N 的观察者与死亡警报 `282178`；夏斯塔保留先清理后取消的顺序；克罗班保留 `244038 + 856597` 同批延迟生成；迦内什保留 4 个能量节点的坐标和实体 ID。
+- `AbstractBalaureaBossAI2` 固定 22 个阈值及动作顺序：90/70/44/23 为打断，其余为阶段。阈值用迭代器按顺序消费并每轮只处理第一项命中的条目。完整延迟链为 12 秒施放 `20223`，随后 1.5 秒和 3.5 秒施放 `20224`；当前血量不高于 63% 时再等 21 秒施放 `20480` 并发送 `1500502`。只有奥瑞利安·达达尔在出生时追加 `22664`。
+
+### 公共助手与城门
+
+- `AbstractAI.spawnNpcAtPlayerWithDelay`、`spawnRandomNpcAtPlayerWithDelay` 与 `spawnNpcGroupAtPlayerWithDelay` 共用正坐标守卫、存活检查、零朝向和延迟任务。`AggressiveNpcAI2.forEachRandomLivingPlayer` 保留允许重复命中的随机选择语义，供法师、游侠、祭司与黑鳍萨满使用。
+- `AggressiveNpcAI2.resumeAttackAgainst` 统一中止移动、重设目标、续期四项战斗时间、切换 `FIGHT` 并校验移动；`resumeAttackAfterEvent` 保留黄金眼曼图图不中止移动的旧行为。此法替换 8 处逐行相同的恢复序列。
+- `AbstractPassableGateAI2` 的配置为：城堡门 45 级/10 米/广播摧毁，外门 65 级/10 米/广播摧毁，灵魂锚点屏障 65 级/35 米/广播摧毁，神殿门 65 级/18 米/不广播。确认请求仍使用 10 秒超时和每个请求独立的防重复接受标志。
+
+### 命名与验证
+
+- IDEA 原生重命名 13 个类，去掉实现类名中的下划线，`@AIName` 值不变。涉及四个炼狱恶魔/迪纳图姆类、达莉亚、克罗班领主、四个城门、奥瑞利安·达达尔、熔岩巨臂克鲁戈和塔塔尔烈焰。
+- 新增 `RandomPlayerSummonBossAiTest`、`PassableGateAiTest`、`ClassAiPhaseTest` 和 `BalaureaBossAiTest`，锁定继承关系、阈值、技能、通告、节点坐标、城门参数和配置值。阶段与助手相关定向测试最终 20 项通过；单独运行 `BalaureaBossAiTest,RandomPlayerSummonBossAiTest,PassableGateAiTest` 为 6 项通过。
+- 最终全量 `mvn -o -B package`：`Tests run: 4596, Failures: 0, Errors: 0, Skipped: 9`，`BUILD SUCCESS`。本次 surefire XML 汇总同为 4,596 / 0 / 0 / 9；产物 `target/AionEmu.jar` 为 61.1 MB。
+- IDEA 对本轮修改文件复检无 error；剩余提示是 `@AIName` 反射注册导致的未使用类假阳性，以及未纳入本批的既有弱重复。没有宣称全仓诊断归零。
+- 本批 Java 编辑均通过 `apply_patch` 和 IDEA 原生重命名完成。更早 Dredgion 等批次曾使用 Python 直接改写 Java，违反编辑规则，该披露继续有效。未启动、停止或重启服务端，未创建 worktree。

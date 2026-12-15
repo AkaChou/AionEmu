@@ -629,3 +629,24 @@ PVP 竞技场三套公式仍保留原系数与奖章档位，只把共同部分�
 卡普斯岛与哈马特岛储藏室共用飞行环保留、十五分钟宝箱清理、结界提示、守卫钥匙掉落和离场清理；两图仍使用各自的飞行环几何、宝箱 NPC 与坐标、守卫随机刷新和钥匙 ID。`RingStartedStoreroomTest` 4 项锁定共享继承、实例 ID、宝箱与守卫掉落表以及 900 秒常量。
 
 验证方面，专项 `TimedScoreInstanceTest,FactionBattlefieldInstanceTest,FactionScoreInstanceTest,SMInstanceScoreMapTest` 为 75 项通过；`PvPArenaRewardFormulaTest,HarmonyArenaSettlementTest` 为 8 项；`RingStartedStoreroomTest,SharedInstanceNpcDeletionTest,ModelCollectionImplementationTest` 为 23 项。最终全量 `mvn -o -B package` 为 4,563 项测试、0 失败、0 错误、9 跳过，`BUILD SUCCESS`，产物 `target/AionEmu.jar`。IDEA 全目录复检的 error 为 0，剩余弱重复和 `@InstanceID` 反射注册假阳性没有清零。
+
+### 2026-12-15 AI 阶段、召唤与城门共享
+
+相对 `8631789cf` 当前累计 17 个提交，173 个现存 Java 文件涉及改动，源码差异 +5,723 / −12,876 行。阶段表与共享流程覆盖以下范围。
+
+| 提交组 | 已落地内容 |
+|---|---|
+| `8631789cf..a3716019c` | 龙主避难所、德雷得奇安防御战车、NPC 使用物品进度、首领存活玩家选择、湮灭之影形态转换和周期召唤首领流程 |
+| `83573dbbe..332b950bb` | 六种莫多尔、七种短周期召唤首领、伊夫利特与变体、库哈拉、帕德玛拉什卡、腐化克罗梅德和许珀里翁的共享阶段或数据表 |
+| `d734a1f1d..a3a454f80` | 两种炼狱恶魔和两种迪纳图姆改用 `AbstractPeriodicSummonBossAI2`；波普钦、达莉亚、夏斯塔、克罗班领主和迦内什保留各自阈值、技能、通告、门、警报和能量节点差异 |
+| `1074f0ed5..046453c46` | 延迟召唤与恢复战斗助手、四类城门公共基类、三种 Balaurea 野外首领公共基类，以及单分支 `switch` 清理 |
+
+`AbstractAI` 新增玩家坐标延迟生成，并统一随机候选与固定组生成；`AbstractPeriodicSummonBossAI2` 与其调用方只保留 NPC 配置。`AggressiveNpcAI2` 的 `resumeAttackAgainst` 和 `resumeAttackAfterEvent` 承接 8 处恢复战斗序列，其中黄金眼曼图图的既有行为保留为不主动中止移动。
+
+`AbstractPassableGateAI2` 统一 4 个城门的等级门槛、确认框、十米/十八米/三十五米前进距离、效果图标与传送包，以及 3 个城门原有的死亡摧毁广播。`TempleGateAI2` 明确返回不广播，继续调用默认死亡处理。`AbstractBalaureaBossAI2` 将 22 个按顺序消费的血量阈值数据化，并统一打断攻击、延迟技能链与恢复思考；只有 `AurelianDadarAI2` 在出生时施放 `22664`。
+
+IDEA 原生重命名去掉 13 个实现类名中的下划线：`InfernoDemonAI2`、`EnragedInfernoDemonAI2`、`RemodeledDynatoumAI2`、`TestWeaponDynatoumAI2`、`DaliaCharlandsAI2`、`ArtifactOverlordKrobanAI2`、`CastleGateAI2`、`ExteriorGateAI2`、`SoulAnchorBarrierAI2`、`TempleGateAI2`、`AurelianDadarAI2`、`LavaArmCruegoAI2`、`TatarBlazeAI2`。各 `@AIName` 注册值保持原样。
+
+新增 `RandomPlayerSummonBossAiTest`、`PassableGateAiTest`、`ClassAiPhaseTest` 与 `BalaureaBossAiTest`，覆盖继承关系、阈值顺序、倒计时表、能量节点、城门距离和技能/召唤物配置。本批定向组合最终共 20 项通过；随后全量 `mvn -o -B package` 为 **4,596 项测试、0 失败、0 错误、9 跳过**，`BUILD SUCCESS`，重新生成 `target/AionEmu.jar`（约 61.1 MB）。
+
+IDEA MCP 对改动文件分批执行编译与诊断，error 为 0。剩余 warning 主要是 `@AIName` 反射注册造成的“类从未使用”假阳性。`PvPArenaInstance` 等既有不同公式循环的弱重复没有为了凑零而强行合并。此前批次违规使用 Python 直接改写 Java，以及共享 `killNpcs` 在销毁期把 `null` 集合按空处理的披露继续有效。
