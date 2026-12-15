@@ -12,6 +12,7 @@ import com.aionemu.gameserver.model.gameobjects.VisibleObject;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.skill.NpcSkillEntry;
 import com.aionemu.gameserver.model.templates.npcshout.ShoutEventType;
+import com.aionemu.gameserver.skillengine.SkillEngine;
 
 /**
  * 通用 NPC AI：派发思考、攻击、对话、归位、移动与目标等标准事件，并选择普攻/技能攻击意图。
@@ -21,6 +22,19 @@ import com.aionemu.gameserver.model.templates.npcshout.ShoutEventType;
 @AIName("general")
 public class GeneralNpcAI2 extends NpcAI2
 {
+	/**
+	 * 施放出生技能列表中配置的首个技能。
+	 * Casts the first configured use-in-spawn skill when the spawn defines one.
+	 */
+	protected final void useSpawnedSkill() {
+		NpcSkillEntry spawnedSkill = getSkillList().getUseInSpawnedSkill();
+		if (spawnedSkill != null) {
+			int skillId = spawnedSkill.getSkillId();
+			int skillLevel = getSkillList().getSkillLevel(skillId);
+			SkillEngine.getInstance().getSkill(getOwner(), skillId, skillLevel, getOwner()).useSkill();
+		}
+	}
+
 	/**
 	 * 执行 AI 思考循环（状态机 tick）。
 	 * Run one AI think cycle (state-machine tick).

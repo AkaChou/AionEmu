@@ -2,7 +2,6 @@ package com.aionemu.gameserver.ai;
 
 
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.skillengine.SkillEngine;
 
 /**
  * 主动攻击且优先技能的 NPC AI：首轮攻击意图优先选择技能。
@@ -19,11 +18,7 @@ public class AggressiveFirstSkillAI2 extends AggressiveNpcAI2
 	@Override
 	protected void handleBackHome() {
 		super.handleBackHome();
-		if (getSkillList().getUseInSpawnedSkill() != null) {
-			int skillId = getSkillList().getUseInSpawnedSkill().getSkillId();
-			int skillLevel = getSkillList().getSkillLevel(skillId);
-			SkillEngine.getInstance().getSkill(getOwner(), skillId, skillLevel, getOwner()).useSkill();
-		}
+		useSpawnedSkill();
 	}
 	
 	/**
@@ -33,11 +28,7 @@ public class AggressiveFirstSkillAI2 extends AggressiveNpcAI2
 	@Override
 	protected void handleRespawned() {
 		super.handleRespawned();
-		if (getSkillList().getUseInSpawnedSkill() != null) {
-			int skillId = getSkillList().getUseInSpawnedSkill().getSkillId();
-			int skillLevel = getSkillList().getSkillLevel(skillId);
-			SkillEngine.getInstance().getSkill(getOwner(), skillId, skillLevel, getOwner()).useSkill();
-		}
+		useSpawnedSkill();
 	}
 	
 	/**
@@ -47,10 +38,6 @@ public class AggressiveFirstSkillAI2 extends AggressiveNpcAI2
 	@Override
 	protected void handleSpawned() {
 		super.handleSpawned();
-		if (getSkillList().getUseInSpawnedSkill() != null) {
-			int skillId = getSkillList().getUseInSpawnedSkill().getSkillId();
-			int skillLevel = getSkillList().getSkillLevel(skillId);
-			SkillEngine.getInstance().getSkill(getOwner(), skillId, skillLevel, getOwner()).useSkill();
-		}
+		useSpawnedSkill();
 	}
 }
