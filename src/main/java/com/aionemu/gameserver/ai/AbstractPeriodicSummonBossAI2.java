@@ -1,13 +1,11 @@
 package com.aionemu.gameserver.ai;
 
-import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 import com.aionemu.gameserver.world.WorldPosition;
 
-import java.util.List;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
@@ -22,7 +20,6 @@ public abstract class AbstractPeriodicSummonBossAI2 extends AggressiveNpcAI2 {
 	private static final int PHASE_INITIAL_DELAY_MILLIS = 20000;
 	private static final int PHASE_PERIOD_MILLIS = 40000;
 	private static final int MIN_PLAYERS_FOR_RANDOM_SELECTION = 6;
-	private static final int MIN_RANDOM_HELPER_COUNT = 1;
 	private static final int HELPER_SPAWN_DELAY_MILLIS = 3000;
 	private Future<?> phaseTask;
 	private final AtomicBoolean firstAggroHandled = new AtomicBoolean();
@@ -119,15 +116,7 @@ public abstract class AbstractPeriodicSummonBossAI2 extends AggressiveNpcAI2 {
 	 */
 	protected final void spawnPhaseHelpers(int playersForRandomSelection, int minimumRandomSpawns,
 		Consumer<Player> spawner) {
-		List<Player> players = getLifedPlayers();
-		if (players.isEmpty()) {
-			return;
-		}
-		if (players.size() < playersForRandomSelection) {
-			players.forEach(spawner);
-			return;
-		}
-		spawnRandomPhaseHelpers(players, minimumRandomSpawns, spawner);
+		forEachLivingPlayerOrRandomSubset(playersForRandomSelection, minimumRandomSpawns, spawner);
 	}
 
 	/**
@@ -135,17 +124,7 @@ public abstract class AbstractPeriodicSummonBossAI2 extends AggressiveNpcAI2 {
 	 * Spawns reinforcements at a random selection of living players with the given lower bound.
 	 */
 	protected final void spawnRandomPhaseHelpers(Consumer<Player> spawner) {
-		List<Player> players = getLifedPlayers();
-		if (!players.isEmpty()) {
-			spawnRandomPhaseHelpers(players, MIN_RANDOM_HELPER_COUNT, spawner);
-		}
-	}
-
-	private void spawnRandomPhaseHelpers(List<Player> players, int minimumRandomSpawns, Consumer<Player> spawner) {
-		int count = Rnd.get(minimumRandomSpawns, players.size());
-		for (int i = 0; i < count; i++) {
-			spawner.accept(players.get(Rnd.get(players.size())));
-		}
+		forEachRandomLivingPlayer(spawner);
 	}
 
 	/**

@@ -23,6 +23,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @AIName("king_consierd")
 public class KingConsierdAI2 extends AggressiveNpcAI2
 {
+	private static final int BABY_CONSIERD_NPC_ID = 282378;
+	private static final int HELPER_SPAWN_DELAY_MILLIS = 3000;
+
 	private final List<Integer> percents = new ArrayList<>();
 	private final AtomicBoolean isHome = new AtomicBoolean(true);
 	private Future<?> eventTask;
@@ -100,16 +103,7 @@ public class KingConsierdAI2 extends AggressiveNpcAI2
 	}
 
 	private void spawnBabyConsierd(Player player) {
-		final float x = player.getX();
-		final float y = player.getY();
-		final float z = player.getZ();
-		if (x > 0 && y > 0 && z > 0) {
-			ThreadPoolManager.getInstance().schedule(() -> {
-				if (!isAlreadyDead()) {
-					spawn(282378, x, y, z, (byte) 0); // 小 Consierd / Baby Consierd
-				}
-			}, 3000);
-		}
+		spawnNpcAtPlayerWithDelay(player, BABY_CONSIERD_NPC_ID, HELPER_SPAWN_DELAY_MILLIS);
 	}
 
 	private void cancelTasks() {

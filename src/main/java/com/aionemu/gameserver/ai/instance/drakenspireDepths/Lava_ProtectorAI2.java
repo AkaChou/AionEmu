@@ -1,7 +1,6 @@
 package com.aionemu.gameserver.ai.instance.drakenspireDepths;
 
 
-import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
@@ -14,7 +13,6 @@ import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 import com.aionemu.gameserver.world.WorldPosition;
 
-import java.util.List;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -26,6 +24,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 @AIName("lava_protector")
 public class Lava_ProtectorAI2 extends AggressiveNpcAI2 {
+	private static final int MAGMA_GLUTTEN_NPC_ID = 855621;
+	private static final int HELPER_SPAWN_DELAY_MILLIS = 3000;
+	private static final int PLAYERS_FOR_RANDOM_SELECTION = 6;
+	private static final int MINIMUM_RANDOM_SELECTIONS = 6;
+
 	private boolean canThink = true;
 	private Future<?> magmaGluttenTask;
 	private Future<?> lavaProtectorTask;
@@ -80,38 +83,14 @@ public class Lava_ProtectorAI2 extends AggressiveNpcAI2 {
 				cancelLavaProtectorTask();
 			} else {
 				SkillEngine.getInstance().getSkill(getOwner(), 21645, 60, getOwner()).useNoAnimationSkill(); //Raging Hellfire.
-				List<Player> players = getLifedPlayers();
-				if (!players.isEmpty()) {
-					int size = players.size();
-					if (players.size() < 6) {
-						for (Player p : players) {
-							spawnMagmaGlutten(p);
-						}
-					} else {
-						int count = Rnd.get(6, size);
-						for (int i = 0; i < count; i++) {
-							if (players.isEmpty()) {
-								break;
-							}
-							spawnMagmaGlutten(players.get(Rnd.get(players.size())));
-						}
-					}
-				}
+				forEachLivingPlayerOrRandomSubset(PLAYERS_FOR_RANDOM_SELECTION, MINIMUM_RANDOM_SELECTIONS,
+					this::spawnMagmaGlutten);
 			}
 		}, 20000, 40000);
 	}
 
 	private void spawnMagmaGlutten(Player player) {
-		final float x = player.getX();
-		final float y = player.getY();
-		final float z = player.getZ();
-		if (x > 0 && y > 0 && z > 0) {
-			ThreadPoolManager.getInstance().schedule(() -> {
-				if (!isAlreadyDead()) {
-					spawn(855621, x, y, z, (byte) 0); //Magma Glutten.
-				}
-			}, 3000);
-		}
+		spawnNpcAtPlayerWithDelay(player, MAGMA_GLUTTEN_NPC_ID, HELPER_SPAWN_DELAY_MILLIS);
 	}
 
 	@Override
@@ -134,7 +113,7 @@ public class Lava_ProtectorAI2 extends AggressiveNpcAI2 {
 	private void deleteHelpers() {
 		WorldMapInstance instance = getPosition().getWorldMapInstance();
 		if (instance != null) {
-			deleteNpcs(instance.getNpcs(855621)); //Magma Glutten.
+			deleteNpcs(instance.getNpcs(MAGMA_GLUTTEN_NPC_ID));
 			deleteNpcs(instance.getNpcs(855709));
 		}
 	}
@@ -145,7 +124,7 @@ public class Lava_ProtectorAI2 extends AggressiveNpcAI2 {
 		cancelLavaProtectorTask();
 		final WorldPosition p = getPosition();
 		if (p != null) {
-			deleteNpcs(p.getWorldMapInstance().getNpcs(855621)); //Magma Glutten.
+			deleteNpcs(p.getWorldMapInstance().getNpcs(MAGMA_GLUTTEN_NPC_ID));
 			deleteNpcs(p.getWorldMapInstance().getNpcs(855709));
 		}
 		spawn(833053, 534.01245f, 209.25974f, 1681.8224f, (byte) 46); //Treasure Box.

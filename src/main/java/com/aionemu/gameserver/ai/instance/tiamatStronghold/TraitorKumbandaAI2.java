@@ -1,6 +1,5 @@
 package com.aionemu.gameserver.ai.instance.tiamatStronghold;
 
-import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
@@ -12,7 +11,6 @@ import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 import com.aionemu.gameserver.world.WorldPosition;
 
-import java.util.List;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -24,16 +22,21 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @AIName("traitor_kumbanda")
 public class TraitorKumbandaAI2 extends AggressiveNpcAI2
 {
+	private static final int TIME_ACCELERATOR_NPC_ID = 283086;
+	private static final int TIME_SLOW_NPC_ID = 283088;
+	private static final int HELPER_SPAWN_DELAY_MILLIS = 3000;
+	private static final int PLAYERS_FOR_RANDOM_SELECTION = 6;
+	private static final int MINIMUM_RANDOM_SELECTIONS = 6;
+
 	private int phase = 0;
 	private Future<?> phaseTask;
-	private boolean canThink = true;
 	private final AtomicBoolean isAggred = new AtomicBoolean(false);
 
 	@Override
 	protected void handleAttack(Creature creature) {
 		super.handleAttack(creature);
 		if (isAggred.compareAndSet(false, true)) {
-			spawn(283088, 880.1549f, 1319.4822f, 394.534f, (byte) 60);
+			spawn(TIME_SLOW_NPC_ID, 880.1549f, 1319.4822f, 394.534f, (byte) 60);
 			getPosition().getWorldMapInstance().getDoors().get(369).setOpen(false);
 		}
 		checkPercentage(getLifeStats().getHpPercentage());
@@ -69,44 +72,20 @@ public class TraitorKumbandaAI2 extends AggressiveNpcAI2
 			} else {
 				sendMsg(1500708);
 				SkillEngine.getInstance().getSkill(getOwner(), 20726, 10, getOwner()).useNoAnimationSkill(); //Time Speed.
-				List<Player> players = getLifedPlayers();
-				if (!players.isEmpty()) {
-					int size = players.size();
-					if (players.size() < 6) {
-						for (Player p: players) {
-							spawnTimeAccelerator(p);
-						}
-					} else {
-						int count = Rnd.get(6, size);
-						for (int i = 0; i < count; i++) {
-							if (players.isEmpty()) {
-								break;
-							}
-							spawnTimeAccelerator(players.get(Rnd.get(players.size())));
-						}
-					}
-				}
+				forEachLivingPlayerOrRandomSubset(PLAYERS_FOR_RANDOM_SELECTION, MINIMUM_RANDOM_SELECTIONS,
+					this::spawnTimeAccelerator);
 			}
 		}, 20000, 40000);
 	}
 
 	private void spawnTimeAccelerator(Player player) {
-		final float x = player.getX();
-		final float y = player.getY();
-		final float z = player.getZ();
-		if (x > 0 && y > 0 && z > 0) {
-			ThreadPoolManager.getInstance().schedule(() -> {
-				if (!isAlreadyDead()) {
-					spawn(283086, x, y, z, (byte) 0); //Time Accelerator.
-				}
-			}, 3000);
-		}
+		spawnNpcAtPlayerWithDelay(player, TIME_ACCELERATOR_NPC_ID, HELPER_SPAWN_DELAY_MILLIS);
 	}
 
 	private void deleteHelpers() {
 		WorldMapInstance instance = getPosition().getWorldMapInstance();
 		if (instance != null) {
-			deleteNpcs(instance.getNpcs(283086)); //Time Accelerator.
+			deleteNpcs(instance.getNpcs(TIME_ACCELERATOR_NPC_ID));
 		}
 	}
 
@@ -140,16 +119,11 @@ public class TraitorKumbandaAI2 extends AggressiveNpcAI2
 		sendMsg(1500709);
 		final WorldPosition p = getPosition();
 		if (p != null) {
-			deleteNpcs(p.getWorldMapInstance().getNpcs(283086)); //Time Accelerator.
-			deleteNpcs(p.getWorldMapInstance().getNpcs(283088)); //Time Slow.
+			deleteNpcs(p.getWorldMapInstance().getNpcs(TIME_ACCELERATOR_NPC_ID));
+			deleteNpcs(p.getWorldMapInstance().getNpcs(TIME_SLOW_NPC_ID));
 			p.getWorldMapInstance().getDoors().get(369).setOpen(true);
 		}
 		super.handleDied();
-	}
-
-	@Override
-	public boolean canThink() {
-		return canThink;
 	}
 
 	private void cancelPhaseTask() {
@@ -171,7 +145,6 @@ public class TraitorKumbandaAI2 extends AggressiveNpcAI2
 
 	@Override
 	protected void handleBackHome() {
-		canThink = true;
 		cancelPhaseTask();
 		deleteHelpers();
 		isAggred.set(false);

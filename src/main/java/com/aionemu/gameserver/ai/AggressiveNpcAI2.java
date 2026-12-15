@@ -128,11 +128,28 @@ public class AggressiveNpcAI2 extends GeneralNpcAI2
 	 * Runs the action a random number of times against living players, allowing repeated selections.
 	 */
 	protected final void forEachRandomLivingPlayer(Consumer<Player> action) {
+		forEachLivingPlayerOrRandomSubset(0, 1, action);
+	}
+
+	/**
+	 * 人数低于阈值时处理每名存活玩家，否则按可重复随机抽取处理至少指定数量的玩家。
+	 * Processes every living player below the threshold, otherwise a random subset with replacement.
+	 *
+	 * @param playersForIndividualTargets 低于此值时逐人处理 / process every player below this count
+	 * @param minimumRandomSelections 随机抽取的至少玩家数 / minimum random selections
+	 * @param action 对选中玩家执行的动作 / action performed for each selected player
+	 */
+	protected final void forEachLivingPlayerOrRandomSubset(int playersForIndividualTargets,
+		int minimumRandomSelections, Consumer<Player> action) {
 		List<Player> players = getLifedPlayers();
 		if (players.isEmpty()) {
 			return;
 		}
-		int count = Rnd.get(1, players.size());
+		if (players.size() < playersForIndividualTargets) {
+			players.forEach(action);
+			return;
+		}
+		int count = Rnd.get(minimumRandomSelections, players.size());
 		for (int i = 0; i < count; i++) {
 			action.accept(players.get(Rnd.get(players.size())));
 		}

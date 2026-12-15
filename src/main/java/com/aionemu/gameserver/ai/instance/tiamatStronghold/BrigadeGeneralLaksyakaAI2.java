@@ -6,7 +6,6 @@ import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.model.NpcType;
-import com.aionemu.gameserver.model.actions.PlayerActions;
 import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
@@ -14,7 +13,6 @@ import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldPosition;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -27,6 +25,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @AIName("brigadegenerallaksyaka")
 public class BrigadeGeneralLaksyakaAI2 extends AggressiveNpcAI2
 {
+	private static final int OFFERING_NPC_ID = 283115;
+	private static final int HELPER_SPAWN_DELAY_MILLIS = 3000;
+	private static final int PLAYERS_FOR_RANDOM_SELECTION = 6;
+	private static final int MINIMUM_RANDOM_SELECTIONS = 6;
+
 	private boolean isFinalBuff;
 	private Future<?> phaseTask;
 	private Future<?> skeletonTask;
@@ -79,38 +82,14 @@ public class BrigadeGeneralLaksyakaAI2 extends AggressiveNpcAI2
 			if (isAlreadyDead()) {
 				cancelPhaseTask();
 			} else {
-				List<Player> players = getLifedPlayers();
-				if (!players.isEmpty()) {
-					int size = players.size();
-					if (players.size() < 6) {
-						for (Player p: players) {
-							spawnLaksyakaOffering(p);
-						}
-					} else {
-						int count = Rnd.get(6, size);
-						for (int i = 0; i < count; i++) {
-							if (players.isEmpty()) {
-								break;
-							}
-							spawnLaksyakaOffering(players.get(Rnd.get(players.size())));
-						}
-					}
-				}
+				forEachLivingPlayerOrRandomSubset(PLAYERS_FOR_RANDOM_SELECTION, MINIMUM_RANDOM_SELECTIONS,
+					this::spawnLaksyakaOffering);
 			}
 		}, 20000, 40000);
 	}
 
 	private void spawnLaksyakaOffering(Player player) {
-		final float x = player.getX();
-		final float y = player.getY();
-		final float z = player.getZ();
-		if (x > 0 && y > 0 && z > 0) {
-			ThreadPoolManager.getInstance().schedule(() -> {
-				if (!isAlreadyDead()) {
-					spawn(283115, x, y, z, (byte) 0); //Laksyaka Offering.
-				}
-			}, 3000);
-		}
+		spawnNpcAtPlayerWithDelay(player, OFFERING_NPC_ID, HELPER_SPAWN_DELAY_MILLIS);
 	}
 
 	private void startSkillTask() {
@@ -137,12 +116,7 @@ public class BrigadeGeneralLaksyakaAI2 extends AggressiveNpcAI2
 
 	private void startSkeletonEvent() {
 		Npc tiamatEye = getPosition().getWorldMapInstance().getNpc(283178); //Tiamat's Eye.
-		List<Player> players = new ArrayList<>();
-		for (Player player: getKnownList().getKnownPlayers().values()) {
-			if (!PlayerActions.isAlreadyDead(player)) {
-				players.add(player);
-			}
-		}
+		List<Player> players = getLifedPlayers();
 		Player player = !players.isEmpty() ? players.get(Rnd.get(players.size())) : null;
 		SkillEngine.getInstance().applyEffectDirectly(20865, tiamatEye, player, 30000); //Body Snatch.
 	}
@@ -158,7 +132,7 @@ public class BrigadeGeneralLaksyakaAI2 extends AggressiveNpcAI2
 		cancelPhaseTask();
 		final WorldPosition p = getPosition();
 		if (p != null) {
-			deleteNpcs(p.getWorldMapInstance().getNpcs(283115)); //Laksyaka Offering.
+			deleteNpcs(p.getWorldMapInstance().getNpcs(OFFERING_NPC_ID));
 		}
 		super.handleDied();
 	}

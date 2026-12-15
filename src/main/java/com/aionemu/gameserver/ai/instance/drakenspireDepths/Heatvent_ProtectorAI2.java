@@ -1,6 +1,5 @@
 package com.aionemu.gameserver.ai.instance.drakenspireDepths;
 
-import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
@@ -14,7 +13,6 @@ import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 import com.aionemu.gameserver.world.WorldPosition;
 
-import java.util.List;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -26,6 +24,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @AIName("heatvent_protector")
 public class Heatvent_ProtectorAI2 extends AggressiveNpcAI2
 {
+	private static final int TORNADO_NPC_ID = 855625;
+	private static final int FLAMEKITE_GEIST_NPC_ID = 855622;
+	private static final int HELPER_SPAWN_DELAY_MILLIS = 3000;
+	private static final int PLAYERS_FOR_RANDOM_SELECTION = 6;
+	private static final int MINIMUM_RANDOM_SELECTIONS = 6;
+
 	private Future<?> tornadoTask;
 	private boolean canThink = true;
 	private Future<?> flamekiteGeistTask;
@@ -88,23 +92,8 @@ public class Heatvent_ProtectorAI2 extends AggressiveNpcAI2
 				cancelHeatventProtectorTask();
 			} else {
 				SkillEngine.getInstance().getSkill(getOwner(), 21645, 60, getOwner()).useNoAnimationSkill(); //Raging Hellfire.
-				List<Player> players = getLifedPlayers();
-				if (!players.isEmpty()) {
-					int size = players.size();
-					if (players.size() < 6) {
-						for (Player p: players) {
-							spawnTornado(p);
-						}
-					} else {
-						int count = Rnd.get(6, size);
-						for (int i = 0; i < count; i++) {
-							if (players.isEmpty()) {
-								break;
-							}
-							spawnTornado(players.get(Rnd.get(players.size())));
-						}
-					}
-				}
+				forEachLivingPlayerOrRandomSubset(PLAYERS_FOR_RANDOM_SELECTION, MINIMUM_RANDOM_SELECTIONS,
+					this::spawnTornado);
 			}
 		}, 20000, 40000);
 	}
@@ -116,51 +105,18 @@ public class Heatvent_ProtectorAI2 extends AggressiveNpcAI2
 				cancelFlamekiteGeistTask();
 				cancelHeatventProtectorTask();
 			} else {
-				List<Player> players = getLifedPlayers();
-				if (!players.isEmpty()) {
-					int size = players.size();
-					if (players.size() < 6) {
-						for (Player p: players) {
-							spawnFlamekiteGeist(p);
-						}
-					} else {
-						int count = Rnd.get(6, size);
-						for (int i = 0; i < count; i++) {
-							if (players.isEmpty()) {
-								break;
-							}
-							spawnFlamekiteGeist(players.get(Rnd.get(players.size())));
-						}
-					}
-				}
+				forEachLivingPlayerOrRandomSubset(PLAYERS_FOR_RANDOM_SELECTION, MINIMUM_RANDOM_SELECTIONS,
+					this::spawnFlamekiteGeist);
 			}
 		}, 20000, 40000);
 	}
 
 	private void spawnTornado(Player player) {
-		final float x = player.getX();
-		final float y = player.getY();
-		final float z = player.getZ();
-		if (x > 0 && y > 0 && z > 0) {
-			ThreadPoolManager.getInstance().schedule(() -> {
-				if (!isAlreadyDead()) {
-					spawn(855625, x, y, z, (byte) 0); //Tornado.
-				}
-			}, 3000);
-		}
+		spawnNpcAtPlayerWithDelay(player, TORNADO_NPC_ID, HELPER_SPAWN_DELAY_MILLIS);
 	}
 
 	private void spawnFlamekiteGeist(Player player) {
-		final float x = player.getX();
-		final float y = player.getY();
-		final float z = player.getZ();
-		if (x > 0 && y > 0 && z > 0) {
-			ThreadPoolManager.getInstance().schedule(() -> {
-				if (!isAlreadyDead()) {
-					spawn(855622, x, y, z, (byte) 0); //Flamekite Geist.
-				}
-			}, 3000);
-		}
+		spawnNpcAtPlayerWithDelay(player, FLAMEKITE_GEIST_NPC_ID, HELPER_SPAWN_DELAY_MILLIS);
 	}
 
 	@Override

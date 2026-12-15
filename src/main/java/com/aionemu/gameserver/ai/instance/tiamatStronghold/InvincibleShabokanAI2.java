@@ -1,6 +1,5 @@
 package com.aionemu.gameserver.ai.instance.tiamatStronghold;
 
-import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.model.gameobjects.Creature;
@@ -11,7 +10,6 @@ import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 import com.aionemu.gameserver.world.WorldPosition;
 
-import java.util.List;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -24,8 +22,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @AIName("invincibleshabokan")
 public class InvincibleShabokanAI2 extends AggressiveNpcAI2
 {
+	private static final int EARTHQUAKE_NPC_ID = 283081;
+	private static final int SINK_NPC_ID = 283083;
+	private static final int HELPER_SPAWN_DELAY_MILLIS = 3000;
+	private static final int PLAYERS_FOR_RANDOM_SELECTION = 6;
+	private static final int MINIMUM_RANDOM_SELECTIONS = 6;
+
 	private Future<?> phaseTask;
-	private boolean canThink = true;
 	private final AtomicBoolean isStartedEvent = new AtomicBoolean(false);
 
 	@Override
@@ -46,45 +49,16 @@ public class InvincibleShabokanAI2 extends AggressiveNpcAI2
 				cancelPhaseTask();
 			} else {
 				sendMsg(1500702);
-				spawn(283081, 1216.7513f, 1069.1871f, 491.32993f, (byte) 59); //Shabokhan EarthQuake.
+				spawn(EARTHQUAKE_NPC_ID, 1216.7513f, 1069.1871f, 491.32993f, (byte) 59);
 				SkillEngine.getInstance().getSkill(getOwner(), 20717, 10, getOwner()).useNoAnimationSkill(); // 天罚之印 I / Tremor.
-				List<Player> players = getLifedPlayers();
-				if (!players.isEmpty()) {
-					int size = players.size();
-					if (players.size() < 6) {
-						for (Player p: players) {
-							spawnShabokhanSink(p);
-						}
-					} else {
-						int count = Rnd.get(6, size);
-						for (int i = 0; i < count; i++) {
-							if (players.isEmpty()) {
-								break;
-							}
-							spawnShabokhanSink(players.get(Rnd.get(players.size())));
-						}
-					}
-				}
+				forEachLivingPlayerOrRandomSubset(PLAYERS_FOR_RANDOM_SELECTION, MINIMUM_RANDOM_SELECTIONS,
+					this::spawnShabokhanSink);
 			}
 		}, 20000, 40000);
 	}
 
 	private void spawnShabokhanSink(Player player) {
-		final float x = player.getX();
-		final float y = player.getY();
-		final float z = player.getZ();
-		if (x > 0 && y > 0 && z > 0) {
-			ThreadPoolManager.getInstance().schedule(() -> {
-				if (!isAlreadyDead()) {
-					spawn(283083, x, y, z, (byte) 0); //Shabokhan Sink.
-				}
-			}, 3000);
-		}
-	}
-
-	@Override
-	public boolean canThink() {
-		return canThink;
+		spawnNpcAtPlayerWithDelay(player, SINK_NPC_ID, HELPER_SPAWN_DELAY_MILLIS);
 	}
 
 	private void cancelPhaseTask() {
@@ -96,7 +70,7 @@ public class InvincibleShabokanAI2 extends AggressiveNpcAI2
 	private void deleteHelpers() {
 		WorldMapInstance instance = getPosition().getWorldMapInstance();
 		if (instance != null) {
-			deleteNpcs(instance.getNpcs(283083)); //Shabokhan Sink.
+			deleteNpcs(instance.getNpcs(SINK_NPC_ID));
 		}
 	}
 
@@ -105,7 +79,7 @@ public class InvincibleShabokanAI2 extends AggressiveNpcAI2
 		cancelPhaseTask();
 		final WorldPosition p = getPosition();
 		if (p != null) {
-			deleteNpcs(p.getWorldMapInstance().getNpcs(283081));
+			deleteNpcs(p.getWorldMapInstance().getNpcs(EARTHQUAKE_NPC_ID));
 		}
 		sendMsg(1500703);
 		super.handleDied();
@@ -124,7 +98,6 @@ public class InvincibleShabokanAI2 extends AggressiveNpcAI2
 
 	@Override
 	protected void handleBackHome() {
-		canThink = true;
 		cancelPhaseTask();
 		deleteHelpers();
 		isStartedEvent.set(false);

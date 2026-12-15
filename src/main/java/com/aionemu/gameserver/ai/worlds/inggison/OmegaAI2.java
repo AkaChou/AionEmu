@@ -10,7 +10,6 @@ import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldPosition;
 
-import java.util.List;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -22,6 +21,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @AIName("omega")
 public class OmegaAI2 extends AggressiveNpcAI2
 {
+	private static final int PLAYERS_FOR_RANDOM_SELECTION = 6;
+	private static final int MINIMUM_RANDOM_SELECTIONS = 6;
+
 	private Future<?> phaseTask;
 	private final AtomicBoolean isAggred = new AtomicBoolean(false);
 	private final AtomicBoolean isStartedEvent = new AtomicBoolean(false);
@@ -55,23 +57,8 @@ public class OmegaAI2 extends AggressiveNpcAI2
 				cancelPhaseTask();
 			} else {
 				SkillEngine.getInstance().getSkill(getOwner(), 18671, 60, getOwner()).useNoAnimationSkill(); // 魔法护盾 / Magic Ward.
-				List<Player> players = getLifedPlayers();
-				if (!players.isEmpty()) {
-					int size = players.size();
-					if (players.size() < 6) {
-						for (Player p: players) {
-							spawnOmegaClone(p);
-						}
-					} else {
-						int count = Rnd.get(6, size);
-						for (int i = 0; i < count; i++) {
-							if (players.isEmpty()) {
-								break;
-							}
-							spawnOmegaClone(players.get(Rnd.get(players.size())));
-						}
-					}
-				}
+				forEachLivingPlayerOrRandomSubset(PLAYERS_FOR_RANDOM_SELECTION, MINIMUM_RANDOM_SELECTIONS,
+					this::spawnOmegaClone);
 			}
 		}, 3000, 15000);
 	}

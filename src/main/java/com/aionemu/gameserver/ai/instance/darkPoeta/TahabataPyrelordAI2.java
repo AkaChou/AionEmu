@@ -1,6 +1,5 @@
 package com.aionemu.gameserver.ai.instance.darkPoeta;
 
-import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.model.gameobjects.Creature;
@@ -11,7 +10,6 @@ import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 import com.aionemu.gameserver.world.WorldPosition;
 
-import java.util.List;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -23,6 +21,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @AIName("tahabatapyrelord")
 public class TahabataPyrelordAI2 extends AggressiveNpcAI2
 {
+	private static final int FAITHFUL_SUBORDINATE_NPC_ID = 281258;
+	private static final int HELPER_SPAWN_DELAY_MILLIS = 3000;
+	private static final int PLAYERS_FOR_RANDOM_SELECTION = 6;
+	private static final int MINIMUM_RANDOM_SELECTIONS = 6;
+
 	private Future<?> phaseTask;
 	private boolean canThink = true;
 	private final AtomicBoolean isAggred = new AtomicBoolean(false);
@@ -72,38 +75,14 @@ public class TahabataPyrelordAI2 extends AggressiveNpcAI2
 				cancelPhaseTask();
 			} else {
 				SkillEngine.getInstance().getSkill(getOwner(), 18217, 10, getOwner()).useNoAnimationSkill();
-				List<Player> players = getLifedPlayers();
-				if (!players.isEmpty()) {
-					int size = players.size();
-					if (players.size() < 6) {
-						for (Player p: players) {
-							spawnFaithfulSubordinate(p);
-						}
-					} else {
-						int count = Rnd.get(6, size);
-						for (int i = 0; i < count; i++) {
-							if (players.isEmpty()) {
-								break;
-							}
-							spawnFaithfulSubordinate(players.get(Rnd.get(players.size())));
-						}
-					}
-				}
+				forEachLivingPlayerOrRandomSubset(PLAYERS_FOR_RANDOM_SELECTION, MINIMUM_RANDOM_SELECTIONS,
+					this::spawnFaithfulSubordinate);
 			}
 		}, 20000, 40000);
 	}
 
 	private void spawnFaithfulSubordinate(Player player) {
-		final float x = player.getX();
-		final float y = player.getY();
-		final float z = player.getZ();
-		if (x > 0 && y > 0 && z > 0) {
-			ThreadPoolManager.getInstance().schedule(() -> {
-				if (!isAlreadyDead()) {
-					spawn(281258, x, y, z, (byte) 0); // 忠实的部下。 / Faithful Subordinate.
-				}
-			}, 3000);
-		}
+		spawnNpcAtPlayerWithDelay(player, FAITHFUL_SUBORDINATE_NPC_ID, HELPER_SPAWN_DELAY_MILLIS);
 	}
 
 	@Override
@@ -124,7 +103,7 @@ public class TahabataPyrelordAI2 extends AggressiveNpcAI2
 	private void deleteHelpers() {
 		WorldMapInstance instance = getPosition().getWorldMapInstance();
 		if (instance != null) {
-			deleteNpcs(instance.getNpcs(281258)); // 忠实的部下。 / Faithful Subordinate.
+			deleteNpcs(instance.getNpcs(FAITHFUL_SUBORDINATE_NPC_ID));
 		}
 	}
 
@@ -135,7 +114,7 @@ public class TahabataPyrelordAI2 extends AggressiveNpcAI2
 		sendMsg(1401151);
 		final WorldPosition p = getPosition();
 		if (p != null) {
-			deleteNpcs(p.getWorldMapInstance().getNpcs(281258)); // 忠实的部下。 / Faithful Subordinate.
+			deleteNpcs(p.getWorldMapInstance().getNpcs(FAITHFUL_SUBORDINATE_NPC_ID));
 		}
 		super.handleDied();
 	}

@@ -10,7 +10,6 @@ import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldPosition;
 
-import java.util.List;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -22,6 +21,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @AIName("ragnarok")
 public class RagnarokAI2 extends AggressiveNpcAI2
 {
+	private static final int PLAYERS_FOR_RANDOM_SELECTION = 6;
+	private static final int MINIMUM_RANDOM_SELECTIONS = 6;
+
 	// 阶段定时任务：周期性施放自伤技能并召唤诸神黄昏仆从。 / Phase task: periodically casts the self-harm skill and spawns Ragnarok minions.
 	private Future<?> phaseTask;
 	// 是否已进入攻击状态（首次受到攻击置位）。 / Whether already aggroed (set on first attack).
@@ -64,23 +66,8 @@ public class RagnarokAI2 extends AggressiveNpcAI2
 				cancelPhaseTask();
 			} else {
 				SkillEngine.getInstance().getSkill(getOwner(), 18679, 60, getOwner()).useNoAnimationSkill(); //Self Harm.
-				List<Player> players = getLifedPlayers();
-				if (!players.isEmpty()) {
-					int size = players.size();
-					if (players.size() < 6) {
-						for (Player p: players) {
-							spawnRagnarok(p);
-						}
-					} else {
-						int count = Rnd.get(6, size);
-						for (int i = 0; i < count; i++) {
-							if (players.isEmpty()) {
-								break;
-							}
-							spawnRagnarok(players.get(Rnd.get(players.size())));
-						}
-					}
-				}
+				forEachLivingPlayerOrRandomSubset(PLAYERS_FOR_RANDOM_SELECTION, MINIMUM_RANDOM_SELECTIONS,
+					this::spawnRagnarok);
 			}
 		}, 3000, 15000);
 	}

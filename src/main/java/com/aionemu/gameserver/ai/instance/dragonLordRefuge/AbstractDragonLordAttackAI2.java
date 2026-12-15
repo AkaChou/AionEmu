@@ -1,13 +1,9 @@
 package com.aionemu.gameserver.ai.instance.dragonLordRefuge;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.ai.AggressiveNpcAI2;
-import com.aionemu.gameserver.model.actions.PlayerActions;
 import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.services.NpcShoutsService;
@@ -73,46 +69,14 @@ public abstract class AbstractDragonLordAttackAI2 extends AggressiveNpcAI2 {
 				cancelPhaseTask();
 			} else {
 				SkillEngine.getInstance().getSkill(getOwner(), attackSkillId, 60, getOwner()).useNoAnimationSkill();
-				List<Player> players = getLivingPlayers();
-				if (!players.isEmpty()) {
-					if (players.size() < MAX_TARGET_SPAWNS) {
-						for (Player player : players) {
-							scheduleHelperSpawns(player);
-						}
-					} else {
-						int count = Rnd.get(MAX_TARGET_SPAWNS, players.size());
-						for (int i = 0; i < count; i++) {
-							scheduleHelperSpawns(players.get(Rnd.get(players.size())));
-						}
-					}
-				}
+				forEachLivingPlayerOrRandomSubset(MAX_TARGET_SPAWNS, MAX_TARGET_SPAWNS,
+					this::scheduleHelperSpawns);
 			}
 		}, 3000, 15000);
 	}
 
 	private void scheduleHelperSpawns(Player player) {
-		float x = player.getX();
-		float y = player.getY();
-		float z = player.getZ();
-		if (x > 0 && y > 0 && z > 0) {
-			ThreadPoolManager.getInstance().schedule(() -> {
-				if (!isAlreadyDead()) {
-					for (int helperNpcId : helperNpcIds) {
-						spawn(helperNpcId, x, y, z, (byte) 0);
-					}
-				}
-			}, 3000);
-		}
-	}
-
-	private List<Player> getLivingPlayers() {
-		List<Player> players = new ArrayList<>();
-		for (Player player : getKnownList().getKnownPlayers().values()) {
-			if (!PlayerActions.isAlreadyDead(player)) {
-				players.add(player);
-			}
-		}
-		return players;
+		spawnNpcGroupAtPlayerWithDelay(player, 3000, helperNpcIds);
 	}
 
 	private void cancelPhaseTask() {

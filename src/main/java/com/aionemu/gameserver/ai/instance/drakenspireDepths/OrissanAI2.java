@@ -1,7 +1,6 @@
 package com.aionemu.gameserver.ai.instance.drakenspireDepths;
 
 
-import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.model.gameobjects.Creature;
@@ -9,7 +8,6 @@ import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 
-import java.util.List;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -21,6 +19,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @AIName("orissan")
 public class OrissanAI2 extends AggressiveNpcAI2
 {
+	private static final int FRIGID_CRYSTAL_NPC_ID = 855699;
+	private static final int HELPER_SPAWN_DELAY_MILLIS = 3000;
+	private static final int PLAYERS_FOR_RANDOM_SELECTION = 6;
+	private static final int MINIMUM_RANDOM_SELECTIONS = 6;
+
 	private int orissanPhase = 0;
 	private Future<?> crystalTask;
 	private boolean canThink = true;
@@ -36,60 +39,36 @@ public class OrissanAI2 extends AggressiveNpcAI2
 	private void checkPercentage(int hpPercentage) {
 		if (hpPercentage == 95 && orissanPhase < 1) {
 			orissanPhase = 1;
-			spawnFrigidCrystal();
+			startCrystalTask();
 		} if (hpPercentage == 75 && orissanPhase < 2) {
 			orissanPhase = 2;
-			spawnFrigidCrystal();
+			startCrystalTask();
 		} if (hpPercentage == 55 && orissanPhase < 3) {
 			orissanPhase = 3;
-			spawnFrigidCrystal();
+			startCrystalTask();
 		} if (hpPercentage == 35 && orissanPhase < 4) {
 			orissanPhase = 4;
-			spawnFrigidCrystal();
+			startCrystalTask();
 		} if (hpPercentage == 15 && orissanPhase < 5) {
 			orissanPhase = 5;
-			spawnFrigidCrystal();
+			startCrystalTask();
 		}
 	}
 
-	private void spawnFrigidCrystal() {
+	private void startCrystalTask() {
 		crystalTask = ThreadPoolManager.getInstance().scheduleAtFixedRate(() -> {
 			if (isAlreadyDead()) {
 				cancelPhaseTask();
 			} else {
 				SkillEngine.getInstance().getSkill(getOwner(), 21635, 46, getOwner()).useNoAnimationSkill(); //Summon Crystal.
-				List<Player> players = getLifedPlayers();
-				if (!players.isEmpty()) {
-					int size = players.size();
-					if (players.size() < 6) {
-						for (Player p: players) {
-							spawnFrigidCrystal(p);
-						}
-					} else {
-						int count = Rnd.get(6, size);
-						for (int i = 0; i < count; i++) {
-							if (players.isEmpty()) {
-								break;
-							}
-							spawnFrigidCrystal(players.get(Rnd.get(players.size())));
-						}
-					}
-				}
+				forEachLivingPlayerOrRandomSubset(PLAYERS_FOR_RANDOM_SELECTION, MINIMUM_RANDOM_SELECTIONS,
+					this::spawnFrigidCrystal);
 			}
 		}, 20000, 40000);
 	}
 
 	private void spawnFrigidCrystal(Player player) {
-		final float x = player.getX();
-		final float y = player.getY();
-		final float z = player.getZ();
-		if (x > 0 && y > 0 && z > 0) {
-			ThreadPoolManager.getInstance().schedule(() -> {
-				if (!isAlreadyDead()) {
-					spawn(855699, x, y, z, (byte) 0); //Frigid Crystal.
-				}
-			}, 3000);
-		}
+		spawnNpcAtPlayerWithDelay(player, FRIGID_CRYSTAL_NPC_ID, HELPER_SPAWN_DELAY_MILLIS);
 	}
 
 	private void cancelPhaseTask() {
