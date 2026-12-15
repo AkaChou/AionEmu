@@ -1,18 +1,14 @@
 package com.aionemu.gameserver.ai.instance.anguishedDragonLordRefuge;
 
-import com.aionemu.gameserver.services.NpcShoutsService;
-
-
-
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.commons.utils.Rnd;
+import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.model.actions.PlayerActions;
 import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
+import com.aionemu.gameserver.services.NpcShoutsService;
 import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.spawnengine.SpawnEngine;
 import com.aionemu.gameserver.utils.MathUtil;
@@ -33,6 +29,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @AIName("calindi2")
 public class IDTiamatKalrindyNamed65AlAI2 extends AggressiveNpcAI2
 {
+	private static final int FIRE_HELPER_NPC_ID = 283132;
+	private static final int FIRE_HELPER_COUNT = 5;
+
 	private boolean canThink = true;
 	private Future<?> trapTask;
     private boolean isFinalBuff;
@@ -76,7 +75,7 @@ public class IDTiamatKalrindyNamed65AlAI2 extends AggressiveNpcAI2
 		    SkillEngine.getInstance().applyEffectDirectly(20591, getOwner(), getOwner(), 0);
 		    spawn(730696, 482.21f, 458.06f, 427.42f, (byte) 98);
 		    spawn(730696, 482.21f, 571.16f, 427.42f, (byte) 22);
-		    rndSpawn(283132, 5);
+		    spawnFireHelpers();
 	    }
     }
 
@@ -92,19 +91,21 @@ public class IDTiamatKalrindyNamed65AlAI2 extends AggressiveNpcAI2
 	    }
     }
 
-    private void rndSpawn(int npcId, int count) {
-	    for (int i = 0; i < count; i++) {
-		    SpawnTemplate template = rndSpawnInRange(npcId);
+    private void spawnFireHelpers() {
+	    for (int i = 0; i < FIRE_HELPER_COUNT; i++) {
+		    SpawnTemplate template = randomHelperSpawn();
 		    SpawnEngine.spawnObject(template, getPosition().getInstanceId());
 	    }
     }
 
-    private SpawnTemplate rndSpawnInRange(int npcId) {
+    private SpawnTemplate randomHelperSpawn() {
 	    float direction = Rnd.get(0, 199) / 100f;
 	    int range = Rnd.get(5, 20);
 	    float x1 = (float) (Math.cos(Math.PI * direction) * range);
 	    float y1 = (float) (Math.sin(Math.PI * direction) * range);
-	    return SpawnEngine.addNewSingleTimeSpawn(getPosition().getMapId(), npcId, getPosition().getX() + x1, getPosition().getY() + y1, getPosition().getZ(), getPosition().getHeading());
+	    return SpawnEngine.addNewSingleTimeSpawn(getPosition().getMapId(), FIRE_HELPER_NPC_ID,
+		    getPosition().getX() + x1, getPosition().getY() + y1, getPosition().getZ(),
+		    getPosition().getHeading());
     }
 
     private Player getRandomTarget() {
@@ -137,7 +138,7 @@ public class IDTiamatKalrindyNamed65AlAI2 extends AggressiveNpcAI2
 			deleteNpcs(p.getWorldMapInstance().getNpcs(283132));
 			deleteNpcs(p.getWorldMapInstance().getNpcs(730696));
 		}
-		sendMsg(1500728);
+		sendDeathMessage();
 		super.handleDied();
     }
 
@@ -163,7 +164,7 @@ public class IDTiamatKalrindyNamed65AlAI2 extends AggressiveNpcAI2
 		canThink = true;
     }
 
-	private void sendMsg(int msg) {
-		NpcShoutsService.getInstance().sendMsg(getOwner(), msg, getObjectId(), 0, 0);
+	private void sendDeathMessage() {
+		NpcShoutsService.getInstance().sendMsg(getOwner(), 1500728, getObjectId(), 0, 0);
 	}
 }

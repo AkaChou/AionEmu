@@ -1,13 +1,9 @@
 package com.aionemu.gameserver.ai.instance.tiamatStronghold;
 
-import com.aionemu.gameserver.services.NpcShoutsService;
-
-
 import com.aionemu.gameserver.ai.GeneralNpcAI2;
 import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.ai2.AIState;
-import com.aionemu.gameserver.ai2.NpcAI2;
 import com.aionemu.gameserver.model.EmotionType;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.gameobjects.Creature;
@@ -15,6 +11,7 @@ import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_EMOTION;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_QUEST_ACTION;
 import com.aionemu.gameserver.questEngine.model.QuestState;
+import com.aionemu.gameserver.services.NpcShoutsService;
 import com.aionemu.gameserver.utils.MathUtil;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
@@ -38,15 +35,15 @@ public class MuruganAI2 extends GeneralNpcAI2
 
     @Override
     protected void handleCreatureSee(Creature creature) {
-        checkDistance(this, creature);
+        checkDistance(creature);
     }
 
     @Override
     protected void handleCreatureMoved(Creature creature) {
-        checkDistance(this, creature);
+        checkDistance(creature);
     }
 
-    private void checkDistance(NpcAI2 ai, Creature creature) {
+    private void checkDistance(Creature creature) {
 	    if (creature instanceof Player) {
 		    if (MathUtil.isIn3dRange(getOwner(), creature, 15) && !isMove) {
 			    isMove = true;
@@ -60,11 +57,10 @@ public class MuruganAI2 extends GeneralNpcAI2
 	    int owner = getOwner().getNpcId();
 	    if (owner == 800436 || owner == 800438) {
 		    return;
-		} switch (owner) {
-		    case 800435:
-			    NpcShoutsService.getInstance().sendMsg(getOwner(), 390837, getOwner().getObjectId(), 0, 0);
-			    NpcShoutsService.getInstance().sendMsg(getOwner(), 390838, getOwner().getObjectId(), 0, 4000);
-			break;
+		}
+		if (owner == 800435) {
+			NpcShoutsService.getInstance().sendMsg(getOwner(), 390837, getOwner().getObjectId(), 0, 0);
+			NpcShoutsService.getInstance().sendMsg(getOwner(), 390838, getOwner().getObjectId(), 0, 4000);
 		}
 		setStateIfNot(AIState.WALKING);
 		getOwner().setState(1);

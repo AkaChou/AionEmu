@@ -1,16 +1,12 @@
 package com.aionemu.gameserver.ai.instance.tiamatStronghold;
 
-import com.aionemu.gameserver.services.NpcShoutsService;
-
-
-
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.commons.utils.Rnd;
+import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.model.actions.PlayerActions;
 import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
+import com.aionemu.gameserver.services.NpcShoutsService;
 import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
@@ -32,37 +28,17 @@ public class InvincibleShabokanAI2 extends AggressiveNpcAI2
 {
 	private Future<?> phaseTask;
 	private boolean canThink = true;
-	private final AtomicBoolean isAggred = new AtomicBoolean(false);
 	private final AtomicBoolean isStartedEvent = new AtomicBoolean(false);
 
 	@Override
 	protected void handleAttack(Creature creature) {
 		super.handleAttack(creature);
-		isAggred.compareAndSet(false, true);
 		checkPercentage(getLifeStats().getHpPercentage());
 	}
 
 	private void checkPercentage(int hpPercentage) {
-		if (hpPercentage <= 95) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 70) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 50) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 30) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 10) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
+		if (hpPercentage <= 95 && isStartedEvent.compareAndSet(false, true)) {
+			startPhaseTask();
 		}
 	}
 
@@ -163,7 +139,6 @@ public class InvincibleShabokanAI2 extends AggressiveNpcAI2
 		canThink = true;
 		cancelPhaseTask();
 		deleteHelpers();
-		isAggred.set(false);
 		isStartedEvent.set(false);
 		super.handleBackHome();
 	}

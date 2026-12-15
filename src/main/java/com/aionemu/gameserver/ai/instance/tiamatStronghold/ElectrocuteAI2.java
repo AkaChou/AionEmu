@@ -4,9 +4,9 @@ package com.aionemu.gameserver.ai.instance.tiamatStronghold;
 import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.ai2.NpcAI2;
+import com.aionemu.gameserver.utils.ThreadPoolManager;
 
 import java.util.concurrent.Future;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
 
 /**
  * Tiamat Stronghold 副本 NPC AI：Electrocute（@AIName "electrocute"），继承 NpcAI2。
@@ -17,10 +17,6 @@ import com.aionemu.gameserver.utils.ThreadPoolManager;
 public class ElectrocuteAI2 extends NpcAI2
 {
 	private Future<?> task;
-
-	@Override
-	public void think() {
-	}
 
     @Override
     protected void handleSpawned() {

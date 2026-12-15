@@ -1,13 +1,10 @@
 package com.aionemu.gameserver.ai.instance.tiamatStronghold;
 
-import com.aionemu.gameserver.services.NpcShoutsService;
-
-
 import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.gameobjects.Npc;
+import com.aionemu.gameserver.services.NpcShoutsService;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldPosition;
 
@@ -74,11 +71,6 @@ public class BrigadeGeneralTahabataAI2 extends AggressiveNpcAI2
 	private void startPhase() {
 		AI2Actions.useSkill(this, 20060); //Lava Eruption.
 	}
-
-	private void startParalyze() {
-		AI2Actions.useSkill(this, 20761); //Flame Terror.
-	}
-
 
 	@Override
 	protected void handleDied() {
