@@ -1,61 +1,17 @@
 package com.aionemu.gameserver.ai.instance.fissureOfOblivion.shadowOfOblivion;
 
-
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
-import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
-import com.aionemu.gameserver.skillengine.SkillEngine;
-import com.aionemu.gameserver.utils.PacketSendUtility;
 
 /**
- * Fissure Of Oblivion 副本 NPC AI：Shadow Of Oblivion 74（@AIName "Shadow_Of_Oblivion_74"），继承 AggressiveNpcAI2。
- * Fissure Of Oblivion instance NPC AI: Shadow Of Oblivion 74 (@AIName "Shadow_Of_Oblivion_74"), extends AggressiveNpcAI2.
- * @author Encom
+ * 遗忘之影 74 的变身 AI，继承共用低生命值流程。
+ * Transformation AI for Shadow of Oblivion 74, inheriting the shared low-health flow.
  */
 @AIName("Shadow_Of_Oblivion_74")
-public class Shadow_Of_Oblivion_74AI2 extends AggressiveNpcAI2
-{
-	@Override
-	protected void handleAttack(Creature creature) {
-		super.handleAttack(creature);
-		checkPercentage(getLifeStats().getHpPercentage());
-	}
+public class Shadow_Of_Oblivion_74AI2 extends AbstractShadowOfOblivionAI2 {
 
-	private void checkPercentage(int hpPercentage) {
-		if (hpPercentage <= 70) {
-			ShadowOfOblivionType();
-			announceShadowOfOblivion();
-			AI2Actions.deleteOwner(this);
-		}
-	}
+	private static final int[] TRANSFORMATION_NPC_IDS = {244819, 244820, 244821, 244822};
 
-	private void announceShadowOfOblivion() {
-		getPosition().getWorldMapInstance().doOnAllPlayers(player -> {
-			if (player.isOnline()) {
-				// 遗忘之影正在变身。 / Shadow of Oblivion is transforming.
-				PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1403699));
-			}
-		});
-	}
-
-	private void ShadowOfOblivionType() {
-		SkillEngine.getInstance().getSkill(getOwner(), 18277, 60, getOwner()).useNoAnimationSkill(); //Oblivion.
-		switch (Rnd.get(1, 4)) {
-			case 1:
-				spawn(244819, getOwner().getX(), getOwner().getY(), getOwner().getZ(), getOwner().getHeading());
-			break;
-			case 2:
-				spawn(244820, getOwner().getX(), getOwner().getY(), getOwner().getZ(), getOwner().getHeading());
-			break;
-			case 3:
-				spawn(244821, getOwner().getX(), getOwner().getY(), getOwner().getZ(), getOwner().getHeading());
-			break;
-			case 4:
-				spawn(244822, getOwner().getX(), getOwner().getY(), getOwner().getZ(), getOwner().getHeading());
-			break;
-		}
+	public Shadow_Of_Oblivion_74AI2() {
+		super(TRANSFORMATION_NPC_IDS);
 	}
 }
