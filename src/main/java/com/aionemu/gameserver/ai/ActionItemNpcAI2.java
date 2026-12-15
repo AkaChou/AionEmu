@@ -14,6 +14,14 @@ import com.aionemu.gameserver.model.gameobjects.player.Player;
 public class ActionItemNpcAI2 extends NpcAI2
 {
 	/**
+	 * 判断该 AI 是否应按交互道具处理任务对话框。
+	 * Determines whether quest dialogs should treat this AI as an action item.
+	 */
+	public boolean usesActionItemDialog() {
+		return true;
+	}
+
+	/**
 	 * 玩家开始与本 NPC 对话/交互。
 	 * Player starts dialog/interaction with this NPC.
 	 * @param player 玩家 / player

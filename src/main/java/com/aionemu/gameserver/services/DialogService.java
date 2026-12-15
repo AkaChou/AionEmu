@@ -287,7 +287,8 @@ public class DialogService {
 					pageId = 10;
 					QuestState qs = player.getQuestStateList().getQuestState(questId);
 					if (qs != null && (qs.getStatus() == QuestStatus.START || qs.getStatus() == QuestStatus.REWARD)
-						&& npc.getAi2() instanceof ActionItemNpcAI2) {
+						&& npc.getAi2() instanceof ActionItemNpcAI2 actionItem
+						&& actionItem.usesActionItemDialog()) {
 						pageId = 0;
 					}
 				}
