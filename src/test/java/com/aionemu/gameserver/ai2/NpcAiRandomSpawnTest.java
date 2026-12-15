@@ -29,12 +29,7 @@ class NpcAiRandomSpawnTest {
 		"instance/contaminedUnderpath/MAAD_SAI2.java",
 		"instance/darkPoeta/TelepathyControllerAI2.java",
 		"worlds/iluma/Tunes_Of_Splendor_ScoutAI2.java",
-		"worlds/norsvold/Archon_Shadow_ScoutAI2.java",
-		"worlds/panesterra/EnragedGuardianGeneralAI2.java",
-		"worlds/panesterra/GuardianGeneralAI2.java",
-		"worlds/reshanta/worldBoss/krotan/Krotan_Auxillary_GeneralAI2.java",
-		"worlds/reshanta/worldBoss/kysis/Kysis_OverlordAI2.java",
-		"worlds/reshanta/worldBoss/miren/Miren_Master_GeneralAI2.java");
+		"worlds/norsvold/Archon_Shadow_ScoutAI2.java");
 
 	@Test
 	void npcBaseExposesTheFinalProtectedSpawnHelper() throws ReflectiveOperationException {

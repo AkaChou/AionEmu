@@ -1,80 +1,28 @@
 package com.aionemu.gameserver.ai.worlds.panesterra;
 
+import java.util.OptionalInt;
 
-import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
-import com.aionemu.gameserver.utils.PacketSendUtility;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
-import com.aionemu.gameserver.world.World;
 
 /**
- * Panesterra 区域 NPC AI：Enraged Guardian General（@AIName "enraged_guardian_general"），继承 AggressiveNpcAI2。
- * Panesterra zone NPC AI: Enraged Guardian General (@AIName "enraged_guardian_general"), extends AggressiveNpcAI2.
+ * Panesterra 区域 NPC AI：Enraged Guardian General（@AIName "enraged_guardian_general"），
+ * 继承 AbstractGuardianGeneralAI2。
+ * Panesterra zone NPC AI: Enraged Guardian General (@AIName "enraged_guardian_general"),
+ * extends AbstractGuardianGeneralAI2.
  *
  * @author Encom
  */
 @AIName("enraged_guardian_general")
-public class EnragedGuardianGeneralAI2 extends AggressiveNpcAI2 {
-	@Override
-	protected void handleAttack(Creature creature) {
-		super.handleAttack(creature);
-	}
+public class EnragedGuardianGeneralAI2 extends AbstractGuardianGeneralAI2 {
 
 	@Override
-	protected void handleDied() {
-		switch (getNpcId()) {
-			case 277410: //Enraged Guardian General.
-				killedTheGuardianGeneral();
-				ThreadPoolManager.getInstance().schedule(() -> spawnTreasureChest(701481), 10000);
-				ThreadPoolManager.getInstance().schedule(() -> spawn(802219, 1024.12f, 1078.747f, 1530.2688f, (byte) 90), 480000);
-				break;
-			case 277425: //Enraged Guardian General.
-				killedTheGuardianGeneral();
-				ThreadPoolManager.getInstance().schedule(() -> spawnTreasureChest(701481), 10000);
-				ThreadPoolManager.getInstance().schedule(() -> spawn(802221, 1024.12f, 1078.747f, 1530.2688f, (byte) 90), 480000);
-				break;
-			case 277440: //Enraged Guardian General.
-				killedTheGuardianGeneral();
-				ThreadPoolManager.getInstance().schedule(() -> spawnTreasureChest(701481), 10000);
-				ThreadPoolManager.getInstance().schedule(() -> spawn(802223, 1024.12f, 1078.747f, 1530.2688f, (byte) 90), 480000);
-				break;
-			case 277455: //Enraged Guardian General.
-				killedTheGuardianGeneral();
-				ThreadPoolManager.getInstance().schedule(() -> spawnTreasureChest(701481), 10000);
-				ThreadPoolManager.getInstance().schedule(() -> spawn(802225, 1024.12f, 1078.747f, 1530.2688f, (byte) 90), 480000);
-				break;
-		}
-		super.handleDied();
-	}
-
-	private void spawnTreasureChest(int npcId) {
-		spawnAtRandomDirection(npcId, Rnd.get(1, 4));
-		spawnAtRandomDirection(npcId, Rnd.get(1, 4));
-		spawnAtRandomDirection(npcId, Rnd.get(1, 4));
-		spawnAtRandomDirection(npcId, Rnd.get(1, 4));
-		spawnAtRandomDirection(npcId, Rnd.get(1, 4));
-		spawnAtRandomDirection(npcId, Rnd.get(1, 4));
-	}
-
-	private void killedTheGuardianGeneral() {
-		World.getInstance().doOnAllPlayers(player -> {
-			// 正在加载进阶走廊护盾……请稍候。 / Loading the Advance Corridor Shield... Please wait.
-			PacketSendUtility.playerSendPacketTime(player, SM_SYSTEM_MESSAGE.STR_MSG_GAB1_SUB_ALARM_01, 0);
-			// 特兰西迪姆附楼入口将在 8 分钟后开启。 / The entrance to the Transidium Annex will open in 8 minutes.
-			PacketSendUtility.playerSendPacketTime(player, SM_SYSTEM_MESSAGE.STR_MSG_GAB1_SUB_ALARM_02, 10000);
-			// 特兰西迪姆附楼入口将在 6 分钟后开启。 / The entrance to the Transidium Annex will open in 6 minutes.
-			PacketSendUtility.playerSendPacketTime(player, SM_SYSTEM_MESSAGE.STR_MSG_GAB1_SUB_ALARM_03, 120000);
-			// 特兰西迪姆附楼入口将在 4 分钟后开启。 / The entrance to the Transidium Annex will open in 4 minutes.
-			PacketSendUtility.playerSendPacketTime(player, SM_SYSTEM_MESSAGE.STR_MSG_GAB1_SUB_ALARM_04, 240000);
-			// 特兰西迪姆附楼入口将在 2 分钟后开启。 / The entrance to the Transidium Annex will open in 2 minutes.
-			PacketSendUtility.playerSendPacketTime(player, SM_SYSTEM_MESSAGE.STR_MSG_GAB1_SUB_ALARM_05, 360000);
-			// 特兰西迪姆附楼入口将在 1 分钟后开启。 / The entrance to the Transidium Annex will open in 1 minute.
-			PacketSendUtility.playerSendPacketTime(player, SM_SYSTEM_MESSAGE.STR_MSG_GAB1_SUB_ALARM_06, 420000);
-			// 特兰西迪姆附楼入口已开启。 / The entrance to the Transidium Annex has opened.
-			PacketSendUtility.playerSendPacketTime(player, SM_SYSTEM_MESSAGE.STR_MSG_GAB1_SUB_ALARM_08, 480000);
-		});
+	protected OptionalInt advanceCorridorNpcIdFor(int npcId) {
+		return switch (npcId) {
+			case 277410 -> OptionalInt.of(ARCADIAN_ADVANCE_CORRIDOR_NPC_ID);
+			case 277425 -> OptionalInt.of(UMBRAL_ADVANCE_CORRIDOR_NPC_ID);
+			case 277440 -> OptionalInt.of(ETERNUM_ADVANCE_CORRIDOR_NPC_ID);
+			case 277455 -> OptionalInt.of(SKYCLASH_ADVANCE_CORRIDOR_NPC_ID);
+			default -> OptionalInt.empty();
+		};
 	}
 }
