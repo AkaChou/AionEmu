@@ -22,8 +22,7 @@ class NpcAiKillHelperTest {
 
 	private static final Path AI_ROOT = Path.of("src/main/java/com/aionemu/gameserver/ai");
 	private static final List<String> CALLERS = List.of(
-		"instance/bastionOfSouls/Investigative_BastielAI2.java",
-		"instance/bastionOfSouls/Investigative_BatiskanAI2.java",
+		"instance/bastionOfSouls/AbstractInvestigativeBastionGuideAI2.java",
 		"instance/bastionOfSouls/Lever_Of_The_Sorting_RoomAI2.java",
 		"instance/secretMunitionsFactory/Azurespark_ApparatusAI2.java",
 		"instance/secretMunitionsFactory/Goldenspark_ApparatusAI2.java",
