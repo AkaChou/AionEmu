@@ -1,133 +1,42 @@
 package com.aionemu.gameserver.ai.instance.empyreanCrucible;
 
-import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
+import com.aionemu.gameserver.ai.AbstractShortCycleSummonBossAI2;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.services.NpcShoutsService;
-import com.aionemu.gameserver.skillengine.SkillEngine;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
-
-import java.util.List;
-import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Empyrean Crucible 副本 NPC AI：RM1337（@AIName "rm_1337"），继承 AggressiveNpcAI2。
- * Empyrean Crucible instance NPC AI: RM1337 (@AIName "rm_1337"), extends AggressiveNpcAI2.
- * @author Encom
+ * 天界试炼场 RM1337 的首击、周期技能和火花生成流程。
+ * First-aggro, periodic-skill and Sparks spawning flow for RM1337 in Empyrean Crucible.
  */
 @AIName("rm_1337")
-public class RM1337AI2 extends AggressiveNpcAI2
-{
-	private Future<?> phaseTask;
-	private final AtomicBoolean isAggred = new AtomicBoolean(false);
-	private final AtomicBoolean isStartedEvent = new AtomicBoolean(false);
+public class RM1337AI2 extends AbstractShortCycleSummonBossAI2 {
+
+	private static final int FIRST_AGGRO_MESSAGE_ID = 1500229;
+	private static final int PERIODIC_MESSAGE_ID = 1500230;
+	private static final int DEATH_MESSAGE_ID = 1500231;
+	private static final int PERIODIC_SKILL_ID = 19551;
+	private static final int PERIODIC_SKILL_LEVEL = 10;
+	private static final int SPARKS_NPC_ID = 282373;
 
 	@Override
-	protected void handleAttack(Creature creature) {
-		super.handleAttack(creature);
-		if (isAggred.compareAndSet(false, true)) {
-			sendMsg(1500229);
-		}
-		checkPercentage(getLifeStats().getHpPercentage());
+	protected void onFirstAggro() {
+		sendBossMessage(FIRST_AGGRO_MESSAGE_ID);
 	}
 
-	private void checkPercentage(int hpPercentage) {
-		if (hpPercentage <= 95) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 75) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 55) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 35) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		} if (hpPercentage <= 15) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		}
-	}
-
-	private void startPhaseTask() {
-		phaseTask = ThreadPoolManager.getInstance().scheduleAtFixedRate(() -> {
-			if (isAlreadyDead()) {
-				cancelPhaseTask();
-			} else {
-				getOwner().getController().cancelCurrentSkill();
-				NpcShoutsService.getInstance().sendMsg(getOwner(), 1500230, getObjectId(), 0, 0);
-				SkillEngine.getInstance().getSkill(getOwner(), 19551, 10, getOwner()).useNoAnimationSkill();
-				List<Player> players = getLifedPlayers();
-				if (!players.isEmpty()) {
-					int size = players.size();
-					if (players.size() < 6) {
-						for (Player p: players) {
-							spawnSparks(p);
-						}
-					} else {
-						int count = Rnd.get(1, size);
-						for (int i = 0; i < count; i++) {
-							if (players.isEmpty()) {
-								break;
-							}
-							spawnSparks(players.get(Rnd.get(players.size())));
-						}
-					}
-				}
-			}
-		}, 3000, 15000);
+	@Override
+	protected void runPhaseTick() {
+		cancelCurrentSkill();
+		sendBossMessage(PERIODIC_MESSAGE_ID);
+		useBossSkill(PERIODIC_SKILL_ID, PERIODIC_SKILL_LEVEL);
+		spawnPhaseHelpers(6, 1, this::spawnSparks);
 	}
 
 	private void spawnSparks(Player player) {
-		final float x = player.getX();
-		final float y = player.getY();
-		final float z = player.getZ();
-		if (x > 0 && y > 0 && z > 0) {
-			ThreadPoolManager.getInstance().schedule(() -> {
-				if (!isAlreadyDead()) {
-					spawn(282373, x, y, z, (byte) 0); // 火花 / Sparks
-				}
-			}, 3000);
-		}
-	}
-
-	private void sendMsg(int msg) {
-		NpcShoutsService.getInstance().sendMsg(getOwner(), msg, getObjectId(), false, 0, 0);
+		spawnPhaseHelperAtPlayer(player, SPARKS_NPC_ID);
 	}
 
 	@Override
-	protected void handleDespawned() {
-		cancelPhaseTask();
-		super.handleDespawned();
-	}
-
-	@Override
-	public void handleDied() {
-		cancelPhaseTask();
-		sendMsg(1500231);
-		super.handleDied();
-	}
-
-	@Override
-	protected void handleBackHome() {
-		cancelPhaseTask();
-		isStartedEvent.set(false);
-		isAggred.set(false);
-		super.handleBackHome();
-	}
-
-	private void cancelPhaseTask() {
-		if (phaseTask != null && !phaseTask.isDone()) {
-			phaseTask.cancel(true);
-		}
+	protected void onPhaseDied() {
+		sendBossMessage(DEATH_MESSAGE_ID);
 	}
 }

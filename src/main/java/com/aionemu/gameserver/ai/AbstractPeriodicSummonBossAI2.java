@@ -43,6 +43,22 @@ public abstract class AbstractPeriodicSummonBossAI2 extends AggressiveNpcAI2 {
 	}
 
 	/**
+	 * 返回首次周期阶段前的等待时间。
+	 * Returns the delay before the first periodic phase runs.
+	 */
+	protected int initialPhaseDelayMillis() {
+		return PHASE_INITIAL_DELAY_MILLIS;
+	}
+
+	/**
+	 * 返回周期阶段的运行间隔。
+	 * Returns the interval between periodic phase runs.
+	 */
+	protected int phasePeriodMillis() {
+		return PHASE_PERIOD_MILLIS;
+	}
+
+	/**
 	 * 首次受到攻击时执行一次附加处理。
 	 * Runs additional handling once when the boss is first attacked.
 	 */
@@ -63,14 +79,14 @@ public abstract class AbstractPeriodicSummonBossAI2 extends AggressiveNpcAI2 {
 	 */
 	protected abstract void deletePhaseHelpers(WorldMapInstance instance);
 
-	private void startPhaseTask() {
+	protected final void startPhaseTask() {
 		phaseTask = ThreadPoolManager.getInstance().scheduleAtFixedRate(() -> {
 			if (isAlreadyDead()) {
 				cancelPhaseTask();
 			} else {
 				runPhaseTick();
 			}
-		}, PHASE_INITIAL_DELAY_MILLIS, PHASE_PERIOD_MILLIS);
+		}, initialPhaseDelayMillis(), phasePeriodMillis());
 	}
 
 	/**
@@ -80,15 +96,24 @@ public abstract class AbstractPeriodicSummonBossAI2 extends AggressiveNpcAI2 {
 	 * @param spawner 单个玩家的增援生成器 / reinforcement spawner for one player
 	 */
 	protected final void spawnPhaseHelpers(Consumer<Player> spawner) {
+		spawnPhaseHelpers(MIN_PLAYERS_FOR_RANDOM_SELECTION, MIN_PLAYERS_FOR_RANDOM_SELECTION, spawner);
+	}
+
+	/**
+	 * 按指定人数阈值和随机下限，在玩家处生成周期阶段增援。
+	 * Spawns periodic-phase reinforcements at players using the given player threshold and random lower bound.
+	 */
+	protected final void spawnPhaseHelpers(int playersForRandomSelection, int minimumRandomSpawns,
+		Consumer<Player> spawner) {
 		List<Player> players = getLifedPlayers();
 		if (players.isEmpty()) {
 			return;
 		}
-		if (players.size() < MIN_PLAYERS_FOR_RANDOM_SELECTION) {
+		if (players.size() < playersForRandomSelection) {
 			players.forEach(spawner);
 			return;
 		}
-		int count = Rnd.get(MIN_PLAYERS_FOR_RANDOM_SELECTION, players.size());
+		int count = Rnd.get(minimumRandomSpawns, players.size());
 		for (int i = 0; i < count; i++) {
 			spawner.accept(players.get(Rnd.get(players.size())));
 		}
@@ -102,7 +127,15 @@ public abstract class AbstractPeriodicSummonBossAI2 extends AggressiveNpcAI2 {
 	 * @param npcId 增援 NPC ID / reinforcement NPC id
 	 */
 	protected final void spawnPhaseHelperAtPlayer(Player player, int npcId) {
-		schedulePhaseHelper(player, () -> npcId);
+		spawnPhaseHelperAtPlayer(player, npcId, HELPER_SPAWN_DELAY_MILLIS);
+	}
+
+	/**
+	 * 在玩家坐标按指定延迟生成一个增援 NPC。
+	 * Spawns one reinforcement NPC at the player's coordinates after the given delay.
+	 */
+	protected final void spawnPhaseHelperAtPlayer(Player player, int npcId, int delayMillis) {
+		schedulePhaseHelper(player, () -> npcId, delayMillis);
 	}
 
 	/**
@@ -113,10 +146,18 @@ public abstract class AbstractPeriodicSummonBossAI2 extends AggressiveNpcAI2 {
 	 * @param npcIds 候选增援 NPC ID / candidate reinforcement NPC ids
 	 */
 	protected final void spawnRandomPhaseHelperAtPlayer(Player player, int... npcIds) {
-		schedulePhaseHelper(player, () -> Rnd.get(npcIds));
+		schedulePhaseHelper(player, () -> Rnd.get(npcIds), HELPER_SPAWN_DELAY_MILLIS);
 	}
 
-	private void schedulePhaseHelper(Player player, IntSupplier npcIdSupplier) {
+	/**
+	 * 在玩家坐标按指定延迟随机生成一个候选增援 NPC。
+	 * Spawns one random candidate reinforcement NPC at the player's coordinates after the given delay.
+	 */
+	protected final void spawnRandomPhaseHelperAtPlayerWithDelay(Player player, int delayMillis, int... npcIds) {
+		schedulePhaseHelper(player, () -> Rnd.get(npcIds), delayMillis);
+	}
+
+	private void schedulePhaseHelper(Player player, IntSupplier npcIdSupplier, int delayMillis) {
 		final float x = player.getX();
 		final float y = player.getY();
 		final float z = player.getZ();
@@ -125,7 +166,7 @@ public abstract class AbstractPeriodicSummonBossAI2 extends AggressiveNpcAI2 {
 				if (!isAlreadyDead()) {
 					spawn(npcIdSupplier.getAsInt(), x, y, z, SPAWN_HEADING);
 				}
-			}, HELPER_SPAWN_DELAY_MILLIS);
+			}, delayMillis);
 		}
 	}
 
@@ -136,12 +177,50 @@ public abstract class AbstractPeriodicSummonBossAI2 extends AggressiveNpcAI2 {
 	protected void onPhaseDied() {
 	}
 
+	/**
+	 * 判断死亡时是否先取消周期任务，再清理阶段增援。
+	 * Determines whether death cancels the periodic task before phase helpers are removed.
+	 */
+	protected boolean cancelsPhaseTaskBeforeHelperCleanup() {
+		return true;
+	}
+
+	/**
+	 * 在清理阶段增援之后、取消周期任务之前执行附加处理。
+	 * Runs extra handling after helper cleanup and before the periodic task is cancelled.
+	 */
+	protected void onAfterHelperCleanupBeforeTaskCancellation() {
+	}
+
+	/**
+	 * 判断回到出生点时是否删除阶段增援。
+	 * Determines whether phase helpers are removed when the boss returns home.
+	 */
+	protected boolean cleansUpPhaseHelpersOnBackHome() {
+		return true;
+	}
+
+	/**
+	 * 判断回到出生点时是否重置首次受击状态。
+	 * Determines whether returning home resets the first-aggro state.
+	 */
+	protected boolean resetsFirstAggroOnBackHome() {
+		return false;
+	}
+
 	@Override
 	protected void handleDied() {
-		cancelPhaseTask();
+		boolean cancelBeforeCleanup = cancelsPhaseTaskBeforeHelperCleanup();
+		if (cancelBeforeCleanup) {
+			cancelPhaseTask();
+		}
 		WorldPosition position = getPosition();
 		if (position != null) {
 			deletePhaseHelpers(position.getWorldMapInstance());
+		}
+		if (!cancelBeforeCleanup) {
+			onAfterHelperCleanupBeforeTaskCancellation();
+			cancelPhaseTask();
 		}
 		onPhaseDied();
 		super.handleDied();
@@ -156,15 +235,20 @@ public abstract class AbstractPeriodicSummonBossAI2 extends AggressiveNpcAI2 {
 	@Override
 	protected void handleBackHome() {
 		cancelPhaseTask();
-		WorldMapInstance instance = getPosition().getWorldMapInstance();
-		if (instance != null) {
-			deletePhaseHelpers(instance);
+		if (cleansUpPhaseHelpersOnBackHome()) {
+			WorldMapInstance instance = getPosition().getWorldMapInstance();
+			if (instance != null) {
+				deletePhaseHelpers(instance);
+			}
 		}
 		phaseStarted.set(false);
+		if (resetsFirstAggroOnBackHome()) {
+			firstAggroHandled.set(false);
+		}
 		super.handleBackHome();
 	}
 
-	private void cancelPhaseTask() {
+	protected final void cancelPhaseTask() {
 		if (phaseTask != null && !phaseTask.isDone()) {
 			phaseTask.cancel(true);
 		}
