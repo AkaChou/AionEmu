@@ -23,6 +23,7 @@ public abstract class AbstractPeriodicSummonBossAI2 extends AggressiveNpcAI2 {
 	private static final int PHASE_INITIAL_DELAY_MILLIS = 20000;
 	private static final int PHASE_PERIOD_MILLIS = 40000;
 	private static final int MIN_PLAYERS_FOR_RANDOM_SELECTION = 6;
+	private static final int MIN_RANDOM_HELPER_COUNT = 1;
 	private static final int HELPER_SPAWN_DELAY_MILLIS = 3000;
 	private static final byte SPAWN_HEADING = 0;
 
@@ -36,10 +37,18 @@ public abstract class AbstractPeriodicSummonBossAI2 extends AggressiveNpcAI2 {
 		if (firstAggroHandled.compareAndSet(false, true)) {
 			onFirstAggro();
 		}
-		if (getLifeStats().getHpPercentage() <= PHASE_HP_PERCENT
+		if (getLifeStats().getHpPercentage() <= phaseHealthPercent()
 			&& phaseStarted.compareAndSet(false, true)) {
 			startPhaseTask();
 		}
+	}
+
+	/**
+	 * 返回启动周期阶段的血量百分比阈值。
+	 * Returns the health-percentage threshold that starts the periodic phase.
+	 */
+	protected int phaseHealthPercent() {
+		return PHASE_HP_PERCENT;
 	}
 
 	/**
@@ -113,6 +122,21 @@ public abstract class AbstractPeriodicSummonBossAI2 extends AggressiveNpcAI2 {
 			players.forEach(spawner);
 			return;
 		}
+		spawnRandomPhaseHelpers(players, minimumRandomSpawns, spawner);
+	}
+
+	/**
+	 * 从所有存活玩家中随机选取至少指定数量的目标生成增援。
+	 * Spawns reinforcements at a random selection of living players with the given lower bound.
+	 */
+	protected final void spawnRandomPhaseHelpers(Consumer<Player> spawner) {
+		List<Player> players = getLifedPlayers();
+		if (!players.isEmpty()) {
+			spawnRandomPhaseHelpers(players, MIN_RANDOM_HELPER_COUNT, spawner);
+		}
+	}
+
+	private void spawnRandomPhaseHelpers(List<Player> players, int minimumRandomSpawns, Consumer<Player> spawner) {
 		int count = Rnd.get(minimumRandomSpawns, players.size());
 		for (int i = 0; i < count; i++) {
 			spawner.accept(players.get(Rnd.get(players.size())));

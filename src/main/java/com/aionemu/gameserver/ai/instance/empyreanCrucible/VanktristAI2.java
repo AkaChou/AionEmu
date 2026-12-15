@@ -1,132 +1,27 @@
 package com.aionemu.gameserver.ai.instance.empyreanCrucible;
 
-
-import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
+import com.aionemu.gameserver.ai.AbstractVanktristAI2;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.skillengine.SkillEngine;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
-import com.aionemu.gameserver.world.WorldPosition;
 
-import java.util.List;
-import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicBoolean;
 /*
 The only foe you will face in Stage 10 is Vanktrist.
-A smaller, less powerful underling of the Master Boss of the Empyrean Crucible, Vanktrist employs some of the same abilities, albeit at power levels less than 9000.
+A smaller, less powerful underling of the Master Boss of the Empyrean Crucible,
+Vanktrist employs some of the same abilities, albeit at power levels less than 9000.
 The common abilities in Vanktrist's arsenal are Young Space Twist, which deals damage and stuns and Void Flame.
 At about 75% health, he will begin to use his Gravitational Shift ability which will slow your movement speed.
 Soon after, he will summon a couple Vortexes to assist him.
 These are non-elite and relatively easy to defeat, so you may want to focus on them first.
-Once he reaches 50%, he will add the Young Adrift skill to his attacks, which deals moderate damage and is used fairly often.
+Once he reaches 50%, he will add the Young Adrift skill to his attacks,
+which deals moderate damage and is used fairly often.
 Since defeating Vanktrist is essential to progressing your bonus round quest, be sure to pull out all the stops,
 utilizing potions, DP, and high cooldown skills to make sure you are victorious!
 */
 
 /**
- * Empyrean Crucible 副本 NPC AI：Vanktrist（@AIName "vanktrist"），继承 AggressiveNpcAI2。
- * Empyrean Crucible instance NPC AI: Vanktrist (@AIName "vanktrist"), extends AggressiveNpcAI2.
- *
+ * 天界试炼场副本的万克特里斯特 AI，周期施放重力偏移并生成次元漩涡。
+ * Vanktrist AI for Empyrean Crucible, periodically casting Gravitational Shift and spawning Dimensional Vortexes.
  * @author Encom
  */
 @AIName("vanktrist")
-public class VanktristAI2 extends AggressiveNpcAI2 {
-	private Future<?> phaseTask;
-	private final AtomicBoolean isAggred = new AtomicBoolean(false);
-	private final AtomicBoolean isStartedEvent = new AtomicBoolean(false);
-
-	@Override
-	protected void handleAttack(Creature creature) {
-		super.handleAttack(creature);
-		isAggred.compareAndSet(false, true);
-		checkPercentage(getLifeStats().getHpPercentage());
-	}
-
-	private void checkPercentage(int hpPercentage) {
-		if (hpPercentage <= 75) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		}
-		if (hpPercentage <= 50) {
-			if (isStartedEvent.compareAndSet(false, true)) {
-				startPhaseTask();
-			}
-		}
-	}
-
-	private void startPhaseTask() {
-		phaseTask = ThreadPoolManager.getInstance().scheduleAtFixedRate(() -> {
-			if (isAlreadyDead()) {
-				cancelPhaseTask();
-			} else {
-				SkillEngine.getInstance().getSkill(getOwner(), 19567, 46, getOwner()).useNoAnimationSkill(); // 重力偏移 / Gravitational Shift
-				List<Player> players = getLifedPlayers();
-				if (!players.isEmpty()) {
-					int size = players.size();
-					if (players.isEmpty()) {
-						for (Player p : players) {
-							spawnWeakenedDimensionalVortex(p);
-						}
-					} else {
-						int count = Rnd.get(1, size);
-						for (int i = 0; i < count; i++) {
-							if (players.isEmpty()) {
-								break;
-							}
-							spawnWeakenedDimensionalVortex(players.get(Rnd.get(players.size())));
-						}
-					}
-				}
-			}
-		}, 3000, 15000);
-	}
-
-	private void spawnWeakenedDimensionalVortex(Player player) {
-		final float x = player.getX();
-		final float y = player.getY();
-		final float z = player.getZ();
-		if (x > 0 && y > 0 && z > 0) {
-			ThreadPoolManager.getInstance().schedule(() -> {
-				if (!isAlreadyDead()) {
-					spawn(217804, x, y, z, (byte) 0); // 削弱的空间漩涡 / Weakened Dimensional Vortex
-				}
-			}, 3000);
-		}
-	}
-
-	private void cancelPhaseTask() {
-		if (phaseTask != null && !phaseTask.isDone()) {
-			phaseTask.cancel(true);
-		}
-	}
-
-	@Override
-	protected void handleDespawned() {
-		cancelPhaseTask();
-		super.handleDespawned();
-	}
-
-	@Override
-	protected void handleBackHome() {
-		cancelPhaseTask();
-		isStartedEvent.set(false);
-		isAggred.set(false);
-		super.handleBackHome();
-	}
-
-	@Override
-	protected void handleDied() {
-		final WorldPosition p = getPosition();
-		if (p != null) {
-			deleteNpcs(p.getWorldMapInstance().getNpcs(217804)); // 空间漩涡 / Vortex
-		}
-		cancelPhaseTask();
-		super.handleDied();
-	}
-
-
-
+public class VanktristAI2 extends AbstractVanktristAI2 {
 }

@@ -62,4 +62,13 @@ public abstract class AbstractShortCycleSummonBossAI2 extends AbstractPeriodicSu
 	protected final void sendBossMessage(int messageId) {
 		NpcShoutsService.getInstance().sendMsg(getOwner(), messageId, getObjectId(), false, 0, 0);
 	}
+
+	/**
+	 * 向当前地图实例发送延迟喊话。
+	 * Sends a delayed shout to the current map instance.
+	 */
+	protected final void sendInstanceMessage(int messageId, int delayMillis) {
+		NpcShoutsService.getInstance().sendMsg(getPosition().getWorldMapInstance(), messageId, getObjectId(), false, 0,
+			delayMillis);
+	}
 }
