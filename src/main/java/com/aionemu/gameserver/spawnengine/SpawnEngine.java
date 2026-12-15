@@ -4,34 +4,18 @@ import com.aionemu.boot.i18n.I18n;
 import com.aionemu.gameserver.ai.RetailConditionSpawnEngine;
 import com.aionemu.gameserver.ai.RetailNpcPartyEngine;
 import com.aionemu.gameserver.ai2.NpcAI2;
-import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Function;
-
 import com.aionemu.gameserver.configs.administration.DeveloperConfig;
+import com.aionemu.gameserver.controllers.StaticObjectController;
 import com.aionemu.gameserver.dataholders.DataManager;
 import com.aionemu.gameserver.model.NpcType;
+import com.aionemu.gameserver.model.actions.NpcActions;
 import com.aionemu.gameserver.model.gameobjects.Gatherable;
 import com.aionemu.gameserver.model.gameobjects.Npc;
-import com.aionemu.gameserver.controllers.StaticObjectController;
 import com.aionemu.gameserver.model.gameobjects.StaticObject;
-import com.aionemu.gameserver.model.templates.VisibleObjectTemplate;
-import com.aionemu.gameserver.services.HousingService;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
-import com.aionemu.gameserver.utils.idfactory.IDFactory;
-import com.aionemu.gameserver.world.geo.GeoService;
-import com.aionemu.gameserver.world.geo.path.PathService;
-import com.aionemu.gameserver.world.knownlist.PlayerAwareKnownList;
 import com.aionemu.gameserver.model.gameobjects.VisibleObject;
 import com.aionemu.gameserver.model.siege.SiegeModType;
 import com.aionemu.gameserver.model.siege.SiegeRace;
+import com.aionemu.gameserver.model.templates.VisibleObjectTemplate;
 import com.aionemu.gameserver.model.templates.npc.NpcTemplate;
 import com.aionemu.gameserver.model.templates.spawns.SpawnGroup2;
 import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
@@ -57,11 +41,27 @@ import com.aionemu.gameserver.model.templates.spawns.towerofeternityspawns.Tower
 import com.aionemu.gameserver.model.templates.spawns.vortexspawns.VortexSpawnTemplate;
 import com.aionemu.gameserver.model.templates.spawns.zorshivdredgionspawns.ZorshivDredgionSpawnTemplate;
 import com.aionemu.gameserver.model.templates.world.WorldMapTemplate;
+import com.aionemu.gameserver.services.HousingService;
 import com.aionemu.gameserver.services.rift.RiftManager;
+import com.aionemu.gameserver.utils.ThreadPoolManager;
+import com.aionemu.gameserver.utils.idfactory.IDFactory;
 import com.aionemu.gameserver.world.World;
 import com.aionemu.gameserver.world.WorldMap;
 import com.aionemu.gameserver.world.WorldMapInstance;
+import com.aionemu.gameserver.world.geo.GeoService;
+import com.aionemu.gameserver.world.geo.path.PathService;
+import com.aionemu.gameserver.world.knownlist.PlayerAwareKnownList;
 import com.aionemu.gameserver.world.knownlist.Visitor;
+import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 
 /**
  * NPC 刷怪引擎入口：按模板创建可见对象并刷入世界。
@@ -119,6 +119,24 @@ public class SpawnEngine {
 		spawn.setVisibleObject(visObj);
 		spawn.addVisibleObject(visObj);
 		return visObj;
+	}
+
+	/**
+	 * 短暂刷出 NPC 后立即移除，让客户端观察对应场景效果。
+	 * Spawns an NPC briefly and removes it immediately so the client observes the scene effect.
+	 *
+	 * @param worldId 世界 ID / world id
+	 * @param instanceId 副本实例 ID / instance id
+	 * @param npcId NPC 模板 ID / NPC template id
+	 * @param x X 坐标 / X coordinate
+	 * @param y Y 坐标 / Y coordinate
+	 * @param z Z 坐标 / Z coordinate
+	 * @param heading 朝向 / heading
+	 */
+	public static void spawnTransientNpc(int worldId, int instanceId, int npcId, float x, float y, float z,
+		byte heading) {
+		Npc npc = (Npc) spawnObject(addNewSingleTimeSpawn(worldId, npcId, x, y, z, heading), instanceId);
+		NpcActions.delete(npc);
 	}
 
 	/**
@@ -329,7 +347,7 @@ public class SpawnEngine {
 
 	static float projectedSpawnZ(VisibleObject visibleObject, SpawnTemplate spawn, Function<Npc, float[]> projector,
 								 Function<Npc, Float> terrainHeight) {
-		return projectedSpawnZ(visibleObject, spawn, projector, terrainHeight, npc -> Float.NaN);
+		return projectedSpawnZ(visibleObject, spawn, projector, terrainHeight, ignored -> Float.NaN);
 	}
 
 	/**

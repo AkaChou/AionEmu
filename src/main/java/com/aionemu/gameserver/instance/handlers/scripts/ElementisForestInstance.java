@@ -7,6 +7,7 @@ import com.aionemu.gameserver.model.actions.NpcActions;
 import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.skillengine.SkillEngine;
+import com.aionemu.gameserver.spawnengine.SpawnEngine;
 import com.aionemu.gameserver.world.WorldPosition;
 import com.aionemu.gameserver.world.zone.ZoneInstance;
 import com.aionemu.gameserver.world.zone.ZoneName;
@@ -94,8 +95,8 @@ public class ElementisForestInstance extends GeneralInstanceHandler {
 				WorldPosition p = npc.getPosition();
 				if (p != null && p.getWorldMapInstance() != null) {
 					spawn(282441, p.getX(), p.getY(), p.getZ(), p.getHeading());
-					Npc smoke = (Npc) spawn(282465, p.getX(), p.getY(), p.getZ(), p.getHeading());
-					NpcActions.delete(smoke);
+					SpawnEngine.spawnTransientNpc(mapId, instanceId, 282465, p.getX(), p.getY(), p.getZ(),
+						p.getHeading());
 				}
 				NpcActions.delete(npc);
 				break;

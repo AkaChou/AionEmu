@@ -1,8 +1,8 @@
 package com.aionemu.gameserver.ai.instance.elementisForest;
 
 
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.commons.utils.Rnd;
+import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.ai2.AIState;
@@ -11,9 +11,8 @@ import com.aionemu.gameserver.ai2.poll.AIAnswer;
 import com.aionemu.gameserver.ai2.poll.AIAnswers;
 import com.aionemu.gameserver.ai2.poll.AIQuestion;
 import com.aionemu.gameserver.model.EmotionType;
-import com.aionemu.gameserver.model.actions.NpcActions;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_EMOTION;
+import com.aionemu.gameserver.spawnengine.SpawnEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldPosition;
@@ -79,8 +78,8 @@ public class RestoredHetgolemAI2 extends AggressiveNpcAI2 {
 			WorldPosition p = getPosition();
 			if (p != null && p.getWorldMapInstance() != null) {
 				spawn(282308, p.getX(), p.getY(), p.getZ(), p.getHeading());
-				Npc npc = (Npc) spawn(282465, p.getX(), p.getY(), p.getZ(), p.getHeading());
-				NpcActions.delete(npc);
+				SpawnEngine.spawnTransientNpc(getOwner().getWorldId(), p.getInstanceId(), 282465, p.getX(), p.getY(),
+					p.getZ(), p.getHeading());
 			}
 			AI2Actions.deleteOwner(this);
 		}

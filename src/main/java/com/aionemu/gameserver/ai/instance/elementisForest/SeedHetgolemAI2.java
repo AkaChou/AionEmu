@@ -3,8 +3,7 @@ package com.aionemu.gameserver.ai.instance.elementisForest;
 import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.model.actions.NpcActions;
-import com.aionemu.gameserver.model.gameobjects.Npc;
+import com.aionemu.gameserver.spawnengine.SpawnEngine;
 import com.aionemu.gameserver.world.WorldPosition;
 
 /**
@@ -20,11 +19,11 @@ public class SeedHetgolemAI2 extends AggressiveNpcAI2 {
 		WorldPosition p = getPosition();
 		if (p != null && p.getWorldMapInstance() != null) {
 			spawn(282441, p.getX(), p.getY(), p.getZ(), p.getHeading());
-			Npc npc = (Npc)spawn(282465, p.getX(), p.getY(), p.getZ(), p.getHeading());
-			NpcActions.delete(npc);
+			SpawnEngine.spawnTransientNpc(getOwner().getWorldId(), p.getInstanceId(), 282465, p.getX(), p.getY(),
+				p.getZ(), p.getHeading());
 		}
 		super.handleDied();
 		AI2Actions.deleteOwner(this);
-		
+
 	}
 }
