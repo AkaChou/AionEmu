@@ -1,17 +1,13 @@
 package com.aionemu.gameserver.ai.instance.trialsOfEternity;
 
 
-import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.ai2.NpcAI2;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.world.WorldMapInstance;
 import com.aionemu.gameserver.world.WorldPosition;
-
-import java.util.List;
 
 /**
  * Trials Of Eternity 副本 NPC AI：Yellow Energy Altar（@AIName "Altar_Yellow"），继承 NpcAI2。
@@ -41,19 +37,13 @@ public class Yellow_Energy_AltarAI2 extends NpcAI2
 		if (worldPosition.isInstanceMap()) {
 			if (worldPosition.getMapId() == 301560000) { //Trials Of Eternity 5.5
 				WorldMapInstance worldMapInstance = worldPosition.getWorldMapInstance();
-				killNpc(worldMapInstance.getNpcs(731755)); //Yellow Altar.
-				killNpc(worldMapInstance.getNpcs(731759)); //Yellow Energy Altar.
+				killNpcs(worldMapInstance.getNpcs(731755)); //Yellow Altar.
+				killNpcs(worldMapInstance.getNpcs(731759)); //Yellow Energy Altar.
 				// 你使用了黄色典籍。 / You used a Yellow Tome.
 				PacketSendUtility.playerSendPacketTime(player, SM_SYSTEM_MESSAGE.STR_MSG_junk_ideternity03_zone3_book_02, 0);
 				// 黄色祭坛被封锁，削弱不屈守护者碎石魔像的能量恢复。 / The yellow altar was blocked, reducing Unyielding Guardian Shardgolem's energy recovery.
 				PacketSendUtility.playerSendPacketTime(player, SM_SYSTEM_MESSAGE.STR_MSG_junk_ideternity03_zone3_book_03, 5000);
 			}
-		}
-	}
-
-	private void killNpc(List<Npc> npcs) {
-		for (Npc npc: npcs) {
-			AI2Actions.killSilently(this, npc);
 		}
 	}
 

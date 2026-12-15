@@ -1,17 +1,13 @@
 package com.aionemu.gameserver.ai.instance.seizedDanuarSanctuary;
 
 
-import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.ai2.NpcAI2;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.world.WorldMapInstance;
 import com.aionemu.gameserver.world.WorldPosition;
-
-import java.util.List;
 
 /**
  * Seized Danuar Sanctuary 副本 NPC AI：Siege Drill（@AIName "siegedrill"），继承 NpcAI2。
@@ -36,21 +32,15 @@ public class SiegeDrillAI2 extends NpcAI2
 		if (worldPosition.isInstanceMap()) {
 			if (worldPosition.getMapId() == 301140000) { // 被占领的达努阿尔圣所 4.8 / Seized Danuar Sanctuary 4.8
 				WorldMapInstance worldMapInstance = worldPosition.getWorldMapInstance();
-				killNpc(worldMapInstance.getNpcs(233189)); // 毁灭之厅入口。 / Chamber Of Ruin Entrance.
+				killNpcs(worldMapInstance.getNpcs(233189)); // 毁灭之厅入口。 / Chamber Of Ruin Entrance.
 				//某处沉重的门已打开。 / A heavy door has opened somewhere.
 				PacketSendUtility.playerSendPacketTime(player, SM_SYSTEM_MESSAGE.STR_MSG_IDLDF5_Under_02_NeedKey, 0);
 			} else if (worldPosition.getMapId() == 301380000) { // 达努阿尔圣所 4.8 / Danuar Sanctuary 4.8
 				WorldMapInstance worldMapInstance = worldPosition.getWorldMapInstance();
-				killNpc(worldMapInstance.getNpcs(233189)); // 毁灭之厅入口。 / Chamber Of Ruin Entrance.
+				killNpcs(worldMapInstance.getNpcs(233189)); // 毁灭之厅入口。 / Chamber Of Ruin Entrance.
 				//某处沉重的门已打开。 / A heavy door has opened somewhere.
 				PacketSendUtility.playerSendPacketTime(player, SM_SYSTEM_MESSAGE.STR_MSG_IDLDF5_Under_02_NeedKey, 0);
 			}
-		}
-	}
-
-	private void killNpc(List<Npc> npcs) {
-		for (Npc npc: npcs) {
-			AI2Actions.killSilently(this, npc);
 		}
 	}
 

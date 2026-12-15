@@ -1,19 +1,14 @@
 package com.aionemu.gameserver.ai.instance.steelRake;
 
 
-
 import com.aionemu.gameserver.ai.ActionItemNpcAI2;
-import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldPosition;
-
-import java.util.List;
 
 /**
  * Steel Rake 副本 NPC AI：Main Deck Mobile Cannon（@AIName "main_deck_mobile_cannon"），继承 ActionItemNpcAI2。
@@ -35,11 +30,11 @@ public class Main_Deck_Mobile_CannonAI2 extends ActionItemNpcAI2
 			if (worldPosition.getMapId() == 300100000) {
 				SkillEngine.getInstance().getSkill(getOwner(), 21126, 60, getOwner()).useNoAnimationSkill(); // 破坏封印 / Destroy Seal.
 				ThreadPoolManager.getInstance().schedule(() -> {
-					despawnNpcSilently(214968);
-					despawnNpcSilently(215402);
-					despawnNpcSilently(215403);
-					despawnNpcSilently(215404);
-					despawnNpcSilently(215405);
+					killNpcs(214968);
+					killNpcs(215402);
+					killNpcs(215403);
+					killNpcs(215404);
+					killNpcs(215405);
 				}, 5000);
 			}
 		}
@@ -58,17 +53,4 @@ public class Main_Deck_Mobile_CannonAI2 extends ActionItemNpcAI2
 		});
 	}
 
-	/**
-	 * 静默击杀副本内指定 ID 的全部 NPC。
-	 * Silently kill all NPCs of the given ID in the instance.
-	 * @param npcId 要清除的 NPC ID / NPC ID to remove
-	 */
-	private void despawnNpcSilently(int npcId) {
-		if (getPosition().getWorldMapInstance().getNpcs(npcId) != null) {
-			List<Npc> npcs = getPosition().getWorldMapInstance().getNpcs(npcId);
-			for (Npc npc: npcs) {
-				AI2Actions.killSilently(this, npc);
-			}
-		}
-	}
 }

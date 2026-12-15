@@ -1,12 +1,9 @@
 package com.aionemu.gameserver.ai.instance.seizedDanuarSanctuary;
 
 
-
 import com.aionemu.gameserver.ai.ActionItemNpcAI2;
-import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.model.ChatType;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_MESSAGE;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
@@ -14,8 +11,6 @@ import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldPosition;
-
-import java.util.List;
 
 /**
  * Seized Danuar Sanctuary 副本 NPC AI：Steel Rose Cannon（@AIName "steelrosecannon2"），继承 ActionItemNpcAI2。
@@ -40,7 +35,7 @@ public class SteelRoseCannonAI2 extends ActionItemNpcAI2
 				PacketSendUtility.npcSendPacketTime(getOwner(), SM_SYSTEM_MESSAGE.STR_MSG_IDLDF5_Under_02_Canon, 5000);
 				SkillEngine.getInstance().getSkill(getOwner(), 21126, 60, getOwner()).useNoAnimationSkill(); // 破坏封印。 / Destroy Seal.
 				ThreadPoolManager.getInstance().schedule(() -> {
-					despawnNpcSilently(233142); // 不屈巨石。 / Unyielding Boulder.
+					killNpcs(233142); // 不屈巨石。 / Unyielding Boulder.
 				}, 5000);
 			}
 			// 达努阿尔圣所 4.8 / Danuar Sanctuary 4.8
@@ -49,7 +44,7 @@ public class SteelRoseCannonAI2 extends ActionItemNpcAI2
 				PacketSendUtility.npcSendPacketTime(getOwner(), SM_SYSTEM_MESSAGE.STR_MSG_IDLDF5_Under_02_Canon, 5000);
 				SkillEngine.getInstance().getSkill(getOwner(), 21126, 60, getOwner()).useNoAnimationSkill(); // 破坏封印。 / Destroy Seal.
 				ThreadPoolManager.getInstance().schedule(() -> {
-					despawnNpcSilently(233142); // 不屈巨石。 / Unyielding Boulder.
+					killNpcs(233142); // 不屈巨石。 / Unyielding Boulder.
 				}, 5000);
 			}
 		}
@@ -60,17 +55,4 @@ public class SteelRoseCannonAI2 extends ActionItemNpcAI2
 		return false;
 	}
 
-	/**
-	 * 静默击杀副本内指定 ID 的全部 NPC。
-	 * Silently kills all NPCs of the given id in the instance.
-	 * @param npcId 要清除的 NPC ID / NPC id to remove
-	 */
-	private void despawnNpcSilently(int npcId) {
-		if (getPosition().getWorldMapInstance().getNpcs(npcId) != null) {
-			List<Npc> npcs = getPosition().getWorldMapInstance().getNpcs(npcId);
-			for (Npc npc: npcs) {
-				AI2Actions.killSilently(this, npc);
-			}
-		}
-	}
 }

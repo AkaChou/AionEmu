@@ -1,14 +1,11 @@
 package com.aionemu.gameserver.ai.instance.bastionOfSouls;
 
 
-
 import com.aionemu.gameserver.ai.GeneralNpcAI2;
-import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.ai2.manager.WalkManager;
 import com.aionemu.gameserver.model.EmotionType;
 import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_DIALOG_WINDOW;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_EMOTION;
@@ -20,7 +17,6 @@ import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
 import com.aionemu.gameserver.world.WorldPosition;
 
-import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -83,7 +79,7 @@ public class Investigative_BatiskanAI2 extends GeneralNpcAI2
 							if (worldPosition.isInstanceMap()) {
 								if (worldPosition.getMapId() == 302340000) { // 灵魂堡垒 5.5。 / Bastion Of Souls 5.5.
 									WorldMapInstance worldMapInstance = worldPosition.getWorldMapInstance();
-									killNpc(worldMapInstance.getNpcs(731795)); // 监狱门。 / Prison Door.
+									killNpcs(worldMapInstance.getNpcs(731795)); // 监狱门。 / Prison Door.
 								}
 							}
 						}
@@ -93,9 +89,4 @@ public class Investigative_BatiskanAI2 extends GeneralNpcAI2
 		}
 	}
 
-	private void killNpc(List<Npc> npcs) {
-		for (Npc npc: npcs) {
-			AI2Actions.killSilently(this, npc);
-		}
-	}
 }

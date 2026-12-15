@@ -202,6 +202,33 @@ public class NpcAI2 extends AITemplate {
 	}
 
 	/**
+	 * 静默击杀当前地图实例中匹配指定模板 ID 的全部 NPC。
+	 * Silently kills every NPC of the given template id in the current map instance.
+	 *
+	 * @param npcId NPC 模板 ID / NPC template id
+	 */
+	protected void killNpcs(int npcId) {
+		killNpcs(getPosition().getWorldMapInstance().getNpcs(npcId));
+	}
+
+	/**
+	 * 静默击杀列表中的全部 NPC；空列表与 {@code null} 元素忽略。
+	 * Silently kills every NPC in the list; an empty list and {@code null} elements are ignored.
+	 *
+	 * @param npcs 目标 NPC 列表 / target NPC list
+	 */
+	protected void killNpcs(List<Npc> npcs) {
+		if (npcs == null) {
+			return;
+		}
+		for (Npc npc : npcs) {
+			if (npc != null) {
+				AI2Actions.killSilently(this, npc);
+			}
+		}
+	}
+
+	/**
 	 * 获取移动控制器（已不推荐直接使用，移动应由 AI 命令驱动）。
 	 * Returns the move controller (deprecated: movements should be AI-driven commands).
 	 * @return 移动控制器 / move controller
