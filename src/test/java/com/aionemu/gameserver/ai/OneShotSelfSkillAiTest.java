@@ -29,7 +29,15 @@ import com.aionemu.gameserver.ai.instance.engulfedOphidanBridge.OphidanBombAI2;
 import com.aionemu.gameserver.ai.instance.fireTemple.StickyTrapAI2;
 import com.aionemu.gameserver.ai.instance.rentusBase.InhibitorSikarAI2;
 import com.aionemu.gameserver.ai.instance.rentusBase.XastaTrapAI2;
+import com.aionemu.gameserver.ai.instance.tiamatStronghold.BlackHoleAI2;
+import com.aionemu.gameserver.ai.instance.tiamatStronghold.SardhaGravityDownAI2;
+import com.aionemu.gameserver.ai.instance.tiamatStronghold.ShabokhanSinkAI2;
+import com.aionemu.gameserver.ai.rvr.RvrBombAI2;
+import com.aionemu.gameserver.ai.wealhtheowKeep.ExplosiveSacrificeAI2;
+import com.aionemu.gameserver.ai.worlds.cygnea.ExplodingPearlAI2;
+import com.aionemu.gameserver.ai.worlds.kaldor.AnohaLavaAI2;
 import com.aionemu.gameserver.ai2.AIName;
+import com.aionemu.gameserver.ai2.poll.AIQuestion;
 
 /**
  * 核对一次性自施法 NPC 的注册名、技能和生命周期配置。
@@ -141,6 +149,38 @@ class OneShotSelfSkillAiTest {
 	void rentusBaseSettingsStayFixed() throws ReflectiveOperationException {
 		assertNpc(InhibitorSikarAI2.class, "inhibitorsikar", new Effect(19657, 1, 1_000, 15_000, false, true));
 		assertNpc(XastaTrapAI2.class, "xastatrap", new Effect(19922, 60, 1_000, 15_000, true, true));
+	}
+
+	@Test
+	void tiamatStrongholdSettingsStayFixed() throws ReflectiveOperationException {
+		assertNpc(BlackHoleAI2.class, "blackhole", new Effect(20738, 1, 1_000, 15_000, true, true));
+		assertNpc(SardhaGravityDownAI2.class, "sardhagravitydown", new Effect(20737, 1, 1_000, 15_000, true, true));
+		assertNpc(ShabokhanSinkAI2.class, "shabokhansink", new Effect(19937, 46, 1_000, 10_000, true, true));
+	}
+
+	@Test
+	void rvrSettingsStayFixed() throws ReflectiveOperationException {
+		assertNpc(RvrBombAI2.class, "Rvr_Bomb", new Effect(21709, 60, 1_000, 10_000, true, true));
+		assertEquals(RvrBombAI2.class, RvrBombAI2.class.getDeclaredMethod("deleteAfterLifetime")
+			.getDeclaringClass());
+	}
+
+	@Test
+	void wealhtheowKeepSettingsStayFixed() throws ReflectiveOperationException {
+		assertNpc(ExplosiveSacrificeAI2.class, "explosive_sacrifice",
+			new Effect(21760, 46, 0, 5_000, true, true));
+	}
+
+	@Test
+	void cygneaSettingsStayFixed() throws ReflectiveOperationException {
+		assertNpc(ExplodingPearlAI2.class, "exploding_pearl", new Effect(19937, 46, 1_000, 10_000, true, true));
+		assertEquals(ExplodingPearlAI2.class, ExplodingPearlAI2.class.getDeclaredMethod("pollInstance",
+			AIQuestion.class).getDeclaringClass());
+	}
+
+	@Test
+	void kaldorSettingsStayFixed() throws ReflectiveOperationException {
+		assertNpc(AnohaLavaAI2.class, "anoha_lava", new Effect(21767, 46, 0, 4_000, true, true));
 	}
 
 	private static void assertNpc(Class<? extends AbstractOneShotSelfSkillAI2> type, String registrationName,
