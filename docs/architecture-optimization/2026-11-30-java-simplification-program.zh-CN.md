@@ -831,6 +831,24 @@ Panesterra 基类把等级不足的反馈表示为可为空的 `SM_SYSTEM_MESSAG
 
 本批 Java 编辑全部使用 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。IDEA 对 `@AIName`/`@InstanceID` 反射注册类的假阳性和全仓历史弱重复仍未宣称清零。未启动、停止或重启服务端，未创建 worktree。
 
+### 2026-12-16 第十批：周期技能调度、英灵祭坛、风道与探索旗帜
+
+本批从 `882c06a` 继续到 `2e157b9`，共 5 个提交、23 个 Java 路径变更（+796 / −770），包含 5 个新增测试类与 9 个新增用例。所有原 `@AIName` 注册字符串保持原样。
+
+| 提交 | 内容 |
+|---|---|
+| `737cca3` | 三个副本的 Venge Full Orb 共用 `PeriodicOwnerSkillSchedule`，继续分别继承 `AggressiveNpcAI2`、`AggressiveNpcAI2`、`NpcAI2` |
+| `cc709bf` | 术古皇陵三座英灵祭坛合并为 `ShugoVaultSoulAI2`，以 `SoulEffect` 保存阵营、移除和施放效果 |
+| `a7ce5a5` | 埃索塔拉克四座风道控制器合并为 `EsoterraceWindStreamAI2`，保存风道状态表和共享坐标 |
+| `7af2c56` | 龙主避难所两版分裂造物合并为 `DivisiveCreationAI2`，保留双别名和 1 秒初始延迟、20 秒存活时间 |
+| `2e157b9` | RvR 两阵营探索区域旗帜合并为 `ExplorationAreaFlagAI2`，保存 24 面旗帜、12 座防御据点生成物和公告节奏 |
+
+`PeriodicOwnerSkillSchedule` 把立即开始、每 2 秒施放 `21178`、1 秒后删除持有者的重复调度收为一处，并通过空值保护取消任务；三个副本类仍保留各自的父类语义。`ShugoVaultSoulAI2` 注册 `templarerk, gladiatorerk, sorcererk`，六个 NPC 的 ELYOS/ASMODIANS 适用阵营、移除效果与施加效果逐项保留，效果时长继续为 1,200,000 毫秒。`EsoterraceWindStreamAI2` 注册 `Esoterrace_WindStream_1..4`，四组生成 NPC、风道 ID 和激活状态保持不变，包括第 2、4 组激活状态为 `0`。`DivisiveCreationAI2` 注册 `divisive_creation, anguished_dragon_lord_refuge_divisive_creation`，死亡和定时都会删除自身。`ExplorationAreaFlagAI2` 注册 `battlefield_trigger_asmodians, battlefield_trigger_elyos`，两类旗帜的生成 NPC、坐标、实体 ID 与天族独有据点生成物逐项保留，四段 `STR_MSG_F6_Invasion_3rd_Bonus_01..04` 仍在 `0/300000/540000/600000` 毫秒发送。
+
+新增 `VengeFullOrbAiTest`、`ShugoVaultSoulAiTest`、`EsoterraceWindStreamAiTest`、`ExplorationAreaFlagAiTest` 各 2 项，`DivisiveCreationAiTest` 1 项，共 9 项。含 `AI2EngineRegistrationValidationTest` 与 `AI2ProductionRegistrationContractTest` 的定向运行通过 16 项，0 失败、0 错误、0 跳过。最终全量 `mvn -o -B package` 为 **4,742 项测试、0 失败、0 错误、9 跳过**，`BUILD SUCCESS`，用时 3 分 05 秒；1,198 份本次 surefire XML 汇总与 Maven 输出一致，`target/AionEmu.jar` 为 63,980,314 字节。IDEA MCP 复检本批 13 个新增或修改的 Java 文件，除反射注册假阳性外为 0 条告警，IDEA 构建通过，`git diff --check` 通过。
+
+本批 Java 编辑全部使用 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。IDEA 对 `@AIName`/`@InstanceID` 反射注册类的假阳性和全仓历史弱重复仍未宣称清零。未启动、停止或重启服务端，未创建 worktree。
+
 ### 2026-12-16 第九批：代理人战争、区域传送与 RvR 公告数据表
 
 本批从 `c213ea2` 继续到 `9b657b5`，共 6 个提交、25 个 Java 路径变更（+816 / −906），包含 6 个新增测试类与 12 个新增用例。六组实现均由按 NPC ID 查找的数据表驱动，合计删除 12 个同构实现类，所有原有 `@AIName` 注册字符串保持原样。

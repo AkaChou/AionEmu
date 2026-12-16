@@ -940,6 +940,39 @@ IDEA 编译和 lint 无 error；仍有 `@AIName`/`@InstanceID` 反射注册假�
 - IDEA MCP 最终复检本批全部 6 个现存生产与测试文件，0 条告警。此结果不外推到整个仓库，反射注册假阳性与既有弱重复仍可能存在。
 - Java 编辑全部通过 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。未启动、停止或重启服务端，未创建 worktree。
 
+## 2026-12-16 第十批：周期技能调度、英灵祭坛、风道与探索旗帜
+
+本批从 `882c06a` 继续到 `2e157b9`，共 5 个提交、23 个 Java 路径变更（+796 / −770），包含 5 个新增测试类与 9 个新增用例。所有原 `@AIName` 注册字符串保持原样。
+
+### 副本 Venge Full Orb
+
+三个副本的 `Venge_Full_OrbAI2` 保留 `danuar_reliquary_venge_full_orb`、`venge_full_orb`、`infernal_danuar_reliquary_venge_full_orb` 注册名及各自父类；前二者继承 `AggressiveNpcAI2`，后者继承 `NpcAI2`。共享 `PeriodicOwnerSkillSchedule` 对 NPC `284443` 立即开始每 2,000 毫秒施放技能 `21178`，并在 1,000 毫秒后删除持有者；反生成时取消未完成任务。
+
+### 术古皇陵灵魂祭坛
+
+`ShugoVaultSoulAI2` 注册 `templarerk, gladiatorerk, sorcererk`，六个 NPC `833491..833496` 的阵营要求与效果表完整保留。天族三组分别移除另外两种效果后施加 `21829/21830/21831`，魔族三组对应 `21832/21833/21834`，效果持续 1,200,000 毫秒，对话 `1011/10000/0` 保持不变。
+
+### 埃索塔拉克风道
+
+`EsoterraceWindStreamAI2` 注册 `Esoterrace_WindStream_1..4`，`703052/703054/703056/703058` 分别映射到生成 NPC `703053/703055/703057/703059`、风道 `160/159/161/160` 与激活状态 `1/0/1/0`。世界 `300250000`、坐标 `(392.27563, 543.89026, 318.3265)`、朝向 `18` 和 5,000 毫秒切换延迟均保持不变。
+
+### 分裂造物
+
+`DivisiveCreationAI2` 注册 `divisive_creation, anguished_dragon_lord_refuge_divisive_creation`，保留出生后 1,000 毫秒开始生命周期、20,000 毫秒后删除以及死亡时删除自身。
+
+### RvR 探索区域旗帜
+
+`ExplorationAreaFlagAI2` 注册 `battlefield_trigger_asmodians, battlefield_trigger_elyos`。魔族的 12 面旗帜各自生成对应 NPC 与实体 ID，天族的 12 面旗帜除对应生成物外还生成各自据点的一组 3 个 NPC；据点表的 36 个生成物坐标与朝向逐项保留。四段 `STR_MSG_F6_Invasion_3rd_Bonus_01..04` 继续按 `0/300000/540000/600000` 毫秒发送，旗帜使用后删除且保持禁止移动。
+
+### 验证与剩余诊断
+
+- 新增 `VengeFullOrbAiTest`、`ShugoVaultSoulAiTest`、`EsoterraceWindStreamAiTest`、`ExplorationAreaFlagAiTest` 各 2 项，`DivisiveCreationAiTest` 1 项，共 9 项。
+- 含 `AI2EngineRegistrationValidationTest` 与 `AI2ProductionRegistrationContractTest` 的定向运行通过 16 项，均为 0 失败、0 错误、0 跳过。
+- 最终全量 `mvn -o -B package`：`Tests run: 4742, Failures: 0, Errors: 0, Skipped: 9`，`BUILD SUCCESS`，用时 3 分 05 秒。1,198 份本次 surefire XML 汇总与 Maven 输出一致。
+- `target/AionEmu.jar` 为 63,980,314 字节，`git diff --check` 通过，工作区在文档改动前保持干净。
+- IDEA MCP 复检本批 13 个新增或修改的 Java 文件，仅剩三个 `@AIName` 反射注册类的“从未使用”假阳性，IDEA 构建通过。此结果不外推到整个仓库，反射注册假阳性与既有弱重复仍可能存在。
+- Java 编辑全部通过 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。未启动、停止或重启服务端，未创建 worktree。
+
 ## 2026-12-16 第七批：延迟删除 NPC 与 Panesterra 神器
 
 本批从 `82af326` 继续到 `a25eb40`，共 2 个提交、13 个 Java 路径变更（+301 / −171），包含 2 个新增测试类。两个 `@AIName` 注册字符串保持原样。
