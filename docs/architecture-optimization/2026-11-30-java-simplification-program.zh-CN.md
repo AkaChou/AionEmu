@@ -796,3 +796,20 @@ Panesterra 基类把等级不足的反馈表示为可为空的 `SM_SYSTEM_MESSAG
 新增 `PanesterraPortalAiTest` 4 项、`KamarBattlefieldInteractableAiTest` 1 项、`MechanicalWeaponTestPartAiTest` 1 项、`AbyssLandingProtectionIconAiTest` 1 项与 `KromedesDialogNpcAiTest` 2 项，共 9 项。每次定向运行均含 `AI2EngineRegistrationValidationTest`，全部通过。最终 `mvn -o -B package` 为 **4,708 项测试、0 失败、0 错误、9 跳过**，`BUILD SUCCESS`，用时 2 分 54 秒；1,181 份本次 XML 汇总一致，`target/AionEmu.jar` 为 64,010,433 字节。IDEA MCP 最终复检本批全部 26 个现存 Java 文件为 0 条告警，`git diff --check` 通过。
 
 本轮 Java 编辑全部使用 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。IDEA 反射注册假阳性和全仓历史弱重复仍未宣称清零。未启动、停止或重启服务端，未创建 worktree。
+
+### 2026-12-16 第七批：延迟删除 NPC 与 Panesterra 神器
+
+本批从 `82af326` 继续到 `a25eb40`，共 2 个提交、13 个 Java 路径变更（+301 / −171），包含 2 个新增测试类。两个 `@AIName` 注册字符串保持原样。
+
+| 提交 | 内容 |
+|---|---|
+| `c9c1b0d` | 五个延迟删除 NPC 共用 `AbstractDelayedDespawnAI2`，统一出生后延迟删除、存活时间、禁止移动和死亡删除配置 |
+| `a25eb40` | 两个 Panesterra 神器共用 `AbstractPanesterraArtifactAI2`，类名去掉下划线并保留 `chaos_wind`、`mirage_dance` 注册值 |
+
+`AbstractDelayedDespawnAI2` 在 `handleSpawned` 中按 `initialDelayMillis()` 决定立即还是延迟开始存活计时，存活毫秒数由 `lifetimeMillis(int)` 提供。五个实现保留原配置：`TimeAcceleratorAI2` NPC `283086` 存活 20 秒其余 10 秒并禁止移动；`TimeSlowAI2` NPC `283088` 存活 20 秒其余 10 秒并禁止移动；`IsbariyaServantsAI2` NPC `281659` 存活 20 秒其余 10 秒并保持原移动语义；`TornadoAI2` 先等待 1 秒再存活 20 秒；`LaksyakaOfferingAI2` 先等待 1 秒、存活 30 秒、禁止移动且死亡时删除。
+
+`AbstractPanesterraArtifactAI2` 统一发送对话窗口 `1011`，在对话 `10000` 时调用 `handleUseItemStart(player)`，随后发送窗口 `0` 并返回 `true`。使用完成时向全世界在线玩家发送 `STR_Gab1_ARTIFACT_CASTING`，再对自身施放 1 级无动画技能：`ChaosWindAI2` 使用 `21747`，`MirageDanceAI2` 使用 `21746`，两者继续禁止移动。
+
+新增 `DelayedDespawnAiTest` 5 项与 `PanesterraArtifactAiTest` 1 项。含 `AI2EngineRegistrationValidationTest` 的两次定向运行分别通过 11 项和 7 项，均为 0 失败、0 错误、0 跳过。最终全量 `mvn -o -B package` 为 **4,714 项测试、0 失败、0 错误、9 跳过**，`BUILD SUCCESS`，用时 3 分 05 秒；1,183 份本次 surefire XML 汇总与 Maven 输出一致，`target/AionEmu.jar` 为 64,009,749 字节。IDEA MCP 最终复检本批全部 11 个现存 Java 文件为 0 条告警，IDEA 构建通过，`git diff --check` 通过。
+
+本批 Java 编辑全部使用 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。IDEA 对 `@AIName`/`@InstanceID` 反射注册类的“从未使用”假阳性和全仓历史弱重复仍未宣称清零。未启动、停止或重启服务端，未创建 worktree。

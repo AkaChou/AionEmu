@@ -940,6 +940,34 @@ IDEA 编译和 lint 无 error；仍有 `@AIName`/`@InstanceID` 反射注册假�
 - IDEA MCP 最终复检本批全部 6 个现存生产与测试文件，0 条告警。此结果不外推到整个仓库，反射注册假阳性与既有弱重复仍可能存在。
 - Java 编辑全部通过 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。未启动、停止或重启服务端，未创建 worktree。
 
+## 2026-12-16 第七批：延迟删除 NPC 与 Panesterra 神器
+
+本批从 `82af326` 继续到 `a25eb40`，共 2 个提交、13 个 Java 路径变更（+301 / −171），包含 2 个新增测试类。两个 `@AIName` 注册字符串保持原样。
+
+### 延迟删除 NPC 生命周期
+
+`AbstractDelayedDespawnAI2` 继承 `AggressiveNpcAI2`，统一 `handleSpawned` 的延迟调度、存活计时、禁止移动与可选的死亡删除。`initialDelayMillis()` 为 0 时立即开始存活计时，否则先延迟再开始计时。五个实现保留原配置：
+
+| 实现 | 注册名 | 初始延迟 | 存活时间 | 禁止移动 | 死亡删除 |
+|---|---|---|---|---|---|
+| `TimeAcceleratorAI2` | `timeaccelerator` | `0` | NPC `283086` 20 秒，其余 10 秒 | 是 | 否 |
+| `TimeSlowAI2` | `timeslow` | `0` | NPC `283088` 20 秒，其余 10 秒 | 是 | 否 |
+| `IsbariyaServantsAI2` | `isbariyaServants` | `0` | NPC `281659` 20 秒，其余 10 秒 | 否 | 否 |
+| `TornadoAI2` | `tornado` | 1 秒 | 20 秒 | 否 | 否 |
+| `LaksyakaOfferingAI2` | `laksyakaoffering` | 1 秒 | 30 秒 | 是 | 是 |
+
+### Panesterra 神器对话与施法
+
+`AbstractPanesterraArtifactAI2` 统一发送对话窗口 `1011`，在对话 `10000` 时调用 `handleUseItemStart(player)`，随后发送窗口 `0` 并返回 `true`。使用完成时向全世界在线玩家发送 `STR_Gab1_ARTIFACT_CASTING`，再对自身施放 1 级无动画技能。`ChaosWindAI2` 保留 `chaos_wind` 注册名并使用技能 `21747`，`MirageDanceAI2` 保留 `mirage_dance` 注册名并使用技能 `21746`。原 `Chaos_WindAI2` 与 `Mirage_DanceAI2` 已删除，类名改为驼峰式，注册值保持不变。
+
+### 验证与剩余诊断
+
+- 新增 `DelayedDespawnAiTest` 5 项与 `PanesterraArtifactAiTest` 1 项。含 `AI2EngineRegistrationValidationTest` 的两次定向运行分别通过 11 项和 7 项，均为 0 失败、0 错误、0 跳过。
+- 最终全量 `mvn -o -B package`：`Tests run: 4714, Failures: 0, Errors: 0, Skipped: 9`，`BUILD SUCCESS`，用时 3 分 05 秒。1,183 份本次 surefire XML 汇总与 Maven 输出一致。
+- `target/AionEmu.jar` 为 64,009,749 字节，`git diff --check` 通过，工作区在文档改动前保持干净。
+- IDEA MCP 最终复检本批全部 11 个现存生产与测试文件，0 条告警，IDEA 构建通过。此结果不外推到整个仓库，反射注册假阳性与既有弱重复仍可能存在。
+- Java 编辑全部通过 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。未启动、停止或重启服务端，未创建 worktree。
+
 ## 2026-12-16 第五批：自施法生命周期、对话传送与活动交互
 
 本批从 `97da9a71f` 继续到 `16307a847`，共 10 个提交、98 个 Java 路径变更（+2,231 / −2,499），其中 7 个为新增测试类。所有 `@AIName` 注册字符串保持不变，类名中原有的下划线只有在没有外部引用时才移除。
