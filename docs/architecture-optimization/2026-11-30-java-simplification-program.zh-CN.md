@@ -831,6 +831,16 @@ Panesterra 基类把等级不足的反馈表示为可为空的 `SM_SYSTEM_MESSAG
 
 本批 Java 编辑全部使用 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。IDEA 对 `@AIName`/`@InstanceID` 反射注册类的假阳性和全仓历史弱重复仍未宣称清零。未启动、停止或重启服务端，未创建 worktree。
 
+### 2026-12-16 第十一批：背景战场奖励表
+
+本批提交 `5ef0f621d refactor(battleground): share reward tables`，6 个 Java 路径变更（+279 / −302），包含 1 个新增测试类。`DeathmatchBg`、`SoloSurvivorBg`、`TwoTeamBg` 与 `TwoTeamSmallBg` 的奖励分档统一到包内 `BattlegroundReward`，由 `grantWinner`、带 `smallMatch` 标记的 `grantDraw` 和带 `teamMatch` 标记的 `grantLoser` 选择奖励表；逐档对照原代码，发放物品 ID、数量、顺序、AP 与 GP 保持原样。
+
+共享表用常量名标明物品与等级边界。五张奖励表覆盖 10–50、51–65 与 66–83 三个等级段。小型双队低等级平局保留 2 点 GP，普通平局保留 3 点；双队 51–65 失败保留 7 点 GP，单人失败保留 5 点；双队 66–83 失败仍额外发放血之印记 `186000236` 与血之徽章 `186000414` 各 2 个。四个战场已删除按等级段和结算结果重复的物品、AP 与 GP 分支。`SoloSurvivorBg.isInBg(Player)` 因属于既有公开 API 而保留。
+
+新增 `BattlegroundRewardTest` 4 项，锁定五张表的全部等级边界、物品顺序、AP 与 GP，并检查四个战场均调用共享表、没有直接奖励分档和物品服务调用。IDEA MCP 复检 5 个生产文件后，`SoloSurvivorBg.isInBg(Player)` 仍报告仓库内无引用，其余为 0 条告警；IDEA 构建通过。定向 `BattlegroundRewardTest,BattlegroundCollectionsTest` 运行 5 项，0 失败、0 错误、0 跳过。最终全量 `mvn -o -B package` 为 **4,746 项测试、0 失败、0 错误、9 跳过**，`BUILD SUCCESS`，用时 3 分 03 秒；按本次运行时间筛选的 1,199 份 surefire XML 汇总与 Maven 输出一致，`target/AionEmu.jar` 为 63,983,009 字节，`git diff --check` 通过。
+
+本批 Java 编辑全部使用 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。IDEA 对反射注册类的假阳性和全仓历史弱重复仍未宣称清零。未启动、停止或重启服务端，未创建 worktree。
+
 ### 2026-12-16 第十批：周期技能调度、英灵祭坛、风道与探索旗帜
 
 本批从 `882c06a` 继续到 `2e157b9`，共 5 个提交、23 个 Java 路径变更（+796 / −770），包含 5 个新增测试类与 9 个新增用例。所有原 `@AIName` 注册字符串保持原样。

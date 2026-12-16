@@ -940,6 +940,23 @@ IDEA 编译和 lint 无 error；仍有 `@AIName`/`@InstanceID` 反射注册假�
 - IDEA MCP 最终复检本批全部 6 个现存生产与测试文件，0 条告警。此结果不外推到整个仓库，反射注册假阳性与既有弱重复仍可能存在。
 - Java 编辑全部通过 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。未启动、停止或重启服务端，未创建 worktree。
 
+## 2026-12-16 第十一批：背景战场奖励表
+
+提交 `5ef0f621d refactor(battleground): share reward tables` 修改 4 个背景战场并新增 1 个奖励表和 1 个测试类，共 6 个 Java 路径（+279 / −302）。`DeathmatchBg`、`SoloSurvivorBg`、`TwoTeamBg` 与 `TwoTeamSmallBg` 均改用 `BattlegroundReward`；普通胜利、平局、单人失败和双队失败由该表选择对应奖励档。
+
+- 三个等级段为 10–50、51–65、66–83，物品与 AP/GP 发放顺序逐档对齐原实现。
+- 小型双队低等级平局 GP 为 2，普通平局 GP 为 3；双队 51–65 失败 GP 为 7，单人失败 GP 为 5。
+- 双队 66–83 失败保留血之印记 `186000236` 与血之徽章 `186000414` 各 2 个。
+- `SoloSurvivorBg.isInBg(Player)` 是既有公开 API，本批保留；IDEA MCP 仍提示仓库内没有调用。
+
+### 验证与剩余诊断
+
+- IDEA MCP 复检 5 个生产文件，除上述公开方法的未使用提示外为 0 条告警；IDEA 构建通过。
+- 新增 `BattlegroundRewardTest` 4 项；与 `BattlegroundCollectionsTest` 合计 5 项定向运行通过，0 失败、0 错误、0 跳过。
+- 全量 `mvn -o -B package`：`Tests run: 4746, Failures: 0, Errors: 0, Skipped: 9`，`BUILD SUCCESS`，用时 3 分 03 秒。按本次运行时间筛选的 1,199 份 surefire XML 汇总与 Maven 输出一致；目录另有 7 份过期报告，不计入本次验收。
+- `target/AionEmu.jar` 为 63,983,009 字节，`git diff --check` 通过。
+- Java 编辑全部通过 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效；共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。IDEA 对反射注册类的假阳性与全仓历史弱重复仍未宣称清零。未启动、停止或重启服务端，未创建 worktree。
+
 ## 2026-12-16 第十批：周期技能调度、英灵祭坛、风道与探索旗帜
 
 本批从 `882c06a` 继续到 `2e157b9`，共 5 个提交、23 个 Java 路径变更（+796 / −770），包含 5 个新增测试类与 9 个新增用例。所有原 `@AIName` 注册字符串保持原样。
