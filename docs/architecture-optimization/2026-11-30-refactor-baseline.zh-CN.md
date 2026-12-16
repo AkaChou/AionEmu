@@ -860,3 +860,47 @@ IDEA 编译和 lint 无 error；仍有 `@AIName`/`@InstanceID` 反射注册假�
 ### 编辑方式与安全归一
 
 本轮及后续修复均使用 `apply_patch`。更早 Dredgion 等批次曾使用 Python 直接改写 Java，违反仓库编辑约束，该披露继续有效。`NpcAI2.killNpcs` 新增的集合重载把 `null` 集合与 `null` 元素当作空操作，这是销毁期的有意安全归一。未启动、停止或重启服务端，未创建 worktree。
+
+## 2026-12-16 第二批：术古皇陵纪念碑、防御炮塔与逃亡者
+
+本批相对 `a5074e56b` 新增 3 个提交、26 个 Java 路径变更（+1,198 / −1,375），包含 3 个测试类。三个家族均以配置表替换同构实现，类名改为驼峰命名时保留原 `@AIName` 字符串。
+
+| 提交 | 共享基类 | 覆盖实现 |
+|---|---|---|
+| `8c1649c` | `AbstractShugoImperialTombAdmirerAI2` | `EmperorAdmirerAI2`、`CrownPrinceAdmirerAI2`、`EmpressAdmirerAI2` |
+| `2ff19a4` | `AbstractDredgionDefenseTowerAI2` | 圣所与伏魔殿各两座 `DefenseTowerAI2` |
+| `291a0cb` | `AbstractOphidanBridgeFugitiveAI2` | `EscapeeAsachinAI2`、`RunawayHirakikiAI2`、`FugitiveMazikinAI2` |
+
+### 术古皇陵纪念碑
+
+基类承接对话窗口 `1011`、开战对话 `10000`、触发 NPC 校验、变身队伍校验、重复请求保护、系统消息、纪念碑守军刷新、攻击状态与停留限制。波次仍通过副本的 `scheduleTask` 调度，因此删除纪念碑不会取消后续波次，副本销毁仍会取消。
+
+- 皇帝纪念碑：触发 `831112`，消息 `1401584`，守军 `831130/831250/831251`，6 波、每波 3 只，延迟 `10/30/50/70/90/110` 秒，模板按 `219521/219522/219523` 循环。
+- 皇太子纪念碑：触发 `831110`，消息 `1401582`，在公告前删除变身装置 `831095`，7 波、每波 2 只，最终追加一波 `219508`。
+- 女皇纪念碑：触发 `831111`，消息 `1401583`，3 波混合模板，每波 6 只；最后一处重复路线与原始刷怪序列保持相同。
+
+### 防御炮塔
+
+共享流程保留冷却剂每次扣除 1 个、首次攻击延迟 4 秒、周期 10 秒、技能 `18311`、300 秒过热、死亡后清理任务，以及系统消息 `1403692/1403951/1403709/1403710/1403947`。四个实现只配置：
+
+| 实现 | 注册名 | 冷却剂 | 自动攻击目标 | 受击广播炮塔 |
+|---|---|---|---|---|
+| `SanctumDefenseTower1AI2` | `Defence_Tower_Of_Sanctum_1` | `185000284` | `220966` | `220816` |
+| `SanctumDefenseTower2AI2` | `Defence_Tower_Of_Sanctum_2` | `185000284` | `220967` | `221137` |
+| `PandaemoniumDefenseTower1AI2` | `Defence_Tower_Of_Pandaemonium_1` | `185000285` | `220966` | `220818` |
+| `PandaemoniumDefenseTower2AI2` | `Defence_Tower_Of_Pandaemonium_2` | `185000285` | `220967` | `221139` |
+
+### 奥菲丹桥逃亡者
+
+`FugitiveProfile` 保存初始 NPC、第一哨所、两条分岔、汇合哨所和最终首领共 6 个模板，以及 Start/Point_01/Point_02/Point_03 四条消息。基类保留 15 米触发、首次触发保护、随机二选一、6 秒后删除当前阶段、0/240/420 秒喊话与 480 秒逃脱删除，并保留所有刷怪坐标、朝向和移动点。
+
+第二次分岔后的汇合阶段在改造前对三名逃亡者都发送 `As_Point_02`。本次通过共享常量原样保留这一历史差异，并为三个配置分别锁定阿萨钦、希拉基基和 FugitiveMazikinAI2 的历史消息。
+
+### 验证与剩余诊断
+
+- 新增 `ShugoImperialTombAdmirerAiTest` 5 项、`DredgionDefenseTowerAiTest` 2 项、`OphidanBridgeFugitiveAiTest` 3 项。
+- 三次定向运行分别为 17、8、9 项，均 0 失败、0 错误、0 跳过。
+- 最终全量 `mvn -o -B package`：`Tests run: 4657, Failures: 0, Errors: 0, Skipped: 9`，`BUILD SUCCESS`，用时 3 分 01 秒。1163 份本次 surefire XML 汇总与 Maven 输出一致。
+- `target/AionEmu.jar` 为 64,032,531 字节，`git diff --check` 通过，工作区在文档改动前保持干净。
+- IDEA MCP 最终复检三个家族全部 16 个现存生产与测试文件，0 条告警；此结果不外推到整个仓库。既有弱重复和反射注册假阳性仍可能存在。
+- 全部 Java 编辑通过 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效；共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。未启动、停止或重启服务端，未创建 worktree。
