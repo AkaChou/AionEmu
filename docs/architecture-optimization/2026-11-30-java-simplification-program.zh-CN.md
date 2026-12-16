@@ -813,3 +813,20 @@ Panesterra 基类把等级不足的反馈表示为可为空的 `SM_SYSTEM_MESSAG
 新增 `DelayedDespawnAiTest` 5 项与 `PanesterraArtifactAiTest` 1 项。含 `AI2EngineRegistrationValidationTest` 的两次定向运行分别通过 11 项和 7 项，均为 0 失败、0 错误、0 跳过。最终全量 `mvn -o -B package` 为 **4,714 项测试、0 失败、0 错误、9 跳过**，`BUILD SUCCESS`，用时 3 分 05 秒；1,183 份本次 surefire XML 汇总与 Maven 输出一致，`target/AionEmu.jar` 为 64,009,749 字节。IDEA MCP 最终复检本批全部 11 个现存 Java 文件为 0 条告警，IDEA 构建通过，`git diff --check` 通过。
 
 本批 Java 编辑全部使用 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。IDEA 对 `@AIName`/`@InstanceID` 反射注册类的“从未使用”假阳性和全仓历史弱重复仍未宣称清零。未启动、停止或重启服务端，未创建 worktree。
+
+### 2026-12-16 第八批：风道控制器、区域传送与解封装置数据表
+
+本批从 `5a6ad7f` 继续到 `5765323`，共 4 个提交、25 个 Java 路径变更（+631 / −1,056），包含 4 个新增测试类。四组实现均由按 NPC ID 查找的数据表驱动，合计删除 17 个同构实现类，所有原有 `@AIName` 注册字符串保持原样。
+
+| 提交 | 内容 |
+|---|---|
+| `ae6bfb1` | 红鬃防御战 10 个风道控制器合并为 `WindStreamAI2`，保存世界、坐标、风道 ID 与实体 ID 表 |
+| `363f120` | 恩斯哈尔 3 个黑暗军团传送门开启者合并为 `DarkLegionPortalOpenerAI2`，保存钥匙与传送门位置表 |
+| `08b576d` | 伊鲁玛与诺斯沃德 20 个天空岛裂隙传送石合并为 `SkyIslandRiftAI2`，保存 20 个传送目的地 |
+| `5765323` | 伊德格尔地标两阵营 8 个解封装置 NPC 合并为 `UnsealingDeviceAI2`，保存解封生成物表 |
+
+`WindStreamAI2` 注册十个别名 `WindStream_01_Da..WindStream_05_Li`，保留 5 秒切换延迟、初始状态 `0`、切换后状态 `1` 与 `SM_WINDSTREAM_ANNOUNCE` 广播。原实现里 `windStream != null` 检查位于已调用 `windStreamAnnounce` 之后而不可达，随统一流程删除。`DarkLegionPortalOpenerAI2` 注册 `draidog, grimreoff, negarton`，保留钥匙物品 `185000235/185000234/185000233`、对话 `10/27/10000/0`、全场公告以及传送门 `702721` 生成后 300 秒清理。`SkyIslandRiftAI2` 注册 `sky_island_rift_E, sky_island_rift_A`，保留对话 `1011/10000/0`、20 个目的地坐标与朝向以及 1 小时存活删除。`UnsealingDeviceAI2` 注册 `Unsealing_Device_Elyos, Unsealing_Device_Asmodians`，保留首次使用判定、`AI2Actions.deleteOwner` 与 `AI2Actions.handleUseItemFinish` 顺序、八组生成物和禁止移动。
+
+新增 `WindStreamAiTest`、`DarkLegionPortalOpenerAiTest`、`SkyIslandRiftAiTest` 各 2 项与 `UnsealingDeviceAiTest` 1 项，共 7 项。含 `AI2EngineRegistrationValidationTest` 与 `AI2ProductionRegistrationContractTest` 的定向运行通过 14 项，0 失败、0 错误、0 跳过。最终全量 `mvn -o -B package` 为 **4,721 项测试、0 失败、0 错误、9 跳过**，`BUILD SUCCESS`，用时 3 分 07 秒；1,187 份本次 surefire XML 汇总与 Maven 输出一致，`target/AionEmu.jar` 为 63,989,330 字节。IDEA MCP 最终复检本批新增 8 个生产与测试文件为 0 条告警，定向构建通过，`git diff --check` 通过。
+
+本批 Java 编辑全部使用 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。IDEA 对 `@AIName`/`@InstanceID` 反射注册类的假阳性和全仓历史弱重复仍未宣称清零。未启动、停止或重启服务端，未创建 worktree。

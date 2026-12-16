@@ -1088,3 +1088,32 @@ IDEA 编译和 lint 无 error；仍有 `@AIName`/`@InstanceID` 反射注册假�
 - `target/AionEmu.jar` 为 64,027,625 字节，`git diff --check` 通过，工作区在文档改动前保持干净。
 - IDEA MCP 最终复检本批全部 8 个现存生产与测试文件，0 条告警。此结果不外推到整个仓库，反射注册假阳性与既有弱重复仍可能存在。
 - Java 编辑全部通过 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。未启动、停止或重启服务端，未创建 worktree。
+
+## 2026-12-16 第八批：风道控制器、区域传送与解封装置数据表
+
+本批从 `5a6ad7f` 继续到 `5765323`，共 4 个提交、25 个 Java 路径变更（+631 / −1,056），包含 4 个新增测试类。四组实现均由按 NPC ID 查找的数据表驱动，合计删除 17 个同构实现类，所有原有 `@AIName` 注册字符串保持原样。
+
+### 红鬃防御战风道控制器
+
+`WindStreamAI2` 注册十个别名 `WindStream_01_Da`、`WindStream_01_Li` 至 `WindStream_05_Da`、`WindStream_05_Li`，并删除原十个 `WindStream_0X_*AI2` 类。表内保存每个控制器的世界 ID（`302300000` 或 `302200000`）、坐标、风道 ID（`359..370`）和第二生成物的实体 ID（`563..1284`）。行为保留出生时状态 `0` 广播、5 秒后向全世界广播状态 `1`、使用 `220970` 生成风道对象、按控制器 NPC ID 清理旧实体，以及删除生成物与持有者。原实现里 `windStream != null` 检查位于已调用 `windStreamAnnounce` 之后而不可达，随统一流程删除。
+
+### 恩斯哈尔黑暗军团传送门开启者
+
+`DarkLegionPortalOpenerAI2` 注册 `draidog, grimreoff, negarton`，删除原三个类。`804839` 使用钥匙 `185000233` 和坐标 `(1818.7255, 2550.4365, 300.012, 71)`，`804840` 使用 `185000234` 和 `(1474.6984, 1796.5096, 330.69998, 103)`，`804841` 使用 `185000235` 和 `(803.0243, 1260.2048, 252.79918, 63)`。持有钥匙时打开对话 `10`，否则打开 `27`；在对话 `10000` 消耗钥匙后广播 `STR_MSG_DARK_SIDE_LEGION_DIRECT_PORTAL_OPEN`、生成 `702721` 并在 300 秒后清理，最后关闭窗口 `0` 并返回 `true`。
+
+### 天空岛裂隙传送石
+
+`SkyIslandRiftAI2` 注册 `sky_island_rift_E, sky_island_rift_A`，删除伊鲁玛与诺斯沃德的原两个类。表内保留伊鲁玛 `805897..805906` 到世界 `210100000` 与诺斯沃德 `805862..805871` 到世界 `220110000` 的 20 组坐标和朝向。出生时对表内 NPC 安排 `3_600_000` 毫秒后删除，对话窗口保持 `1011`、`10000`、`0`。
+
+### 伊德格尔地标解封装置
+
+`UnsealingDeviceAI2` 继承 `ActionItemNpcAI2`，注册 `Unsealing_Device_Elyos, Unsealing_Device_Asmodians`，删除原两个类。天族 NPC `806343..806346` 与魔族 NPC `806375..806378` 的解封生成物逐项保留，包括每个生成物的模板、坐标与实体 ID。首次使用仍按原顺序执行 `AI2Actions.deleteOwner` 与 `AI2Actions.handleUseItemFinish`，且 `isMoveSupported` 继续返回 `false`。
+
+### 验证与剩余诊断
+
+- 新增 `WindStreamAiTest`、`DarkLegionPortalOpenerAiTest`、`SkyIslandRiftAiTest` 各 2 项，`UnsealingDeviceAiTest` 1 项，共 7 项。
+- 含 `AI2EngineRegistrationValidationTest` 与 `AI2ProductionRegistrationContractTest` 的定向运行通过 14 项，均为 0 失败、0 错误、0 跳过。
+- 最终全量 `mvn -o -B package`：`Tests run: 4721, Failures: 0, Errors: 0, Skipped: 9`，`BUILD SUCCESS`，用时 3 分 07 秒。1,187 份本次 surefire XML 汇总与 Maven 输出一致。
+- `target/AionEmu.jar` 为 63,989,330 字节，`git diff --check` 通过，工作区在文档改动前保持干净。
+- IDEA MCP 复检本批新增 8 个生产与测试文件为 0 条告警，定向构建通过。此结果不外推到整个仓库，反射注册假阳性与既有弱重复仍可能存在。
+- Java 编辑全部通过 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。未启动、停止或重启服务端，未创建 worktree。
