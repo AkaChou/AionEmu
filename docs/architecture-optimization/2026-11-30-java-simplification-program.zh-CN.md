@@ -734,3 +734,24 @@ IDEA MCP 对三个家族的全部 16 个现存生产/测试文件执行最终告
 新增 `DetachmentCaptainAiTest` 和 `EliteCombatMageAiTest`，各 3 项，共 6 项。两次定向运行（含注册校验）均为 9 项通过，0 失败、0 错误、0 跳过。最终全量 `mvn -o -B package` 为 **4,663 项测试、0 失败、0 错误、9 跳过**，`BUILD SUCCESS`，用时 2 分 49 秒；1,165 份本次 surefire XML 汇总与 Maven 输出一致，`target/AionEmu.jar` 为 64,030,913 字节。IDEA MCP 最终复检本批全部 6 个现存 Java 文件为 0 条告警，`git diff --check` 通过。
 
 本轮及后续修复的 Java 编辑均使用 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。IDEA 对反射注册类的“从未使用”假阳性以及全仓既有弱重复仍未宣称清零。未启动、停止或重启服务端，未创建 worktree。
+
+### 2026-12-16 第四批：内部通道、Transidium 防御物、IDF6 与 IDF5
+
+本批从 `1dccbf3` 继续到 `627a668`，共 4 个提交、17 个 Java 路径变更（+564 / −837）。四组实现都通过多别名或配置表消除重复，注册字符串保持原样。
+
+| 提交 | 内容 |
+|---|---|
+| `0186690` | 龙主避难所内外内部通道合并为 `InternalPassageAI2`，八个 NPC 使用一张传送表 |
+| `602bbdd` | Transidium Annex 四座护盾与四座机库控制器合并为 `TransidiumAnnexDefenseAI2` |
+| `61d8053` | 龙识者巢穴三座神器强化装置合并为 `DragonArtifactBoostAI2`，配置化三套冲刺数据 |
+| `627a668` | 铁壁战场两位战地族长合并为 `IronWallWarfrontChiefAI2`，配置化二十条军官受击公告 |
+
+内部通道只在 `300520000` 和 `300630000` 世界内传送，目标世界仍取玩家当前世界，八个目的地和朝向全部保持原值；不在有效世界或 NPC 未登记时不做传送。Transidium 防御物只在首次受击时向当前副本内在线玩家广播一次，护盾使用 `PORTAL_DEST_69..72`，机库使用 `TANK_A..D`，两者继续禁止移动。
+
+`IDF6` 三座装置继续在生命恰好为 `99/80/60/40/8` 时依次触发第 1 至第 5 阶段。每阶段仍先发送护盾公告和 `10/20/30` 秒三条喊话，再生成各自六个增援并按各自坐标冲锋。三份实现中从未读取的 `canThink`、`isAggred` 与无外部作用的 `handleBackHome` 覆写已删除，`despawn` 参数和恒定坐标参数同时收敛为配置。
+
+`IDF5` 两位族长仍按首次受击保护广播军官位置，魔族 `233498..233507` 对应 `Da_01..Da_10`，天族 `233518..233527` 对应 `Li_01..Li_10`。二十份重复公告方法已收为一个带消息参数的在线玩家广播方法。
+
+新增 `InternalPassageAiTest` 2 项、`TransidiumAnnexDefenseAiTest` 2 项、`DragonArtifactBoostAiTest` 2 项、`IronWallWarfrontChiefAiTest` 1 项，共 7 项。四次定向运行（均含注册校验）分别通过 8、8、8、7 项。最终全量 `mvn -o -B package` 为 **4,670 项测试、0 失败、0 错误、9 跳过**，`BUILD SUCCESS`，用时 2 分 52 秒；1,169 份本次 surefire XML 汇总与 Maven 输出一致，`target/AionEmu.jar` 为 64,027,625 字节。IDEA MCP 最终复检本批全部 8 个现存 Java 文件为 0 条告警，`git diff --check` 通过。
+
+本批 Java 编辑全部使用 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。IDEA 对反射注册类的“从未使用”假阳性和全仓既有弱重复仍未宣称清零。未启动、停止或重启服务端，未创建 worktree。
