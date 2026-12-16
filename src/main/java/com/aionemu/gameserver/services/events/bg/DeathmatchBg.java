@@ -8,8 +8,6 @@ import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_ATTACK_STATUS;
-import com.aionemu.gameserver.services.abyss.AbyssPointsService;
-import com.aionemu.gameserver.services.item.ItemService;
 import com.aionemu.gameserver.services.player.PlayerReviveService;
 import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
@@ -890,35 +888,7 @@ public class DeathmatchBg extends Battleground {
 						+ winner.getTotalKills() + " kill's in total!", 0);
 				if (pl.getObjectId().equals(winner.getObjectId())) {
 					super.playerWinMatch(pl, super.K_VALUE / 2);
-					byte level = pl.getLevel();
-					// 若为“胜者”则奖励玩家 / Reward Player if "WINNER"
-					if (level >= 10 && level <= 50) {
-						ItemService.addItem(pl, 186000030, 5); // 金牌。 / Gold Medal.
-						ItemService.addItem(pl, 186000031, 5); // 银牌。 / Silver Medal.
-						ItemService.addItem(pl, 166030005, 2); // 淬炼溶液。 / Tempering Solution.
-						ItemService.addItem(pl, 166020000, 2); // 欧米伽强化石。 / Omega Enchantment Stone.
-						ItemService.addItem(pl, 188100335, 100); // 强化石粉末。 / Enchantment Stone Dust.
-						ItemService.addItem(pl, 188710113, 1); // 无限制礼包（1 天）。 / No Limits Pack "1 Day"
-						AbyssPointsService.addAp(pl, 1000);
-						AbyssPointsService.addGp(pl, 5);
-					}
-					if (level >= 51 && level <= 65) {
-						ItemService.addItem(pl, 186000096, 5); // 白金徽章。 / Platinum Medal.
-						ItemService.addItem(pl, 186000147, 5); // 秘银徽章。 / Mithril Medal.
-						ItemService.addItem(pl, 186000223, 5); // 荣誉秘银徽章。 / Honorable Mithril Medal.
-						ItemService.addItem(pl, 166030005, 2); // 淬炼溶液。 / Tempering Solution.
-						ItemService.addItem(pl, 166020000, 2); // 欧米伽强化石。 / Omega Enchantment Stone.
-						ItemService.addItem(pl, 188100335, 200); // 强化石粉末。 / Enchantment Stone Dust.
-						ItemService.addItem(pl, 188710113, 1); // 无限制礼包（1 天）。 / No Limits Pack "1 Day"
-						AbyssPointsService.addAp(pl, 3000);
-						AbyssPointsService.addGp(pl, 10);
-					}
-					if (level >= 66 && level <= 83) {
-						ItemService.addItem(pl, 166030005, 1); // 淬炼溶液。 / Tempering Solution.
-						ItemService.addItem(pl, 166020000, 1); // 欧米伽强化石。 / Omega Enchantment Stone.
-						AbyssPointsService.addAp(pl, 5000);
-						AbyssPointsService.addGp(pl, 25);
-					}
+					BattlegroundReward.grantWinner(pl);
 				} else {
 					getLadderDAO().addRating(pl, -super.K_VALUE / 20);
 				}

@@ -6,8 +6,6 @@ import java.util.List;
 import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.team2.group.PlayerGroupService;
-import com.aionemu.gameserver.services.abyss.AbyssPointsService;
-import com.aionemu.gameserver.services.item.ItemService;
 import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 
@@ -788,7 +786,7 @@ public class SoloSurvivorBg extends Battleground {
 	 * Whether the player is on this battleground map.
 	 *
 	 * @param player 玩家 / player
-	 * @return 若 inside 则为 true / true if inside
+	 * @return 若在本战场地图内则为 true / true if on this battleground map
 	 */
 	public boolean isInBg(Player player) {
 		for (BattlegroundMap bgMap : maps) {
@@ -988,101 +986,20 @@ public class SoloSurvivorBg extends Battleground {
 		if (winner == null) {
 			for (Player pl : super.getPlayers()) {
 				scheduleAnnouncement(pl, "The round ended with a draw! You will have more luck next time.", 0);
-				byte level = pl.getLevel();
-				// 若为“平局”则奖励玩家 / Reward Player if "DRAW"
-				if (level >= 10 && level <= 50) {
-					ItemService.addItem(pl, 186000030, 2); // 金牌。 / Gold Medal.
-					ItemService.addItem(pl, 186000031, 2); // 银牌。 / Silver Medal.
-					ItemService.addItem(pl, 166030005, 1); // 淬炼溶液。 / Tempering Solution.
-					ItemService.addItem(pl, 166020000, 1); // 欧米伽强化石。 / Omega Enchantment Stone.
-					ItemService.addItem(pl, 188100335, 50); // 强化石粉末。 / Enchantment Stone Dust.
-					AbyssPointsService.addAp(pl, 500);
-					AbyssPointsService.addGp(pl, 3);
-				}
-				if (level >= 51 && level <= 65) {
-					ItemService.addItem(pl, 186000096, 2); // 白金徽章。 / Platinum Medal.
-					ItemService.addItem(pl, 186000147, 2); // 秘银徽章。 / Mithril Medal.
-					ItemService.addItem(pl, 186000223, 2); // 荣誉秘银徽章。 / Honorable Mithril Medal.
-					ItemService.addItem(pl, 166030005, 1); // 淬炼溶液。 / Tempering Solution.
-					ItemService.addItem(pl, 166020000, 1); // 欧米伽强化石。 / Omega Enchantment Stone.
-					ItemService.addItem(pl, 188100335, 100); // 强化石粉末。 / Enchantment Stone Dust.
-					AbyssPointsService.addAp(pl, 1500);
-					AbyssPointsService.addGp(pl, 5);
-				}
-
-				if (level >= 66 && level <= 83) {
-					ItemService.addItem(pl, 166030005, 1); // 淬炼溶液。 / Tempering Solution.
-					ItemService.addItem(pl, 166020000, 1); // 欧米伽强化石。 / Omega Enchantment Stone.
-					AbyssPointsService.addAp(pl, 2500);
-					AbyssPointsService.addGp(pl, 15);
-				}
+				BattlegroundReward.grantDraw(pl, false);
 			}
 			super.specAnnounce("The round ended with a draw!");
 		} else {
 			for (Player pl : super.getPlayers()) {
 				if (pl.getObjectId().equals(winner.getObjectId())) {
 					super.playerWinMatch(pl, super.K_VALUE / 2);
-					byte level = pl.getLevel();
-					// 若为“胜者”则奖励玩家 / Reward Player if "WINNER"
-					if (level >= 10 && level <= 50) {
-						ItemService.addItem(pl, 186000030, 5); // 金牌。 / Gold Medal.
-						ItemService.addItem(pl, 186000031, 5); // 银牌。 / Silver Medal.
-						ItemService.addItem(pl, 166030005, 2); // 淬炼溶液。 / Tempering Solution.
-						ItemService.addItem(pl, 166020000, 2); // 欧米伽强化石。 / Omega Enchantment Stone.
-						ItemService.addItem(pl, 188100335, 100); // 强化石粉末。 / Enchantment Stone Dust.
-						ItemService.addItem(pl, 188710113, 1); // 无限制礼包（1 天）。 / No Limits Pack "1 Day"
-						AbyssPointsService.addAp(pl, 1000);
-						AbyssPointsService.addGp(pl, 5);
-					}
-					if (level >= 51 && level <= 65) {
-						ItemService.addItem(pl, 186000096, 5); // 白金徽章。 / Platinum Medal.
-						ItemService.addItem(pl, 186000147, 5); // 秘银徽章。 / Mithril Medal.
-						ItemService.addItem(pl, 186000223, 5); // 荣誉秘银徽章。 / Honorable Mithril Medal.
-						ItemService.addItem(pl, 166030005, 2); // 淬炼溶液。 / Tempering Solution.
-						ItemService.addItem(pl, 166020000, 2); // 欧米伽强化石。 / Omega Enchantment Stone.
-						ItemService.addItem(pl, 188100335, 200); // 强化石粉末。 / Enchantment Stone Dust.
-						ItemService.addItem(pl, 188710113, 1); // 无限制礼包（1 天）。 / No Limits Pack "1 Day"
-						AbyssPointsService.addAp(pl, 3000);
-						AbyssPointsService.addGp(pl, 10);
-					}
-					if (level >= 66 && level <= 83) {
-						ItemService.addItem(pl, 166030005, 1); // 淬炼溶液。 / Tempering Solution.
-						ItemService.addItem(pl, 166020000, 1); // 欧米伽强化石。 / Omega Enchantment Stone.
-						AbyssPointsService.addAp(pl, 5000);
-						AbyssPointsService.addGp(pl, 25);
-					}
+					BattlegroundReward.grantWinner(pl);
 					super.scheduleAnnouncement(pl, "You won the match with " + winner.getTotalKills() + " kill's!", 0);
 					super.scheduleAnnouncement(pl, "You have received rewards " + (is1v1() ? "for your efforts!" : "."),
 						3000);
 				} else {
 					super.playerLoseMatch(pl, -super.K_VALUE / 5);
-					byte level = pl.getLevel();
-					// 若为“败者”则奖励玩家 / Reward Player if "LOSER"
-					if (level >= 10 && level <= 50) {
-						ItemService.addItem(pl, 186000030, 2); // 金牌。 / Gold Medal.
-						ItemService.addItem(pl, 186000031, 2); // 银牌。 / Silver Medal.
-						ItemService.addItem(pl, 166030005, 1); // 淬炼溶液。 / Tempering Solution.
-						ItemService.addItem(pl, 166020000, 1); // 欧米伽强化石。 / Omega Enchantment Stone.
-						ItemService.addItem(pl, 188100335, 50); // 强化石粉末。 / Enchantment Stone Dust.
-						AbyssPointsService.addAp(pl, 500);
-						AbyssPointsService.addGp(pl, 3);
-					}
-					if (level >= 51 && level <= 65) {
-						ItemService.addItem(pl, 186000096, 2); // 白金徽章。 / Platinum Medal.
-						ItemService.addItem(pl, 186000147, 2); // 秘银徽章。 / Mithril Medal.
-						ItemService.addItem(pl, 186000223, 2); // 荣誉秘银徽章。 / Honorable Mithril Medal.
-						ItemService.addItem(pl, 166030005, 1); // 淬炼溶液。 / Tempering Solution.
-						ItemService.addItem(pl, 166020000, 1); // 欧米伽强化石。 / Omega Enchantment Stone.
-						ItemService.addItem(pl, 188100335, 50); // 强化石粉末。 / Enchantment Stone Dust.
-						AbyssPointsService.addAp(pl, 1500);
-						AbyssPointsService.addGp(pl, 5);
-					}
-					if (level >= 66 && level <= 83) {
-						ItemService.addItem(pl, 166030005, 1); // 淬炼溶液。 / Tempering Solution.
-						ItemService.addItem(pl, 166020000, 1); // 欧米伽强化石。 / Omega Enchantment Stone.
-						AbyssPointsService.addAp(pl, 2500);
-						AbyssPointsService.addGp(pl, 15);
-					}
+					BattlegroundReward.grantLoser(pl, false);
 					super.scheduleAnnouncement(pl,
 						winner.getName() + " win's the match with " + winner.getTotalKills() + " kill's!", 0);
 					super.scheduleAnnouncement(pl, "You have received rewards" + ("."), 3000);
