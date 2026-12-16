@@ -1,10 +1,7 @@
 package com.aionemu.gameserver.ai.instance.drakenspireDepths;
 
-
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
-import com.aionemu.gameserver.ai2.AI2Actions;
+import com.aionemu.gameserver.ai.AbstractDelayedDespawnAI2;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
 
 /**
  * Drakenspire Depths 副本 NPC AI：Tornado（@AIName "tornado"），继承 AggressiveNpcAI2。
@@ -12,15 +9,18 @@ import com.aionemu.gameserver.utils.ThreadPoolManager;
  * @author Encom
  */
 @AIName("tornado")
-public class TornadoAI2 extends AggressiveNpcAI2
-{
+public class TornadoAI2 extends AbstractDelayedDespawnAI2 {
+
+	private static final int INITIAL_DELAY_MILLIS = 1_000;
+	private static final int LIFETIME_MILLIS = 20_000;
+
 	@Override
-	protected void handleSpawned() {
-		super.handleSpawned();
-		ThreadPoolManager.getInstance().schedule(this::startLifeTask, 1000);
+	protected int initialDelayMillis() {
+		return INITIAL_DELAY_MILLIS;
 	}
 
-	private void startLifeTask() {
-		ThreadPoolManager.getInstance().schedule(() -> AI2Actions.deleteOwner(TornadoAI2.this), 20000);
+	@Override
+	protected int lifetimeMillis(int npcId) {
+		return LIFETIME_MILLIS;
 	}
 }

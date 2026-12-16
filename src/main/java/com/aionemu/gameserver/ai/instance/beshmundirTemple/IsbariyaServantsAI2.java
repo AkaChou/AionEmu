@@ -1,10 +1,7 @@
 package com.aionemu.gameserver.ai.instance.beshmundirTemple;
 
-
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
-import com.aionemu.gameserver.ai2.AI2Actions;
+import com.aionemu.gameserver.ai.AbstractDelayedDespawnAI2;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
 
 /**
  * Beshmundir Temple 副本 NPC AI：Isbariya Servants（@AIName "isbariyaServants"），继承 AggressiveNpcAI2。
@@ -12,16 +9,14 @@ import com.aionemu.gameserver.utils.ThreadPoolManager;
  * @author Encom
  */
 @AIName("isbariyaServants")
-public class IsbariyaServantsAI2 extends AggressiveNpcAI2
-{
-	@Override
-	protected void handleSpawned() {
-		super.handleSpawned();
-		int lifetime = (getNpcId() == 281659 ? 20000 : 10000);
-		toDespawn(lifetime);
-	}
+public class IsbariyaServantsAI2 extends AbstractDelayedDespawnAI2 {
 
-	private void toDespawn(int delay) {
-		ThreadPoolManager.getInstance().schedule(() -> AI2Actions.deleteOwner(IsbariyaServantsAI2.this), delay);
+	private static final int EXTENDED_LIFETIME_NPC_ID = 281659;
+	private static final int EXTENDED_LIFETIME_MILLIS = 20_000;
+	private static final int DEFAULT_LIFETIME_MILLIS = 10_000;
+
+	@Override
+	protected int lifetimeMillis(int npcId) {
+		return npcId == EXTENDED_LIFETIME_NPC_ID ? EXTENDED_LIFETIME_MILLIS : DEFAULT_LIFETIME_MILLIS;
 	}
 }

@@ -1,10 +1,7 @@
 package com.aionemu.gameserver.ai.instance.tiamatStronghold;
 
-
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
-import com.aionemu.gameserver.ai2.AI2Actions;
+import com.aionemu.gameserver.ai.AbstractDelayedDespawnAI2;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
 
 /**
  * Tiamat Stronghold 副本 NPC AI：Time Slow（@AIName "timeslow"），继承 AggressiveNpcAI2。
@@ -12,25 +9,23 @@ import com.aionemu.gameserver.utils.ThreadPoolManager;
  * @author Ranastic (Encom)
  */
 @AIName("timeslow")
-public class TimeSlowAI2 extends AggressiveNpcAI2
-{
+public class TimeSlowAI2 extends AbstractDelayedDespawnAI2 {
+
+	private static final int EXTENDED_LIFETIME_NPC_ID = 283088;
+	private static final int EXTENDED_LIFETIME_MILLIS = 20_000;
+	private static final int DEFAULT_LIFETIME_MILLIS = 10_000;
+
 	@Override
 	public void think() {
 	}
 
 	@Override
-	protected void handleSpawned() {
-		super.handleSpawned();
-		int lifetime = (getNpcId() == 283088 ? 20000 : 10000); //Time Slow.
-		toDespawn(lifetime);
-	}
-
-	private void toDespawn(int delay) {
-		ThreadPoolManager.getInstance().schedule(() -> AI2Actions.deleteOwner(TimeSlowAI2.this), delay);
+	protected int lifetimeMillis(int npcId) {
+		return npcId == EXTENDED_LIFETIME_NPC_ID ? EXTENDED_LIFETIME_MILLIS : DEFAULT_LIFETIME_MILLIS;
 	}
 
 	@Override
-	public boolean isMoveSupported() {
-		return false;
+	protected boolean immobile() {
+		return true;
 	}
 }
