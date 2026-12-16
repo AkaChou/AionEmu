@@ -1,40 +1,25 @@
 package com.aionemu.gameserver.ai.instance.dragonLordRefuge;
 
-
-
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
-import com.aionemu.gameserver.ai2.AI2Actions;
+import com.aionemu.gameserver.ai.AbstractOneShotSelfSkillAI2;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.skillengine.SkillEngine;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
 
 /**
- * Dragon Lord Refuge 副本 NPC AI：Rockslam（@AIName "rockslam"），继承 AggressiveNpcAI2。
- * Dragon Lord Refuge instance NPC AI: Rockslam (@AIName "rockslam"), extends AggressiveNpcAI2.
- * @author Encom
+ * 龙主避难所中施放岩石重击并按配置消失的 NPC AI。
+ * NPC AI in Dragon Lord Refuge that casts Rockslam and expires according to its configuration.
  */
 @AIName("rockslam")
-public class RockslamAI2 extends AggressiveNpcAI2
-{
-	@Override
-	public void think() {
-	}
+public class RockslamAI2 extends AbstractOneShotSelfSkillAI2 {
+
+	private static final int SKILL_ID = 20968;
+	private static final int SKILL_LEVEL = 60;
+	private static final int CAST_DELAY_MILLIS = 1_000;
+	private static final int LIFETIME_MILLIS = 10_000;
+	private static final boolean IMMOBILE = true;
+	private static final boolean DELETE_OWNER_ON_DEATH = false;
 
 	@Override
-	protected void handleSpawned() {
-		super.handleSpawned();
-		ThreadPoolManager.getInstance().schedule(() -> {
-			SkillEngine.getInstance().getSkill(getOwner(), 20968, 60, getOwner()).useNoAnimationSkill();
-			startLifeTask();
-		}, 1000);
-	}
-
-	private void startLifeTask() {
-		ThreadPoolManager.getInstance().schedule(() -> AI2Actions.deleteOwner(RockslamAI2.this), 10000);
-	}
-
-	@Override
-	public boolean isMoveSupported() {
-		return false;
+	protected OneShotEffect effect() {
+		return oneShotEffect(SKILL_ID, SKILL_LEVEL, CAST_DELAY_MILLIS, LIFETIME_MILLIS, IMMOBILE,
+			DELETE_OWNER_ON_DEATH);
 	}
 }

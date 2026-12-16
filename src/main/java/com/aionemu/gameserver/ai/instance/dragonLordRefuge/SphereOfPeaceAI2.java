@@ -1,0 +1,25 @@
+package com.aionemu.gameserver.ai.instance.dragonLordRefuge;
+
+import com.aionemu.gameserver.ai.AbstractOneShotSelfSkillAI2;
+import com.aionemu.gameserver.ai2.AIName;
+
+/**
+ * 龙主避难所中施放和平之球并按配置消失的 NPC AI。
+ * NPC AI in Dragon Lord Refuge that casts Sphere of Peace and expires according to its configuration.
+ */
+@AIName("sphere_of_peace")
+public class SphereOfPeaceAI2 extends AbstractOneShotSelfSkillAI2 {
+
+	private static final int SKILL_ID = 20167;
+	private static final int SKILL_LEVEL = 60;
+	private static final int CAST_DELAY_MILLIS = 1_000;
+	private static final int LIFETIME_MILLIS = 9_000;
+	private static final boolean IMMOBILE = true;
+	private static final boolean DELETE_OWNER_ON_DEATH = true;
+
+	@Override
+	protected OneShotEffect effect() {
+		return oneShotEffect(SKILL_ID, SKILL_LEVEL, CAST_DELAY_MILLIS, LIFETIME_MILLIS, IMMOBILE,
+			DELETE_OWNER_ON_DEATH);
+	}
+}
