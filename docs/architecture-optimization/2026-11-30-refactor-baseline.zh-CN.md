@@ -1117,3 +1117,40 @@ IDEA 编译和 lint 无 error；仍有 `@AIName`/`@InstanceID` 反射注册假�
 - `target/AionEmu.jar` 为 63,989,330 字节，`git diff --check` 通过，工作区在文档改动前保持干净。
 - IDEA MCP 复检本批新增 8 个生产与测试文件为 0 条告警，定向构建通过。此结果不外推到整个仓库，反射注册假阳性与既有弱重复仍可能存在。
 - Java 编辑全部通过 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。未启动、停止或重启服务端，未创建 worktree。
+
+## 2026-12-16 第九批：代理人战争、区域传送与 RvR 公告数据表
+
+本批从 `c213ea2` 继续到 `9b657b5`，共 6 个提交、25 个 Java 路径变更（+816 / −906），包含 6 个新增测试类与 12 个新增用例。六组实现均由按 NPC ID 查找的数据表驱动，合计删除 12 个同构实现类，所有原有 `@AIName` 注册字符串保持原样。
+
+### 强化代理人
+
+`EmpoweredAgentAI2` 注册 `empowered_mastarius, empowered_veille`。表内为 `235065` 与 `235064` 分别保留受击公告、击杀消息 `1400323/1400324`、奥德集中器 `296913/296914` 与 `296907/296908`、能量技能 `12119/12120`、作用阵营及据点占领阵营。两套流程继续在 50% 与 10% 血量阶段发送原公告，死亡时向 15 米内玩家发送 `Agent_Fight` 指南并奖励 500 点 GP，分别调用 `stopAgentFight(1)` 与据点 `90` 占领。
+
+### 海洛恩孵化卵
+
+`HeironEggSpawnerAI2` 注册 `GojiraEgg, klawspawn`，替换原两个类。`700192` 在受击且 `212142` 不存在时按 `Rnd.get(0, 100) < 10` 生成 `212142`，`700209` 以相同规则生成 `212120`。继续禁止思考、固定 1 点伤害、静默死亡并在死亡后删除自身。
+
+### 恩斯哈尔石化巨人
+
+`PetrifiedJotunAI2` 注册 `nepilim_1, nepilim_2`。玩家进入 10 米范围后仅触发一次，`219774 → 219776`、`219775 → 219777` 生成替换 NPC，随后删除自身、安排重生并在 300,000 毫秒后清理替换 NPC，继续保持禁止移动。
+
+### 学院与修道院传送门
+
+`AcademyToCapitalPortalAI2` 注册 `kats, mptp`。达到 10 级时发送对话 `1011`，对话 `10000` 传送到主城，对话 `10001` 在任务 `10521/20521` 完成时传送到房产区。四个传送世界、坐标、朝向和 `TeleportAnimation.BEAM_ANIMATION` 均按原值保存。
+
+### 裂隙逃亡侦察兵
+
+`RiftEscapeScoutAI2` 注册 `tunes_of_splendor_scout, archon_shadow_scout`。`806236 → 701132`、`806237 → 701131` 的裂隙生成在 2,500 毫秒后执行并在 12,500 毫秒后清理，侦察兵自身 10,000 毫秒后删除，呼喊 `1501533/1501532` 继续在 5,000 与 8,000 毫秒发送。随机出生门禁 `NpcAiRandomSpawnTest` 的调用方路径同步更新。
+
+### RvR 将军与军官
+
+`RvrBossAI2` 注册 `rvr_general, rvr_officer`，保留 3,540,000 毫秒存活计时和 15 米范围 `Rvr_Guide` 指南。12 个 NPC 继续映射到对应公告，`857733..857735` 与 `857740..857742` 为 `STR_MSG_RVR_LF3/DF3_BOSS_HEAL_NOTICE_01..03`，`857737..857739` 与 `857744..857746` 为 `STR_MSG_RVR_LF3/DF3_BOSS_KILL_NOTICE_01..03`。
+
+### 验证与剩余诊断
+
+- 新增 `EmpoweredAgentAiTest`、`HeironEggSpawnerAiTest`、`PetrifiedJotunAiTest`、`AcademyToCapitalPortalAiTest`、`RiftEscapeScoutAiTest`、`RvrBossAiTest` 各 2 项，共 12 项。
+- 含 `NpcAiRandomSpawnTest`、`AI2EngineRegistrationValidationTest` 与 `AI2ProductionRegistrationContractTest` 的定向运行通过 21 项，均为 0 失败、0 错误、0 跳过。
+- 最终全量 `mvn -o -B package`：`Tests run: 4733, Failures: 0, Errors: 0, Skipped: 9`，`BUILD SUCCESS`，用时 3 分 03 秒。1,193 份本次 surefire XML 汇总与 Maven 输出一致。
+- `target/AionEmu.jar` 为 63,984,531 字节，`git diff --check` 通过，工作区在文档改动前保持干净。
+- IDEA MCP 复检本批 13 个新增或修改的 Java 文件，修复 1 个 `SameParameterValue` 后为 0 条告警，IDEA 构建通过。此结果不外推到整个仓库，反射注册假阳性与既有弱重复仍可能存在。
+- Java 编辑全部通过 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。未启动、停止或重启服务端，未创建 worktree。
