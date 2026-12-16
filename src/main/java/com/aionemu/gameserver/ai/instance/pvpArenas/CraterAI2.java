@@ -1,13 +1,7 @@
 package com.aionemu.gameserver.ai.instance.pvpArenas;
 
-
-
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
+import com.aionemu.gameserver.ai.AbstractPeriodicSelfSkillAI2;
 import com.aionemu.gameserver.ai2.AIName;
-
-import java.util.concurrent.Future;
-import com.aionemu.gameserver.skillengine.SkillEngine;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
 
 /**
  * Pvp Arenas 副本 NPC AI：Crater（@AIName "crater"），继承 AggressiveNpcAI2。
@@ -15,42 +9,18 @@ import com.aionemu.gameserver.utils.ThreadPoolManager;
  * @author Encom
  */
 @AIName("crater")
-public class CraterAI2 extends AggressiveNpcAI2
-{
-	private Future<?> eventTask;
+public class CraterAI2 extends AbstractPeriodicSelfSkillAI2 {
+
+	private static final int SKILL_ID = 20070;
+	private static final int SKILL_LEVEL = 1;
 
 	@Override
-	protected void handleSpawned() {
-		super.handleSpawned();
-		startEventTask();
-	}
-
-	@Override
-	protected void handleDied() {
-		cancelEventTask();
-		super.handleDied();
+	protected int skillId() {
+		return SKILL_ID;
 	}
 
 	@Override
-	protected void handleDespawned() {
-		cancelEventTask();
-		super.handleDespawned();
-	}
-
-	private void cancelEventTask() {
-		if (eventTask != null &&
-		   !eventTask.isDone()) {
-			eventTask.cancel(true);
-		}
-	}
-
-	private void startEventTask() {
-		eventTask = ThreadPoolManager.getInstance().scheduleAtFixedRate(() -> {
-			if (isAlreadyDead()) {
-				cancelEventTask();
-			} else {
-				SkillEngine.getInstance().getSkill(getOwner(), 20070, 1, getOwner()).useNoAnimationSkill();
-			}
-		}, 1000, 1000);
+	protected int skillLevel() {
+		return SKILL_LEVEL;
 	}
 }
