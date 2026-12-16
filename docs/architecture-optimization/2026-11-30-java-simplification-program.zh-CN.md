@@ -778,3 +778,21 @@ IDEA MCP 对三个家族的全部 16 个现存生产/测试文件执行最终告
 新增 `PeriodicSelfSkillAiTest` 1 项、`KontesiusGamptAiTest` 2 项、`OneShotSelfSkillAiTest` 18 项、`SecretLibraryTeleportAiTest` 2 项、`AnikikiAiTest` 2 项、`RainbowSnakeFestivalAiTest` 2 项与 `RelicsAiTest` 2 项，共 29 项。各批定向运行均含 `AI2EngineRegistrationValidationTest`，全部通过；最终 `mvn -o -B package` 为 **4,699 项测试、0 失败、0 错误、9 跳过**，`BUILD SUCCESS`，用时 3 分 10 秒。1,176 份本次 surefire XML 汇总与 Maven 输出一致，`target/AionEmu.jar` 为 64,012,695 字节，`git diff --check` 通过。
 
 IDEA MCP 最终对 `97da9a71f` 之后全部 70 个现存 Java 文件执行告警复检，结果为 0 条；逐批 IDEA 构建全部通过。该结果只针对本批文件，全仓历史弱重复与 `@AIName`/`@InstanceID` 反射注册假阳性仍未宣称清零。本轮 Java 编辑全部使用 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。未启动、停止或重启服务端，未创建 worktree。
+
+### 2026-12-16 第六批：Panesterra 传送门、交互物与克洛梅德斯对话 NPC
+
+本批从 `0316e03` 继续到 `ea1938083`，共 5 个提交、43 个 Java 路径变更（+664 / −731），包含 5 个新增测试类。所有 `@AIName` 注册值保持不变，15 个实现类去除类名下划线，两个阿比斯降临图标合并为一个多别名实现。
+
+| 提交 | 内容 |
+|---|---|
+| `20b71706a` | 四个 Panesterra 晋升走廊共用 `AbstractPanesterraPortalAI2`，保留 65 级门槛、三组拒绝消息和战功走廊静默分支 |
+| `71face405` | 卡马尔战场四个单次交互物共用 `AbstractKamarBattlefieldInteractableAI2` |
+| `0ae7abe88` | 奥菲丹战线两个武器测试部件共用 `AbstractMechanicalWeaponTestPartAI2`，保留 59 秒存活时间 |
+| `7c6b2fab8` | 两个阿比斯降临守护图标合并为 `AbyssLandingProtectionIconAI2`，保留双别名注册和出生技能顺序 |
+| `ea1938083` | 克洛梅德斯试炼三个门和两个囚徒分别共用 `AbstractKromedesDoorAI2` 与 `AbstractKromedesCaptiveAI2` |
+
+Panesterra 基类把等级不足的反馈表示为可为空的 `SM_SYSTEM_MESSAGE`，因为 IDEA 会警告把 `Optional` 用作字段或参数；三个有提示的走廊分别返回原系统消息，`AdvanceCorridorForDistinguishedServiceAI2` 返回 `null` 保持静默。卡马尔交互物按原先顺序调用 `handleUseItemFinish` 后删除，奥菲丹部件则保留“不调用 `handleUseItemStart`、使用后删除、59 秒自动删除”的差异。克洛梅德斯门在确认 `1012` 后删除并发送 `0`，囚徒在释放 `10000` 后删除并在 `1012` 时回发 `1012`。
+
+新增 `PanesterraPortalAiTest` 4 项、`KamarBattlefieldInteractableAiTest` 1 项、`MechanicalWeaponTestPartAiTest` 1 项、`AbyssLandingProtectionIconAiTest` 1 项与 `KromedesDialogNpcAiTest` 2 项，共 9 项。每次定向运行均含 `AI2EngineRegistrationValidationTest`，全部通过。最终 `mvn -o -B package` 为 **4,708 项测试、0 失败、0 错误、9 跳过**，`BUILD SUCCESS`，用时 2 分 54 秒；1,181 份本次 XML 汇总一致，`target/AionEmu.jar` 为 64,010,433 字节。IDEA MCP 最终复检本批全部 26 个现存 Java 文件为 0 条告警，`git diff --check` 通过。
+
+本轮 Java 编辑全部使用 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。IDEA 反射注册假阳性和全仓历史弱重复仍未宣称清零。未启动、停止或重启服务端，未创建 worktree。

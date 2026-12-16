@@ -977,6 +977,39 @@ IDEA 编译和 lint 无 error；仍有 `@AIName`/`@InstanceID` 反射注册假�
 - IDEA MCP 对 `97da9a71f` 之后全部 70 个现存生产与测试文件做最终告警复检，结果为 0 条；IDEA 逐批构建也全部通过。该结果只覆盖本批文件，不宣称清理整个仓库的历史弱重复或 `@AIName`/`@InstanceID` 反射注册假阳性。
 - 本轮 Java 编辑全部使用 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效；共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。未启动、停止或重启服务端，未创建 worktree。
 
+## 2026-12-16 第六批：Panesterra 传送门、交互物与克洛梅德斯对话 NPC
+
+本批从 `0316e03` 继续到 `ea1938083`，共 5 个提交、43 个 Java 路径变更（+664 / −731），包含 5 个新增测试类。全部 `@AIName` 注册字符串保持原样，15 个实现类去除类名中的下划线，两个阿比斯降临图标合并为一个多别名实现。
+
+### Panesterra 晋升走廊
+
+`AbstractPanesterraPortalAI2` 统一四个传送门的 65 级门槛、等级达标后的窗口 `10`、对话 `105` 的自动组队查询与 `SM_FIND_GROUP(0x1A, mapId)` 发送，以及对话 `10` 的重复打开行为。
+
+- `WalkOfHonorAI2` 保留 NPC `731193/731194`，低于 65 级时发送窗口 `27` 与 `STR_MSG_Telepoter_GAb1_User07`。
+- `PanesterraCommandersAI2` 保留 NPC `730940/730941` 与 `STR_MSG_Telepoter_GAb1_User05`。
+- `PanesterraContributorsAI2` 保留 NPC `730942/730943` 与 `STR_MSG_Telepoter_GAb1_User03`。
+- `AdvanceCorridorForDistinguishedServiceAI2` 保留 NPC `730967/730968`，等级不足时保持静默。
+
+### 卡马尔交互物与奥菲丹战线部件
+
+`AbstractKamarBattlefieldInteractableAI2` 统一 Reian Prisoner、Reian Supply、Reian Guardian Statue 与 Fuel Barrel 四个交互物。它们继续在对话开始时调用 `handleUseItemStart`、检查实例是否已开始，并只在首次使用时调用 `handleUseItemFinish` 后删除自身，均禁止移动。四个类名改为 `ReianPrisonerAI2`、`ReianSupplyAI2`、`ReianGuardianStatueAI2` 与 `FuelBarrelAI2`。
+
+`AbstractMechanicalWeaponTestPartAI2` 统一奥菲丹战线两个武器测试部件。与原实现一致，它们不在对话开始时调用 `handleUseItemStart`，仅在首次使用后触发完成并删除，同时在出生 59 秒后自动删除。类名改为 `MechanicalWeaponTestPartAI2` 与 `MechanicalWeaponTestPartBoxAI2`。
+
+### 阿比斯降临图标与克洛梅德斯试炼
+
+`AbyssLandingProtectionIconAI2` 以 `@AIName("harbinger_protection_icon, redemption_protection_icon")` 保留两个注册名，继续在出生时依次施放技能 `22781/1` 与 `22783/1`，死亡后删除自身并禁止移动。
+
+克洛梅德斯试炼的 3 个门共用 `AbstractKromedesDoorAI2`，继续以 `1011` 打开对话，确认 `1012` 时删除自身并发送关闭窗口 `0`。2 个受折磨囚徒共用 `AbstractKromedesCaptiveAI2`，继续在 `10000` 时删除自身，在 `1012` 时重新发送 `1012`。五个实现类都只保留 `@AIName` 注册值和驼峰式类名。
+
+### 验证与剩余诊断
+
+- 新增 `PanesterraPortalAiTest` 4 项、`KamarBattlefieldInteractableAiTest` 1 项、`MechanicalWeaponTestPartAiTest` 1 项、`AbyssLandingProtectionIconAiTest` 1 项、`KromedesDialogNpcAiTest` 2 项，共 9 项。五次定向运行均包含 `AI2EngineRegistrationValidationTest`，全部 0 失败、0 错误、0 跳过。
+- 全量 `mvn -o -B package`：`Tests run: 4708, Failures: 0, Errors: 0, Skipped: 9`，`BUILD SUCCESS`，用时 2 分 54 秒。1,181 份本次 surefire XML 汇总与 Maven 输出一致。
+- `target/AionEmu.jar` 为 64,010,433 字节，`git diff --check` 通过。
+- IDEA MCP 最终复检本批全部 26 个现存 Java 文件为 0 条告警，五次 IDEA 构建均通过。该结果只覆盖本批文件，不宣称清理全仓历史弱重复与 `@AIName`/`@InstanceID` 反射注册假阳性。
+- 本轮 Java 编辑全部使用 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效；共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。未启动、停止或重启服务端，未创建 worktree。
+
 ## 2026-12-16 第四批：内部通道、Transidium 防御物、IDF6 与 IDF5
 
 本批从 `1dccbf3` 继续到 `627a668`，共 4 个提交、17 个 Java 路径变更（+564 / −837），包含 4 个新增测试类。四组均保留所有原有 `@AIName` 字符串，使用逗号多别名将同构实现合并到单个类。
