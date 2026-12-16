@@ -1,46 +1,26 @@
 package com.aionemu.gameserver.ai.beritraInvasion;
 
-
-
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
-import com.aionemu.gameserver.ai2.AI2Actions;
+import com.aionemu.gameserver.ai.AbstractOneShotSelfSkillAI2;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.skillengine.SkillEngine;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
 
 /**
- * 贝里特拉入侵相关 NPC AI：Cannon Ball（@AIName "cannon_ball"），继承 AggressiveNpcAI2。
- * Beritra-invasion related NPC AI: Cannon Ball (@AIName "cannon_ball"), extends AggressiveNpcAI2.
- * @author Encom
+ * 贝里特拉入侵中施放炮弹技能并按配置消失的 NPC AI。
+ * Beritra invasion NPC AI that casts Cannon Ball and expires according to its configuration.
  */
 @AIName("cannon_ball")
-public class CannonBallAI2 extends AggressiveNpcAI2
-{
-	@Override
-	public void think() {
-	}
+public class CannonBallAI2 extends AbstractOneShotSelfSkillAI2 {
+
+	private static final int SKILL_ID = 21709;
+	private static final int SKILL_LEVEL = 60;
+	private static final int CAST_DELAY_MILLIS = 1_000;
+	private static final int LIFETIME_MILLIS = 10_000;
+	private static final boolean IMMOBILE = true;
+	private static final boolean DELETE_OWNER_ON_DEATH = true;
+	private static final OneShotEffect EFFECT = oneShotEffect(SKILL_ID, SKILL_LEVEL, CAST_DELAY_MILLIS,
+		LIFETIME_MILLIS, IMMOBILE, DELETE_OWNER_ON_DEATH);
 
 	@Override
-	protected void handleSpawned() {
-		super.handleSpawned();
-		ThreadPoolManager.getInstance().schedule(() -> {
-			SkillEngine.getInstance().getSkill(getOwner(), 21709, 60, getOwner()).useNoAnimationSkill();
-			startLifeTask();
-		}, 1000);
-	}
-
-	private void startLifeTask() {
-		ThreadPoolManager.getInstance().schedule(() -> AI2Actions.deleteOwner(CannonBallAI2.this), 10000);
-	}
-
-	@Override
-	public boolean isMoveSupported() {
-		return false;
-	}
-
-	@Override
-	protected void handleDied() {
-		super.handleDied();
-		AI2Actions.deleteOwner(this);
+	protected OneShotEffect effect() {
+		return EFFECT;
 	}
 }

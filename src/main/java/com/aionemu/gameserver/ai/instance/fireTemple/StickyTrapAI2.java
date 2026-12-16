@@ -1,46 +1,26 @@
 package com.aionemu.gameserver.ai.instance.fireTemple;
 
-
-
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
-import com.aionemu.gameserver.ai2.AI2Actions;
+import com.aionemu.gameserver.ai.AbstractOneShotSelfSkillAI2;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.skillengine.SkillEngine;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
 
 /**
- * Fire Temple 副本 NPC AI：Sticky Trap（@AIName "stickytrap"），继承 AggressiveNpcAI2。
- * Fire Temple instance NPC AI: Sticky Trap (@AIName "stickytrap"), extends AggressiveNpcAI2.
- * @author Encom
+ * 火之神殿中施放逆风技能并按配置消失的 NPC AI。
+ * Fire Temple NPC AI that casts Strong Contrary Wind and expires according to its configuration.
  */
 @AIName("stickytrap")
-public class StickyTrapAI2 extends AggressiveNpcAI2
-{
-	@Override
-	public void think() {
-	}
+public class StickyTrapAI2 extends AbstractOneShotSelfSkillAI2 {
+
+	private static final int SKILL_ID = 16675;
+	private static final int SKILL_LEVEL = 10;
+	private static final int CAST_DELAY_MILLIS = 1_000;
+	private static final int LIFETIME_MILLIS = 9_000;
+	private static final boolean IMMOBILE = true;
+	private static final boolean DELETE_OWNER_ON_DEATH = true;
+	private static final OneShotEffect EFFECT = oneShotEffect(SKILL_ID, SKILL_LEVEL, CAST_DELAY_MILLIS,
+		LIFETIME_MILLIS, IMMOBILE, DELETE_OWNER_ON_DEATH);
 
 	@Override
-	protected void handleSpawned() {
-		super.handleSpawned();
-		ThreadPoolManager.getInstance().schedule(() -> {
-			SkillEngine.getInstance().getSkill(getOwner(), 16675, 10, getOwner()).useNoAnimationSkill(); // 强烈逆风。 / Strong Contrary Wind.
-			startLifeTask();
-		}, 1000);
-	}
-
-	private void startLifeTask() {
-		ThreadPoolManager.getInstance().schedule(() -> AI2Actions.deleteOwner(StickyTrapAI2.this), 9000);
-	}
-
-	@Override
-	public boolean isMoveSupported() {
-		return false;
-	}
-
-	@Override
-	protected void handleDied() {
-		super.handleDied();
-		AI2Actions.deleteOwner(this);
+	protected OneShotEffect effect() {
+		return EFFECT;
 	}
 }

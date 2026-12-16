@@ -4,12 +4,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 
+import com.aionemu.gameserver.ai.beritraInvasion.CannonBallAI2;
+import com.aionemu.gameserver.ai.instance.aturamSkyFortress.MagmaTachypshereMineAI2;
+import com.aionemu.gameserver.ai.instance.aturamSkyFortress.ShulackBombAI2;
 import com.aionemu.gameserver.ai.instance.bastionOfSouls.EarthenFireAI2;
 import com.aionemu.gameserver.ai.instance.bastionOfSouls.HailStormAI2;
 import com.aionemu.gameserver.ai.instance.bastionOfSouls.IceClusterAI2;
+import com.aionemu.gameserver.ai.instance.beshmundirTemple.ExplosiveRootAI2;
 import com.aionemu.gameserver.ai.instance.cradleOfEternity.FieryTyphonAI2;
 import com.aionemu.gameserver.ai.instance.cradleOfEternity.JotunGruntAI2;
 import com.aionemu.gameserver.ai.instance.cradleOfEternity.SeaJotanAI2;
+import com.aionemu.gameserver.ai.instance.crucibleChallenge.WeakenedDimensionalVortexAI2;
 import com.aionemu.gameserver.ai.instance.dragonLordRefuge.CollapsingEarthAI2;
 import com.aionemu.gameserver.ai.instance.dragonLordRefuge.GravityCrusherAI2;
 import com.aionemu.gameserver.ai.instance.dragonLordRefuge.GravityTornadoAI2;
@@ -19,11 +24,16 @@ import com.aionemu.gameserver.ai.instance.dragonLordRefuge.RockslamAI2;
 import com.aionemu.gameserver.ai.instance.dragonLordRefuge.SphereOfPeaceAI2;
 import com.aionemu.gameserver.ai.instance.dragonLordRefuge.ThunderboltWhirlpoolAI2;
 import com.aionemu.gameserver.ai.instance.drakenspireDepths.FrigidCrystalAI2;
+import com.aionemu.gameserver.ai.instance.dredgionDefense.EresukigalBombAI2;
+import com.aionemu.gameserver.ai.instance.engulfedOphidanBridge.OphidanBombAI2;
+import com.aionemu.gameserver.ai.instance.fireTemple.StickyTrapAI2;
+import com.aionemu.gameserver.ai.instance.rentusBase.InhibitorSikarAI2;
+import com.aionemu.gameserver.ai.instance.rentusBase.XastaTrapAI2;
 import com.aionemu.gameserver.ai2.AIName;
 
 /**
- * 核对龙主避难所两版一次性自施法 NPC 的注册名、技能和生命周期配置。
- * Verifies registration names, skills and lifecycle settings for both Dragon Lord Refuge one-shot self-skill NPCs.
+ * 核对一次性自施法 NPC 的注册名、技能和生命周期配置。
+ * Verifies registration names, skills and lifecycle settings for one-shot self-skill NPCs.
  */
 class OneShotSelfSkillAiTest {
 
@@ -82,6 +92,55 @@ class OneShotSelfSkillAiTest {
 	@Test
 	void drakenspireDepthsSettingsStayFixed() throws ReflectiveOperationException {
 		assertNpc(FrigidCrystalAI2.class, "frigid_crystal", new Effect(21638, 46, 0, 2_500, true, true));
+	}
+
+	@Test
+	void beritraInvasionSettingsStayFixed() throws ReflectiveOperationException {
+		assertNpc(CannonBallAI2.class, "cannon_ball", new Effect(21709, 60, 1_000, 10_000, true, true));
+	}
+
+	@Test
+	void aturamSkyFortressSettingsStayFixed() throws ReflectiveOperationException {
+		assertNpc(MagmaTachypshereMineAI2.class, "magma_mine", new Effect(21804, 60, 1_000, 10_000, true, true));
+		assertNpc(ShulackBombAI2.class, "Shulack_Bomb", new Effect(21709, 1, 1_000, 10_000, true, true));
+	}
+
+	@Test
+	void beshmundirTempleSettingsStayFixed() throws ReflectiveOperationException {
+		assertNpc(ExplosiveRootAI2.class, "Explosive_Root", new Effect(18900, 60, 1_000, 10_000, true, true));
+		assertEquals(ExplosiveRootAI2.class, ExplosiveRootAI2.class.getDeclaredMethod("deleteAfterLifetime")
+			.getDeclaringClass());
+	}
+
+	@Test
+	void crucibleChallengeSettingsStayFixed() throws ReflectiveOperationException {
+		assertNpc(WeakenedDimensionalVortexAI2.class, "weakened_dimensional_vortex",
+			new Effect(19570, 46, 1_000, 15_000, false, true));
+	}
+
+	@Test
+	void dredgionDefenseSettingsStayFixed() throws ReflectiveOperationException {
+		assertNpc(EresukigalBombAI2.class, "Eresukigal_Bomb", new Effect(21709, 60, 1_000, 10_000, true, true));
+		assertEquals(EresukigalBombAI2.class, EresukigalBombAI2.class.getDeclaredMethod("deleteAfterLifetime")
+			.getDeclaringClass());
+	}
+
+	@Test
+	void engulfedOphidanBridgeSettingsStayFixed() throws ReflectiveOperationException {
+		assertNpc(OphidanBombAI2.class, "Ophidan_Bomb", new Effect(21709, 60, 1_000, 10_000, true, true));
+		assertEquals(OphidanBombAI2.class, OphidanBombAI2.class.getDeclaredMethod("castAndScheduleLifetime")
+			.getDeclaringClass());
+	}
+
+	@Test
+	void fireTempleSettingsStayFixed() throws ReflectiveOperationException {
+		assertNpc(StickyTrapAI2.class, "stickytrap", new Effect(16675, 10, 1_000, 9_000, true, true));
+	}
+
+	@Test
+	void rentusBaseSettingsStayFixed() throws ReflectiveOperationException {
+		assertNpc(InhibitorSikarAI2.class, "inhibitorsikar", new Effect(19657, 1, 1_000, 15_000, false, true));
+		assertNpc(XastaTrapAI2.class, "xastatrap", new Effect(19922, 60, 1_000, 15_000, true, true));
 	}
 
 	private static void assertNpc(Class<? extends AbstractOneShotSelfSkillAI2> type, String registrationName,
