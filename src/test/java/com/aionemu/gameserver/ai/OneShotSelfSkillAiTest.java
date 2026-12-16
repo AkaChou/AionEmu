@@ -4,6 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 
+import com.aionemu.gameserver.ai.instance.bastionOfSouls.EarthenFireAI2;
+import com.aionemu.gameserver.ai.instance.bastionOfSouls.HailStormAI2;
+import com.aionemu.gameserver.ai.instance.bastionOfSouls.IceClusterAI2;
+import com.aionemu.gameserver.ai.instance.cradleOfEternity.FieryTyphonAI2;
+import com.aionemu.gameserver.ai.instance.cradleOfEternity.JotunGruntAI2;
+import com.aionemu.gameserver.ai.instance.cradleOfEternity.SeaJotanAI2;
 import com.aionemu.gameserver.ai.instance.dragonLordRefuge.CollapsingEarthAI2;
 import com.aionemu.gameserver.ai.instance.dragonLordRefuge.GravityCrusherAI2;
 import com.aionemu.gameserver.ai.instance.dragonLordRefuge.GravityTornadoAI2;
@@ -12,6 +18,7 @@ import com.aionemu.gameserver.ai.instance.dragonLordRefuge.PetrificationCrystalA
 import com.aionemu.gameserver.ai.instance.dragonLordRefuge.RockslamAI2;
 import com.aionemu.gameserver.ai.instance.dragonLordRefuge.SphereOfPeaceAI2;
 import com.aionemu.gameserver.ai.instance.dragonLordRefuge.ThunderboltWhirlpoolAI2;
+import com.aionemu.gameserver.ai.instance.drakenspireDepths.FrigidCrystalAI2;
 import com.aionemu.gameserver.ai2.AIName;
 
 /**
@@ -54,6 +61,27 @@ class OneShotSelfSkillAiTest {
 		assertNpc(com.aionemu.gameserver.ai.instance.anguishedDragonLordRefuge.ThunderboltWhirlpoolAI2.class,
 			"anguished_dragon_lord_refuge_thunderbolt_whirlpool",
 			new Effect(20156, 60, 1_000, 9_000, true, true));
+	}
+
+	@Test
+	void cradleOfEternitySettingsStayFixed() throws ReflectiveOperationException {
+		assertNpc(FieryTyphonAI2.class, "Fiery_Typhon", new Effect(23035, 60, 0, 10_000, true, false));
+		assertNpc(JotunGruntAI2.class, "Jotun_Grunt", new Effect(23014, 60, 0, 10_000, true, true));
+		assertNpc(SeaJotanAI2.class, "Sea_Jotan", new Effect(20969, 60, 1_000, 10_000, true, false));
+		assertEquals(JotunGruntAI2.class, JotunGruntAI2.class.getDeclaredMethod("deleteAfterLifetime").getDeclaringClass());
+	}
+
+	@Test
+	void bastionOfSoulsSettingsStayFixed() throws ReflectiveOperationException {
+		assertNpc(EarthenFireAI2.class, "IDAb1_Ere_Smigol_Area", new Effect(17655, 60, 1_000, 10_000, true, false));
+		assertNpc(HailStormAI2.class, "IDAb1_Ere_Boss_Final_HailStorm",
+			new Effect(17648, 60, 1_000, 10_000, true, false));
+		assertNpc(IceClusterAI2.class, "IDAb1_Ere_Boss_Final_Ice", new Effect(21638, 60, 0, 2_500, true, true));
+	}
+
+	@Test
+	void drakenspireDepthsSettingsStayFixed() throws ReflectiveOperationException {
+		assertNpc(FrigidCrystalAI2.class, "frigid_crystal", new Effect(21638, 46, 0, 2_500, true, true));
 	}
 
 	private static void assertNpc(Class<? extends AbstractOneShotSelfSkillAI2> type, String registrationName,

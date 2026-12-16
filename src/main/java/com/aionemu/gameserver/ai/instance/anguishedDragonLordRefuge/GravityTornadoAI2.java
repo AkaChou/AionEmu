@@ -16,10 +16,11 @@ public class GravityTornadoAI2 extends AbstractOneShotSelfSkillAI2 {
 	private static final int LIFETIME_MILLIS = 10_000;
 	private static final boolean IMMOBILE = true;
 	private static final boolean DELETE_OWNER_ON_DEATH = false;
+	private static final OneShotEffect EFFECT = oneShotEffect(SKILL_ID, SKILL_LEVEL, CAST_DELAY_MILLIS,
+		LIFETIME_MILLIS, IMMOBILE, DELETE_OWNER_ON_DEATH);
 
 	@Override
 	protected OneShotEffect effect() {
-		return oneShotEffect(SKILL_ID, SKILL_LEVEL, CAST_DELAY_MILLIS, LIFETIME_MILLIS, IMMOBILE,
-			DELETE_OWNER_ON_DEATH);
+		return EFFECT;
 	}
 }

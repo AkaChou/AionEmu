@@ -1,40 +1,26 @@
 package com.aionemu.gameserver.ai.instance.bastionOfSouls;
 
-
-
-import com.aionemu.gameserver.ai.AggressiveNpcAI2;
-import com.aionemu.gameserver.ai2.AI2Actions;
+import com.aionemu.gameserver.ai.AbstractOneShotSelfSkillAI2;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.skillengine.SkillEngine;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
 
 /**
- * Bastion Of Souls 副本 NPC AI：Hail Storm（@AIName "IDAb1_Ere_Boss_Final_HailStorm"），继承 AggressiveNpcAI2。
- * Bastion Of Souls instance NPC AI: Hail Storm (@AIName "IDAb1_Ere_Boss_Final_HailStorm"), extends AggressiveNpcAI2.
- * @author Encom
+ * 灵魂堡垒中施放冰雹风暴并按配置消失的 NPC AI。
+ * NPC AI in Bastion of Souls that casts Hail Storm and expires according to its configuration.
  */
 @AIName("IDAb1_Ere_Boss_Final_HailStorm")
-public class HailStormAI2 extends AggressiveNpcAI2
-{
-	@Override
-	public void think() {
-	}
+public class HailStormAI2 extends AbstractOneShotSelfSkillAI2 {
+
+	private static final int SKILL_ID = 17648;
+	private static final int SKILL_LEVEL = 60;
+	private static final int CAST_DELAY_MILLIS = 1_000;
+	private static final int LIFETIME_MILLIS = 10_000;
+	private static final boolean IMMOBILE = true;
+	private static final boolean DELETE_OWNER_ON_DEATH = false;
+	private static final OneShotEffect EFFECT = oneShotEffect(SKILL_ID, SKILL_LEVEL, CAST_DELAY_MILLIS,
+		LIFETIME_MILLIS, IMMOBILE, DELETE_OWNER_ON_DEATH);
 
 	@Override
-	protected void handleSpawned() {
-		super.handleSpawned();
-		ThreadPoolManager.getInstance().schedule(() -> {
-			SkillEngine.getInstance().getSkill(getOwner(), 17648, 60, getOwner()).useNoAnimationSkill(); //IDAb1_Ere_Boss_HailStorm.
-			startLifeTask();
-		}, 1000);
-	}
-
-	private void startLifeTask() {
-		ThreadPoolManager.getInstance().schedule(() -> AI2Actions.deleteOwner(HailStormAI2.this), 10000);
-	}
-
-	@Override
-	public boolean isMoveSupported() {
-		return false;
+	protected OneShotEffect effect() {
+		return EFFECT;
 	}
 }
