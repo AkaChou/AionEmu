@@ -1,86 +1,38 @@
 package com.aionemu.gameserver.ai.worlds.sanctum;
 
-
-import com.aionemu.gameserver.ai.GeneralNpcAI2;
+import com.aionemu.gameserver.ai.worlds.AbstractSecretLibraryTeleportAI2;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.ai2.NpcAI2;
 import com.aionemu.gameserver.model.Race;
-import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_DIALOG_WINDOW;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
-import com.aionemu.gameserver.questEngine.QuestEngine;
-import com.aionemu.gameserver.questEngine.model.QuestEnv;
-import com.aionemu.gameserver.questEngine.model.QuestState;
-import com.aionemu.gameserver.questEngine.model.QuestStatus;
-import com.aionemu.gameserver.services.teleport.TeleportService2;
-import com.aionemu.gameserver.utils.MathUtil;
-import com.aionemu.gameserver.utils.PacketSendUtility;
 
 /**
- * Sanctum 区域 NPC AI：Latri（@AIName "Latri"），继承 GeneralNpcAI2。
- * Sanctum zone NPC AI: Latri (@AIName "Latri"), extends GeneralNpcAI2.
- * @author Encom
+ * 极乐世界中完成秘密图书馆前置任务的天族玩家传送 NPC。
+ * Sanctum NPC that teleports Elyos players after the Secret Library prerequisite quest.
  */
 @AIName("Latri")
-public class LatriAI2 extends GeneralNpcAI2
-{
+public class LatriAI2 extends AbstractSecretLibraryTeleportAI2 {
+
+	private static final int DIALOG_NPC_ID = 203894;
+	private static final int SECRET_LIBRARY_QUEST_ID = 1926;
+	private static final TeleportPoint LIBRARY_OF_THE_SAGE = teleportPoint(110010000, 2034.6422f, 1473.8812f,
+		592.22534f, (byte) 1);
+
 	@Override
-	protected void handleDialogStart(Player player) {
-        switch (getNpcId()) {
-            case 203894: { // 拉特利 / Latri.
-				super.handleDialogStart(player);
-				break;
-			} default: {
-				PacketSendUtility.sendPacket(player, new SM_DIALOG_WINDOW(getObjectId(), 1011));
-				break;
-			}
-		}
+	protected int dialogNpcId() {
+		return DIALOG_NPC_ID;
 	}
 
 	@Override
-	public boolean onDialogSelect(Player player, int dialogId, int questId, int extendedRewardIndex) {
-		QuestEnv env = new QuestEnv(getOwner(), player, questId, dialogId);
-		env.setExtendedRewardIndex(extendedRewardIndex);
-		if (QuestEngine.getInstance().onDialog(env) && dialogId != 1011) {
-			return true;
-		} else if (dialogId == 1011 && questId != 0) {
-			PacketSendUtility.sendPacket(player, new SM_DIALOG_WINDOW(getObjectId(), dialogId, questId));
-		}
-        return true;
-    }
-
-	@Override
-    protected void handleCreatureSee(Creature creature) {
-        checkDistance(this, creature);
-    }
-
-	@Override
-	protected void handleCreatureMoved(Creature creature) {
-		checkDistance(this, creature);
+	protected Race requiredRace() {
+		return Race.ELYOS;
 	}
 
-	private void checkDistance(NpcAI2 ai, Creature creature) {
-		if (creature instanceof Player player && !creature.getLifeStats().isAlreadyDead()) {
-			if (MathUtil.isIn3dRange(getOwner(), creature, 2)) {
-        		if (player.getRace() == Race.ELYOS) {
-					QuestState qs = player.getQuestStateList().getQuestState(1926); //Secret Library Access.
-					if (qs == null || qs.getStatus() != QuestStatus.COMPLETE) {
-						PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_MSG_HOUSING_CANT_OWN_NOT_COMPLETE_QUEST(1926));
-					} else {
-						teleportLibraryOfTheSage(player);
-					}
-				}
-        	}
-        }
-    }
-
-	private void teleportLibraryOfTheSage(Player player) {
-		TeleportService2.teleportTo(player, 110010000, 2034.6422f, 1473.8812f, 592.22534f, (byte) 1);
-    }
+	@Override
+	protected int requiredQuestId() {
+		return SECRET_LIBRARY_QUEST_ID;
+	}
 
 	@Override
-	public boolean isMoveSupported() {
-		return false;
+	protected TeleportPoint destination() {
+		return LIBRARY_OF_THE_SAGE;
 	}
 }
