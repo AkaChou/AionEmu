@@ -904,3 +904,38 @@ IDEA 编译和 lint 无 error；仍有 `@AIName`/`@InstanceID` 反射注册假�
 - `target/AionEmu.jar` 为 64,032,531 字节，`git diff --check` 通过，工作区在文档改动前保持干净。
 - IDEA MCP 最终复检三个家族全部 16 个现存生产与测试文件，0 条告警；此结果不外推到整个仓库。既有弱重复和反射注册假阳性仍可能存在。
 - 全部 Java 编辑通过 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效；共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。未启动、停止或重启服务端，未创建 worktree。
+
+## 2026-12-16 第三批：灵魂堡垒队长与永恒神域法师
+
+本批从 `684efbd` 继续到 `1d21842`，共 2 个提交、10 个 Java 路径变更（+392 / −356）。两组共同实现均先逐项核对行为差异，再只保留配置差异。
+
+### 灵魂堡垒队长
+
+`AbstractDetachmentCaptainAI2` 承接以下共享行为：
+
+- 玩家达到 66 级后打开对话 `1011`，对话选项 `10000` 触发保护并始终关闭窗口 `0`。
+- 将配置的队长 NPC 设为不可攻击并指向所有者，对 50 米内的玩家刷新效果图标和已知列表。
+- 出生后将所有者生命设为 5%。
+- 在 1 秒和 30 秒后各生成同一组四只 NPC：`246520..246523`，坐标分别为 `(260.62317, 753.64874, 421.74033, 67)`、`(229.63022, 773.9174, 421.83142, 94)`、`(220.49199, 743.5425, 421.625, 14)`、`(244.47363, 733.99384, 421.38748, 33)`，然后移动到 `(238.8924, 748.75555, 421.254)` 并切换行走状态。
+
+`DetachmentCaptainBastielAI2` 的受保护队长为 `806702`，`DetachmentCaptainBastikanAI2` 为 `806703`。旧类名中的下划线已去掉，`@AIName` 值 `Bastiel_Terrarium` 和 `Vatiskhan_Terrarium` 保持原样。两个类都没有读取 `isInstanceDestroyed`，没有使用 `despawn` 参数，也没有调用 `onInstanceDestroy`，已连同恒定的坐标参数删除。
+
+### 永恒神域精英战斗法师
+
+两个原法师实现的行为逐项相同，只有 NPC ID 不同。`EliteCombatMageAI2` 通过 `@AIName("Asmodian_Elite_Combat_Mage, Elyos_Elite_Combat_Mage")` 注册两个别名，并使用八个映射：
+
+- `220574/220575` 发送 `MSG_01`。
+- `220576/220577` 发送 `MSG_02`。
+- `220578/220579` 发送 `MSG_03`。
+- `220580/220581` 发送 `MSG_04`。
+
+每道防线的首条公告延迟 0 毫秒，随后在 5,000 毫秒发送 `MSG_34`。守护者对话窗口仍为 `1011`，非守护者为 `27`，战斗对话仍为 `10000`，删除所有者在关闭窗口之前执行。
+
+### 验证与剩余诊断
+
+- 新增 `DetachmentCaptainAiTest` 3 项和 `EliteCombatMageAiTest` 3 项。
+- 两次定向运行均包含 `AI2EngineRegistrationValidationTest`，各执行 9 项，0 失败、0 错误、0 跳过。
+- 最终全量 `mvn -o -B package`：`Tests run: 4663, Failures: 0, Errors: 0, Skipped: 9`，`BUILD SUCCESS`，用时 2 分 49 秒。1,165 份本次 surefire XML 汇总与 Maven 输出一致。
+- `target/AionEmu.jar` 为 64,030,913 字节，`git diff --check` 通过，工作区在文档改动前保持干净。
+- IDEA MCP 最终复检本批全部 6 个现存生产与测试文件，0 条告警。此结果不外推到整个仓库，反射注册假阳性与既有弱重复仍可能存在。
+- Java 编辑全部通过 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。未启动、停止或重启服务端，未创建 worktree。

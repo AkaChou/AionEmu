@@ -717,3 +717,20 @@ IDEA MCP 对今日全部现存改动 Java 文件执行 error 级复查，结果�
 三个新增测试类 `ShugoImperialTombAdmirerAiTest`、`DredgionDefenseTowerAiTest` 与 `OphidanBridgeFugitiveAiTest` 共新增 10 项用例，锁定注册名、继承关系、配置表、固定坐标、消息 ID、时间常量与兼容行为。逐批定向测试三次分别为 17、8、9 项，全部通过；最终全量 `mvn -o -B package` 为 **4,657 项测试、0 失败、0 错误、9 跳过**，`BUILD SUCCESS`。本次 surefire 汇总与 Maven 输出一致，`target/AionEmu.jar` 为 64,032,531 字节，`git diff --check` 通过。
 
 IDEA MCP 对三个家族的全部 16 个现存生产/测试文件执行最终告警复检，结果为 0 条；此前逐批复检和完整构建也已通过。此结果仅覆盖本轮文件，历史弱重复、反射注册假阳性和其他目录的诊断仍未被宣称清零。本轮 Java 编辑全部使用 `apply_patch`。更早 Dredgion 等批次曾用 Python 直接改写 Java 的披露继续有效；共享 `killNpcs` 将 `null` 集合和元素按空操作处理仍是有意的销毁期安全归一。未启动、停止或重启服务端，未创建 worktree。
+
+### 2026-12-16 第三批：灵魂堡垒队长与永恒神域法师
+
+本批从 `684efbd` 继续到 `1d21842`，共 2 个提交、10 个 Java 路径变更（+392 / −356）。两组实现都先确认行为完全相同，再把差异限制在注册名或 NPC ID 配置中。
+
+| 提交 | 内容 |
+|---|---|
+| `fe7158b` | 灵魂堡垒两位队长共用 `AbstractDetachmentCaptainAI2`，去掉类名中的下划线 |
+| `1d21842` | 永恒神域两阵营精英战斗法师合并为 `EliteCombatMageAI2`，两个原注册名保留为多别名 |
+
+灵魂堡垒基类保留 66 级对话门槛、`1011/10000/0` 对话窗口值、50 米无敌刷新、5% 初始生命、1 秒和 30 秒增援波次，以及同一条冲锋路线和三只坐标。两位队长分别把 `806702` 与 `806703` 作为受保护目标。已删除从未读取的 `isInstanceDestroyed`、恒为 `false` 的 `despawn` 参数和恒定坐标参数。
+
+永恒神域合并类保留非守护者使用 `27`、守护者使用 `1011` 的对话差异，以及八个 NPC ID 到四道防线消息的映射。公告仍先发送对应 `MSG_01..04`，再在 5 秒后发送 `MSG_34`，并保持先删除所有者再关闭窗口的顺序。两个原类名中的下划线已经去掉，原 `@AIName` 字符串仍由注册校验覆盖。
+
+新增 `DetachmentCaptainAiTest` 和 `EliteCombatMageAiTest`，各 3 项，共 6 项。两次定向运行（含注册校验）均为 9 项通过，0 失败、0 错误、0 跳过。最终全量 `mvn -o -B package` 为 **4,663 项测试、0 失败、0 错误、9 跳过**，`BUILD SUCCESS`，用时 2 分 49 秒；1,165 份本次 surefire XML 汇总与 Maven 输出一致，`target/AionEmu.jar` 为 64,030,913 字节。IDEA MCP 最终复检本批全部 6 个现存 Java 文件为 0 条告警，`git diff --check` 通过。
+
+本轮及后续修复的 Java 编辑均使用 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。IDEA 对反射注册类的“从未使用”假阳性以及全仓既有弱重复仍未宣称清零。未启动、停止或重启服务端，未创建 worktree。
