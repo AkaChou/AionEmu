@@ -755,3 +755,26 @@ IDEA MCP 对三个家族的全部 16 个现存生产/测试文件执行最终告
 新增 `InternalPassageAiTest` 2 项、`TransidiumAnnexDefenseAiTest` 2 项、`DragonArtifactBoostAiTest` 2 项、`IronWallWarfrontChiefAiTest` 1 项，共 7 项。四次定向运行（均含注册校验）分别通过 8、8、8、7 项。最终全量 `mvn -o -B package` 为 **4,670 项测试、0 失败、0 错误、9 跳过**，`BUILD SUCCESS`，用时 2 分 52 秒；1,169 份本次 surefire XML 汇总与 Maven 输出一致，`target/AionEmu.jar` 为 64,027,625 字节。IDEA MCP 最终复检本批全部 8 个现存 Java 文件为 0 条告警，`git diff --check` 通过。
 
 本批 Java 编辑全部使用 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。IDEA 对反射注册类的“从未使用”假阳性和全仓既有弱重复仍未宣称清零。未启动、停止或重启服务端，未创建 worktree。
+
+### 2026-12-16 第五批：自施法生命周期、对话传送与活动交互
+
+本批从 `97da9a71f` 继续到 `16307a847`，共 10 个提交、98 个 Java 路径变更（+2,231 / −2,499），其中 7 个为新增测试类。所有 `@AIName` 注册字符串保持原样，公共基类覆盖 57 个具体实现。
+
+| 提交 | 内容 |
+|---|---|
+| `1c4ccfa2c` | 6 个周期自施法 NPC 共用 `AbstractPeriodicSelfSkillAI2`，保留 `1000/1000` 与 `3000/8000` 两套周期及 Idgel Dome 的 30 秒生命周期 |
+| `8e7a9a950` | 3 个 Kontesius 巡逻守卫共用 `AbstractKontesiusGamptAI2`，配置路径与删除延迟 |
+| `87f96156a`、`f696270b3` | 龙主避难所两版 16 个 NPC 与 7 个副本危害 NPC 共用一次性自施法基类，保留 `JotunGruntAI2` 的延迟支援提示 |
+| `2f73f9771`、`57f057ed3` | 其余 17 个一次性自施法 NPC 接入公共基类，保留重生调度、奥菲丹炸弹的计时优先顺序及 `ExplodingPearlAI2` 的否定查询回答 |
+| `609fdd0fd` | Oubliette 与 Latri 共用秘密图书馆任务检查和传送流程 |
+| `3c2a7873b` | 钢铁耙号两种 Anikiki 共用接近触发、巡逻、随从生成和撤退流程 |
+| `72a114481` | Dapplie 与 Motlie 共用彩虹蛇节对话、随机二选一增益与效果清理流程 |
+| `16307a847` | PvP 竞技场祝福与诅咒遗物共用单次奖励、使用门槛和重新刷新流程 |
+
+`AbstractOneShotSelfSkillAI2` 以 `OneShotEffect` 保存技能 ID/等级、施法延迟、存活时间、禁止移动和死亡删除策略，并保留 `deleteAfterLifetime()` 与 `castAndScheduleLifetime()` 扩展点。因此 `ExplosiveRootAI2`、`EresukigalBombAI2`、`RvrBombAI2` 的生命周期后重生，`JotunGruntAI2` 的延迟消息，以及 `OphidanBombAI2` 的“先安排生命周期、再施法”顺序都没有被合并成新的统一语义。40 个实现类中 23 个原名带下划线的类改为驼峰式命名，所有注册值仍由注册校验覆盖。
+
+`AbstractAnikikiAI2` 保留 215412 与 219040 两套主 NPC、行走路径、任务倒计时和随从配置，`TamerAnikikiAI2` 继续保留伤害与所有者伤害固定为 1 的覆写。`AbstractRainbowSnakeFestivalAI2` 以有序列表保存受管效果与清理顺序，Dapplie 与 Motlie 的奖励技能仍然分别落在高位和低位两组。`AbstractSecretLibraryTeleportAI2` 与 `AbstractRelicsAI2` 则消除了两处未使用参数或单分支 `switch` 外的完整重复流程。
+
+新增 `PeriodicSelfSkillAiTest` 1 项、`KontesiusGamptAiTest` 2 项、`OneShotSelfSkillAiTest` 18 项、`SecretLibraryTeleportAiTest` 2 项、`AnikikiAiTest` 2 项、`RainbowSnakeFestivalAiTest` 2 项与 `RelicsAiTest` 2 项，共 29 项。各批定向运行均含 `AI2EngineRegistrationValidationTest`，全部通过；最终 `mvn -o -B package` 为 **4,699 项测试、0 失败、0 错误、9 跳过**，`BUILD SUCCESS`，用时 3 分 10 秒。1,176 份本次 surefire XML 汇总与 Maven 输出一致，`target/AionEmu.jar` 为 64,012,695 字节，`git diff --check` 通过。
+
+IDEA MCP 最终对 `97da9a71f` 之后全部 70 个现存 Java 文件执行告警复检，结果为 0 条；逐批 IDEA 构建全部通过。该结果只针对本批文件，全仓历史弱重复与 `@AIName`/`@InstanceID` 反射注册假阳性仍未宣称清零。本轮 Java 编辑全部使用 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。未启动、停止或重启服务端，未创建 worktree。

@@ -940,6 +940,43 @@ IDEA 编译和 lint 无 error；仍有 `@AIName`/`@InstanceID` 反射注册假�
 - IDEA MCP 最终复检本批全部 6 个现存生产与测试文件，0 条告警。此结果不外推到整个仓库，反射注册假阳性与既有弱重复仍可能存在。
 - Java 编辑全部通过 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。未启动、停止或重启服务端，未创建 worktree。
 
+## 2026-12-16 第五批：自施法生命周期、对话传送与活动交互
+
+本批从 `97da9a71f` 继续到 `16307a847`，共 10 个提交、98 个 Java 路径变更（+2,231 / −2,499），其中 7 个为新增测试类。所有 `@AIName` 注册字符串保持不变，类名中原有的下划线只有在没有外部引用时才移除。
+
+### 周期自施法与 Kontesius 巡逻
+
+`AbstractPeriodicSelfSkillAI2` 统一 6 个周期自施法 NPC：四个 PvP 竞技场机关、`ExplodingFlameAI2` 与 `IdgelDomeFireAI2`。前五个保留 `1,000/1,000` 毫秒的首次延迟和周期，爆炸火焰保留 `3,000/8,000`，Idgel Dome 火焰继续在存活 30 秒后删除。旧 `Exploding_FlameAI2` 类名改为 `ExplodingFlameAI2`，注册名 `exploding_flame` 保持原样。
+
+`AbstractKontesiusGamptAI2` 统一三名永恒试炼巡逻守卫的 10 米接近触发、单次启动保护、行走状态广播和延迟删除。三个实现保留各自路径 `3015600001/3015600002/3015600003` 与删除延迟 `10,000/9,500/20,000` 毫秒，类名去掉下划线。
+
+### 一次性自施法 NPC
+
+`AbstractOneShotSelfSkillAI2` 将出生施法、施法延迟、存活时间、禁止移动、死亡删除和可选删除后处理收为公共流程。40 个实现类只保留配置与必要的收尾钩子：
+
+- 龙主避难所普通版与苦痛版共 16 个 NPC 保留各自注册名、技能 ID、等级、施法延迟、存活时间、移动及死亡清理差异。`anguishedDragonLordRefuge` 的 `Rockslam` 继续使用技能 `20969`，普通版继续使用 `20968`。
+- 永恒摇篮、灵魂堡垒与龙脊深渊的 7 个危害 NPC 中，`JotunGruntAI2` 继续在删除前发送延迟 10 秒的 `STR_IDEternity_02_Nepilim_Summon_MSG_02`，其他 NPC 保留立即施法、延迟施法及死亡删除差异。
+- 阿图拉姆空中要塞、巴什蒙迪尔神殿、试炼挑战、德雷得奇安防御战、被吞没的奥菲丹桥、火之神殿与伦图斯基地的 10 个炸弹或机关中，`ExplosiveRootAI2`、`EresukigalBombAI2` 和 `RvrBombAI2` 在删除后调用 `scheduleRespawn`；`OphidanBombAI2` 保留先启动存活计时再施法的顺序。
+- 提亚马特要塞、RvR、维尔索要塞、赛格尼亚与卡尔多的最后 7 个实现中，`ExplodingPearlAI2` 保留 `pollInstance` 对 `SHOULD_DECAY/SHOULD_RESPAWN/SHOULD_REWARD` 的否定回答；`RvrBombAI2` 保留删除后的重生调度。其余实现按原值配置技能、计时、移动与死亡清理。
+
+### 秘密图书馆传送、Anikiki 巡逻、彩虹蛇节与 PvP 遗物
+
+`AbstractSecretLibraryTeleportAI2` 统一 `OublietteAI2` 与 `LatriAI2` 的对话窗口 `1011`、任务选择 `10000`、2 米接近检测、任务完成检查和阵营传送。Oubliette 保留玩家阵营 `ASMODIANS`、任务 `2938` 与 `120010000 (1403.8525, 1063.2379, 206.02371, 89)`；Latri 保留 `ELYOS`、任务 `1926` 与 `110010000 (2034.6422, 1473.8812, 592.22534, 1)`。原先未使用的 `NpcAI2 ai` 参数与单分支 switch 已删除。
+
+`AbstractAnikikiAI2` 统一两次钢铁耙号遭遇的 8 米触发、一次性行走启动、四只 `700553` 随从生成、8 号点表情、12 号点停止并删除，以及非主 NPC 在 5 秒后获得技能 `18189/20` 并回满生命。主甲板实现保留主 NPC `215412`、路径 `3001000001`、任务倒计时 300 秒和伤害固定为 1 的覆写；船舱实现保留主 NPC `219040`、路径 `3004600001` 与任务倒计时 900 秒。
+
+`AbstractRainbowSnakeFestivalAI2` 统一两个彩虹蛇节 NPC 的活动对话、任务引擎转发、随机二选一增益和四效果清理流程。`DapplieAI2` 保留对话 NPC `832964/832975` 与奖励技能 `10978/10979`，`MotlieAI2` 保留 `832963/832974` 与 `10976/10977`；两者都保留 `10976..10979` 的管理顺序和各自原有的效果清理顺序。
+
+`AbstractRelicsAI2` 统一 PvP 竞技场遗物的对话门槛、单次奖励、删除和按 NPC 重新刷新。`BlessedRelicsAI2` 保留 `701173/701187/701201/701834`，`CursedRelicsAI2` 保留 `701174/701188/701202/701835`。
+
+### 验证与剩余诊断
+
+- 新增 `PeriodicSelfSkillAiTest` 1 项、`KontesiusGamptAiTest` 2 项、`OneShotSelfSkillAiTest` 18 项、`SecretLibraryTeleportAiTest` 2 项、`AnikikiAiTest` 2 项、`RainbowSnakeFestivalAiTest` 2 项与 `RelicsAiTest` 2 项，共 29 项；各批定向运行均包含 `AI2EngineRegistrationValidationTest`，全部为 0 失败、0 错误、0 跳过。
+- 最终全量 `mvn -o -B package`：`Tests run: 4699, Failures: 0, Errors: 0, Skipped: 9`，`BUILD SUCCESS`，用时 3 分 10 秒。本次运行的 1,176 份 surefire XML 汇总与 Maven 输出一致。
+- `target/AionEmu.jar` 为 64,012,695 字节，`git diff --check` 通过。
+- IDEA MCP 对 `97da9a71f` 之后全部 70 个现存生产与测试文件做最终告警复检，结果为 0 条；IDEA 逐批构建也全部通过。该结果只覆盖本批文件，不宣称清理整个仓库的历史弱重复或 `@AIName`/`@InstanceID` 反射注册假阳性。
+- 本轮 Java 编辑全部使用 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效；共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。未启动、停止或重启服务端，未创建 worktree。
+
 ## 2026-12-16 第四批：内部通道、Transidium 防御物、IDF6 与 IDF5
 
 本批从 `1dccbf3` 继续到 `627a668`，共 4 个提交、17 个 Java 路径变更（+564 / −837），包含 4 个新增测试类。四组均保留所有原有 `@AIName` 字符串，使用逗号多别名将同构实现合并到单个类。
