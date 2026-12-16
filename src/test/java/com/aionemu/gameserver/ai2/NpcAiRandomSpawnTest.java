@@ -28,8 +28,7 @@ class NpcAiRandomSpawnTest {
 		"instance/beshmundirTemple/ThePlaguebearerAI2.java",
 		"instance/contaminedUnderpath/MAAD_SAI2.java",
 		"instance/darkPoeta/TelepathyControllerAI2.java",
-		"worlds/iluma/Tunes_Of_Splendor_ScoutAI2.java",
-		"worlds/norsvold/Archon_Shadow_ScoutAI2.java");
+		"worlds/RiftEscapeScoutAI2.java");
 
 	@Test
 	void npcBaseExposesTheFinalProtectedSpawnHelper() throws ReflectiveOperationException {
