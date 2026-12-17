@@ -831,6 +831,18 @@ Panesterra 基类把等级不足的反馈表示为可为空的 `SM_SYSTEM_MESSAG
 
 本批 Java 编辑全部使用 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。IDEA 对 `@AIName`/`@InstanceID` 反射注册类的假阳性和全仓历史弱重复仍未宣称清零。未启动、停止或重启服务端，未创建 worktree。
 
+### 2026-12-17 第十三批：阵营战场共享生命周期
+
+本批提交 `32693b89e refactor(battlefield): share faction battle lifecycle`，12 个 Java 路径变更（+715 / −1,352），包含 1 个新增测试类。`FactionBattlefieldInstance` 现在统一 7 个阵营战场处理器的副本创建、奖励对象初始化、门映射保存、定时任务登记与取消、入场登记、登录、退出、离场消息与士气清理、结算发奖、结束状态包以及销毁清理。卡玛尔、永风峡谷、铁壁前线、淹没的奥菲丹桥、奥菲丹战径、伊吉尔穹顶和伊吉尔穹顶地标分别只保留地图奖励、初始门表、刷新任务、奖励发放和必要的差异钩子。
+
+共享流程通过 `createInstanceReward()`、`initialDoorIds()`、`startInstanceTask()`、`awardPlayer(Player)` 与明确的创建前后、离场清理和销毁收尾钩子扩展。卡玛尔 `801903` 与永风峡谷封闭门的随机生成继续在任务启动后执行；铁壁仍在启动任务前设置活动实例；伊吉尔穹顶继续先发送种族电影再发送入场计分；各地图的 `removeItems`、Kamar `removeEffects`、Ophidan Warpath 的 NPC 计分支持，以及淹没的奥菲丹桥和奥菲丹战径各自不同的奖励物品 `188052681` / `188055394` 均保持原样。`BattlefieldReward` 增加抽象 `regPlayerReward(Player)` 声明，6 个现有奖励子类的实现已直接满足该契约。
+
+奥菲丹战径原有 18 段交替刷新封印遗物的匿名任务合并为一张循环调度表，保持从 `150,000` 毫秒开始、每 `60,000` 毫秒一次、天族与魔族交替，并在 `1,200,000` 毫秒结算。新常量 `RELIC_WAVE_COUNT=18`、`RELIC_WAVE_START_DELAY_MS=150000`、`RELIC_WAVE_INTERVAL_MS=60000` 与 `BATTLE_DEADLINE_MS=1200000` 保留原先 18 个时间点和两条系统消息 `1403561` / `1403560`。原先未登记的即时任务保持原有登记边界，只有原来纳入地图任务列表的调度改由基类统一取消。
+
+新增 `FactionBattlefieldSharedLifecycleTest` 3 项，验证共享创建、入场、登录、离场、结算、销毁与任务取消顺序，检查 7 个处理器都调用同一生命周期且门表保持 `4/5/8/10/11/144`、`352/507`、`2/17/26/35`、`176/177`、`176/177`、`1/99`、`180/181`，并锁定奥菲丹战径 18 段刷新表结构。定向运行 `FactionBattlefieldSharedLifecycleTest,FactionBattlefieldInstanceTest,FactionScoreInstanceTest,SMInstanceScoreMapTest,ModelCollectionImplementationTest,SharedDeleteNpcTest` 通过 95 项，0 失败、0 错误、0 跳过。最终全量 `mvn -o -B package` 为 **4,752 项测试、0 失败、0 错误、9 跳过**，`BUILD SUCCESS`，用时 4 分 12 秒；`target/AionEmu.jar` 为 63,962,539 字节，`git diff --check` 通过。
+
+IDEA MCP 构建 12 个相关生产与测试文件通过，最终复检仅剩 `BattlefieldReward` 历史弃用访问器和测试中验证它们的弃用提示，0 个 error。全仓历史弱重复与 `@InstanceID` 反射注册假阳性仍未宣称清零。本批 Java 编辑全部使用 `apply_patch`；更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。未启动、停止或重启服务端，未创建 worktree。
+
 ### 2026-12-17 第十二批：欧比斯碎片共享基类
 
 本批提交 `4a70f712d refactor(instance): share abyssal splinter flow`，4 个 Java 路径变更（+520 / −426）。新增 `AbstractAbyssalSplinterInstance`，将欧比斯碎片 `300220000` 与不稳定欧比斯碎片 `300600000` 的共同流程收进基类，两个具体处理器只保留 `@InstanceID` 和配置表。

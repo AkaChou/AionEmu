@@ -940,6 +940,22 @@ IDEA 编译和 lint 无 error；仍有 `@AIName`/`@InstanceID` 反射注册假�
 - IDEA MCP 最终复检本批全部 6 个现存生产与测试文件，0 条告警。此结果不外推到整个仓库，反射注册假阳性与既有弱重复仍可能存在。
 - Java 编辑全部通过 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。未启动、停止或重启服务端，未创建 worktree。
 
+## 2026-12-17 第十三批：阵营战场共享生命周期
+
+提交 `32693b89e refactor(battlefield): share faction battle lifecycle` 修改 12 个 Java 路径（+715 / −1,352），新增 `FactionBattlefieldSharedLifecycleTest`。`FactionBattlefieldInstance` 统一 7 个阵营战场处理器的创建、奖励初始化、门映射、任务取消、入场、登录、退出、离场、结算和销毁流程，子类保留地图数据与差异钩子。
+
+- 共享抽象入口为 `createInstanceReward()`、`initialDoorIds()`、`startInstanceTask()` 和 `awardPlayer(Player)`，局部钩子保留卡玛尔与永风峡谷开场随机生成、铁壁活动实例登记、伊吉尔穹顶入场电影、各地图离场清理和销毁收尾。
+- 7 张地图的初始门表保持 `Kamar 4/5/8/10/11/144`、`Evergale 352/507`、`IronWall 2/17/26/35`、`Engulfed 176/177`、`Warpath 176/177`、`IdgelDome 1/99`、`Landmark 180/181`。淹没的奥菲丹桥与奥菲丹战径仍分别发放额外物品 `188052681` / `188055394`。
+- 奥菲丹战径的 18 段遗物刷新由一张循环表调度，起始 `150000`、间隔 `60000`、交替阵营、截止 `1200000` 毫秒，消息 `1403561/1403560` 与所有 NPC 生成表保持原样。
+- `BattlefieldReward` 声明抽象 `regPlayerReward(Player)`，6 个具体奖励类保持原实现。共享基类接管此前后代重复的公开与受保护生命周期方法，调用仍可经继承解析。
+
+验证与剩余诊断：
+
+- 定向 `FactionBattlefieldSharedLifecycleTest,FactionBattlefieldInstanceTest,FactionScoreInstanceTest,SMInstanceScoreMapTest,ModelCollectionImplementationTest,SharedDeleteNpcTest` 通过 95 项，0 失败、0 错误、0 跳过。
+- 最终全量 `mvn -o -B package` 为 `Tests run: 4752, Failures: 0, Errors: 0, Skipped: 9`，`BUILD SUCCESS`，用时 4 分 12 秒，`target/AionEmu.jar` 为 63,962,539 字节，`git diff --check` 通过。
+- IDEA MCP 构建通过，最终 lint 仅保留历史 `AbyssReward`/`GloryReward`/`ExpReward` 及未使用旧 getter 的 warning 和测试验证其兼容性的 deprecation warning，无 error。全仓历史弱重复与反射注册假阳性未宣称清零。
+- Java 编辑全部使用 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一继续保留。未启动、停止或重启服务端，未创建 worktree。
+
 ## 2026-12-17 第十二批：欧比斯碎片共享基类
 
 提交 `4a70f712d refactor(instance): share abyssal splinter flow` 修改 4 个 Java 路径（+520 / −426），新增 `AbstractAbyssalSplinterInstance` 与 `AbyssalSplinterSharedBaseTest`。欧比斯碎片 `300220000` 与不稳定欧比斯碎片 `300600000` 的具体处理器只保留 `@InstanceID` 和 `SplinterProfile` 配置，共享流程统一在基类。
