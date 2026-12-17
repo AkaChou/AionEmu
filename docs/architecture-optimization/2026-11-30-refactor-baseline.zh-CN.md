@@ -940,6 +940,29 @@ IDEA 编译和 lint 无 error；仍有 `@AIName`/`@InstanceID` 反射注册假�
 - IDEA MCP 最终复检本批全部 6 个现存生产与测试文件，0 条告警。此结果不外推到整个仓库，反射注册假阳性与既有弱重复仍可能存在。
 - Java 编辑全部通过 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。未启动、停止或重启服务端，未创建 worktree。
 
+## 2026-12-17 第十五批：天界熔炉波次与 AI 共用助手
+
+本批从 `9d064fc1c` 继续到 `3fb84bfab`，共 10 个提交、43 个 Java 路径变更（+1,176 / −688），新增 8 个测试类共 19 项用例。所有原 `@AIName` 注册字符串保持原样。
+
+- `f0496af14`：`EmpyreanCrucibleInstance` 以 17 项 `WAVE_TRANSITIONS` 替换同构死亡处理器，保留两阵营路线、灵体波次、阶段 NPC、坐标、朝向与延迟；恢复 `217525` 原坐标精度 `96.090935f`，`EmpyreanCrucibleWaveTableTest` 与原 `EmpyreanCrucibleDeathTest` 合计 7 项通过。
+- `339ea43c9`：`NpcAI2` 新增随机方向刷新重载、模板生成与 `RandomOffset`，`SummonerAI2` 加上 9 个 AI 调用方删除手写三角函数偏移，`NpcAiRandomSpawnTest` 覆盖完整调用方与重载契约。
+- `742cfbcab`：`AggressiveNpcAI2` 新增受保护 `HealthThresholdActions`，复制阈值数组并用 `AtomicBoolean` 保证每个阈值只触发一次；`TualiAI2` 保留 `65/45/25`，`Destoyer_FeldAI2` 保留 `85/65/45/25`。
+- `ede8eeed3`：`ResurrectAI2` 两条绑定路径共用 `requestBinding`，保留来源坐标选择与 `10/15` 距离，Kaldor 和 Levinshor 仍触发两次请求。
+- `ff8b2bff6`：`NpcAI2.sendMsg` 统一 14 个 AI 的世界实例喊话私有副本。
+- `7dc5dd600`：`Warden_SuramaAI2` 改名为 `WardenSuramaAI2`，保留 `wardensurama` 注册名，合并重复 10% 分支并复用死亡与回城清理表。
+- `f044f5a3e`：`GuardPostGeneratorAI2` 用 `GENERATOR_SITES` 保存两处生成点、坐标及损坏/恢复实体 ID，删除只写不读的集合，保留技能顺序、300 秒恢复和禁止移动。
+- `d2819a154`：新增 `AbstractF6WindStreamAI2`，统一 LF6/DF6 的 5 秒切换、状态广播、旧实体清理与生成流程，保留 LF6 路径入侵公告的先后顺序与注册名。
+- `4dc4c0204`：`Boss_WindstreamAI2` 用 `WIND_BOX_SPAWNS` 保存六个风箱坐标和实体 ID，删除只写不读的集合，未知 NPC 仍走原死亡与重生流程。
+- `3fb84bfab`：简化 `Akhal_PhantasmAI2`、`RestoredHetgolemAI2`、`Captain_MuruganAI2` 与 `Watcher_Silikor_Of_MemoryAI2` 的单分支和重复目标施法逻辑。
+
+验证与剩余诊断：
+
+- 新增 `EmpyreanCrucibleWaveTableTest` 4 项、`HealthThresholdActionsTest` 3 项，以及 `ResurrectAiTest`、`NpcAiShoutHelperTest`、`WardenSuramaAiTest`、`GuardPostGeneratorAiTest`、`F6WindStreamAiTest`、`BossWindstreamAiTest` 各 2 项，共 19 项。
+- 最终全量 `mvn -o -B package` 为 `Tests run: 4775, Failures: 0, Errors: 0, Skipped: 9`，`BUILD SUCCESS`，用时 3 分 03 秒；本次 1,210 份 surefire XML 汇总一致。
+- `target/AionEmu.jar` 为 63,950,561 字节，`git diff --check` 通过，全量构建后未再修改 Java。
+- IDEA MCP 最终复检本批全部 43 个 Java 文件，仅剩 `@AIName` 反射注册造成的“类从未使用”假阳性；各改动文件的 IDEA 构建均通过。全仓历史弱重复与 `@InstanceID` 反射注册假阳性仍未宣称清零。
+- Java 编辑全部使用 `apply_patch` 或 IDEA 原生编辑。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一继续保留。未启动、停止或重启服务端，未创建 worktree。
+
 ## 2026-12-17 第十四批：竞技场共享生命周期
 
 提交 `5e6ca6a89 refactor(arena): share pvp and harmony lifecycle` 与 `5fb32d906 test(guards): update arena damage call-site baseline` 修改 6 个 Java 路径（+797 / −768），新增 `AbstractPvPArenaInstance` 与 `PvPArenaSharedFlowTest`。共享基类统一 `PvPArenaInstance` 与 `HarmonyArenaInstance` 的 120,000 毫秒准备期、少于 2 人结束、开门和 `1401181` 公告、三轮 180,000 毫秒计分、第二与第三轮随机换区和 `1401491` 公告、1,000 毫秒换区延迟、入场与离场、复活、NPC 与玩家死亡计分、物品使用计分、技能施放以及奖励结束后的离场注销。

@@ -831,6 +831,33 @@ Panesterra 基类把等级不足的反馈表示为可为空的 `SM_SYSTEM_MESSAG
 
 本批 Java 编辑全部使用 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。IDEA 对 `@AIName`/`@InstanceID` 反射注册类的假阳性和全仓历史弱重复仍未宣称清零。未启动、停止或重启服务端，未创建 worktree。
 
+### 2026-12-17 第十五批：天界熔炉波次与 AI 共用助手
+
+本批从 `9d064fc1c` 继续到 `3fb84bfab`，共 10 个提交、43 个 Java 路径变更（+1,176 / −688），包含 8 个新增测试类和 19 项新增用例。所有原 `@AIName` 注册字符串保持原样。
+
+| 提交 | 内容 |
+|---|---|
+| `f0496af14` | 天界熔炉副本用 17 项 `WAVE_TRANSITIONS` 表替换同构死亡处理器，保留两阵营路线、灵体波次、NPC、坐标、朝向与延迟 |
+| `339ea43c9` | `NpcAI2` 收拢随机方向刷新坐标计算，`SummonerAI2` 与 9 个 AI 调用方删除手写三角函数偏移 |
+| `742cfbcab` | `AggressiveNpcAI2` 新增 `HealthThresholdActions`，统一血量阈值单次触发与复位 |
+| `ede8eeed3` | `ResurrectAI2` 的两条复活点绑定路径共用 `requestBinding`，保留当前坐标与 NPC 坐标来源及 `10/15` 距离 |
+| `ff8b2bff6` | `NpcAI2.sendMsg` 统一 14 个 AI 中的世界实例喊话私有副本 |
+| `7dc5dd600` | `Warden_SuramaAI2` 改名为 `WardenSuramaAI2`，合并重复的 10% 分支并集中清理表 |
+| `f044f5a3e` | `GuardPostGeneratorAI2` 用 `GENERATOR_SITES` 保存两处生成点、坐标及损坏/恢复实体 ID，并删除只写不读的集合 |
+| `d2819a154` | 新增 `AbstractF6WindStreamAI2`，统一 LF6 与 DF6 的 5 秒切换、状态广播、旧实体清理与生成流程 |
+| `4dc4c0204` | `Boss_WindstreamAI2` 用 `WIND_BOX_SPAWNS` 保存六个风箱坐标和实体 ID，删除只写不读的集合 |
+| `3fb84bfab` | 四个单分支 AI 改为更直接的判断与目标施法流程，删除已被父类或 `instanceof` 覆盖的冗余代码 |
+
+天界熔炉的 `WAVE_TRANSITIONS` 逐项保留原死亡处理器的 17 个转换，包括两阵营各自的路线、灵体波次、阶段 NPC、坐标、朝向和延迟。测试曾发现 `217525` 的坐标精度被误改为 `96.09093f`，已恢复原值 `96.090935f`；`EmpyreanCrucibleWaveTableTest` 4 项锁定该表，连同原 `EmpyreanCrucibleDeathTest` 共 7 项通过。
+
+随机方向刷新在 `NpcAI2` 中新增重载、模板生成和 `RandomOffset` 记录，10 个调用方（含 `SummonerAI2`）不再各自维护 `Math.cos/Math.sin` 偏移。`HealthThresholdActions` 会复制阈值数组，并以 `AtomicBoolean` 保证每个阈值只触发一次；`TualiAI2` 保留 `65/45/25`，`Destoyer_FeldAI2` 保留 `85/65/45/25`。复活点绑定继续按来源选择玩家或 NPC 坐标，Kaldor 与 Levinshor 仍同时触发原 NPC 坐标与当前坐标两次请求。`NpcAI2.sendMsg` 统一 14 个 AI 的世界实例喊话入口。
+
+`WardenSuramaAI2` 保留 `wardensurama` 注册名，合并重复的 10% 分支，并让死亡与回城清理共用同一张清理表。`GuardPostGeneratorAI2` 的两处生成点及损坏/恢复实体 ID 均进入 `GENERATOR_SITES`，保留出生技能顺序、300 秒恢复延迟和禁止移动。`AbstractF6WindStreamAI2` 保留 LF6 路径入侵公告在初始广播之前的顺序，以及 `@AIName` 注册值。`Boss_WindstreamAI2` 的六个风箱坐标和实体 ID 进入 `WIND_BOX_SPAWNS`，未知 NPC 仍走原死亡与重生流程。单分支处理器清理包括 `Akhal_PhantasmAI2`、`RestoredHetgolemAI2`、`Captain_MuruganAI2` 与 `Watcher_Silikor_Of_MemoryAI2` 的等价简化。
+
+新增 `EmpyreanCrucibleWaveTableTest` 4 项、`HealthThresholdActionsTest` 3 项，以及 `ResurrectAiTest`、`NpcAiShoutHelperTest`、`WardenSuramaAiTest`、`GuardPostGeneratorAiTest`、`F6WindStreamAiTest`、`BossWindstreamAiTest` 各 2 项，共 19 项；`NpcAiRandomSpawnTest` 扩充为完整调用方与重载检查。最终全量 `mvn -o -B package` 为 **4,775 项测试、0 失败、0 错误、9 跳过**，`BUILD SUCCESS`，用时 3 分 03 秒；本次 1,210 份 surefire XML 汇总一致，`target/AionEmu.jar` 为 63,950,561 字节，`git diff --check` 通过。IDEA MCP 最终复检本批全部 43 个 Java 文件，仅剩 `@AIName` 反射注册造成的“类从未使用”假阳性；各改动文件的 IDEA 构建均通过。
+
+本批 Java 编辑全部使用 `apply_patch` 或 IDEA 原生编辑。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。IDEA 反射注册假阳性和全仓历史弱重复仍未宣称清零。未启动、停止或重启服务端，未创建 worktree。
+
 ### 2026-12-17 第十四批：竞技场共享生命周期
 
 本批提交 `5e6ca6a89 refactor(arena): share pvp and harmony lifecycle` 与 `5fb32d906 test(guards): update arena damage call-site baseline`，6 个 Java 路径变更（+797 / −768），新增 `PvPArenaSharedFlowTest`。`AbstractPvPArenaInstance<R>` 统一五座 PvP 竞技场与三座和谐竞技场共用的开赛和生命周期流程：120,000 毫秒准备期、少于 2 人时结束比赛、全部门开启、`1401181` 公告、三轮各 180,000 毫秒的计分、第二与第三轮随机换区及 `1401491` 公告、1,000 毫秒换区延迟、入场登记、士气效果、复活、离场、技能施放和奖励结算后的清理。原两个处理器中的重复匿名调度、开门、计分遍历、复活和销毁代码已删除。
