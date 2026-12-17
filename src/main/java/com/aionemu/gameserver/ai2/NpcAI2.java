@@ -28,6 +28,7 @@ import com.aionemu.gameserver.model.templates.npc.NpcTemplate;
 import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_EMOTION;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_USE_OBJECT;
+import com.aionemu.gameserver.spawnengine.SpawnEngine;
 import com.aionemu.gameserver.utils.MathUtil;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
@@ -85,12 +86,74 @@ public class NpcAI2 extends AITemplate {
 	 * @return 新刷新的 NPC / spawned NPC
 	 */
 	protected final Npc spawnAtRandomDirection(int npcId, float distance) {
-		float direction = Rnd.get(0, DIRECTION_STEPS - 1) / DIRECTION_UNITS_PER_HALF_TURN;
-		float xOffset = (float) (Math.cos(Math.PI * direction) * distance);
-		float yOffset = (float) (Math.sin(Math.PI * direction) * distance);
 		WorldPosition position = getPosition();
-		return (Npc) spawn(npcId, position.getX() + xOffset, position.getY() + yOffset,
-			position.getZ(), (byte) 0);
+		return spawnAtRandomDirection(npcId, distance, position.getX(), position.getY(), position.getZ(), (byte) 0);
+	}
+
+	/**
+	 * 在 NPC 当前位置周围按随机方向刷新指定朝向的新 NPC。
+	 * Spawns a new NPC at the supplied distance in a random direction using the supplied heading.
+	 *
+	 * @param npcId 新 NPC 模板 ID / new NPC template ID
+	 * @param distance 距当前 NPC 的半径 / radius around this NPC
+	 * @param heading 新 NPC 朝向 / new NPC heading
+	 * @return 新刷新的 NPC / spawned NPC
+	 */
+	protected final Npc spawnAtRandomDirection(int npcId, float distance, byte heading) {
+		WorldPosition position = getPosition();
+		return spawnAtRandomDirection(npcId, distance, position.getX(), position.getY(), position.getZ(), heading);
+	}
+
+	/**
+	 * 在指定坐标周围按随机方向刷新新 NPC。
+	 * Spawns a new NPC at a random direction around the supplied coordinates.
+	 *
+	 * @param npcId 新 NPC 模板 ID / new NPC template ID
+	 * @param distance 相对指定坐标的半径 / radius around the supplied coordinates
+	 * @param x 中心 X 坐标 / center X coordinate
+	 * @param y 中心 Y 坐标 / center Y coordinate
+	 * @param z 中心 Z 坐标 / center Z coordinate
+	 * @param heading 新 NPC 朝向 / new NPC heading
+	 * @return 新刷新的 NPC / spawned NPC
+	 */
+	protected final Npc spawnAtRandomDirection(int npcId, float distance, float x, float y, float z, byte heading) {
+		RandomOffset offset = randomDirectionOffset(distance);
+		return (Npc) spawn(npcId, x + offset.x(), y + offset.y(), z, heading);
+	}
+
+	/**
+	 * 创建在当前 NPC 周围随机方向、保留当前朝向的刷新模板。
+	 * Creates a spawn template at a random direction around this NPC while preserving its heading.
+	 *
+	 * @param npcId 新 NPC 模板 ID / new NPC template ID
+	 * @param distance 距当前 NPC 的半径 / radius around this NPC
+	 * @return 新刷新模板 / spawn template
+	 */
+	protected final SpawnTemplate createRandomDirectionSpawnTemplate(int npcId, float distance) {
+		WorldPosition position = getPosition();
+		RandomOffset offset = randomDirectionOffset(distance);
+		return SpawnEngine.addNewSingleTimeSpawn(position.getMapId(), npcId, position.getX() + offset.x(),
+			position.getY() + offset.y(), position.getZ(), position.getHeading());
+	}
+
+	/**
+	 * 计算指定距离的随机方向二维偏移。
+	 * Calculates a random-direction 2D offset for the supplied distance.
+	 *
+	 * @param distance 偏移半径 / offset radius
+	 * @return 二维偏移 / 2D offset
+	 */
+	protected final RandomOffset randomDirectionOffset(float distance) {
+		float direction = Rnd.get(0, DIRECTION_STEPS - 1) / DIRECTION_UNITS_PER_HALF_TURN;
+		return new RandomOffset((float) (Math.cos(Math.PI * direction) * distance),
+			(float) (Math.sin(Math.PI * direction) * distance));
+	}
+
+	/**
+	 * 随机方向刷新助手的二维偏移结果。
+	 * 2D offset result for random-direction spawn helpers.
+	 */
+	protected record RandomOffset(float x, float y) {
 	}
 
 	/**

@@ -11,7 +11,6 @@ import com.aionemu.gameserver.ai2.manager.EmoteManager;
 import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
-import com.aionemu.gameserver.world.WorldPosition;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -50,13 +49,13 @@ public class CalindiFlamelordAI2 extends AggressiveNpcAI2
 				if (percent == 60) {
 					EmoteManager.emoteStopAttacking(getOwner());
 					SkillEngine.getInstance().getSkill(getOwner(), 18233, 50, getOwner()).useSkill();
-					ThreadPoolManager.getInstance().schedule(() -> sp(281267), 3000);
+					ThreadPoolManager.getInstance().schedule(() -> spawnHelper(281267), 3000);
 				} else {
 					EmoteManager.emoteStopAttacking(getOwner());
 					SkillEngine.getInstance().getSkill(getOwner(), 18233, 50, getOwner()).useSkill();
 					ThreadPoolManager.getInstance().schedule(() -> {
-						sp(281268);
-						sp(281268);
+						spawnHelper(281268);
+						spawnHelper(281268);
 					}, 3000);
 				}
 				percents.remove(percent);
@@ -65,19 +64,14 @@ public class CalindiFlamelordAI2 extends AggressiveNpcAI2
 		}
 	}
 
-	private void sp(int npcId) {
+	private void spawnHelper(int npcId) {
 		if (npcId == 281267) {
 			spawn(npcId, 1191.2714f, 1220.5795f, 144.2901f, (byte) 36);
 			spawn(npcId, 1188.3695f, 1257.1322f, 139.66028f, (byte) 80);
 			spawn(npcId, 1177.1423f, 1253.9136f, 140.58705f, (byte) 97);
 			spawn(npcId, 1163.5889f, 1231.9149f, 145.40042f, (byte) 118);
 		} else {
-			float direction = Rnd.get(0, 199) / 100f;
-			int distance = Rnd.get(0, 2);
-			float x1 = (float) (Math.cos(Math.PI * direction) * distance);
-			float y1 = (float) (Math.sin(Math.PI * direction) * distance);
-			WorldPosition p = getPosition();
-			spawn(npcId, p.getX() + x1, p.getY() + y1, p.getZ(), p.getHeading());
+			spawnAtRandomDirection(npcId, Rnd.get(0, 2), getPosition().getHeading());
 		}
 	}
 

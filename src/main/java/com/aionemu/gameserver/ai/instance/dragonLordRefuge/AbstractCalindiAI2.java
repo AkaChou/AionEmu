@@ -115,19 +115,9 @@ public abstract class AbstractCalindiAI2 extends AggressiveNpcAI2 {
 
 	private void spawnFireHelpers() {
 		for (int i = 0; i < FIRE_HELPER_COUNT; i++) {
-			SpawnTemplate template = randomHelperSpawn();
+			SpawnTemplate template = createRandomDirectionSpawnTemplate(FIRE_HELPER_NPC_ID, Rnd.get(5, 20));
 			SpawnEngine.spawnObject(template, getPosition().getInstanceId());
 		}
-	}
-
-	private SpawnTemplate randomHelperSpawn() {
-		float direction = Rnd.get(0, 199) / 100f;
-		int range = Rnd.get(5, 20);
-		float offsetX = (float) (Math.cos(Math.PI * direction) * range);
-		float offsetY = (float) (Math.sin(Math.PI * direction) * range);
-		WorldPosition position = getPosition();
-		return SpawnEngine.addNewSingleTimeSpawn(position.getMapId(), FIRE_HELPER_NPC_ID,
-			position.getX() + offsetX, position.getY() + offsetY, position.getZ(), position.getHeading());
 	}
 
 	private Player getRandomLivingTarget() {

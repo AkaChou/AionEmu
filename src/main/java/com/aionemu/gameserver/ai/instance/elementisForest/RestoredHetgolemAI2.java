@@ -1,7 +1,6 @@
 package com.aionemu.gameserver.ai.instance.elementisForest;
 
 
-import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
@@ -29,6 +28,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @AIName("restored_hetgolem")
 public class RestoredHetgolemAI2 extends AggressiveNpcAI2 {
 
+	private static final float RANDOM_WALK_DISTANCE = 8f;
+
 	private Future<?> lifeTask;
 	private final AtomicBoolean isStartEvent = new AtomicBoolean(false);
 
@@ -45,12 +46,10 @@ public class RestoredHetgolemAI2 extends AggressiveNpcAI2 {
 				getMoveController().abortMove();
 				setSubStateIfNot(AISubState.WALK_RANDOM);
 				setStateIfNot(AIState.WALKING);
-				float direction = Rnd.get(0, 199) / 100f;
-				float x1 = (float) (Math.cos(Math.PI * direction) * 8);
-				float y1 = (float) (Math.sin(Math.PI * direction) * 8);
+				RandomOffset offset = randomDirectionOffset(RANDOM_WALK_DISTANCE);
 				WorldPosition p = getPosition();
 				if (p != null && p.getWorldMapInstance() != null) {
-					getMoveController().moveToPoint(p.getX() + x1, p.getY() + y1, p.getZ());
+					getMoveController().moveToPoint(p.getX() + offset.x(), p.getY() + offset.y(), p.getZ());
 					getOwner().setState(1);
 					PacketSendUtility.broadcastPacket(getOwner(), new SM_EMOTION(getOwner(), EmotionType.START_EMOTE2, 0, getObjectId()));
 				}

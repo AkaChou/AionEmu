@@ -210,10 +210,7 @@ public class SummonerAI2 extends AggressiveNpcAI2
 	}
 
 	protected SpawnTemplate rndSpawnInRange(int npcId, float distance) {
-		float direction = Rnd.get(0, 199) / 100f;
-		float x = (float) (Math.cos(Math.PI * direction) * distance);
-		float y = (float) (Math.sin(Math.PI * direction) * distance);
-		return SpawnEngine.addNewSingleTimeSpawn(getPosition().getMapId(), npcId, getPosition().getX() + x, getPosition().getY() + y, getPosition().getZ(), getPosition().getHeading());
+		return createRandomDirectionSpawnTemplate(npcId, distance);
 	}
 
 	protected boolean checkBeforeSpawn() {

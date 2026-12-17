@@ -9,7 +9,6 @@ import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
 import com.aionemu.gameserver.world.WorldMapInstance;
@@ -25,6 +24,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 @AIName("tuali")
 public class TualiAI2 extends AggressiveNpcAI2 {
+
+	private static final int RESTORED_HETGOLEM_NPC_ID = 282307;
+	private static final int BROKEN_MINION_NPC_ID = 282308;
+	private static final int MAX_BROKEN_MINIONS = 12;
+	private static final int MINION_BATCH_SIZE = 6;
+	private static final int MINION_MIN_SPAWN_DISTANCE = 5;
+	private static final int MINION_MAX_SPAWN_DISTANCE = 12;
 
 	private final AtomicBoolean isStart = new AtomicBoolean(false);
 	private final AtomicBoolean isStart65Event = new AtomicBoolean(false);
@@ -42,13 +48,13 @@ public class TualiAI2 extends AggressiveNpcAI2 {
 			task = ThreadPoolManager.getInstance().scheduleAtFixedRate(() -> {
 				if (!isAlreadyDead()) {
 					SkillEngine.getInstance().getSkill(getOwner(), 19348, 60, getOwner()).useNoAnimationSkill();
-					int size = getPosition().getWorldMapInstance().getNpcs(282308).size();
-					for (int i = 0; i < 6; i++) {
-						if (size >= 12) {
+					int size = getPosition().getWorldMapInstance().getNpcs(BROKEN_MINION_NPC_ID).size();
+					for (int i = 0; i < MINION_BATCH_SIZE; i++) {
+						if (size >= MAX_BROKEN_MINIONS) {
 							break;
 						}
 						size++;
-						rndSpawn(282307);
+						spawnRandomMinion();
 					}
 					NpcShoutsService.getInstance().sendMsg(getOwner(), 1401378, 6000);
 				}
@@ -81,13 +87,9 @@ public class TualiAI2 extends AggressiveNpcAI2 {
 		NpcShoutsService.getInstance().sendMsg(getOwner(), 1401041, 3500);
 	}
 
-	private void rndSpawn(int npcId) {
-		float direction = Rnd.get(0, 199) / 100f;
-		int distance = Rnd.get(5, 12);
-		float x1 = (float) (Math.cos(Math.PI * direction) * distance);
-		float y1 = (float) (Math.sin(Math.PI * direction) * distance);
-		WorldPosition p = getPosition();
-		spawn(npcId, p.getX() + x1, p.getY() + y1, p.getZ(), (byte) 0);
+	private void spawnRandomMinion() {
+		spawnAtRandomDirection(RESTORED_HETGOLEM_NPC_ID,
+			Rnd.get(MINION_MIN_SPAWN_DISTANCE, MINION_MAX_SPAWN_DISTANCE));
 	}
 
 	@Override
@@ -116,8 +118,8 @@ public class TualiAI2 extends AggressiveNpcAI2 {
 		if (p != null) {
 			WorldMapInstance instance = p.getWorldMapInstance();
 			if (instance != null) {
-				deleteNpcs(instance.getNpcs(282307));
-				deleteNpcs(instance.getNpcs(282308));
+				deleteNpcs(instance.getNpcs(RESTORED_HETGOLEM_NPC_ID));
+				deleteNpcs(instance.getNpcs(BROKEN_MINION_NPC_ID));
 			}
 		}
 		super.handleBackHome();

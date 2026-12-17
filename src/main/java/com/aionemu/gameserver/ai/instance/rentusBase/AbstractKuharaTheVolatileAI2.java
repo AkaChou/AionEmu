@@ -208,10 +208,7 @@ public abstract class AbstractKuharaTheVolatileAI2 extends AggressiveNpcAI2 {
 	}
 
 	private Npc spawnBombNear(float distance, Point3D position) {
-		float direction = Rnd.get(0, 199) / 100f;
-		float xOffset = (float) (Math.cos(Math.PI * direction) * distance);
-		float yOffset = (float) (Math.sin(Math.PI * direction) * distance);
-		return (Npc) spawn(BOMB_NPC_ID, position.getX() + xOffset, position.getY() + yOffset, position.getZ(), (byte) 0);
+		return spawnAtRandomDirection(BOMB_NPC_ID, distance, position.getX(), position.getY(), position.getZ(), (byte) 0);
 	}
 
 	private void startActiveEvent() {

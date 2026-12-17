@@ -1,6 +1,5 @@
 package com.aionemu.gameserver.ai.worlds.heiron;
 
-import com.aionemu.commons.utils.Rnd;
 import com.aionemu.gameserver.ai.AggressiveFirstSkillAI2;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.model.gameobjects.Creature;
@@ -22,6 +21,11 @@ import java.util.concurrent.Future;
 @AIName("bollvig")
 public class BollvigAI2 extends AggressiveFirstSkillAI2
 {
+	private static final float SPAWN_CENTER_X = 1001f;
+	private static final float SPAWN_CENTER_Y = 2828f;
+	private static final float SPAWN_CENTER_Z = 235.66f;
+	private static final float SPAWN_DISTANCE = 10f;
+
 	protected List<Integer> percents = new ArrayList<>();
 	private Future<?> firstTask;
 	private Future<?> secondTask;
@@ -128,10 +132,7 @@ public class BollvigAI2 extends AggressiveFirstSkillAI2
 	}
 
 	private void rndSpawnInRange(int npcId) {
-		float direction = Rnd.get(0, 199) / 100f;
-		float x = (float) (Math.cos(Math.PI * direction) * 10);
-		float y = (float) (Math.sin(Math.PI * direction) * 10);
-		spawn(npcId,  1001 + x,  2828 + y,  235.66f, (byte) 0);
+		spawnAtRandomDirection(npcId, SPAWN_DISTANCE, SPAWN_CENTER_X, SPAWN_CENTER_Y, SPAWN_CENTER_Z, (byte) 0);
 	}
 
 	private void useSkill(int skillId) {

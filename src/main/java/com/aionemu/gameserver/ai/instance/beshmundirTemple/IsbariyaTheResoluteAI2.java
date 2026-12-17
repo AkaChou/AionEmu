@@ -126,7 +126,7 @@ public class IsbariyaTheResoluteAI2 extends AggressiveNpcAI2
 
 	private void rndSpawn(int npcId, int count) {
 		for (int i = 0; i < count; i++) {
-			SpawnTemplate template = rndSpawnInRange(npcId);
+			SpawnTemplate template = createRandomDirectionSpawnTemplate(npcId, 5);
 			SpawnEngine.spawnObject(template, getPosition().getInstanceId());
 		}
 	}
@@ -156,10 +156,4 @@ public class IsbariyaTheResoluteAI2 extends AggressiveNpcAI2
 		ThreadPoolManager.getInstance().schedule(this::launchSpecial, delay);
 	}
 
-	private SpawnTemplate rndSpawnInRange(int npcId) {
-		float direction = Rnd.get(0, 199) / 100f;
-		float x1 = (float) (Math.cos(Math.PI * direction) * 5);
-		float y1 = (float) (Math.sin(Math.PI * direction) * 5);
-		return SpawnEngine.addNewSingleTimeSpawn(getPosition().getMapId(), npcId, getPosition().getX() + x1, getPosition().getY() + y1, getPosition().getZ(), getPosition().getHeading());
-	}
 }

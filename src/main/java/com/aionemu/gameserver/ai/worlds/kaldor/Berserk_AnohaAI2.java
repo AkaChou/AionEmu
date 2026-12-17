@@ -37,6 +37,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 @AIName("anoha")
 public class Berserk_AnohaAI2 extends AggressiveNpcAI2
 {
+	private static final float SPAWN_CENTER_X = 1191.4962f;
+	private static final float SPAWN_CENTER_Y = 360.13733f;
+	private static final float SPAWN_CENTER_Z = 128.5f;
+	private static final int SPAWN_MIN_DISTANCE = 1;
+	private static final int SPAWN_MAX_DISTANCE = 25;
+
 	public Player player;
 	private Future<?> thinkTask;
 	private boolean think = true;
@@ -236,12 +242,8 @@ if (total == 0 || (8 - total) != 0) {
 	}
 
 	private void rndSpawn(int npcId) {
-		float direction = Rnd.get(0, 199) / 100f;
-		int distance = Rnd.get(1, 25);
-		float x1 = (float) (Math.cos(Math.PI * direction) * distance);
-		float y1 = (float) (Math.sin(Math.PI * direction) * distance);
-		WorldPosition p = getPosition();
-		spawn(npcId, 1191.4962f + x1, 360.13733f + y1, 128.5f, p.getHeading());
+		spawnAtRandomDirection(npcId, Rnd.get(SPAWN_MIN_DISTANCE, SPAWN_MAX_DISTANCE), SPAWN_CENTER_X,
+			SPAWN_CENTER_Y, SPAWN_CENTER_Z, getPosition().getHeading());
 	}
 
 	private void addPercent() {
