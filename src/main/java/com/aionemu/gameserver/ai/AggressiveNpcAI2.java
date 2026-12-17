@@ -17,6 +17,7 @@ import com.aionemu.gameserver.skillengine.SkillEngine;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 
@@ -176,5 +177,44 @@ public class AggressiveNpcAI2 extends GeneralNpcAI2
 		getOwner().getGameStats().renewLastSkillTime();
 		setStateIfNot(AIState.FIGHT);
 		handleMoveValidate();
+	}
+
+	/**
+	 * 按生命百分比阈值依次触发一次、并可整体复位的共享流程。
+	 * Shared flow that triggers once per HP-percentage threshold and can reset all thresholds together.
+	 */
+	protected static final class HealthThresholdActions {
+
+		private final int[] thresholds;
+		private final AtomicBoolean[] triggered;
+		private final Runnable action;
+
+		public HealthThresholdActions(int[] thresholds, Runnable action) {
+			this.thresholds = thresholds.clone();
+			this.triggered = new AtomicBoolean[thresholds.length];
+			for (int i = 0; i < triggered.length; i++) {
+				triggered[i] = new AtomicBoolean();
+			}
+			this.action = action;
+		}
+
+		/**
+		 * 根据当前生命百分比触发尚未触发的阈值动作。
+		 * Triggers each threshold action not yet fired for the current HP percentage.
+		 */
+		public void check(int hpPercentage) {
+			for (int i = 0; i < thresholds.length; i++) {
+				if (hpPercentage <= thresholds[i] && triggered[i].compareAndSet(false, true)) {
+					action.run();
+				}
+			}
+		}
+
+		/** 重新允许全部阈值动作触发。 / Re-arms all threshold actions. */
+		public void reset() {
+			for (AtomicBoolean state : triggered) {
+				state.set(false);
+			}
+		}
 	}
 }

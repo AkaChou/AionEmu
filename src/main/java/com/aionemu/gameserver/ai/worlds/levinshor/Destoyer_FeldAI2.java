@@ -19,12 +19,20 @@ import com.aionemu.gameserver.utils.ThreadPoolManager;
 @AIName("destoyer_feld")
 public class Destoyer_FeldAI2 extends AggressiveNpcAI2
 {
+	private static final int PERIODIC_SKILL_ID = 19348;
+	private static final int PERIODIC_SKILL_LEVEL = 60;
+	private static final int SECONDARY_PERIODIC_SKILL_ID = 19512;
+	private static final int SECONDARY_PERIODIC_SKILL_LEVEL = 1;
+	private static final int PERIODIC_INITIAL_DELAY_MILLIS = 20_000;
+	private static final int PERIODIC_INTERVAL_MILLIS = 50_000;
+	private static final int BUFF_SKILL_ID = 19511;
+	private static final int BUFF_SKILL_LEVEL = 60;
+	private static final int[] BUFF_THRESHOLDS = { 85, 65, 45, 25 };
+
 	private Future<?> task;
 	private final AtomicBoolean isStart = new AtomicBoolean(false);
-	private final AtomicBoolean isStart85Event = new AtomicBoolean(false);
-	private final AtomicBoolean isStart65Event = new AtomicBoolean(false);
-	private final AtomicBoolean isStart45Event = new AtomicBoolean(false);
-	private final AtomicBoolean isStart25Event = new AtomicBoolean(false);
+	private final HealthThresholdActions healthThresholdActions =
+		new HealthThresholdActions(BUFF_THRESHOLDS, this::buff);
 
 	@Override
 	public void handleAttack(Creature creature) {
@@ -32,36 +40,20 @@ public class Destoyer_FeldAI2 extends AggressiveNpcAI2
 		if (isStart.compareAndSet(false, true)) {
 			task = ThreadPoolManager.getInstance().scheduleAtFixedRate(() -> {
 				if (!isAlreadyDead()) {
-					SkillEngine.getInstance().getSkill(getOwner(), 19348, 60, getOwner()).useNoAnimationSkill();
-					SkillEngine.getInstance().getSkill(getOwner(), 19512, 1, getOwner()).useNoAnimationSkill();
+					SkillEngine.getInstance().getSkill(getOwner(), PERIODIC_SKILL_ID, PERIODIC_SKILL_LEVEL, getOwner())
+						.useNoAnimationSkill();
+					SkillEngine.getInstance()
+						.getSkill(getOwner(), SECONDARY_PERIODIC_SKILL_ID, SECONDARY_PERIODIC_SKILL_LEVEL, getOwner())
+						.useNoAnimationSkill();
 				}
-			}, 20000, 50000);
+			}, PERIODIC_INITIAL_DELAY_MILLIS, PERIODIC_INTERVAL_MILLIS);
 		}
-		checkPercentage(getLifeStats().getHpPercentage());
-	}
-
-	private void checkPercentage(int hpPercentage) {
-		if (hpPercentage <= 85) {
-			if (isStart85Event.compareAndSet(false, true)) {
-				buff();
-			}
-		} if (hpPercentage <= 65) {
-			if (isStart65Event.compareAndSet(false, true)) {
-				buff();
-			}
-		} if (hpPercentage <= 45) {
-			if (isStart45Event.compareAndSet(false, true)) {
-				buff();
-			}
-		} if (hpPercentage <= 25) {
-			if (isStart25Event.compareAndSet(false, true)) {
-				buff();
-			}
-		}
+		healthThresholdActions.check(getLifeStats().getHpPercentage());
 	}
 
 	private void buff() {
-		SkillEngine.getInstance().getSkill(getOwner(), 19511, 60, getOwner()).useNoAnimationSkill();
+		SkillEngine.getInstance().getSkill(getOwner(), BUFF_SKILL_ID, BUFF_SKILL_LEVEL, getOwner())
+			.useNoAnimationSkill();
 	}
 
 	@Override
@@ -86,10 +78,7 @@ public class Destoyer_FeldAI2 extends AggressiveNpcAI2
 	public void handleBackHome() {
 		cancelTask();
 		super.handleBackHome();
-		isStart85Event.set(false);
-		isStart65Event.set(false);
-		isStart45Event.set(false);
-		isStart25Event.set(false);
+		healthThresholdActions.reset();
 		isStart.set(false);
 	}
 }

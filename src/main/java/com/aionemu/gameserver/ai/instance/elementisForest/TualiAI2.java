@@ -31,11 +31,17 @@ public class TualiAI2 extends AggressiveNpcAI2 {
 	private static final int MINION_BATCH_SIZE = 6;
 	private static final int MINION_MIN_SPAWN_DISTANCE = 5;
 	private static final int MINION_MAX_SPAWN_DISTANCE = 12;
+	private static final int PERIODIC_SKILL_ID = 19348;
+	private static final int PERIODIC_SKILL_LEVEL = 60;
+	private static final int PERIODIC_INITIAL_DELAY_MILLIS = 20_000;
+	private static final int PERIODIC_INTERVAL_MILLIS = 50_000;
+	private static final int BUFF_SKILL_ID = 19511;
+	private static final int BUFF_SKILL_LEVEL = 60;
+	private static final int[] BUFF_THRESHOLDS = { 65, 45, 25 };
 
 	private final AtomicBoolean isStart = new AtomicBoolean(false);
-	private final AtomicBoolean isStart65Event = new AtomicBoolean(false);
-	private final AtomicBoolean isStart45Event = new AtomicBoolean(false);
-	private final AtomicBoolean isStart25Event = new AtomicBoolean(false);
+	private final HealthThresholdActions healthThresholdActions =
+		new HealthThresholdActions(BUFF_THRESHOLDS, this::buff);
 	private Future<?> task;
 
 	@Override
@@ -47,7 +53,8 @@ public class TualiAI2 extends AggressiveNpcAI2 {
 
 			task = ThreadPoolManager.getInstance().scheduleAtFixedRate(() -> {
 				if (!isAlreadyDead()) {
-					SkillEngine.getInstance().getSkill(getOwner(), 19348, 60, getOwner()).useNoAnimationSkill();
+					SkillEngine.getInstance().getSkill(getOwner(), PERIODIC_SKILL_ID, PERIODIC_SKILL_LEVEL, getOwner())
+						.useNoAnimationSkill();
 					int size = getPosition().getWorldMapInstance().getNpcs(BROKEN_MINION_NPC_ID).size();
 					for (int i = 0; i < MINION_BATCH_SIZE; i++) {
 						if (size >= MAX_BROKEN_MINIONS) {
@@ -58,31 +65,14 @@ public class TualiAI2 extends AggressiveNpcAI2 {
 					}
 					NpcShoutsService.getInstance().sendMsg(getOwner(), 1401378, 6000);
 				}
-			}, 20000, 50000);
+			}, PERIODIC_INITIAL_DELAY_MILLIS, PERIODIC_INTERVAL_MILLIS);
 		}
-		checkPercentage(getLifeStats().getHpPercentage());
-	}
-
-	private void checkPercentage(int hpPercentage) {
-		if (hpPercentage <= 65) {
-			if (isStart65Event.compareAndSet(false, true)) {
-				buff();
-			}
-		}
-		if (hpPercentage <= 45) {
-			if (isStart45Event.compareAndSet(false, true)) {
-				buff();
-			}
-		}
-		if (hpPercentage <= 25) {
-			if (isStart25Event.compareAndSet(false, true)) {
-				buff();
-			}
-		}
+		healthThresholdActions.check(getLifeStats().getHpPercentage());
 	}
 
 	private void buff() {
-		SkillEngine.getInstance().getSkill(getOwner(), 19511, 60, getOwner()).useNoAnimationSkill();
+		SkillEngine.getInstance().getSkill(getOwner(), BUFF_SKILL_ID, BUFF_SKILL_LEVEL, getOwner())
+			.useNoAnimationSkill();
 		NpcShoutsService.getInstance().sendMsg(getOwner(), 1500456, getObjectId(), true, 0, 0);
 		NpcShoutsService.getInstance().sendMsg(getOwner(), 1401041, 3500);
 	}
@@ -123,12 +113,9 @@ public class TualiAI2 extends AggressiveNpcAI2 {
 			}
 		}
 		super.handleBackHome();
-		isStart65Event.set(false);
-		isStart45Event.set(false);
-		isStart25Event.set(false);
+		healthThresholdActions.reset();
 		isStart.set(false);
 	}
-
 
 	private void scheduleSkills() {
 		if (isAlreadyDead() || !isStart.get()) {
