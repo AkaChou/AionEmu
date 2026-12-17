@@ -1,10 +1,8 @@
 package com.aionemu.gameserver.ai.instance.empyreanCrucible;
 
-import com.aionemu.gameserver.services.NpcShoutsService;
 
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.ai2.NpcAI2;
-import com.aionemu.gameserver.instance.handlers.InstanceHandler;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_DIALOG_WINDOW;
 import com.aionemu.gameserver.utils.PacketSendUtility;
@@ -24,7 +22,6 @@ public class RecordKeeperRewardAI2 extends NpcAI2
 	
 	@Override
     public boolean onDialogSelect(Player player, int dialogId, int questId, int extendedRewardIndex) {
-        InstanceHandler instanceHandler = getPosition().getWorldMapInstance().getInstanceHandler();
         PacketSendUtility.sendPacket(player, new SM_DIALOG_WINDOW(getObjectId(), 10));
 		if (dialogId == 10000) {
              if (getNpcId() == 205344) {
@@ -43,7 +40,4 @@ public class RecordKeeperRewardAI2 extends NpcAI2
 		super.handleSpawned();
     }
 	
-	private void sendMsg(int msg, int Obj, boolean isShout, int time) {
-		NpcShoutsService.getInstance().sendMsg(getPosition().getWorldMapInstance(), msg, Obj, isShout, 0, time);
-	}
 }

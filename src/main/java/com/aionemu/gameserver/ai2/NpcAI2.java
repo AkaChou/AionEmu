@@ -28,6 +28,7 @@ import com.aionemu.gameserver.model.templates.npc.NpcTemplate;
 import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_EMOTION;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_USE_OBJECT;
+import com.aionemu.gameserver.services.NpcShoutsService;
 import com.aionemu.gameserver.spawnengine.SpawnEngine;
 import com.aionemu.gameserver.utils.MathUtil;
 import com.aionemu.gameserver.utils.PacketSendUtility;
@@ -154,6 +155,20 @@ public class NpcAI2 extends AITemplate {
 	 * 2D offset result for random-direction spawn helpers.
 	 */
 	protected record RandomOffset(float x, float y) {
+	}
+
+	/**
+	 * 向当前 NPC 所在世界地图实例发送喊话消息。
+	 * Sends a shout message to the world-map instance containing this NPC.
+	 *
+	 * @param messageId 消息 ID / message ID
+	 * @param objectId 消息来源对象 ID / source object ID
+	 * @param isShout 是否作为喊话发送 / whether the message is a shout
+	 * @param delayMillis 延迟毫秒数 / delay in milliseconds
+	 */
+	protected final void sendMsg(int messageId, int objectId, boolean isShout, int delayMillis) {
+		NpcShoutsService.getInstance().sendMsg(getPosition().getWorldMapInstance(), messageId, objectId, isShout, 0,
+			delayMillis);
 	}
 
 	/**

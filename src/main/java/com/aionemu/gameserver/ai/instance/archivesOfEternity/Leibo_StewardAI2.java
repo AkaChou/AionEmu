@@ -1,6 +1,5 @@
 package com.aionemu.gameserver.ai.instance.archivesOfEternity;
 
-import com.aionemu.gameserver.services.NpcShoutsService;
 
 
 import com.aionemu.gameserver.ai.GeneralNpcAI2;
@@ -134,7 +133,4 @@ public class Leibo_StewardAI2 extends GeneralNpcAI2
 	AI2Actions.deleteOwner(this);
     }
 
-	private void sendMsg(int msg, int Obj, boolean isShout, int time) {
-		NpcShoutsService.getInstance().sendMsg(getPosition().getWorldMapInstance(), msg, Obj, isShout, 0, time);
-	}
 }

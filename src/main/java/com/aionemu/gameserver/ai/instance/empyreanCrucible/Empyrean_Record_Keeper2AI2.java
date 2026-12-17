@@ -1,6 +1,5 @@
 package com.aionemu.gameserver.ai.instance.empyreanCrucible;
 
-import com.aionemu.gameserver.services.NpcShoutsService;
 
 import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
@@ -45,7 +44,4 @@ public class Empyrean_Record_Keeper2AI2 extends NpcAI2
 		super.handleSpawned();
     }
 	
-	private void sendMsg(int msg, int Obj, boolean isShout, int time) {
-		NpcShoutsService.getInstance().sendMsg(getPosition().getWorldMapInstance(), msg, Obj, isShout, 0, time);
-	}
 }

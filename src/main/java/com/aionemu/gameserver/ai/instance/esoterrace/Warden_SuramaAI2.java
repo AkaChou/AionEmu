@@ -1,12 +1,10 @@
 package com.aionemu.gameserver.ai.instance.esoterrace;
 
-import com.aionemu.gameserver.services.NpcShoutsService;
 
 
 import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AIName;
 import com.aionemu.gameserver.model.gameobjects.Creature;
-import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
@@ -142,7 +140,4 @@ public class Warden_SuramaAI2 extends AggressiveNpcAI2 {
 	}
 
 
-	private void sendMsg(int msg, int Obj, boolean isShout, int time) {
-		NpcShoutsService.getInstance().sendMsg(getPosition().getWorldMapInstance(), msg, Obj, isShout, 0, time);
-	}
 }

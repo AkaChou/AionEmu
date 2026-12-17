@@ -1,6 +1,5 @@
 package com.aionemu.gameserver.ai.instance.esoterrace;
 
-import com.aionemu.gameserver.services.NpcShoutsService;
 
 
 import com.aionemu.gameserver.ai.AggressiveNpcAI2;
@@ -76,7 +75,4 @@ public class Esoterrace_AlarmAI2 extends AggressiveNpcAI2
 		AI2Actions.deleteOwner(this);
 	}
 
-	private void sendMsg(int msg, int Obj, boolean isShout, int time) {
-		NpcShoutsService.getInstance().sendMsg(getPosition().getWorldMapInstance(), msg, Obj, isShout, 0, time);
-	}
 }

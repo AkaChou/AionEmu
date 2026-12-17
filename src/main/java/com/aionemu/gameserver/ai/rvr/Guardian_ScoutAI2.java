@@ -1,6 +1,5 @@
 package com.aionemu.gameserver.ai.rvr;
 
-import com.aionemu.gameserver.services.NpcShoutsService;
 
 
 
@@ -43,7 +42,4 @@ public class Guardian_ScoutAI2 extends AggressiveNpcAI2
 		ThreadPoolManager.getInstance().schedule(() -> AI2Actions.deleteOwner(Guardian_ScoutAI2.this), 300000); //5 分钟。 / 5 Minutes.
 	}
 
-	private void sendMsg(int msg, int Obj, boolean isShout, int time) {
-		NpcShoutsService.getInstance().sendMsg(getPosition().getWorldMapInstance(), msg, Obj, isShout, 0, time);
-	}
 }
