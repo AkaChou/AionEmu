@@ -77,8 +77,11 @@ class GetMostPlayerDamageNullGateTest {
 	 * and both Danuar Sanctuary variants leaves 57. Removing the remaining unused reads from Steel Rake, Udas Temple,
 	 * Aether Mine Q, Draupnir Cave, Fire Temple, both Divine Tower variants and both Abyssal Splinter variants leaves 47.
 	 * The same pass then removed unused reads from bastion, crucible and training-ground scripts, leaving 38.
+	 * 2026-12-17 合并 PvP 与和谐竞技场的死亡处理，重复消费点归一为共享基类的一处读取，现为 37 处。
+	 * The shared PvP/Harmony arena lifecycle merged two duplicate death handlers into one base consumer on 2026-12-17,
+	 * leaving 37.
 	 */
-	private static final int MIN_CALL_SITES = 38;
+	private static final int MIN_CALL_SITES = 37;
 
 	/**
 	 * 闸门落地时的既有未判空站点基线：文件 → 允许的违规数。
