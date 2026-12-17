@@ -831,6 +831,18 @@ Panesterra 基类把等级不足的反馈表示为可为空的 `SM_SYSTEM_MESSAG
 
 本批 Java 编辑全部使用 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。IDEA 对 `@AIName`/`@InstanceID` 反射注册类的假阳性和全仓历史弱重复仍未宣称清零。未启动、停止或重启服务端，未创建 worktree。
 
+### 2026-12-17 第十四批：竞技场共享生命周期
+
+本批提交 `5e6ca6a89 refactor(arena): share pvp and harmony lifecycle` 与 `5fb32d906 test(guards): update arena damage call-site baseline`，6 个 Java 路径变更（+797 / −768），新增 `PvPArenaSharedFlowTest`。`AbstractPvPArenaInstance<R>` 统一五座 PvP 竞技场与三座和谐竞技场共用的开赛和生命周期流程：120,000 毫秒准备期、少于 2 人时结束比赛、全部门开启、`1401181` 公告、三轮各 180,000 毫秒的计分、第二与第三轮随机换区及 `1401491` 公告、1,000 毫秒换区延迟、入场登记、士气效果、复活、离场、技能施放和奖励结算后的清理。原两个处理器中的重复匿名调度、开门、计分遍历、复活和销毁代码已删除。
+
+共享流程通过奖励对象创建、计分发包、换区传送、死亡扣分、伤害贡献者发奖、物品使用发奖和奖励清理等抽象方法或钩子适配差异。和谐竞技场继续使用队伍积分与 `10/2/3/6/4/5` 分组包，要求存在对应队伍才能按物品计分，并在离场前复活死亡玩家；PvP 竞技场继续使用玩家积分与通用奖励包，保留初始祝福/诅咒遗物、30,000 毫秒死亡后刷新以及完整火焰装置和遗物交互表。五座 PvP 竞技场和三座和谐竞技场的奖励公式、击杀奖励、死亡扣分和生成物均未合并。
+
+新增 `PvPArenaSharedFlowTest` 4 项，验证继承归属、共享时间线与消息常量、两类竞技场的发包和奖励清理差异，以及 PvP 按需登记玩家奖励而和谐不登记的原有区别。`HarmonyArenaSettlementTest` 调整为其继承字段的反射位置后仍覆盖三座和谐竞技场。定向 `PvPArenaSharedFlowTest,HarmonyArenaSettlementTest,PvPArenaRewardFormulaTest,HarmonyTrainingGroundRingTest,SMInstanceScoreMapTest` 通过 69 项，0 失败、0 错误、0 跳过；IDEA MCP 构建本批 6 个 Java 文件通过，最终 lint 为 0 条告警。
+
+首次全量打包暴露 `GetMostPlayerDamageNullGateTest` 的调用点下限仍为 38，而两个重复死亡处理合并后实际为 37。核实剩余调用点均有空值保护后，同步门禁说明和下限并单独提交；第二次 `mvn -o -B package` 为 **4,756 项测试、0 失败、0 错误、9 跳过**，`BUILD SUCCESS`，用时 3 分 02 秒，`target/AionEmu.jar` 为 63,945,757 字节，`git diff --check` 通过。
+
+本批 Java 编辑全部使用 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一继续保留。IDEA 对 `@InstanceID` 反射注册类的假阳性和全仓历史弱重复仍未宣称清零。未启动、停止或重启服务端，未创建 worktree。
+
 ### 2026-12-17 第十三批：阵营战场共享生命周期
 
 本批提交 `32693b89e refactor(battlefield): share faction battle lifecycle`，12 个 Java 路径变更（+715 / −1,352），包含 1 个新增测试类。`FactionBattlefieldInstance` 现在统一 7 个阵营战场处理器的副本创建、奖励对象初始化、门映射保存、定时任务登记与取消、入场登记、登录、退出、离场消息与士气清理、结算发奖、结束状态包以及销毁清理。卡玛尔、永风峡谷、铁壁前线、淹没的奥菲丹桥、奥菲丹战径、伊吉尔穹顶和伊吉尔穹顶地标分别只保留地图奖励、初始门表、刷新任务、奖励发放和必要的差异钩子。

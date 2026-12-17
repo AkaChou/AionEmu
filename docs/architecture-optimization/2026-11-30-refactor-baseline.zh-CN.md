@@ -940,6 +940,21 @@ IDEA 编译和 lint 无 error；仍有 `@AIName`/`@InstanceID` 反射注册假�
 - IDEA MCP 最终复检本批全部 6 个现存生产与测试文件，0 条告警。此结果不外推到整个仓库，反射注册假阳性与既有弱重复仍可能存在。
 - Java 编辑全部通过 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。未启动、停止或重启服务端，未创建 worktree。
 
+## 2026-12-17 第十四批：竞技场共享生命周期
+
+提交 `5e6ca6a89 refactor(arena): share pvp and harmony lifecycle` 与 `5fb32d906 test(guards): update arena damage call-site baseline` 修改 6 个 Java 路径（+797 / −768），新增 `AbstractPvPArenaInstance` 与 `PvPArenaSharedFlowTest`。共享基类统一 `PvPArenaInstance` 与 `HarmonyArenaInstance` 的 120,000 毫秒准备期、少于 2 人结束、开门和 `1401181` 公告、三轮 180,000 毫秒计分、第二与第三轮随机换区和 `1401491` 公告、1,000 毫秒换区延迟、入场与离场、复活、NPC 与玩家死亡计分、物品使用计分、技能施放以及奖励结束后的离场注销。
+
+- 和谐竞技场保留队伍积分、`10/2/3/6/4/5` 分组包、队伍存在性判定、离场前复活和原有奖励表；`finishReward(true)` 在删除 NPC 后延时离场。
+- PvP 竞技场保留玩家积分、通用奖励包、初始祝福/诅咒遗物、`30_000` 毫秒死亡后刷新、专属物品交互表和五座竞技场的三种奖励公式；`finishReward(false)` 保持原先“发奖时复活、离场前不再复活”的差异。
+- `playerReward(Integer)` 保留原有登记边界：PvP 调用 `getPlayerReward` 按需补登记，和谐直接读取奖励记录。`PvPArenaSharedFlowTest` 用不触发数据加载的探针锁定该差异。
+
+验证与剩余诊断：
+
+- 定向 `PvPArenaSharedFlowTest,HarmonyArenaSettlementTest,PvPArenaRewardFormulaTest,HarmonyTrainingGroundRingTest,SMInstanceScoreMapTest` 通过 69 项，0 失败、0 错误、0 跳过。
+- 首次全量发现 `GetMostPlayerDamageNullGateTest` 的扫描下限仍为 38；合并重复死亡处理后实际为 37，剩余调用均满足判空规则，因此把下限同步为 37。第二次全量 `mvn -o -B package` 为 `Tests run: 4756, Failures: 0, Errors: 0, Skipped: 9`，`BUILD SUCCESS`，用时 3 分 02 秒；`target/AionEmu.jar` 为 63,945,757 字节，`git diff --check` 通过。
+- IDEA MCP 最终 lint 本批 6 个 Java 文件为 0 条告警，构建通过。全仓历史弱重复与 `@InstanceID` 反射注册假阳性仍未宣称清零。
+- Java 编辑全部使用 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一继续保留。未启动、停止或重启服务端，未创建 worktree。
+
 ## 2026-12-17 第十三批：阵营战场共享生命周期
 
 提交 `32693b89e refactor(battlefield): share faction battle lifecycle` 修改 12 个 Java 路径（+715 / −1,352），新增 `FactionBattlefieldSharedLifecycleTest`。`FactionBattlefieldInstance` 统一 7 个阵营战场处理器的创建、奖励初始化、门映射、任务取消、入场、登录、退出、离场、结算和销毁流程，子类保留地图数据与差异钩子。
