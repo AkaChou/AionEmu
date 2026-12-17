@@ -75,7 +75,7 @@ class HarmonyArenaSettlementTest {
 	}
 
 	private static Field instanceRewardField() throws NoSuchFieldException {
-		Field field = HarmonyArenaInstance.class.getDeclaredField("instanceReward");
+		Field field = AbstractPvPArenaInstance.class.getDeclaredField("instanceReward");
 		field.setAccessible(true);
 		return field;
 	}

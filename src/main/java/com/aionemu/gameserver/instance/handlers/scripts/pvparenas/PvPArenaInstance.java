@@ -3,34 +3,22 @@ package com.aionemu.gameserver.instance.handlers.scripts.pvparenas;
 import java.util.function.BiConsumer;
 
 import com.aionemu.commons.utils.Rnd;
-import com.aionemu.gameserver.controllers.attack.AggroInfo;
-import com.aionemu.gameserver.instance.handlers.GeneralInstanceHandler;
 import com.aionemu.gameserver.model.DescriptionId;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.actions.PlayerActions;
 import com.aionemu.gameserver.model.gameobjects.Gatherable;
-import com.aionemu.gameserver.model.gameobjects.Creature;
 import com.aionemu.gameserver.model.gameobjects.Npc;
-import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.model.instance.InstanceScoreType;
-import com.aionemu.gameserver.model.instance.instancereward.InstanceReward;
 import com.aionemu.gameserver.model.instance.instancereward.PvPArenaReward;
 import com.aionemu.gameserver.model.instance.playerreward.PvPArenaPlayerReward;
 import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_ATTACK_STATUS;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
-import com.aionemu.gameserver.questEngine.QuestEngine;
-import com.aionemu.gameserver.questEngine.model.QuestEnv;
-import com.aionemu.gameserver.services.AutoGroupService;
 import com.aionemu.gameserver.services.abyss.AbyssPointsService;
 import com.aionemu.gameserver.services.item.ItemService;
 import com.aionemu.gameserver.services.player.PlayerReviveService;
-import com.aionemu.gameserver.services.teleport.TeleportService2;
-import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
-import com.aionemu.gameserver.world.WorldMapInstance;
 
 /**
  * PvP 竞技场副本事件处理器。
@@ -38,7 +26,7 @@ import com.aionemu.gameserver.world.WorldMapInstance;
  * @author Encom
  */
 
-public class PvPArenaInstance extends GeneralInstanceHandler
+public class PvPArenaInstance extends AbstractPvPArenaInstance<PvPArenaReward>
 {
 	/**
 	 * 竞技场使用的奖励结算公式。
@@ -53,16 +41,12 @@ public class PvPArenaInstance extends GeneralInstanceHandler
 		GLORY
 	}
 
-	/** 击杀奖励分 / kill bonus points */
-	protected int killBonus;
-	/** 死亡扣分 / death fine */
-	protected int deathFine;
-	/** 副本奖励对象 / instance reward object */
-	protected PvPArenaReward instanceReward;
-
 	private static final int BASE_REWARD_POINTS = 100;
 	private static final int OPPORTUNITY_TOKEN_QUANTITY = 4;
 	private static final int GLORY_TICKET_RANK_LIMIT = 2;
+	private static final int GATHERING_POINTS = 1250;
+	private static final int SCORE_MESSAGE_ID = 1400237;
+	private static final int RELIC_RESPAWN_DELAY_MS = 30_000;
 	private static final float RESOURCE_SCORE_RATIO = 0.01f;
 	private static final float PARTICIPANT_RANK_DISCOUNT = 0.077f;
 	private static final float RANK_DISCOUNT_BASE = 0.167f;
@@ -71,149 +55,109 @@ public class PvPArenaInstance extends GeneralInstanceHandler
 	private static final RankedArenaFormula GLORY_FORMULA = new RankedArenaFormula(4, 30800.0f, 800.0f,
 		0.0f, 0.0f, 0.0f, 0.227f);
 
-	/**
-	 * 处理死亡事件。
-	 * Handle a death event.
-	 * 玩家 / player
-	 * @param lastAttacker 最后攻击者 / last attacker
-	 * result
-	 */
 	@Override
-	public boolean onDie(Player player, Creature lastAttacker) {
-		PvPArenaPlayerReward ownerReward = getPlayerReward(player.getObjectId());
-		ownerReward.endBoostMoraleEffect(player);
-		ownerReward.applyBoostMoraleEffect(player);
-		sendPacket();
-		if (lastAttacker != null && lastAttacker != player) {
-			if (lastAttacker instanceof Player winner) {
-				PvPArenaPlayerReward reward = getPlayerReward(winner.getObjectId());
-				reward.addPvPKillToPlayer();
-				int worldId = winner.getWorldId();
-				QuestEngine.getInstance().onKillInWorld(new QuestEnv(player, winner, 0, 0), worldId);
-			}
-		}
-		updatePoints(player);
-		return true;
+	protected PvPArenaReward createArenaReward() {
+		return new PvPArenaReward(mapId, instanceId, instance);
 	}
 
-	private void updatePoints(Creature victim) {
-		if (!instanceReward.isStartProgress()) {
-			return;
+	@Override
+	protected void onArenaRewardPrepared() {
+		if (!instanceReward.isSoloArena()) {
+			spawnCursedRelics(0);
+			spawnBlessedRelics(0);
 		}
-		int bonus;
-		int rank = 0;
-		if (victim instanceof Player) {
-			PvPArenaPlayerReward victimFine = getPlayerReward(victim.getObjectId());
-			victimFine.addPoints(deathFine);
-			bonus = killBonus;
-			rank = instanceReward.getRank(victimFine.getPoints());
-		} else {
-			bonus = getNpcBonus(((Npc) victim).getNpcId());
-		} if (bonus == 0) {
-			return;
-		}
-		for (AggroInfo damager : victim.getAggroList().getList()) {
-			if (!(damager.getAttacker() instanceof Creature)) {
-				continue;
+	}
+
+	@Override
+	protected void afterNpcDeath(Npc npc) {
+		switch (npc.getNpcId()) {
+			case 701173, 701187 -> // Blessed Relics.
+				spawnBlessedRelics(RELIC_RESPAWN_DELAY_MS);
+			case 701174, 701188 -> // Cursed Relics.
+				spawnCursedRelics(RELIC_RESPAWN_DELAY_MS);
+			default -> {
 			}
-			Creature master = ((Creature) damager.getAttacker()).getMaster();
-			if (master == null) {
-				continue;
-			} if (master instanceof Player attaker) {
-				int rewardPoints = (victim instanceof Player && instanceReward.getRound() == 3 && rank == 0 ? bonus * 3 : bonus) * damager.getDamage() / victim.getAggroList().getTotalDamage();
-				getPlayerReward(attaker.getObjectId()).addPoints(rewardPoints);
-				sendSystemMsg(attaker, victim, rewardPoints);
-			}
-		} if (instanceReward.hasCapPoints()) {
-			instanceReward.setInstanceScoreType(InstanceScoreType.END_PROGRESS);
-			reward();
 		}
+	}
+
+	@Override
+	protected void sendEntryPacket(Player player) {
 		sendPacket();
 	}
-	/**
-	 * 处理 sendSystemMsg。
-	 * Handle sendSystemMsg.
-	 * 玩家 / player
-	 * creature
-	 * rewardPoints
-	 */
 
-	protected void sendSystemMsg(Player player, Creature creature, int rewardPoints) {
-		int nameId = creature.getObjectTemplate().getNameId();
-		DescriptionId name = new DescriptionId(nameId * 2 + 1);
-		PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1400237, nameId == 0 ? creature.getName() : name, rewardPoints));
+	@Override
+	protected void sendArenaScore() {
+		sendPacket();
 	}
 
-	/**
-	 * 处理死亡事件。
-	 * Handle a death event.
-	 * npc
-	 */
 	@Override
-	public void onDie(Npc npc) {
-		if (npc.getAggroList().getMostPlayerDamage() == null) {
-			return;
-		}
-		updatePoints(npc);
-		final int npcId = npc.getNpcId();
-		if (npcId == 701173 || //Blessed Relics.
-			npcId == 701187) { //Blessed Relics.
-			spawnBlessedRelics(30000);
-		} if (npcId == 701174 || //Cursed Relics.
-			npcId == 701188) { //Cursed Relics.
-			spawnCursedRelics(30000);
-		}
+	protected void sendArenaEnd() {
+		sendPacket();
 	}
 
-	/**
-	 * 玩家进入副本时处理。
-	 * Handle a player entering the instance.
-	 * @param player 玩家 / player
-	 */
 	@Override
-	public void onEnterInstance(Player player) {
-		Integer object = player.getObjectId();
-		if (!containPlayer(object)) {
-			instanceReward.regPlayerReward(object);
-			getPlayerReward(object).applyBoostMoraleEffect(player);
-			instanceReward.setRndPosition(object);
-		} else {
-			instanceReward.portToPosition(player);
-		}
+	protected void changeZoneFor(Player player) {
+		instanceReward.portToPosition(player);
+	}
+
+	@Override
+	protected void afterZoneChange() {
+		sendPacket();
+	}
+
+	@Override
+	protected void afterPlayerArenaDeath(Player player) {
+		sendPacket();
+	}
+
+	@Override
+	protected void recordPvpKill(Player winner) {
+		getPlayerReward(winner.getObjectId()).addPvPKillToPlayer();
+	}
+
+	@Override
+	protected int penalizePlayerVictim(Integer objectId) {
+		PvPArenaPlayerReward victimReward = getPlayerReward(objectId);
+		victimReward.addPoints(deathFine);
+		return instanceReward.getRank(victimReward.getPoints());
+	}
+
+	@Override
+	protected void awardDamager(Integer objectId, int points) {
+		getPlayerReward(objectId).addPoints(points);
+	}
+
+	@Override
+	protected void finishPointsUpdate() {
+		sendPacket();
+	}
+
+	@Override
+	protected void awardItemUsePoints(Player player, Npc npc, int points) {
+		Integer objectId = player.getObjectId();
+		getPlayerReward(objectId).addPoints(points);
+		sendSystemMsg(player, npc, points);
 		sendPacket();
 	}
 
 	private void spawnBlessedRelics(int time) {
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				if (!isInstanceDestroyed && !instanceReward.isRewarded()) {
-					spawn(Rnd.get(1, 2) == 1 ? 701173 : 701187, 1841.951f, 1733.968f, 300.242f, (byte) 0);
-				}
+		ThreadPoolManager.getInstance().schedule(() -> {
+			if (!isInstanceDestroyed && !instanceReward.isRewarded()) {
+				spawn(Rnd.get(1, 2) == 1 ? 701173 : 701187, 1841.951f, 1733.968f, 300.242f, (byte) 0);
 			}
 		}, time);
 	}
 
 	private void spawnCursedRelics(int time) {
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				if (!isInstanceDestroyed && !instanceReward.isRewarded()) {
-					spawn(Rnd.get(1, 2) == 1 ? 701174 : 701188, 674.517f, 1778.428f, 204.693f, (byte) 0);
-				}
+		ThreadPoolManager.getInstance().schedule(() -> {
+			if (!isInstanceDestroyed && !instanceReward.isRewarded()) {
+				spawn(Rnd.get(1, 2) == 1 ? 701174 : 701188, 674.517f, 1778.428f, 204.693f, (byte) 0);
 			}
 		}, time);
 	}
 
-	private int getNpcBonus(int npcId) {
+	@Override
+	protected int getNpcBonus(int npcId) {
 		return switch (npcId) { //Black Claw Scratcher.
 			//Red Sand Brax.
 			//Red Sand Tog.
@@ -233,16 +177,6 @@ public class PvPArenaInstance extends GeneralInstanceHandler
 			case 701173, 701174, 701187, 701188, 701201, 701202, 701834, 701835 -> 1750;
 			default -> 0;
 		};
-	}
-
-	/**
-	 * 返回本副本奖励对象。
-	 * Return this instance's reward object.
-	 * result
-	 */
-	@Override
-	public InstanceReward<?> getInstanceReward() {
-		return instanceReward;
 	}
 
 	/**
@@ -266,126 +200,10 @@ public class PvPArenaInstance extends GeneralInstanceHandler
 	}
 
 	/**
-	 * 副本创建时初始化逻辑。
-	 * Initialize logic when the instance is created.
-	 * @param instance 世界地图实例 / world-map instance
-	 */
-	@Override
-	public void onInstanceCreate(WorldMapInstance instance) {
-		super.onInstanceCreate(instance);
-		instanceReward = new PvPArenaReward(mapId, instanceId, instance);
-		instanceReward.setInstanceScoreType(InstanceScoreType.PREPARING);
-		spawnRings();
-		if (!instanceReward.isSoloArena()) {
-			spawnCursedRelics(0);
-			spawnBlessedRelics(0);
-		}
-		instanceReward.setInstanceStartTime();
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				if (!isInstanceDestroyed && !instanceReward.isRewarded() && canStart()) {
-					openDoors();
-					// 成员招募窗口已过，无法再招募成员。 / The member recruitment window has passed. You cannot recruit any more members.
-					sendMsgByRace(1401181, Race.PC_ALL, 0);
-					instanceReward.setInstanceScoreType(InstanceScoreType.START_PROGRESS);
-					sendPacket();
-					ThreadPoolManager.getInstance().schedule(new Runnable() {
-						/**
-						 * 处理 run。
-						 * Handle run.
-						 */
-						@Override
-						public void run() {
-							if (!isInstanceDestroyed && !instanceReward.isRewarded()) {
-								instanceReward.setRound(2);
-								instanceReward.setRndZone();
-								sendPacket();
-								changeZone();
-								// 本轮击败更高军阶队伍可获得额外点数。 / If you defeat a higher rank group in this round, you can earn additional points.
-								sendMsgByRace(1401491, Race.PC_ALL, 2000);
-								ThreadPoolManager.getInstance().schedule(new Runnable() {
-									/**
-									 * 处理 run。
-									 * Handle run.
-									 */
-									@Override
-									public void run() {
-										if (!isInstanceDestroyed && !instanceReward.isRewarded()) {
-											instanceReward.setRound(3);
-											instanceReward.setRndZone();
-											sendPacket();
-											changeZone();
-											// 本轮击败更高军阶队伍可获得额外点数。 / If you defeat a higher rank group in this round, you can earn additional points.
-											sendMsgByRace(1401491, Race.PC_ALL, 2000);
-											ThreadPoolManager.getInstance().schedule(new Runnable() {
-												/**
-												 * 处理 run。
-												 * Handle run.
-												 */
-												@Override
-												public void run() {
-													if (!isInstanceDestroyed && !instanceReward.isRewarded()) {
-                                                        instanceReward.setInstanceScoreType(InstanceScoreType.END_PROGRESS);
-                                                        reward();
-														sendPacket();
-                                                    }
-                                                }
-                                            }, 180000);
-                                        }
-                                    }
-                                }, 180000);
-                            }
-                        }
-                    }, 180000);
-                }
-            }
-        }, 120000);
-    }
-
-	private boolean canStart() {
-		if (instance.getPlayersInside().size() < 2) {
-			onInstanceDestroy();
-			// 独自一人时无法使用。 / Unavailable to use when you're alone.
-			sendMsgByRace(1403045, Race.PC_ALL, 0);
-			instanceReward.setInstanceScoreType(InstanceScoreType.END_PROGRESS);
-			reward();
-			sendPacket();
-			return false;
-		}
-		return true;
-	}
-
-	/**
-	 * 玩家请求退出副本时处理。
-	 * Handle a player exit request.
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onExitInstance(Player player) {
-		TeleportService2.moveToInstanceExit(player, mapId, player.getRace());
-	}
-
-	private void openDoors() {
-		for (StaticDoor door : instance.getDoors().values()) {
-			if (door != null) {
-				door.setOpen(true);
-			}
-		}
-	}
-
-	private boolean containPlayer(Integer object) {
-		return instanceReward.containPlayer(object);
-	}
-
-	/**
 	 * 按采集对象的名称广播奖励点数。
 	 * Award gathering points and announce the reward with the gatherable's name.
-	 * <p>只有混沌、孤独竞技场和两座训练场允许采集加分，因此默认忽略；由竞技场类型的开关决定。</p>
+	 * <p>只有混沌、孤独竞技场和两座训练场允许采集加分，因此默认忽略；
+	 * 由竞技场类型的开关决定。</p>
 	 * <p>Only Chaos, Discipline and the two training grounds award gathering points, so the default ignores it;
 	 * the arena type switch decides whether it applies.</p>
 	 *
@@ -397,11 +215,12 @@ public class PvPArenaInstance extends GeneralInstanceHandler
 		if (!awardsGatheringPoints() || !instanceReward.isStartProgress()) {
 			return;
 		}
-		getPlayerReward(player.getObjectId()).addPoints(1250);
+		getPlayerReward(player.getObjectId()).addPoints(GATHERING_POINTS);
 		sendPacket();
 		int nameId = gatherable.getObjectTemplate().getNameId();
 		DescriptionId name = new DescriptionId(nameId * 2 + 1);
-		PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1400237, name, 1250));
+		PacketSendUtility.sendPacket(player,
+			new SM_SYSTEM_MESSAGE(SCORE_MESSAGE_ID, name, GATHERING_POINTS));
 	}
 
 	/**
@@ -426,43 +245,23 @@ public class PvPArenaInstance extends GeneralInstanceHandler
 	}
 
 	/**
-	 * 处理玩家复活事件。
-	 * Handle a player revive event.
-	 * 玩家 / player
-	 * result
+	 * 返回玩家奖励，需要时自动登记。
+	 * Returns the player reward and registers it on demand.
+	 *
+	 * @param objectId 玩家对象 ID / player object id
+	 * @return 玩家奖励 / player reward
 	 */
 	@Override
-	public boolean onReviveEvent(Player player) {
-		PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_REBIRTH_MASSAGE_ME);
-		PlayerReviveService.revive(player, 100, 100, false, 0);
-		player.getGameStats().updateStatsAndSpeedVisually();
-		if (!isInstanceDestroyed) {
-			instanceReward.portToPosition(player);
-		}
-		return true;
+	protected PvPArenaPlayerReward playerReward(Integer objectId) {
+		return getPlayerReward(objectId);
 	}
 
-	/**
-	 * 玩家离开副本时处理。
-	 * Handle a player leaving the instance.
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onLeaveInstance(Player player) {
-		PvPArenaPlayerReward playerReward = getPlayerReward(player.getObjectId());
-		if (playerReward != null) {
-			playerReward.endBoostMoraleEffect(player);
-			instanceReward.clearPosition(playerReward.getPosition(), Boolean.FALSE);
-			instanceReward.removePlayerReward(playerReward);
-		}
-	}
 	/**
 	 * 向副本内玩家发送数据包。
 	 * Send a packet to players in the instance.
 	 */
-
 	protected void sendPacket() {
-		instanceReward.sendPacket();
+		sendInstanceRewardPacket();
 	}
 
 	/**
@@ -792,36 +591,14 @@ public class PvPArenaInstance extends GeneralInstanceHandler
 		}
 	}
 
-	/** 参与人数折扣和名次折扣后的各项排名奖励。 / Ranking rewards after participant-count and rank discounts. */
+	/**
+	 * 参与人数折扣和名次折扣后的各项排名奖励。
+	 * Ranking rewards after participant-count and rank discounts.
+	 */
 	private record RankRewardTiers(float abyssPoints, float gloryPoints, float cruciblePoints,
 		float couragePoints, float infinityPoints) {
 	}
 
-	/**
-	 * 副本销毁时清理资源。
-	 * Clean up resources when the instance is destroyed.
-	 */
-	@Override
-	public void onInstanceDestroy() {
-		isInstanceDestroyed = true;
-		instanceReward.clear();
-	}
-
-	private void changeZone() {
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				for (Player player : instance.getPlayersInside()) {
-					instanceReward.portToPosition(player);
-				}
-				sendPacket();
-			}
-		}, 1000);
-	}
 	/**
 	 * 处理 reward。
 	 * Handle reward.
@@ -878,31 +655,7 @@ public class PvPArenaInstance extends GeneralInstanceHandler
 				}
 			}
 		}
-		for (Npc npc : instance.getNpcs()) {
-			npc.getController().onDelete();
-		}
-		ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				if (!isInstanceDestroyed) {
-					for (Player player : instance.getPlayersInside()) {
-						onExitInstance(player);
-					}
-					AutoGroupService.getInstance().unRegisterInstance(instanceId);
-				}
-			}
-		}, 10000);
-	}
-	/**
-	 * 处理 spawnRings。
-	 * Handle spawnRings.
-	 */
-
-	protected void spawnRings() {
+		finishReward(false);
 	}
 	/**
 	 * 返回 npc。
@@ -1008,28 +761,7 @@ public class PvPArenaInstance extends GeneralInstanceHandler
 				}
 				despawnNpc(npc);
 			break;
-		} if (!instanceReward.isStartProgress()) {
-			return;
 		}
-		int rewardetPoints = getNpcBonus(npc.getNpcId());
-		int skill = instanceReward.getNpcBonusSkill(npc.getNpcId());
-		if (skill != 0) {
-			useSkill(npc, player, skill >> 8, skill & 0xFF);
-		}
-		getPlayerReward(player.getObjectId()).addPoints(rewardetPoints);
-		sendSystemMsg(player, npc, rewardetPoints);
-		sendPacket();
-	}
-	/**
-	 * 处理 useSkill。
-	 * Handle useSkill.
-	 * npc
-	 * 玩家 / player
-	 * skill id
-	 * level
-	 */
-
-	protected void useSkill(Npc npc, Player player, int skillId, int level) {
-		SkillEngine.getInstance().getSkill(npc, skillId, level, player).useNoAnimationSkill();
+		applyItemUseReward(player, npc);
 	}
 }
