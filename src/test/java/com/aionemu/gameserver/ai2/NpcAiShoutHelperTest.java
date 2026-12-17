@@ -31,7 +31,7 @@ class NpcAiShoutHelperTest {
 		"instance/empyreanCrucible/RecordKeeperRewardAI2.java",
 		"instance/esoterrace/Captain_MuruganAI2.java",
 		"instance/esoterrace/Esoterrace_AlarmAI2.java",
-		"instance/esoterrace/Warden_SuramaAI2.java",
+		"instance/esoterrace/WardenSuramaAI2.java",
 		"rvr/Archon_ScoutAI2.java",
 		"rvr/Guardian_ScoutAI2.java",
 		"worlds/iluma/Carniverous_VinesAI2.java");

@@ -21,7 +21,15 @@ import java.util.List;
  * @author Encom
  */
 @AIName("wardensurama")
-public class Warden_SuramaAI2 extends AggressiveNpcAI2 {
+public class WardenSuramaAI2 extends AggressiveNpcAI2 {
+	private static final int WAVE_SKILL_ID = 19332;
+	private static final int WAVE_SKILL_LEVEL = 60;
+	private static final int DRANA_REACTOR_NPC_ID = 283173;
+	private static final int DRANA_CORE_NPC_ID = 283174;
+	private static final int[] SUMMONED_NPC_IDS = {
+		282171, 282172, 282173, 282174, 282425, 282426, 282427, 282428, 283173
+	};
+
 	private final List<Integer> percents = new ArrayList<>();
 
 	@Override
@@ -44,10 +52,6 @@ public class Warden_SuramaAI2 extends AggressiveNpcAI2 {
 					case 70:
 					case 50:
 					case 30:
-						sendMsg();
-						spawnAirWave();
-						startDranaReactor();
-						break;
 					case 10:
 						sendMsg();
 						spawnAirWave();
@@ -66,17 +70,18 @@ public class Warden_SuramaAI2 extends AggressiveNpcAI2 {
 	}
 
 	private void startDranaReactor() {
-		spawn(283173, 1333.9995f, 1176.8633f, 51.493996f, (byte) 37);
-		spawn(283173, 1321.4896f, 1190.6715f, 51.493996f, (byte) 76);
-		spawn(283173, 1298.6306f, 1179.3395f, 51.493996f, (byte) 92);
-		spawn(283173, 1299.0713f, 1164.9993f, 51.493996f, (byte) 98);
-		spawn(283173, 1312.0051f, 1151.1003f, 51.493996f, (byte) 113);
-		spawn(283173, 1330.9470f, 1164.1063f, 51.493996f, (byte) 41);
-		spawn(283174, 1316.3091f, 1170.6173f, 51.799908f, (byte) 98);
+		spawn(DRANA_REACTOR_NPC_ID, 1333.9995f, 1176.8633f, 51.493996f, (byte) 37);
+		spawn(DRANA_REACTOR_NPC_ID, 1321.4896f, 1190.6715f, 51.493996f, (byte) 76);
+		spawn(DRANA_REACTOR_NPC_ID, 1298.6306f, 1179.3395f, 51.493996f, (byte) 92);
+		spawn(DRANA_REACTOR_NPC_ID, 1299.0713f, 1164.9993f, 51.493996f, (byte) 98);
+		spawn(DRANA_REACTOR_NPC_ID, 1312.0051f, 1151.1003f, 51.493996f, (byte) 113);
+		spawn(DRANA_REACTOR_NPC_ID, 1330.9470f, 1164.1063f, 51.493996f, (byte) 41);
+		spawn(DRANA_CORE_NPC_ID, 1316.3091f, 1170.6173f, 51.799908f, (byte) 98);
 	}
 
 	private void spawnAirWave() {
-		SkillEngine.getInstance().getSkill(getOwner(), 19332, 60, getOwner()).useNoAnimationSkill();
+		SkillEngine.getInstance().getSkill(getOwner(), WAVE_SKILL_ID, WAVE_SKILL_LEVEL, getOwner())
+			.useNoAnimationSkill();
 		spawn(282171, 1316.7438f, 1145.0411f, 51.536953f, (byte) 0, 595);
 		spawn(282172, 1342.0642f, 1170.9083f, 51.539276f, (byte) 0, 596);
 		spawn(282173, 1316.7826f, 1196.8873f, 51.544514f, (byte) 0, 598);
@@ -104,18 +109,7 @@ public class Warden_SuramaAI2 extends AggressiveNpcAI2 {
 
 	@Override
 	protected void handleDied() {
-		final WorldPosition p = getPosition();
-		if (p != null) {
-			deleteNpcs(p.getWorldMapInstance().getNpcs(282171));
-			deleteNpcs(p.getWorldMapInstance().getNpcs(282172));
-			deleteNpcs(p.getWorldMapInstance().getNpcs(282173));
-			deleteNpcs(p.getWorldMapInstance().getNpcs(282174));
-			deleteNpcs(p.getWorldMapInstance().getNpcs(282425));
-			deleteNpcs(p.getWorldMapInstance().getNpcs(282426));
-			deleteNpcs(p.getWorldMapInstance().getNpcs(282427));
-			deleteNpcs(p.getWorldMapInstance().getNpcs(282428));
-			deleteNpcs(p.getWorldMapInstance().getNpcs(283173));
-		}
+		deleteSummonedNpcs();
 		// 啊啊…… / Arrggh...
 		sendMsg(1500196, getObjectId(), false, 0);
 		super.handleDied();
@@ -123,21 +117,18 @@ public class Warden_SuramaAI2 extends AggressiveNpcAI2 {
 
 	@Override
 	protected void handleBackHome() {
-		final WorldPosition p = getPosition();
-		if (p != null) {
-			deleteNpcs(p.getWorldMapInstance().getNpcs(282171));
-			deleteNpcs(p.getWorldMapInstance().getNpcs(282172));
-			deleteNpcs(p.getWorldMapInstance().getNpcs(282173));
-			deleteNpcs(p.getWorldMapInstance().getNpcs(282174));
-			deleteNpcs(p.getWorldMapInstance().getNpcs(282425));
-			deleteNpcs(p.getWorldMapInstance().getNpcs(282426));
-			deleteNpcs(p.getWorldMapInstance().getNpcs(282427));
-			deleteNpcs(p.getWorldMapInstance().getNpcs(282428));
-			deleteNpcs(p.getWorldMapInstance().getNpcs(283173));
-		}
+		deleteSummonedNpcs();
 		addPercent();
 		super.handleBackHome();
 	}
 
-
+	private void deleteSummonedNpcs() {
+		WorldPosition position = getPosition();
+		if (position == null) {
+			return;
+		}
+		for (int npcId : SUMMONED_NPC_IDS) {
+			deleteNpcs(position.getWorldMapInstance().getNpcs(npcId));
+		}
+	}
 }
