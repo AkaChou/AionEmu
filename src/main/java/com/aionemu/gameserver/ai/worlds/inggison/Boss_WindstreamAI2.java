@@ -3,13 +3,11 @@ package com.aionemu.gameserver.ai.worlds.inggison;
 import com.aionemu.gameserver.ai.AggressiveNpcAI2;
 import com.aionemu.gameserver.ai2.AI2Actions;
 import com.aionemu.gameserver.ai2.AIName;
-import com.aionemu.gameserver.model.gameobjects.VisibleObject;
 import com.aionemu.gameserver.model.templates.spawns.SpawnTemplate;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.spawnengine.SpawnEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
 
 import com.aionemu.gameserver.utils.ThreadPoolManager;
@@ -23,60 +21,40 @@ import com.aionemu.gameserver.world.World;
 @AIName("boss_windstream")
 public class Boss_WindstreamAI2 extends AggressiveNpcAI2
 {
-	private final Map<Integer, VisibleObject> objects = new LinkedHashMap<>();
+	private static final int WIND_BOX_NPC_ID = 281817;
+	private static final int WIND_BOX_DURATION_MILLIS = 300_000;
+	private static final int INSTANCE_ID = 1;
+	private static final Map<Integer, WindBoxSpawn> WIND_BOX_SPAWNS = Map.of(
+		215584, new WindBoxSpawn(338.26440f, 573.72168f, 458.27939f, 755),
+		216849, new WindBoxSpawn(2602.6992f, 1526.0367f, 258.13651f, 754),
+		216848, new WindBoxSpawn(1745.8660f, 1716.3790f, 226.37808f, 1039),
+		217071, new WindBoxSpawn(2288.1091f, 1067.0475f, 285.73407f, 2311),
+		217072, new WindBoxSpawn(1660.0439f, 928.57129f, 404.99213f, 2292),
+		216846, new WindBoxSpawn(1719.2194f, 2301.7344f, 318.70938f, 1821));
 
 	@Override
 	protected void handleDied() {
-		switch (getNpcId()) {
-			case 215584: // 泰坦 Starturtle / Titan Starturtle.
-				announceWindBox();
-				SpawnTemplate CastShadowPLSM = SpawnEngine.addNewSingleTimeSpawn(getOwner().getWorldId(), 281817, 338.26440f, 573.72168f, 458.27939f, (byte) 0);
-				CastShadowPLSM.setEntityId(755);
-				objects.put(281817, SpawnEngine.spawnObject(CastShadowPLSM, 1));
-				ThreadPoolManager.getInstance().schedule(() -> despawnNpc(281817), 300000); //5 分钟。 / 5 Minutes.
-			break;
-			case 216849: // 守望者 Garma / Watcher Garma.
-				announceWindBox();
-				SpawnTemplate EnvWeatherShow = SpawnEngine.addNewSingleTimeSpawn(getOwner().getWorldId(), 281817, 2602.6992f, 1526.0367f, 258.13651f, (byte) 0);
-				EnvWeatherShow.setEntityId(754);
-				objects.put(281817, SpawnEngine.spawnObject(EnvWeatherShow, 1));
-				ThreadPoolManager.getInstance().schedule(() -> despawnNpc(281817), 300000); //5 分钟。 / 5 Minutes.
-			break;
-			case 216848: //Illanthe Hundredyears / Illanthe Hundredyears.
-				announceWindBox();
-				SpawnTemplate SkipOnLowSpec = SpawnEngine.addNewSingleTimeSpawn(getOwner().getWorldId(), 281817, 1745.8660f, 1716.3790f, 226.37808f, (byte) 0);
-				SkipOnLowSpec.setEntityId(1039);
-				objects.put(281817, SpawnEngine.spawnObject(SkipOnLowSpec, 1));
-				ThreadPoolManager.getInstance().schedule(() -> despawnNpc(281817), 300000); //5 分钟。 / 5 Minutes.
-			break;
-			case 217071: // Esalki 第四 / Esalki The Fourth.
-				announceWindBox();
-				SpawnTemplate EnvWeatherHide = SpawnEngine.addNewSingleTimeSpawn(getOwner().getWorldId(), 281817, 2288.1091f, 1067.0475f, 285.73407f, (byte) 0);
-				EnvWeatherHide.setEntityId(2311);
-				objects.put(281817, SpawnEngine.spawnObject(EnvWeatherHide, 1));
-				ThreadPoolManager.getInstance().schedule(() -> despawnNpc(281817), 300000); //5 分钟。 / 5 Minutes.
-			break;
-			case 217072: // 巨型瀑布 Starturtle / Huge Waterfall Starturtle.
-				announceWindBox();
-				SpawnTemplate DisplayFilled = SpawnEngine.addNewSingleTimeSpawn(getOwner().getWorldId(), 281817, 1660.0439f, 928.57129f, 404.99213f, (byte) 0);
-				DisplayFilled.setEntityId(2292);
-				objects.put(281817, SpawnEngine.spawnObject(DisplayFilled, 1));
-				ThreadPoolManager.getInstance().schedule(() -> despawnNpc(281817), 300000); //5 分钟。 / 5 Minutes.
-			break;
-            case 216846: //Agrima / Agrima.
-				announceWindBox();
-				SpawnTemplate FileLadderCGF = SpawnEngine.addNewSingleTimeSpawn(getOwner().getWorldId(), 281817, 1719.2194f, 2301.7344f, 318.70938f, (byte) 0);
-				FileLadderCGF.setEntityId(1821);
-				objects.put(281817, SpawnEngine.spawnObject(FileLadderCGF, 1));
-				ThreadPoolManager.getInstance().schedule(() -> despawnNpc(281817), 300000); //5 分钟。 / 5 Minutes.
-			break;
+		WindBoxSpawn spawn = WIND_BOX_SPAWNS.get(getNpcId());
+		if (spawn != null) {
+			spawnWindBox(spawn);
 		}
 		super.handleDied();
 		AI2Actions.scheduleRespawn(this);
+	}
+
+	private void spawnWindBox(WindBoxSpawn spawn) {
+		announceWindBox();
+		SpawnTemplate template = SpawnEngine.addNewSingleTimeSpawn(getOwner().getWorldId(), WIND_BOX_NPC_ID,
+			spawn.x(), spawn.y(), spawn.z(), (byte) 0);
+		template.setEntityId(spawn.entityId());
+		SpawnEngine.spawnObject(template, INSTANCE_ID);
+		ThreadPoolManager.getInstance().schedule(() -> despawnNpc(WIND_BOX_NPC_ID), WIND_BOX_DURATION_MILLIS);
 	}
 
 	private void announceWindBox() {
 		World.getInstance().doOnAllPlayers(player -> PacketSendUtility.sendPacket(player, SM_SYSTEM_MESSAGE.STR_MSG_JUMP_TRIGGER_ON_INFO));
 	}
 
+	private record WindBoxSpawn(float x, float y, float z, int entityId) {
+	}
 }
