@@ -831,6 +831,18 @@ Panesterra 基类把等级不足的反馈表示为可为空的 `SM_SYSTEM_MESSAG
 
 本批 Java 编辑全部使用 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。IDEA 对 `@AIName`/`@InstanceID` 反射注册类的假阳性和全仓历史弱重复仍未宣称清零。未启动、停止或重启服务端，未创建 worktree。
 
+### 2026-12-17 第十二批：欧比斯碎片共享基类
+
+本批提交 `4a70f712d refactor(instance): share abyssal splinter flow`，4 个 Java 路径变更（+520 / −426）。新增 `AbstractAbyssalSplinterInstance`，将欧比斯碎片 `300220000` 与不稳定欧比斯碎片 `300600000` 的共同流程收进基类，两个具体处理器只保留 `@InstanceID` 和配置表。
+
+基类统一副本创建时的门映射保存、入场时对副本内玩家施加技能 `19283`（等级 `1`、时长档 `9`）、恩奥斯看守者死亡后的 `185000104` 掉落、全部怪物死亡分发、奖励箱与 `730317` 出口生成、巨大奥德碎片 `700955` 的延迟刷新与三次 `1400689/1400690/1400691` 公告、五个发光水虫移除 `19291` 效果、登出与离场时移除 `185000104` 和 `19283`，以及销毁时清空门表。基类同时集中九组共用的宝箱坐标表和一个出口坐标表。
+
+两个地图子类通过 `SplinterProfile` 提供全部怪物与宝箱模板 ID。普通版保留创世宝箱优先于帕祖祖专属箱的顺序，并在提示后以 `Rnd.chance(12)` 生成实体 `67` 的额外宝箱 `700861`；不稳定版保留专属宝箱 `701575` 先于三个创世宝箱 `701576` 的顺序，且不生成额外宝箱。两版原有的 `216945/219548` 恩奥斯看守者、`216948/216949/219551/219552` 双 Boss、`216950/219553` 卡鲁瓦、`216951/219554` 帕祖祖、`216952/219555` 亚梅内斯盲目、`216960/219563` 亚梅内斯痛焰和 `281909/219570` 发光水虫 ID 均逐项保留。
+
+新增 `AbyssalSplinterSharedBaseTest` 3 项，锁定两版 `@InstanceID`、配置记录、共享方法归属，以及全部 17 个宝箱与出口坐标、两版朝向、四扇门 `15/16/18/69` 和三条巨大碎片公告。指向 `AbyssalSplinterSharedBaseTest,ModelCollectionImplementationTest` 的定向运行通过 21 项，0 失败、0 错误、0 跳过。IDEA MCP 复检 4 个生产与测试文件为 0 条告警，IDEA 构建通过。最终全量 `mvn -o -B package` 为 **4,749 项测试、0 失败、0 错误、9 跳过**，`BUILD SUCCESS`，用时 4 分 23 秒；按本次运行时间筛选的 1,200 份 surefire XML 汇总与 Maven 输出一致，`target/AionEmu.jar` 为 63,989,941 字节，`git diff --check` 通过。
+
+本批 Java 编辑全部使用 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。IDEA 对反射注册类的假阳性和全仓历史弱重复仍未宣称清零。未启动、停止或重启服务端，未创建 worktree。
+
 ### 2026-12-16 第十一批：背景战场奖励表
 
 本批提交 `5ef0f621d refactor(battleground): share reward tables`，6 个 Java 路径变更（+279 / −302），包含 1 个新增测试类。`DeathmatchBg`、`SoloSurvivorBg`、`TwoTeamBg` 与 `TwoTeamSmallBg` 的奖励分档统一到包内 `BattlegroundReward`，由 `grantWinner`、带 `smallMatch` 标记的 `grantDraw` 和带 `teamMatch` 标记的 `grantLoser` 选择奖励表；逐档对照原代码，发放物品 ID、数量、顺序、AP 与 GP 保持原样。

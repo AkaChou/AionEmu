@@ -940,6 +940,23 @@ IDEA 编译和 lint 无 error；仍有 `@AIName`/`@InstanceID` 反射注册假�
 - IDEA MCP 最终复检本批全部 6 个现存生产与测试文件，0 条告警。此结果不外推到整个仓库，反射注册假阳性与既有弱重复仍可能存在。
 - Java 编辑全部通过 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。未启动、停止或重启服务端，未创建 worktree。
 
+## 2026-12-17 第十二批：欧比斯碎片共享基类
+
+提交 `4a70f712d refactor(instance): share abyssal splinter flow` 修改 4 个 Java 路径（+520 / −426），新增 `AbstractAbyssalSplinterInstance` 与 `AbyssalSplinterSharedBaseTest`。欧比斯碎片 `300220000` 与不稳定欧比斯碎片 `300600000` 的具体处理器只保留 `@InstanceID` 和 `SplinterProfile` 配置，共享流程统一在基类。
+
+- 基类保存门映射，处理入场祝福 `19283`、恩奥斯看守者掉落 `185000104`、怪物死亡分发、奖励箱与出口 `730317` 生成、巨大奥德碎片 `700955` 刷新与 `1400689/1400690/1400691` 公告、五个发光水虫移除 `19291`、离场与登出的物品和效果清理，以及销毁清空门表。
+- 共用宝箱与出口坐标集中在基类，并由测试锁定两版原有朝向和位置。两版各自的怪物 ID、宝箱 ID 和原有顺序保持原样。
+- 普通版帕祖祖奖励继续为三个创世宝箱 `700934`、专属箱 `700860`，并以 12% 概率追加实体 `67` 的宝箱 `700861`；不稳定版继续先生成专属箱 `701575`，再生成三个创世宝箱 `701576`，且没有 12% 追加宝箱。
+- 两个地图入口仍为 `AbyssalSplinterInstance`（`300220000`）与 `UnstableAbyssalSplinterInstance`（`300600000`），公共生命周期方法由基类继承提供。
+
+### 验证与剩余诊断
+
+- 新增 `AbyssalSplinterSharedBaseTest` 3 项，加上 `ModelCollectionImplementationTest` 18 项，定向运行共 21 项通过，0 失败、0 错误、0 跳过。
+- IDEA MCP 复检 4 个生产与测试文件为 0 条告警，IDEA 构建通过。
+- 全量 `mvn -o -B package`：`Tests run: 4749, Failures: 0, Errors: 0, Skipped: 9`，`BUILD SUCCESS`，用时 4 分 23 秒。按本次运行时间筛选的 1,200 份 surefire XML 汇总与 Maven 输出一致。
+- `target/AionEmu.jar` 为 63,989,941 字节，`git diff --check` 通过。
+- Java 编辑全部通过 `apply_patch`。更早 Dredgion 等批次用 Python 直接改写 Java 的违规披露继续有效，共享 `killNpcs` 对 `null` 集合与元素的空操作归一也继续保留。IDEA 对反射注册类的假阳性与全仓历史弱重复仍未宣称清零。未启动、停止或重启服务端，未创建 worktree。
+
 ## 2026-12-16 第十一批：背景战场奖励表
 
 提交 `5ef0f621d refactor(battleground): share reward tables` 修改 4 个背景战场并新增 1 个奖励表和 1 个测试类，共 6 个 Java 路径（+279 / −302）。`DeathmatchBg`、`SoloSurvivorBg`、`TwoTeamBg` 与 `TwoTeamSmallBg` 均改用 `BattlegroundReward`；普通胜利、平局、单人失败和双队失败由该表选择对应奖励档。
