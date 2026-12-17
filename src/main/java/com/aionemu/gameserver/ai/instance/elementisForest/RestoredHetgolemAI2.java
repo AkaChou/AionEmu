@@ -99,10 +99,7 @@ public class RestoredHetgolemAI2 extends AggressiveNpcAI2 {
 
 	@Override
 	public AIAnswer ask(AIQuestion question) {
-		return switch (question) {
-			case CAN_RESIST_ABNORMAL -> AIAnswers.POSITIVE;
-			default -> AIAnswers.NEGATIVE;
-		};
+		return question == AIQuestion.CAN_RESIST_ABNORMAL ? AIAnswers.POSITIVE : AIAnswers.NEGATIVE;
 	}
 
 	@Override

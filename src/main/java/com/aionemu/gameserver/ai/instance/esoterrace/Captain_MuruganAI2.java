@@ -22,6 +22,8 @@ import com.aionemu.gameserver.utils.ThreadPoolManager;
 @AIName("captain_murugan")
 public class Captain_MuruganAI2 extends AggressiveNpcAI2
 {
+	private static final int TARGET_SKILL_ID = 19324;
+
 	private Future<?> task;
 	private Future<?> specialSkillTask;
 	private final AtomicBoolean isAggred = new AtomicBoolean(false);
@@ -36,10 +38,7 @@ public class Captain_MuruganAI2 extends AggressiveNpcAI2
 	}
 
 	private void startTaskEvent() {
-		VisibleObject target = getTarget();
-		if (target != null && target instanceof Player) {
-			SkillEngine.getInstance().getSkill(getOwner(), 19324, 1, target).useNoAnimationSkill();
-		}
+		castSkillOnCurrentTarget();
 		task = ThreadPoolManager.getInstance().scheduleAtFixedRate(() -> {
 			if (isAlreadyDead()) {
 				cancelTask();
@@ -52,16 +51,10 @@ public class Captain_MuruganAI2 extends AggressiveNpcAI2
 						if (!isAlreadyDead()) {
 							// 我先除掉被诅咒的那些！ / I'll get rid of the cursed ones first!
 							sendMsg(1500193, getObjectId(), false, 0);
-							VisibleObject target2 = getTarget();
-							if (target2 != null && target2 instanceof Player) {
-								SkillEngine.getInstance().getSkill(getOwner(), 19324, 1, target2).useNoAnimationSkill();
-							}
+							castSkillOnCurrentTarget();
 							specialSkillTask = ThreadPoolManager.getInstance().schedule(() -> {
 								if (!isAlreadyDead()) {
-									VisibleObject target1 = getTarget();
-									if (target1 != null && target1 instanceof Player) {
-										SkillEngine.getInstance().getSkill(getOwner(), 19324, 1, target1).useNoAnimationSkill();
-									}
+									castSkillOnCurrentTarget();
 								}
 							}, 4000);
 						}
@@ -69,6 +62,13 @@ public class Captain_MuruganAI2 extends AggressiveNpcAI2
 				}
 			}
 		}, 20000, 20000);
+	}
+
+	private void castSkillOnCurrentTarget() {
+		VisibleObject target = getTarget();
+		if (target instanceof Player) {
+			SkillEngine.getInstance().getSkill(getOwner(), TARGET_SKILL_ID, 1, target).useNoAnimationSkill();
+		}
 	}
 
 	private void cancelTask() {

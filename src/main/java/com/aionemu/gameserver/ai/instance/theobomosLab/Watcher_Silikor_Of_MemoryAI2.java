@@ -20,13 +20,7 @@ import java.util.List;
  */
 @AIName("watcher_silikor_of_memory")
 public class Watcher_Silikor_Of_MemoryAI2 extends AggressiveNpcAI2 {
-	private final boolean canThink = true;
 	private final List<Integer> percents = new ArrayList<>();
-
-	@Override
-	public boolean canThink() {
-		return canThink;
-	}
 
 	@Override
 	protected void handleAttack(Creature creature) {
