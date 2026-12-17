@@ -38,6 +38,78 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance {
 	private static final int ROUND_CLEARED_MESSAGE = 1400929;
 	private static final int STAGE_PASSED_MESSAGE = 1400930;
 
+	private static final List<WaveTransition> WAVE_TRANSITIONS = List.of(
+		new WaveTransition(new int[] { 217476, 217477, 217478, 217479 },
+			StageType.START_STAGE_1_ROUND_2, stageOneWave(217480)),
+		new WaveTransition(new int[] { 217480, 217481, 217482, 217483 },
+			StageType.START_STAGE_1_ROUND_3, stageOneWave(205395)),
+		new WaveTransition(new int[] { 205395, 205396, 205397, 205398 },
+			StageType.START_STAGE_1_ROUND_4, stageOneWave(205399)),
+		new WaveTransition(new int[] { 205399, 205400, 205401, 205402 },
+			StageType.START_STAGE_1_ROUND_5, List.of(
+				timedSpawn(217484, 345.3899f, 349.10034f, 96.09097f, 0, 2_000))),
+		new WaveTransition(new int[] { 217485, 217486, 217487, 217488 },
+			StageType.START_STAGE_1_ROUND_2, stageOneWave(217489)),
+		new WaveTransition(new int[] { 217489, 217490, 217491, 217492 },
+			StageType.START_STAGE_1_ROUND_3, stageOneWave(205404)),
+		new WaveTransition(new int[] { 205404, 205405, 205406, 205407 },
+			StageType.START_STAGE_1_ROUND_4, stageOneWave(205408)),
+		new WaveTransition(new int[] { 205408, 205409, 205410, 205411 },
+			StageType.START_STAGE_1_ROUND_5, List.of(
+				timedSpawn(217493, 345.3899f, 349.10034f, 96.09097f, 0, 2_000))),
+		new WaveTransition(new int[] { 217511, 217512, 217513, 217514 },
+			StageType.START_STAGE_3_ROUND_2, List.of(
+				timedSpawn(217515, 336.32092f, 345.0251f, 96.090935f, 0, 6_000),
+				timedSpawn(217516, 347.16144f, 361.89084f, 96.09093f, 0, 6_000),
+				timedSpawn(217518, 352.77557f, 360.97845f, 96.09091f, 0, 6_000),
+				timedSpawn(217518, 340.2231f, 351.10208f, 96.09098f, 0, 6_000),
+				timedSpawn(217517, 354.132f, 337.14255f, 96.09089f, 0, 6_000),
+				timedSpawn(217517, 353.7888f, 354.4324f, 96.091064f, 0, 6_000),
+				timedSpawn(217516, 350.0108f, 342.09482f, 96.090935f, 0, 6_000),
+				timedSpawn(217515, 349.16327f, 335.63864f, 96.09095f, 0, 6_000),
+				timedSpawn(217517, 341.23633f, 344.55603f, 96.09096f, 0, 6_000),
+				timedSpawn(217518, 354.66513f, 343.31537f, 96.091095f, 0, 6_000),
+				timedSpawn(217516, 334.60898f, 352.01447f, 96.09095f, 0, 6_000),
+				timedSpawn(217515, 348.87338f, 354.90146f, 96.09096f, 0, 6_000))),
+		new WaveTransition(new int[] { 217515, 217516, 217517, 217518 },
+			StageType.START_STAGE_3_ROUND_3, List.of(
+				timedSpawn(217519, 351.08026f, 341.61298f, 96.090935f, 0, 2_000),
+				timedSpawn(217521, 333.4532f, 354.7357f, 96.09094f, 0, 2_000),
+				timedSpawn(217522, 342.1805f, 360.534f, 96.09092f, 0, 2_000),
+				timedSpawn(217520, 334.2686f, 342.60797f, 96.09091f, 0, 2_000),
+				timedSpawn(217522, 350.34537f, 356.18558f, 96.09094f, 0, 2_000),
+				timedSpawn(217520, 343.7485f, 336.2869f, 96.09092f, 0, 2_000))),
+		new WaveTransition(new int[] { 217519, 217520, 217521, 217522 },
+			StageType.START_STAGE_3_ROUND_4, List.of(
+				timedSpawn(217524, 349.66446f, 341.4752f, 96.090965f, 0, 2_000),
+				timedSpawn(217525, 338.32742f, 356.29636f, 96.090935f, 0, 2_000),
+				timedSpawn(217526, 349.31473f, 358.43762f, 96.09096f, 0, 2_000),
+				timedSpawn(217523, 338.73138f, 342.35876f, 96.09094f, 0, 2_000))),
+		new WaveTransition(new int[] { 217523, 217524, 217525, 217526 },
+			StageType.START_STAGE_3_ROUND_5, List.of(
+				timedSpawn(217527, 335.37524f, 346.34567f, 96.09094f, 0, 2_000),
+				timedSpawn(217528, 335.36105f, 353.16922f, 96.09094f, 0, 2_000))),
+		new WaveTransition(new int[] { 217529 }, StageType.START_STAGE_5_ROUND_2, List.of(
+			timedSpawn(217530, 1263.1987f, 778.4129f, 358.6056f, 30, 4_000),
+			timedSpawn(217531, 1260.1381f, 778.84644f, 358.60562f, 30, 4_000),
+			timedSpawn(217530, 1257.3065f, 778.35016f, 358.60562f, 30, 4_000))),
+		new WaveTransition(new int[] { 217530, 217531 }, StageType.START_STAGE_5_ROUND_3, List.of(
+			timedSpawn(217543, 1260.0372f, 796.80334f, 358.60562f, 30, 4_000))),
+		new WaveTransition(new int[] { 217532, 217533, 217534, 217535, 217536 },
+			StageType.START_STAGE_5_ROUND_5, List.of(
+				timedSpawn(217544, 1260.0372f, 796.80334f, 358.60562f, 30, 4_000))),
+		new WaveTransition(new int[] { 217600, 217601, 217602 },
+			StageType.START_STAGE_10_ROUND_2, List.of(
+				timedSpawn(217603, 1744.6332f, 1280.0349f, 394.3f, 9, 2_000),
+				timedSpawn(217604, 1756.2661f, 1305.561f, 394.3f, 97, 6_000),
+				timedSpawn(217605, 1763.1177f, 1268.2404f, 394.3f, 22, 8_000),
+				timedSpawn(217606, 1765.2681f, 1306.5621f, 394.3f, 89, 10_000))),
+		new WaveTransition(new int[] { 217603, 217604, 217605, 217606 },
+			StageType.START_STAGE_10_ROUND_3, List.of(
+				timedSpawn(700441, 1742.39f, 1289.59f, 394.237f, 9, 2_000),
+				timedSpawn(700441, 1782.32f, 1272.74f, 394.237f, 36, 2_000),
+				timedSpawn(217607, 1771.2675f, 1304.7964f, 394.3f, 82, 2_000))));
+
 	private static final Map<Integer, DeathHandler> DEATH_HANDLERS = deathHandlers();
 
 	/** 阶段 / stage */
@@ -157,6 +229,43 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance {
 		}
 	}
 
+	/**
+	 * 清理当前 NPC，并在整波清空后推进阶段、刷新下一波。
+	 * Removes the current NPC and advances the stage with the next wave once the whole wave is gone.
+	 *
+	 * @param npc 当前死亡 NPC / dying NPC
+	 * @param transition 波次转换配置 / wave-transition configuration
+	 */
+	private void advanceWave(Npc npc, WaveTransition transition) {
+		despawnNpc(npc);
+		if (!waveCleared(transition.defeatedNpcIds())) {
+			return;
+		}
+		advanceRound(transition.nextStage());
+		for (TimedSpawn nextSpawn : transition.nextWave()) {
+			scheduleSpawn(nextSpawn.npcId(), nextSpawn.x(), nextSpawn.y(), nextSpawn.z(), nextSpawn.heading(),
+				nextSpawn.delayMillis());
+		}
+	}
+
+	private static TimedSpawn timedSpawn(int npcId, float x, float y, float z, int heading, int delayMillis) {
+		return new TimedSpawn(npcId, x, y, z, (byte) heading, delayMillis);
+	}
+
+	private static List<TimedSpawn> stageOneWave(int firstNpcId) {
+		return List.of(
+			timedSpawn(firstNpcId, 336.585f, 341.21777f, 96.090935f, 11, 2_000),
+			timedSpawn(firstNpcId + 1, 333.94592f, 349.2856f, 96.090935f, 119, 3_000),
+			timedSpawn(firstNpcId + 2, 335.89075f, 356.3005f, 96.090935f, 109, 4_000),
+			timedSpawn(firstNpcId + 3, 346.5103f, 336.82236f, 96.090935f, 29, 5_000));
+	}
+
+	private record TimedSpawn(int npcId, float x, float y, float z, byte heading, int delayMillis) {
+	}
+
+	private record WaveTransition(int[] defeatedNpcIds, StageType nextStage, List<TimedSpawn> nextWave) {
+	}
+
 	/** 根据死亡 NPC 推进所属回合。 / Advances the round for a registered NPC death. */
 	@FunctionalInterface
 	private interface DeathHandler {
@@ -165,14 +274,7 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance {
 
 	private static Map<Integer, DeathHandler> deathHandlers() {
 		Map<Integer, DeathHandler> handlers = new HashMap<>();
-		register(handlers, (arena, npc, _) -> arena.onKaisinelFirstWaveDeath(npc), 217476, 217477, 217478, 217479);
-		register(handlers, (arena, npc, _) -> arena.onKaisinelSecondWaveDeath(npc), 217480, 217481, 217482, 217483);
-		register(handlers, (arena, npc, _) -> arena.onKaisinelThirdWaveDeath(npc), 205395, 205396, 205397, 205398);
-		register(handlers, (arena, npc, _) -> arena.onKaisinelFourthWaveDeath(npc), 205399, 205400, 205401, 205402);
-		register(handlers, (arena, npc, _) -> arena.onMarchutanFirstWaveDeath(npc), 217485, 217486, 217487, 217488);
-		register(handlers, (arena, npc, _) -> arena.onMarchutanSecondWaveDeath(npc), 217489, 217490, 217491, 217492);
-		register(handlers, (arena, npc, _) -> arena.onMarchutanThirdWaveDeath(npc), 205404, 205405, 205406, 205407);
-		register(handlers, (arena, npc, _) -> arena.onMarchutanFourthWaveDeath(npc), 205408, 205409, 205410, 205411);
+		registerWaveTransitions(handlers);
 		register(handlers, (arena, npc, _) -> arena.onInstructorDeath(npc), 217484, 217493);
 		register(handlers, (arena, npc, _) -> arena.onNunuWarriorDeath(npc), 217502);
 		register(handlers, (arena, npc, _) -> arena.onNunuGathererDeath(npc), 217503);
@@ -184,10 +286,6 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance {
 		register(handlers, EmpyreanCrucibleInstance::onMistManeHealerDeath, 217506);
 		register(handlers, (arena, npc, _) -> arena.onChieftainDeath(npc), 217510, 217501);
 		register(handlers, (arena, _, _) -> arena.onKingSaamDeath(), 217737);
-		register(handlers, (arena, npc, _) -> arena.onDustSpiritsDeath(npc), 217511, 217512, 217513, 217514);
-		register(handlers, (arena, npc, _) -> arena.onSoilSpiritsDeath(npc), 217515, 217516, 217517, 217518);
-		register(handlers, (arena, npc, _) -> arena.onEarthSpiritsDeath(npc), 217519, 217520, 217521, 217522);
-		register(handlers, (arena, npc, _) -> arena.onTerraSpiritsDeath(npc), 217523, 217524, 217525, 217526);
 		register(handlers, (arena, npc, _) -> arena.onSpiritBossDeath(npc), 217527, 217528);
 		register(handlers, EmpyreanCrucibleInstance::onAssailantWaveDeath, 217557, 217559, 217562);
 		register(handlers, EmpyreanCrucibleInstance::onTrooperWaveDeath, 217558, 217561);
@@ -196,10 +294,7 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance {
 			217564, 217560, 217745, 217746, 217747, 217748, 217576, 217577);
 		register(handlers, (arena, npc, _) -> arena.onBakarmaDeath(npc), 217567);
 		register(handlers, (arena, npc, _) -> arena.onDredgionReinforcementsDeath(npc), 217651, 217652, 217653);
-		register(handlers, (arena, npc, _) -> arena.onEnhancedPretorDeath(npc), 217529);
-		register(handlers, (arena, npc, _) -> arena.onTrainedTipolidsDeath(npc), 217530, 217531);
 		register(handlers, (arena, npc, _) -> arena.onLepharistCaptainDeath(npc), 217543);
-		register(handlers, (arena, npc, _) -> arena.onAzoturanWaveDeath(npc), 217532, 217533, 217534, 217535, 217536);
 		register(handlers, (arena, npc, _) -> arena.onStageFiveBossDeath(npc), 217544, 217556);
 		register(handlers, (arena, npc, _) -> arena.onSteelRakeWaveDeath(npc), 217547, 217548, 217549);
 		register(handlers, (arena, npc, _) -> arena.onSteelRakeHealersDeath(npc), 217550, 217545);
@@ -231,12 +326,17 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance {
 		register(handlers, (arena, npc, _) -> arena.onTakunPairDeath(npc), 217596, 217597);
 		register(handlers, (arena, npc, _) -> arena.onAndreDeath(npc), 217598);
 		register(handlers, (arena, npc, _) -> arena.onKamaraDeath(npc), 217599);
-		register(handlers, (arena, npc, _) -> arena.onAnuhartScourgesDeath(npc), 217600, 217601, 217602);
-		register(handlers, (arena, npc, _) -> arena.onAnuhartVindicatorsDeath(npc), 217603, 217604, 217605, 217606);
 		register(handlers, (arena, npc, _) -> arena.onMarabataDeath(npc), 217607);
 		register(handlers, (arena, npc, _) -> arena.onTahabataDeath(npc), 217608);
 		register(handlers, (arena, npc, _) -> arena.onVanktristDeath(npc), 217609);
 		return Map.copyOf(handlers);
+	}
+
+	private static void registerWaveTransitions(Map<Integer, DeathHandler> handlers) {
+		for (WaveTransition transition : WAVE_TRANSITIONS) {
+			register(handlers, (arena, npc, _) -> arena.advanceWave(npc, transition),
+				transition.defeatedNpcIds());
+		}
 	}
 
 	private static void register(Map<Integer, DeathHandler> handlers, DeathHandler handler, int... npcIds) {
@@ -286,88 +386,6 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance {
 			}
 		}
 		return true;
-	}
-
-	private void onKaisinelFirstWaveDeath(Npc npc) {
-		despawnNpc(npc);
-		if (waveCleared(217476, 217477, 217478, 217479)) {
-			advanceRound(StageType.START_STAGE_1_ROUND_2);
-			scheduleSpawn(217480, 336.585f, 341.21777f, 96.090935f, (byte) 11, 2000);
-			scheduleSpawn(217481, 333.94592f, 349.2856f, 96.090935f, (byte) 119, 3000);
-			scheduleSpawn(217482, 335.89075f, 356.3005f, 96.090935f, (byte) 109, 4000);
-			scheduleSpawn(217483, 346.5103f, 336.82236f, 96.090935f, (byte) 29, 5000);
-		}
-	}
-
-	private void onKaisinelSecondWaveDeath(Npc npc) {
-		despawnNpc(npc);
-		if (waveCleared(217480, 217481, 217482, 217483)) {
-			advanceRound(StageType.START_STAGE_1_ROUND_3);
-			scheduleSpawn(205395, 336.585f, 341.21777f, 96.090935f, (byte) 11, 2000);
-			scheduleSpawn(205396, 333.94592f, 349.2856f, 96.090935f, (byte) 119, 3000);
-			scheduleSpawn(205397, 335.89075f, 356.3005f, 96.090935f, (byte) 109, 4000);
-			scheduleSpawn(205398, 346.5103f, 336.82236f, 96.090935f, (byte) 29, 5000);
-		}
-	}
-
-	private void onKaisinelThirdWaveDeath(Npc npc) {
-		despawnNpc(npc);
-		if (waveCleared(205395, 205396, 205397, 205398)) {
-			advanceRound(StageType.START_STAGE_1_ROUND_4);
-			scheduleSpawn(205399, 336.585f, 341.21777f, 96.090935f, (byte) 11, 2000);
-			scheduleSpawn(205400, 333.94592f, 349.2856f, 96.090935f, (byte) 119, 3000);
-			scheduleSpawn(205401, 335.89075f, 356.3005f, 96.090935f, (byte) 109, 4000);
-			scheduleSpawn(205402, 346.5103f, 336.82236f, 96.090935f, (byte) 29, 5000);
-		}
-	}
-
-	private void onKaisinelFourthWaveDeath(Npc npc) {
-		despawnNpc(npc);
-		if (waveCleared(205399, 205400, 205401, 205402)) {
-			advanceRound(StageType.START_STAGE_1_ROUND_5);
-			scheduleSpawn(217484, 345.3899f, 349.10034f, 96.09097f, (byte) 0, 2000); //Instructor Munus.
-		}
-	}
-
-	private void onMarchutanFirstWaveDeath(Npc npc) {
-		despawnNpc(npc);
-		if (waveCleared(217485, 217486, 217487, 217488)) {
-			advanceRound(StageType.START_STAGE_1_ROUND_2);
-			scheduleSpawn(217489, 336.585f, 341.21777f, 96.090935f, (byte) 11, 2000);
-			scheduleSpawn(217490, 333.94592f, 349.2856f, 96.090935f, (byte) 119, 3000);
-			scheduleSpawn(217491, 335.89075f, 356.3005f, 96.090935f, (byte) 109, 4000);
-			scheduleSpawn(217492, 346.5103f, 336.82236f, 96.090935f, (byte) 29, 5000);
-		}
-	}
-
-	private void onMarchutanSecondWaveDeath(Npc npc) {
-		despawnNpc(npc);
-		if (waveCleared(217489, 217490, 217491, 217492)) {
-			advanceRound(StageType.START_STAGE_1_ROUND_3);
-			scheduleSpawn(205404, 336.585f, 341.21777f, 96.090935f, (byte) 11, 2000);
-			scheduleSpawn(205405, 333.94592f, 349.2856f, 96.090935f, (byte) 119, 3000);
-			scheduleSpawn(205406, 335.89075f, 356.3005f, 96.090935f, (byte) 109, 4000);
-			scheduleSpawn(205407, 346.5103f, 336.82236f, 96.090935f, (byte) 29, 5000);
-		}
-	}
-
-	private void onMarchutanThirdWaveDeath(Npc npc) {
-		despawnNpc(npc);
-		if (waveCleared(205404, 205405, 205406, 205407)) {
-			advanceRound(StageType.START_STAGE_1_ROUND_4);
-			scheduleSpawn(205408, 336.585f, 341.21777f, 96.090935f, (byte) 11, 2000);
-			scheduleSpawn(205409, 333.94592f, 349.2856f, 96.090935f, (byte) 119, 3000);
-			scheduleSpawn(205410, 335.89075f, 356.3005f, 96.090935f, (byte) 109, 4000);
-			scheduleSpawn(205411, 346.5103f, 336.82236f, 96.090935f, (byte) 29, 5000);
-		}
-	}
-
-	private void onMarchutanFourthWaveDeath(Npc npc) {
-		despawnNpc(npc);
-		if (waveCleared(205408, 205409, 205410, 205411)) {
-			advanceRound(StageType.START_STAGE_1_ROUND_5);
-			scheduleSpawn(217493, 345.3899f, 349.10034f, 96.09097f, (byte) 0, 2000); //Instructor Geor.
-		}
 	}
 
 	private void onInstructorDeath(Npc npc) {
@@ -514,58 +532,6 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance {
 		passStage(StageType.PASS_GROUP_STAGE_2);
 	}
 
-	private void onDustSpiritsDeath(Npc npc) {
-		despawnNpc(npc);
-		if (waveCleared(217511, 217512, 217513, 217514)) {
-			advanceRound(StageType.START_STAGE_3_ROUND_2);
-			scheduleSpawn(217515, 336.32092f, 345.0251f, 96.090935f, (byte) 0, 6000);
-			scheduleSpawn(217516, 347.16144f, 361.89084f, 96.09093f, (byte) 0, 6000);
-			scheduleSpawn(217518, 352.77557f, 360.97845f, 96.09091f, (byte) 0, 6000);
-			scheduleSpawn(217518, 340.2231f, 351.10208f, 96.09098f, (byte) 0, 6000);
-			scheduleSpawn(217517, 354.132f, 337.14255f, 96.09089f, (byte) 0, 6000);
-			scheduleSpawn(217517, 353.7888f, 354.4324f, 96.091064f, (byte) 0, 6000);
-			scheduleSpawn(217516, 350.0108f, 342.09482f, 96.090935f, (byte) 0, 6000);
-			scheduleSpawn(217515, 349.16327f, 335.63864f, 96.09095f, (byte) 0, 6000);
-			scheduleSpawn(217517, 341.23633f, 344.55603f, 96.09096f, (byte) 0, 6000);
-			scheduleSpawn(217518, 354.66513f, 343.31537f, 96.091095f, (byte) 0, 6000);
-			scheduleSpawn(217516, 334.60898f, 352.01447f, 96.09095f, (byte) 0, 6000);
-			scheduleSpawn(217515, 348.87338f, 354.90146f, 96.09096f, (byte) 0, 6000);
-		}
-	}
-
-	private void onSoilSpiritsDeath(Npc npc) {
-		despawnNpc(npc);
-		if (waveCleared(217515, 217516, 217517, 217518)) {
-			advanceRound(StageType.START_STAGE_3_ROUND_3);
-			scheduleSpawn(217519, 351.08026f, 341.61298f, 96.090935f, (byte) 0, 2000);
-			scheduleSpawn(217521, 333.4532f, 354.7357f, 96.09094f, (byte) 0, 2000);
-			scheduleSpawn(217522, 342.1805f, 360.534f, 96.09092f, (byte) 0, 2000);
-			scheduleSpawn(217520, 334.2686f, 342.60797f, 96.09091f, (byte) 0, 2000);
-			scheduleSpawn(217522, 350.34537f, 356.18558f, 96.09094f, (byte) 0, 2000);
-			scheduleSpawn(217520, 343.7485f, 336.2869f, 96.09092f, (byte) 0, 2000);
-		}
-	}
-
-	private void onEarthSpiritsDeath(Npc npc) {
-		despawnNpc(npc);
-		if (waveCleared(217519, 217520, 217521, 217522)) {
-			advanceRound(StageType.START_STAGE_3_ROUND_4);
-			scheduleSpawn(217524, 349.66446f, 341.4752f, 96.090965f, (byte) 0, 2000);
-			scheduleSpawn(217525, 338.32742f, 356.29636f, 96.090935f, (byte) 0, 2000);
-			scheduleSpawn(217526, 349.31473f, 358.43762f, 96.09096f, (byte) 0, 2000);
-			scheduleSpawn(217523, 338.73138f, 342.35876f, 96.09094f, (byte) 0, 2000);
-		}
-	}
-
-	private void onTerraSpiritsDeath(Npc npc) {
-		despawnNpc(npc);
-		if (waveCleared(217523, 217524, 217525, 217526)) {
-			advanceRound(StageType.START_STAGE_3_ROUND_5);
-			scheduleSpawn(217527, 335.37524f, 346.34567f, 96.09094f, (byte) 0, 2000);
-			scheduleSpawn(217528, 335.36105f, 353.16922f, 96.09094f, (byte) 0, 2000);
-		}
-	}
-
 	private void onSpiritBossDeath(Npc npc) {
 		despawnNpc(npc);
 		if (waveCleared(217527, 217528)) {
@@ -665,24 +631,6 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance {
 		}
 	}
 
-	private void onEnhancedPretorDeath(Npc npc) {
-		despawnNpc(npc);
-		if (getNpcs(217529).isEmpty()) {
-			advanceRound(StageType.START_STAGE_5_ROUND_2);
-			scheduleSpawn(217530, 1263.1987f, 778.4129f, 358.6056f, (byte) 30, 4000);
-			scheduleSpawn(217531, 1260.1381f, 778.84644f, 358.60562f, (byte) 30, 4000);
-			scheduleSpawn(217530, 1257.3065f, 778.35016f, 358.60562f, (byte) 30, 4000);
-		}
-	}
-
-	private void onTrainedTipolidsDeath(Npc npc) {
-		despawnNpc(npc);
-		if (waveCleared(217530, 217531)) {
-			advanceRound(StageType.START_STAGE_5_ROUND_3);
-			scheduleSpawn(217543, 1260.0372f, 796.80334f, 358.60562f, (byte) 30, 4000);
-		}
-	}
-
 	private void onLepharistCaptainDeath(Npc npc) {
 		despawnNpc(npc);
 		advanceRound(StageType.START_STAGE_5_ROUND_4);
@@ -691,14 +639,6 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance {
 		scheduleSpawn(217534, 1276.6561f, 812.5499f, 358.60565f, (byte) 4000);
 		scheduleSpawn(217535, 1243.2113f, 813.0927f, 358.60565f, (byte) 5000);
 		scheduleSpawn(217536, 1272.9266f, 797.1055f, 358.60562f, (byte) 6000);
-	}
-
-	private void onAzoturanWaveDeath(Npc npc) {
-		despawnNpc(npc);
-		if (waveCleared(217532, 217533, 217534, 217535, 217536)) {
-			advanceRound(StageType.START_STAGE_5_ROUND_5);
-			scheduleSpawn(217544, 1260.0372f, 796.80334f, 358.60562f, (byte) 30, 4000);
-		}
 	}
 
 	private void onStageFiveBossDeath(Npc npc) {
@@ -920,27 +860,6 @@ public class EmpyreanCrucibleInstance extends CrucibleInstance {
 		despawnNpc(npc);
 		passStage(StageType.PASS_GROUP_STAGE_9);
 		scheduleSpawn(205343, 1324.5742f, 1739.683f, 316.4109f, (byte) 8, 2000);
-	}
-
-	private void onAnuhartScourgesDeath(Npc npc) {
-		despawnNpc(npc);
-		if (waveCleared(217600, 217601, 217602)) {
-			advanceRound(StageType.START_STAGE_10_ROUND_2);
-			scheduleSpawn(217603, 1744.6332f, 1280.0349f, 394.3f, (byte) 9, 2000);
-			scheduleSpawn(217604, 1756.2661f, 1305.561f, 394.3f, (byte) 97, 6000);
-			scheduleSpawn(217605, 1763.1177f, 1268.2404f, 394.3f, (byte) 22, 8000);
-			scheduleSpawn(217606, 1765.2681f, 1306.5621f, 394.3f, (byte) 89, 10000);
-		}
-	}
-
-	private void onAnuhartVindicatorsDeath(Npc npc) {
-		despawnNpc(npc);
-		if (waveCleared(217603, 217604, 217605, 217606)) {
-			advanceRound(StageType.START_STAGE_10_ROUND_3);
-			scheduleSpawn(700441, 1742.39f, 1289.59f, 394.237f, (byte) 9, 2000);
-			scheduleSpawn(700441, 1782.32f, 1272.74f, 394.237f, (byte) 36, 2000);
-			scheduleSpawn(217607, 1771.2675f, 1304.7964f, 394.3f, (byte) 82, 2000);
-		}
 	}
 
 	private void onMarabataDeath(Npc npc) {
