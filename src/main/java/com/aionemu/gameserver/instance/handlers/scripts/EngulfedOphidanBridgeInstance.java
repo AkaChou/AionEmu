@@ -6,29 +6,21 @@ import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
-import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.model.instance.InstanceScoreType;
 import com.aionemu.gameserver.model.instance.instancereward.EngulfedOphidanBridgeReward;
 import com.aionemu.gameserver.model.instance.playerreward.EngulfedOphidanBridgePlayerReward;
 import com.aionemu.gameserver.model.items.storage.Storage;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.services.item.ItemService;
-import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.skillengine.SkillEngine;
 import com.aionemu.gameserver.utils.PacketSendUtility;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
-import com.aionemu.gameserver.world.WorldMapInstance;
 import com.aionemu.gameserver.world.zone.ZoneInstance;
 import com.aionemu.gameserver.world.zone.ZoneName;
 
-import java.util.ArrayList;
 import java.time.Duration;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.Future;
 
 /**
  * 淹没的奥菲丹桥副本事件处理器。
@@ -42,6 +34,7 @@ public class EngulfedOphidanBridgeInstance extends FactionBattlefieldInstance {
 	private static final int POWER_GENERATOR_SCORE = 5000;
 	private static final int POWER_GENERATOR_POINTS_MESSAGE = 1401957;
 	private static final int POWER_GENERATOR_POINTS_DELAY_MS = 5000;
+	private static final int[] INITIAL_DOOR_IDS = {176, 177};
 	private static final List<PowerStation> POWER_STATIONS = createPowerStations();
 
 	/**
@@ -182,41 +175,12 @@ public class EngulfedOphidanBridgeInstance extends FactionBattlefieldInstance {
 	 */
 	private int powerGenerator;
 	/**
-	 * 门映射 / door map
-	 */
-	private Map<Integer, StaticDoor> doors;
-	/**
 	 * engulfed ophidan bridge reward / engulfed ophidan bridge reward
 	 */
 	protected EngulfedOphidanBridgeReward engulfedOphidanBridgeReward;
-	/**
-	 * ophidan 任务 / ophidan task
-	 */
-	private final List<Future<?>> ophidanTask = new ArrayList<>();
 
 	public EngulfedOphidanBridgeInstance() {
 		super(Duration.ofMinutes(30));
-	}
-
-	/**
-	 * 登记延迟任务，供实例销毁时统一取消。
-	 * Registers delayed tasks so instance teardown can cancel them.
-	 * @param task 调度任务 / scheduled task
-	 * @return 同一任务 / the same task
-	 */
-	@Override
-	protected Future<?> trackScheduledTask(final Future<?> task) {
-		ophidanTask.add(task);
-		return task;
-	}
-
-	protected EngulfedOphidanBridgePlayerReward getPlayerReward(Player player) {
-		engulfedOphidanBridgeReward.regPlayerReward(player);
-		return engulfedOphidanBridgeReward.getPlayerReward(player.getObjectId());
-	}
-
-	private boolean containPlayer(Integer object) {
-		return engulfedOphidanBridgeReward.containPlayer(object);
 	}
 
 	/**
@@ -254,9 +218,10 @@ public class EngulfedOphidanBridgeInstance extends FactionBattlefieldInstance {
 		storage.decreaseByItemId(162000147, storage.getItemCountByItemId(162000147)); //Emergency Support Recovery Potion.
 	}
 
+	@Override
 	protected void startInstanceTask() {
 		scheduleBattleStart(this::completePreparation);
-		ophidanTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		scheduleBattlefieldTask(new Runnable() {
 			/**
 			 * 处理 run。
 			 * Handle run.
@@ -271,8 +236,8 @@ public class EngulfedOphidanBridgeInstance extends FactionBattlefieldInstance {
 				sp(802023, 755.64215f, 545.90179f, 577.8269f, (byte) 0, 155);
 				sp(802023, 337.73990f, 491.16772f, 597.2395f, (byte) 0, 156);
 			}
-		}, 220000));
-		ophidanTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		}, 220000);
+		scheduleBattlefieldTask(new Runnable() {
 			/**
 			 * 处理 run。
 			 * Handle run.
@@ -289,8 +254,8 @@ public class EngulfedOphidanBridgeInstance extends FactionBattlefieldInstance {
 				sp(701989, 759.2739f, 569.3167f, 577.37885f, (byte) 87, 0); //Rearguard Freidr.
 				sp(801958, 759.2739f, 569.3167f, 577.37885f, (byte) 87, 0); //Asmodians Reinforcements Flag.
 			}
-		}, 400000));
-		ophidanTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		}, 400000);
+		scheduleBattlefieldTask(new Runnable() {
 			/**
 			 * 处理 run。
 			 * Handle run.
@@ -308,8 +273,8 @@ public class EngulfedOphidanBridgeInstance extends FactionBattlefieldInstance {
 				sp(701975, 619.36755f, 515.6929f, 592.13336f, (byte) 55, 10000); //Emergency Supply Box.
 				sp(701976, 582.56866f, 396.15695f, 603.4048f, (byte) 2, 10000); //Hidden Supply Box.
 			}
-		}, 600000));
-		ophidanTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		}, 600000);
+		scheduleBattlefieldTask(new Runnable() {
 			/**
 			 * 处理 run。
 			 * Handle run.
@@ -360,8 +325,8 @@ public class EngulfedOphidanBridgeInstance extends FactionBattlefieldInstance {
 						break;
 				}
 			}
-		}, 900000));
-		ophidanTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		}, 900000);
+		scheduleBattlefieldTask(new Runnable() {
 			/**
 			 * 处理 run。
 			 * Handle run.
@@ -373,52 +338,17 @@ public class EngulfedOphidanBridgeInstance extends FactionBattlefieldInstance {
 					stopInstance(winnerRace);
 				}
 			}
-		}, 1800000));
+		}, 1800000);
 	}
 
+	/** 创建当前地图的奖励对象。 / Creates the reward object for this map. */
 	@Override
-	protected void stopInstance(Race race) {
-		cancelScheduledTasks(ophidanTask);
-		engulfedOphidanBridgeReward.setWinnerRace(race);
-		engulfedOphidanBridgeReward.setInstanceScoreType(InstanceScoreType.END_PROGRESS);
-		reward();
-		engulfedOphidanBridgeReward.sendPacket(5, null);
-	}
-
-	/**
-	 * 玩家进入副本时处理。
-	 * Handle a player entering the instance.
-	 *
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onEnterInstance(final Player player) {
-		if (!containPlayer(player.getObjectId())) {
-			engulfedOphidanBridgeReward.regPlayerReward(player);
-		}
-		sendBattlefieldEntry(player);
-	}
-
-	/**
-	 * 副本创建时初始化逻辑。
-	 * Initialize logic when the instance is created.
-	 *
-	 * @param instance 世界地图实例 / world-map instance
-	 */
-	@Override
-	public void onInstanceCreate(WorldMapInstance instance) {
-		super.onInstanceCreate(instance);
+	protected void createInstanceReward() {
 		engulfedOphidanBridgeReward = new EngulfedOphidanBridgeReward(mapId, instanceId, instance);
-		engulfedOphidanBridgeReward.setInstanceScoreType(InstanceScoreType.PREPARING);
-		doors = instance.getDoors();
-		startInstanceTask();
 	}
 
-	protected void reward() {
-		settleRewards(this::awardOphidanBridge);
-	}
-
-	private void awardOphidanBridge(Player player) {
+	@Override
+	protected void awardPlayer(Player player) {
 		EngulfedOphidanBridgePlayerReward playerReward = engulfedOphidanBridgeReward.getPlayerReward(player.getObjectId());
 		boolean won = player.getRace().equals(engulfedOphidanBridgeReward.getWinnerRace());
 		var payout = engulfedOphidanBridgeReward.recordPointRewards(playerReward, won, won);
@@ -638,28 +568,9 @@ public class EngulfedOphidanBridgeInstance extends FactionBattlefieldInstance {
 		}
 	}
 
-	/**
-	 * 副本销毁时清理资源。
-	 * Clean up resources when the instance is destroyed.
-	 */
 	@Override
-	public void onInstanceDestroy() {
-		engulfedOphidanBridgeReward.clear();
-		isInstanceDestroyed = true;
-		cancelScheduledTasks(ophidanTask);
-		doors.clear();
-	}
-
-	protected void openFirstDoors() {
-		openDoor(176);
-		openDoor(177);
-	}
-
-	protected void openDoor(int doorId) {
-		StaticDoor door = doors.get(doorId);
-		if (door != null) {
-			door.setOpen(true);
-		}
+	protected int[] initialDoorIds() {
+		return INITIAL_DOOR_IDS;
 	}
 
 	/**
@@ -673,29 +584,8 @@ public class EngulfedOphidanBridgeInstance extends FactionBattlefieldInstance {
 		return engulfedOphidanBridgeReward;
 	}
 
-	/**
-	 * 玩家请求退出副本时处理。
-	 * Handle a player exit request.
-	 *
-	 * @param player 玩家 / player
-	 */
 	@Override
-	public void onExitInstance(Player player) {
-		TeleportService2.moveToInstanceExit(player, mapId, player.getRace());
-	}
-
-	/**
-	 * 玩家离开副本时处理。
-	 * Handle a player leaving the instance.
-	 *
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onLeaveInstance(Player player) {
-		//“玩家名”已离开战斗。 / "Player Name" has left the battle.
-		PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1400255, player.getName()));
-		EngulfedOphidanBridgePlayerReward playerReward = engulfedOphidanBridgeReward.getPlayerReward(player.getObjectId());
-		playerReward.endBoostMoraleEffect(player);
+	protected void cleanupPlayerOnLeave(Player player) {
 		removeItems(player);
 	}
 
@@ -710,14 +600,4 @@ public class EngulfedOphidanBridgeInstance extends FactionBattlefieldInstance {
 		removeItems(player);
 	}
 
-	/**
-	 * 玩家登录到该副本时处理。
-	 * Handle a player logging into this instance.
-	 *
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onPlayerLogin(Player player) {
-		engulfedOphidanBridgeReward.sendPacket(10, player.getObjectId());
-	}
 }

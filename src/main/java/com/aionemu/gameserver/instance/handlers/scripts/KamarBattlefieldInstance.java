@@ -6,25 +6,15 @@ import com.aionemu.gameserver.instance.handlers.FactionBattlefieldInstance;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.gameobjects.Npc;
-import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.model.instance.InstanceScoreType;
 import com.aionemu.gameserver.model.instance.instancereward.KamarBattlefieldReward;
 import com.aionemu.gameserver.model.instance.playerreward.KamarBattlefieldPlayerReward;
 import com.aionemu.gameserver.network.aion.serverpackets.SM_ATTACK_STATUS;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.item.ItemService;
-import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.skillengine.SkillEngine;
-import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
-import com.aionemu.gameserver.world.WorldMapInstance;
 
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.Future;
 
 /**
  * 卡玛尔战场副本事件处理器。
@@ -35,54 +25,19 @@ import java.util.concurrent.Future;
 
 @InstanceID(301120000)
 public class KamarBattlefieldInstance extends FactionBattlefieldInstance {
+	private static final int[] INITIAL_DOOR_IDS = {4, 5, 8, 10, 11, 144};
+
 	/**
 	 * 种族 killedvarga / race killed varga
 	 */
 	private Race vargaKillerFaction = null;
 	/**
-	 * 门映射 / door map
-	 */
-	private Map<Integer, StaticDoor> doors;
-	/**
 	 * kamar battlefield reward / kamar battlefield reward
 	 */
 	protected KamarBattlefieldReward kamarBattlefieldReward;
-	/**
-	 * kamar 任务 / kamar task
-	 */
-	private final List<Future<?>> kamarTask = new ArrayList<>();
 
 	public KamarBattlefieldInstance() {
 		super(Duration.ofMinutes(30));
-	}
-
-	/**
-	 * 登记延迟任务，供实例销毁时统一取消。
-	 * Registers delayed tasks so instance teardown can cancel them.
-	 * @param task 调度任务 / scheduled task
-	 * @return 同一任务 / the same task
-	 */
-	@Override
-	protected Future<?> trackScheduledTask(final Future<?> task) {
-		kamarTask.add(task);
-		return task;
-	}
-
-	/**
-	 * 返回玩家奖励记录。
-	 * Return the player's reward record.
-	 *
-	 * @param player 玩家 / player
-	 * @return 结果 / result
-	 */
-
-	protected KamarBattlefieldPlayerReward getPlayerReward(Player player) {
-		kamarBattlefieldReward.regPlayerReward(player);
-		return kamarBattlefieldReward.getPlayerReward(player.getObjectId());
-	}
-
-	private boolean containPlayer(Integer object) {
-		return kamarBattlefieldReward.containPlayer(object);
 	}
 
 	/**
@@ -90,9 +45,10 @@ public class KamarBattlefieldInstance extends FactionBattlefieldInstance {
 	 * Start instance timer/tasks.
 	 */
 
+	@Override
 	protected void startInstanceTask() {
 		scheduleBattleStart(this::completePreparation);
-		kamarTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		scheduleBattlefieldTask(new Runnable() {
 			/**
 			 * 处理 run。
 			 * Handle run.
@@ -109,8 +65,8 @@ public class KamarBattlefieldInstance extends FactionBattlefieldInstance {
 				sp(801960, 1364.5979f, 1467.5867f, 599.7256f, (byte) 104, 0);
 				sp(801961, 1262.3992f, 1609.1414f, 585.90643f, (byte) 53, 0);
 			}
-		}, 110000));
-		kamarTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		}, 110000);
+		scheduleBattlefieldTask(new Runnable() {
 			/**
 			 * 处理 run。
 			 * Handle run.
@@ -124,8 +80,8 @@ public class KamarBattlefieldInstance extends FactionBattlefieldInstance {
 				sp(701907, 1356.1837f, 1479.2998f, 593.80170f, (byte) 0, 66); //Reian Supply Items.
 				sp(701908, 1353.0874f, 1413.4635f, 598.66101f, (byte) 0, 68); //Reian Supply Items.
 			}
-		}, 220000));
-		kamarTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		}, 220000);
+		scheduleBattlefieldTask(new Runnable() {
 			/**
 			 * 处理 run。
 			 * Handle run.
@@ -149,8 +105,8 @@ public class KamarBattlefieldInstance extends FactionBattlefieldInstance {
 				// 哈布罗克登船点传送雕像。 / Habrok Boarding Site Teleport Statue.
 				sp(802019, 1527.2150f, 1561.5153f, 611.90063f, (byte) 0, 224);
 			}
-		}, 300000));
-		kamarTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		}, 300000);
+		scheduleBattlefieldTask(new Runnable() {
 			/**
 			 * 处理 run。
 			 * Handle run.
@@ -191,8 +147,8 @@ public class KamarBattlefieldInstance extends FactionBattlefieldInstance {
 				sp(701910, 1383.4238f, 1427.6360f, 599.3814f, (byte) 41, 0);
 				sp(701910, 1396.8196f, 1437.6923f, 599.3814f, (byte) 42, 0);
 			}
-		}, 600000));
-		kamarTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		}, 600000);
+		scheduleBattlefieldTask(new Runnable() {
 			/**
 			 * 处理 run。
 			 * Handle run.
@@ -298,8 +254,8 @@ public class KamarBattlefieldInstance extends FactionBattlefieldInstance {
 						break;
 				}
 			}
-		}, 900000));
-		kamarTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		}, 900000);
+		scheduleBattlefieldTask(new Runnable() {
 			/**
 			 * 处理 run。
 			 * Handle run.
@@ -311,52 +267,17 @@ public class KamarBattlefieldInstance extends FactionBattlefieldInstance {
 					stopInstance(winnerRace);
 				}
 			}
-		}, 1800000));
+		}, 1800000);
 	}
 
-	/**
-	 * 停止副本并结算。
-	 * Stop the instance and settle.
-	 *
-	 * @param race 阵营 / race
-	 */
-
+	/** 创建当前地图的奖励对象。 / Creates the reward object for this map. */
 	@Override
-	protected void stopInstance(Race race) {
-		cancelScheduledTasks(kamarTask);
-		kamarBattlefieldReward.setWinnerRace(race);
-		kamarBattlefieldReward.setInstanceScoreType(InstanceScoreType.END_PROGRESS);
-		reward();
-		kamarBattlefieldReward.sendPacket(5, null);
-	}
-
-	/**
-	 * 玩家进入副本时处理。
-	 * Handle a player entering the instance.
-	 *
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onEnterInstance(final Player player) {
-		if (!containPlayer(player.getObjectId())) {
-			kamarBattlefieldReward.regPlayerReward(player);
-		}
-		sendBattlefieldEntry(player);
-	}
-
-	/**
-	 * 副本创建时初始化逻辑。
-	 * Initialize logic when the instance is created.
-	 *
-	 * @param instance 世界地图实例 / world-map instance
-	 */
-	@Override
-	public void onInstanceCreate(WorldMapInstance instance) {
-		super.onInstanceCreate(instance);
+	protected void createInstanceReward() {
 		kamarBattlefieldReward = new KamarBattlefieldReward(mapId, instanceId, instance);
-		kamarBattlefieldReward.setInstanceScoreType(InstanceScoreType.PREPARING);
-		doors = instance.getDoors();
-		startInstanceTask();
+	}
+
+	@Override
+	protected void afterInstanceCreated() {
 		switch (Rnd.get(1, 7)) {
 			case 1:
 				spawn(801903, 1184.5172f, 1408.1493f, 586.6199f, (byte) 5);
@@ -382,16 +303,8 @@ public class KamarBattlefieldInstance extends FactionBattlefieldInstance {
 		}
 	}
 
-	/**
-	 * 处理 reward。
-	 * Handle reward.
-	 */
-
-	protected void reward() {
-		settleRewards(this::awardKamar);
-	}
-
-	private void awardKamar(Player player) {
+	@Override
+	protected void awardPlayer(Player player) {
 		KamarBattlefieldPlayerReward playerReward = kamarBattlefieldReward.getPlayerReward(player.getObjectId());
 		boolean won = player.getRace().equals(kamarBattlefieldReward.getWinnerRace());
 		var payout = kamarBattlefieldReward.recordPointRewards(
@@ -636,18 +549,8 @@ public class KamarBattlefieldInstance extends FactionBattlefieldInstance {
 		effectController.removeEffect(21731);
 	}
 
-	/**
-	 * 玩家离开副本时处理。
-	 * Handle a player leaving the instance.
-	 *
-	 * @param player 玩家 / player
-	 */
 	@Override
-	public void onLeaveInstance(Player player) {
-		//“玩家名”已离开战斗。 / "Player Name" has left the battle.
-		PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1400255, player.getName()));
-		KamarBattlefieldPlayerReward playerReward = kamarBattlefieldReward.getPlayerReward(player.getObjectId());
-		playerReward.endBoostMoraleEffect(player);
+	protected void cleanupPlayerOnLeave(Player player) {
 		removeEffects(player);
 	}
 
@@ -662,44 +565,9 @@ public class KamarBattlefieldInstance extends FactionBattlefieldInstance {
 		removeEffects(player);
 	}
 
-	/**
-	 * 副本销毁时清理资源。
-	 * Clean up resources when the instance is destroyed.
-	 */
 	@Override
-	public void onInstanceDestroy() {
-		kamarBattlefieldReward.clear();
-		isInstanceDestroyed = true;
-		cancelScheduledTasks(kamarTask);
-		doors.clear();
-	}
-
-	/**
-	 * 处理 openFirstDoors。
-	 * Handle openFirstDoors.
-	 */
-
-	protected void openFirstDoors() {
-		openDoor(4);
-		openDoor(5);
-		openDoor(8);
-		openDoor(10);
-		openDoor(11);
-		openDoor(144);
-	}
-
-	/**
-	 * 打开指定门。
-	 * Open the given door.
-	 *
-	 * @param doorId 门 ID / doorId
-	 */
-
-	protected void openDoor(int doorId) {
-		StaticDoor door = doors.get(doorId);
-		if (door != null) {
-			door.setOpen(true);
-		}
+	protected int[] initialDoorIds() {
+		return INITIAL_DOOR_IDS;
 	}
 
 	/**
@@ -713,25 +581,4 @@ public class KamarBattlefieldInstance extends FactionBattlefieldInstance {
 		return kamarBattlefieldReward;
 	}
 
-	/**
-	 * 玩家请求退出副本时处理。
-	 * Handle a player exit request.
-	 *
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onExitInstance(Player player) {
-		TeleportService2.moveToInstanceExit(player, mapId, player.getRace());
-	}
-
-	/**
-	 * 玩家登录到该副本时处理。
-	 * Handle a player logging into this instance.
-	 *
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onPlayerLogin(Player player) {
-		kamarBattlefieldReward.sendPacket(10, player.getObjectId());
-	}
 }

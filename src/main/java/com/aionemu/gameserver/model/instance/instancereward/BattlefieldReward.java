@@ -42,6 +42,14 @@ public abstract class BattlefieldReward<T extends BattlefieldPlayerReward> exten
 		this.capPoints = capPoints;
 	}
 
+	/**
+	 * 为玩家登记个人计分和奖励记录。
+	 * Registers the player's personal score and reward record.
+	 *
+	 * @param player 进入战场的玩家 / player entering the battlefield
+	 */
+	public abstract void regPlayerReward(Player player);
+
 	/** 兼容原计分访问器拼写。 / Preserves the original score accessor spelling. */
 	public MutableInt getElyosPoins() {
 		return elyosPoints;

@@ -5,26 +5,16 @@ import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
-import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.model.instance.InstanceScoreType;
 import com.aionemu.gameserver.model.instance.instancereward.IdgelDomeReward;
 import com.aionemu.gameserver.model.instance.playerreward.IdgelDomePlayerReward;
 import com.aionemu.gameserver.model.items.storage.Storage;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.services.item.ItemService;
-import com.aionemu.gameserver.services.teleport.TeleportService2;
-import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
-import com.aionemu.gameserver.world.WorldMapInstance;
 
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.Future;
 
 /**
  * 伊吉尔穹顶副本事件处理器。
@@ -35,54 +25,19 @@ import java.util.concurrent.Future;
 
 @InstanceID(301310000)
 public class IdgelDomeInstance extends FactionBattlefieldInstance {
+	private static final int[] INITIAL_DOOR_IDS = {1, 99};
+
 	/**
 	 * 种族 killedkunax / race killed kunax
 	 */
 	private Race kunaxKillerFaction = null;
 	/**
-	 * 门映射 / door map
-	 */
-	private Map<Integer, StaticDoor> doors;
-	/**
 	 * idgel dome reward / idgel dome reward
 	 */
 	protected IdgelDomeReward idgelDomeReward;
-	/**
-	 * idgel 任务 / idgel task
-	 */
-	private final List<Future<?>> idgelTask = new ArrayList<>();
 
 	public IdgelDomeInstance() {
 		super(Duration.ofMinutes(20));
-	}
-
-	/**
-	 * 登记延迟任务，供实例销毁时统一取消。
-	 * Registers delayed tasks so instance teardown can cancel them.
-	 * @param task 调度任务 / scheduled task
-	 * @return 同一任务 / the same task
-	 */
-	@Override
-	protected Future<?> trackScheduledTask(final Future<?> task) {
-		idgelTask.add(task);
-		return task;
-	}
-
-	/**
-	 * 返回玩家奖励记录。
-	 * Return the player's reward record.
-	 *
-	 * @param player 玩家 / player
-	 * @return 结果 / result
-	 */
-
-	protected IdgelDomePlayerReward getPlayerReward(Player player) {
-		idgelDomeReward.regPlayerReward(player);
-		return idgelDomeReward.getPlayerReward(player.getObjectId());
-	}
-
-	private boolean containPlayer(Integer object) {
-		return idgelDomeReward.containPlayer(object);
 	}
 
 	/**
@@ -126,9 +81,10 @@ public class IdgelDomeInstance extends FactionBattlefieldInstance {
 	 * Start instance timer/tasks.
 	 */
 
+	@Override
 	protected void startInstanceTask() {
 		scheduleBattleStart(this::completePreparation);
-		idgelTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		scheduleBattlefieldTask(new Runnable() {
 			/**
 			 * 处理 run。
 			 * Handle run.
@@ -143,8 +99,8 @@ public class IdgelDomeInstance extends FactionBattlefieldInstance {
 				sp(702583, 252.9754f, 246.21234f, 92.94253f, (byte) 15, 0); //Intelligence Supply Box.
 				sp(702583, 276.4865f, 271.9778f, 92.94253f, (byte) 75, 0); //Intelligence Supply Box.
 			}
-		}, 300000));
-		idgelTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		}, 300000);
+		scheduleBattlefieldTask(new Runnable() {
 			/**
 			 * 处理 run。
 			 * Handle run.
@@ -162,36 +118,11 @@ public class IdgelDomeInstance extends FactionBattlefieldInstance {
 				sp(234753, 263.66858f, 245.04124f, 85.81963f, (byte) 101, 0); //Sheban Elite Marauder.
 				sp(234754, 278.0694f, 262.5485f, 85.81963f, (byte) 2, 0); //Sheban Elite Medic.
 			}
-		}, 600000));
+		}, 600000);
 	}
 
-	/**
-	 * 停止副本并结算。
-	 * Stop the instance and settle.
-	 *
-	 * @param race 阵营 / race
-	 */
-
 	@Override
-	protected void stopInstance(Race race) {
-		cancelScheduledTasks(idgelTask);
-		idgelDomeReward.setWinnerRace(race);
-		idgelDomeReward.setInstanceScoreType(InstanceScoreType.END_PROGRESS);
-		reward();
-		idgelDomeReward.sendPacket(5, null);
-	}
-
-	/**
-	 * 玩家进入副本时处理。
-	 * Handle a player entering the instance.
-	 *
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onEnterInstance(final Player player) {
-		if (!containPlayer(player.getObjectId())) {
-			idgelDomeReward.regPlayerReward(player);
-		}
+	protected void beforeSendBattlefieldEntry(Player player) {
 		switch (player.getRace()) {
 			case ELYOS:
 				sendMovieOnce(player, 901);
@@ -200,34 +131,16 @@ public class IdgelDomeInstance extends FactionBattlefieldInstance {
 				sendMovieOnce(player, 902);
 				break;
 		}
-		sendBattlefieldEntry(player);
 	}
 
-	/**
-	 * 副本创建时初始化逻辑。
-	 * Initialize logic when the instance is created.
-	 *
-	 * @param instance 世界地图实例 / world-map instance
-	 */
+	/** 创建当前地图的奖励对象。 / Creates the reward object for this map. */
 	@Override
-	public void onInstanceCreate(WorldMapInstance instance) {
-		super.onInstanceCreate(instance);
+	protected void createInstanceReward() {
 		idgelDomeReward = new IdgelDomeReward(mapId, instanceId, instance);
-		idgelDomeReward.setInstanceScoreType(InstanceScoreType.PREPARING);
-		doors = instance.getDoors();
-		startInstanceTask();
 	}
 
-	/**
-	 * 处理 reward。
-	 * Handle reward.
-	 */
-
-	protected void reward() {
-		settleRewards(this::awardIdgelDome);
-	}
-
-	private void awardIdgelDome(Player player) {
+	@Override
+	protected void awardPlayer(Player player) {
 		IdgelDomePlayerReward playerReward = idgelDomeReward.getPlayerReward(player.getObjectId());
 		boolean won = player.getRace().equals(idgelDomeReward.getWinnerRace());
 		var payout = idgelDomeReward.recordPointRewards(
@@ -327,40 +240,9 @@ public class IdgelDomeInstance extends FactionBattlefieldInstance {
 		}
 	}
 
-	/**
-	 * 副本销毁时清理资源。
-	 * Clean up resources when the instance is destroyed.
-	 */
 	@Override
-	public void onInstanceDestroy() {
-		isInstanceDestroyed = true;
-		idgelDomeReward.clear();
-		cancelScheduledTasks(idgelTask);
-		doors.clear();
-	}
-
-	/**
-	 * 处理 openFirstDoors。
-	 * Handle openFirstDoors.
-	 */
-
-	protected void openFirstDoors() {
-		openDoor(1);
-		openDoor(99);
-	}
-
-	/**
-	 * 打开指定门。
-	 * Open the given door.
-	 *
-	 * @param doorId 门 ID / doorId
-	 */
-
-	protected void openDoor(int doorId) {
-		StaticDoor door = doors.get(doorId);
-		if (door != null) {
-			door.setOpen(true);
-		}
+	protected int[] initialDoorIds() {
+		return INITIAL_DOOR_IDS;
 	}
 
 	/**
@@ -374,29 +256,8 @@ public class IdgelDomeInstance extends FactionBattlefieldInstance {
 		return idgelDomeReward;
 	}
 
-	/**
-	 * 玩家请求退出副本时处理。
-	 * Handle a player exit request.
-	 *
-	 * @param player 玩家 / player
-	 */
 	@Override
-	public void onExitInstance(Player player) {
-		TeleportService2.moveToInstanceExit(player, mapId, player.getRace());
-	}
-
-	/**
-	 * 玩家离开副本时处理。
-	 * Handle a player leaving the instance.
-	 *
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onLeaveInstance(Player player) {
-		//“玩家名”已离开战斗。 / "Player Name" has left the battle.
-		PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1400255, player.getName()));
-		IdgelDomePlayerReward playerReward = idgelDomeReward.getPlayerReward(player.getObjectId());
-		playerReward.endBoostMoraleEffect(player);
+	protected void cleanupPlayerOnLeave(Player player) {
 		removeItems(player);
 	}
 
@@ -411,14 +272,4 @@ public class IdgelDomeInstance extends FactionBattlefieldInstance {
 		removeItems(player);
 	}
 
-		/**
-	 * 玩家登录到该副本时处理。
-	 * Handle a player logging into this instance.
-	 *
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onPlayerLogin(Player player) {
-		idgelDomeReward.sendPacket(10, player.getObjectId());
-	}
 }

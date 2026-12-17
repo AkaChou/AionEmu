@@ -5,25 +5,17 @@ import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
-import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.model.instance.InstanceScoreType;
 import com.aionemu.gameserver.model.instance.instancereward.IronWallWarfrontReward;
 import com.aionemu.gameserver.model.instance.playerreward.IronWallWarfrontPlayerReward;
 import com.aionemu.gameserver.model.items.storage.Storage;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.services.item.ItemService;
-import com.aionemu.gameserver.services.teleport.TeleportService2;
-import com.aionemu.gameserver.utils.PacketSendUtility;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
-import com.aionemu.gameserver.world.WorldMapInstance;
 import com.aionemu.gameserver.world.zone.ZoneInstance;
 import com.aionemu.gameserver.world.zone.ZoneName;
 
 import java.time.Duration;
 import java.util.*;
-import java.util.concurrent.Future;
 import java.util.function.BiConsumer;
 
 /**
@@ -36,14 +28,11 @@ import java.util.function.BiConsumer;
 @InstanceID(301220000)
 public class IronWallWarfrontInstance extends FactionBattlefieldInstance {
 	private static final int WALL_MESSAGE = 1402207;
+	private static final int[] INITIAL_DOOR_IDS = {2, 17, 26, 35};
 	/**
 	 * 铁壁基地 / iron wall base
 	 */
 	private int ironWallBase;
-	/**
-	 * 门映射 / door map
-	 */
-	private Map<Integer, StaticDoor> doors;
 	/**
 	 * 种族 killedcommander / race killed commander
 	 */
@@ -52,26 +41,11 @@ public class IronWallWarfrontInstance extends FactionBattlefieldInstance {
 	 * iron wall warfront reward / iron wall warfront reward
 	 */
 	protected IronWallWarfrontReward ironWallWarfrontReward;
-	/**
-	 * ironwall 任务 / iron wall task
-	 */
-	private final List<Future<?>> ironWallTask = new ArrayList<>();
 
 	public IronWallWarfrontInstance() {
 		super(Duration.ofMinutes(40));
 	}
 
-	/**
-	 * 登记延迟任务，供实例销毁时统一取消。
-	 * Registers delayed tasks so instance teardown can cancel them.
-	 * @param task 调度任务 / scheduled task
-	 * @return 同一任务 / the same task
-	 */
-	@Override
-	protected Future<?> trackScheduledTask(final Future<?> task) {
-		ironWallTask.add(task);
-		return task;
-	}
 	/**
 	 * 种族 killedcommanderstatic / race killed commander static
 	 */
@@ -218,23 +192,6 @@ public class IronWallWarfrontInstance extends FactionBattlefieldInstance {
 	}
 
 	/**
-	 * 返回玩家奖励记录。
-	 * Return the player's reward record.
-	 *
-	 * @param player 玩家 / player
-	 * @return 结果 / result
-	 */
-
-	protected IronWallWarfrontPlayerReward getPlayerReward(Player player) {
-		ironWallWarfrontReward.regPlayerReward(player);
-		return ironWallWarfrontReward.getPlayerReward(player.getObjectId());
-	}
-
-	private boolean containPlayer(Integer object) {
-		return ironWallWarfrontReward.containPlayer(object);
-	}
-
-	/**
 	 * NPC 掉落表注册时处理。
 	 * Handle NPC drop-table registration.
 	 *
@@ -272,9 +229,10 @@ public class IronWallWarfrontInstance extends FactionBattlefieldInstance {
 	 * Start instance timer/tasks.
 	 */
 
+	@Override
 	protected void startInstanceTask() {
 		scheduleBattleStart(this::completePreparation);
-		ironWallTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		scheduleBattlefieldTask(new Runnable() {
 			/**
 			 * 处理 run。
 			 * Handle run.
@@ -288,8 +246,8 @@ public class IronWallWarfrontInstance extends FactionBattlefieldInstance {
 				sp(701624, 422.98706f, 641.44116f, 214.52452f, (byte) 92, 0);
 				sp(702589, 426.4476f, 617.95264f, 214.52452f, (byte) 32, 0);
 			}
-		}, 600000));
-		ironWallTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		}, 600000);
+		scheduleBattlefieldTask(new Runnable() {
 			/**
 			 * 处理 run。
 			 * Handle run.
@@ -311,8 +269,8 @@ public class IronWallWarfrontInstance extends FactionBattlefieldInstance {
 				sp(831978, 706.97595f, 644.1978f, 203.07692f, (byte) 113, 0);
 				sp(831978, 701.6543f, 643.7906f, 202.58696f, (byte) 84, 0);
 			}
-		}, 900000));
-		ironWallTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		}, 900000);
+		scheduleBattlefieldTask(new Runnable() {
 			/**
 			 * 处理 run。
 			 * Handle run.
@@ -324,8 +282,8 @@ public class IronWallWarfrontInstance extends FactionBattlefieldInstance {
 				spawn(233544, 744.06085f, 293.31564f, 233.70102f, (byte) 104);
 				spawn(801956, 744.06085f, 293.31564f, 233.70102f, (byte) 104);
 			}
-		}, 1800000));
-		ironWallTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		}, 1800000);
+		scheduleBattlefieldTask(new Runnable() {
 			/**
 			 * 处理 run。
 			 * Handle run.
@@ -337,65 +295,22 @@ public class IronWallWarfrontInstance extends FactionBattlefieldInstance {
 					stopInstance(winnerRace);
 				}
 			}
-		}, 2400000));
+		}, 2400000);
 	}
 
-	/**
-	 * 停止副本并结算。
-	 * Stop the instance and settle.
-	 *
-	 * @param race 阵营 / race
-	 */
-
+	/** 创建当前地图的奖励对象。 / Creates the reward object for this map. */
 	@Override
-	protected void stopInstance(Race race) {
-		cancelScheduledTasks(ironWallTask);
-		ironWallWarfrontReward.setWinnerRace(race);
-		ironWallWarfrontReward.setInstanceScoreType(InstanceScoreType.END_PROGRESS);
-		reward();
-		ironWallWarfrontReward.sendPacket(5, null);
-	}
-
-	/**
-	 * 玩家进入副本时处理。
-	 * Handle a player entering the instance.
-	 *
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onEnterInstance(final Player player) {
-		if (!containPlayer(player.getObjectId())) {
-			ironWallWarfrontReward.regPlayerReward(player);
-		}
-		sendBattlefieldEntry(player);
-	}
-
-	/**
-	 * 副本创建时初始化逻辑。
-	 * Initialize logic when the instance is created.
-	 *
-	 * @param instance 世界地图实例 / world-map instance
-	 */
-	@Override
-	public void onInstanceCreate(WorldMapInstance instance) {
-		super.onInstanceCreate(instance);
+	protected void createInstanceReward() {
 		ironWallWarfrontReward = new IronWallWarfrontReward(mapId, instanceId, instance);
-		ironWallWarfrontReward.setInstanceScoreType(InstanceScoreType.PREPARING);
-		doors = instance.getDoors();
+	}
+
+	@Override
+	protected void beforeStartInstanceTask() {
 		activeInstance = this;
-		startInstanceTask();
 	}
 
-	/**
-	 * 处理 reward。
-	 * Handle reward.
-	 */
-
-	protected void reward() {
-		settleRewards(this::awardIronWall);
-	}
-
-	private void awardIronWall(Player player) {
+	@Override
+	protected void awardPlayer(Player player) {
 		IronWallWarfrontPlayerReward playerReward = ironWallWarfrontReward.getPlayerReward(player.getObjectId());
 		boolean won = player.getRace().equals(ironWallWarfrontReward.getWinnerRace());
 		var payout = ironWallWarfrontReward.recordPointRewards(
@@ -543,43 +458,14 @@ public class IronWallWarfrontInstance extends FactionBattlefieldInstance {
 		storage.decreaseByItemId(182006997, storage.getItemCountByItemId(182006997));
 	}
 
-	/**
-	 * 副本销毁时清理资源。
-	 * Clean up resources when the instance is destroyed.
-	 */
 	@Override
-	public void onInstanceDestroy() {
-		ironWallWarfrontReward.clear();
-		isInstanceDestroyed = true;
-		cancelScheduledTasks(ironWallTask);
-		doors.clear();
+	protected void afterInstanceDestroyed() {
 		activeInstance = null;
 	}
 
-	/**
-	 * 处理 openFirstDoors。
-	 * Handle openFirstDoors.
-	 */
-
-	protected void openFirstDoors() {
-		openDoor(2);
-		openDoor(17);
-		openDoor(26);
-		openDoor(35);
-	}
-
-	/**
-	 * 打开指定门。
-	 * Open the given door.
-	 *
-	 * @param doorId 门 ID / doorId
-	 */
-
-	protected void openDoor(int doorId) {
-		StaticDoor door = doors.get(doorId);
-		if (door != null) {
-			door.setOpen(true);
-		}
+	@Override
+	protected int[] initialDoorIds() {
+		return INITIAL_DOOR_IDS;
 	}
 
 	/**
@@ -593,39 +479,8 @@ public class IronWallWarfrontInstance extends FactionBattlefieldInstance {
 		return ironWallWarfrontReward;
 	}
 
-	/**
-	 * 玩家请求退出副本时处理。
-	 * Handle a player exit request.
-	 *
-	 * @param player 玩家 / player
-	 */
 	@Override
-	public void onExitInstance(Player player) {
-		TeleportService2.moveToInstanceExit(player, mapId, player.getRace());
-	}
-
-	/**
-	 * 玩家离开副本时处理。
-	 * Handle a player leaving the instance.
-	 *
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onLeaveInstance(Player player) {
-		PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1400255, player.getName()));
-		IronWallWarfrontPlayerReward playerReward = ironWallWarfrontReward.getPlayerReward(player.getObjectId());
-		playerReward.endBoostMoraleEffect(player);
+	protected void cleanupPlayerOnLeave(Player player) {
 		removeItems(player);
-	}
-
-	/**
-	 * 玩家登录到该副本时处理。
-	 * Handle a player logging into this instance.
-	 *
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onPlayerLogin(Player player) {
-		ironWallWarfrontReward.sendPacket(10, player.getObjectId());
 	}
 }

@@ -10,6 +10,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -20,6 +22,7 @@ import com.aionemu.gameserver.model.PlayerClass;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.gameobjects.AionObject;
 import com.aionemu.gameserver.model.gameobjects.Creature;
+import com.aionemu.gameserver.model.gameobjects.Npc;
 import com.aionemu.gameserver.model.gameobjects.VisibleObject;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
 import com.aionemu.gameserver.model.instance.instancereward.DredgionReward;
@@ -36,13 +39,29 @@ import com.aionemu.gameserver.model.instance.playerreward.LandMarkPlayerReward;
 import com.aionemu.gameserver.model.stats.container.CreatureLifeStats;
 import com.aionemu.gameserver.model.stats.container.PlayerLifeStats;
 import com.aionemu.gameserver.model.team2.group.PlayerGroup;
+import com.aionemu.gameserver.lifecycle.TestServiceProviders;
 import com.aionemu.gameserver.questEngine.tablelane.NativeTalkFixture;
+import com.aionemu.gameserver.utils.ThreadPoolManager;
+import com.aionemu.gameserver.world.WorldMap2DInstance;
 import com.aionemu.gameserver.world.WorldPosition;
 import com.google.common.base.Predicate;
 
 /** 验证共享计分的分差、收件人和结算顺序。 / Verifies score gaps, group recipients and settlement order. */
 class FactionScoreInstanceTest {
 	private final RecordingBattlefield field = new RecordingBattlefield();
+	private static ThreadPoolManager threadPoolManager;
+
+	@BeforeAll
+	static void installThreadPoolProvider() {
+		threadPoolManager = new ThreadPoolManager();
+		TestServiceProviders.install(ThreadPoolManager.class, threadPoolManager);
+	}
+
+	@AfterAll
+	static void clearThreadPoolProvider() {
+		TestServiceProviders.clear(ThreadPoolManager.class);
+		threadPoolManager.shutdown();
+	}
 
 	@ParameterizedTest
 	@CsvSource({"999,60", "1000,90", "2999,90", "3000,600"})
@@ -113,7 +132,7 @@ class FactionScoreInstanceTest {
 		field.updateScore(player, null, 29_999, false);
 		assertEquals(List.of("11 101"), field.events);
 		field.updateScore(player, null, 1, false);
-		assertEquals(List.of("11 101", "11 101", "stop ELYOS"), field.events);
+		assertEquals(List.of("11 101", "11 101", "5 null", "stop"), field.events);
 	}
 
 	@Test
@@ -281,6 +300,7 @@ class FactionScoreInstanceTest {
 
 		private RecordingBattlefield() {
 			super(Duration.ofMinutes(30));
+			instance = new ObjenesisStd().newInstance(EmptyWorld.class);
 		}
 
 		@Override
@@ -294,11 +314,38 @@ class FactionScoreInstanceTest {
 		}
 
 		@Override
-		protected void stopInstance(Race winner) {
-			events.add("stop " + winner);
+		protected void afterBattlefieldStopped() {
+			events.add("stop");
 		}
 
 		@Override
-		protected void openFirstDoors() {}
+		protected void createInstanceReward() {}
+
+		@Override
+		protected int[] initialDoorIds() {
+			return new int[0];
+		}
+
+		@Override
+		protected void startInstanceTask() {}
+
+		@Override
+		protected void awardPlayer(Player player) {}
+	}
+
+	private static final class EmptyWorld extends WorldMap2DInstance {
+		private EmptyWorld() {
+			super(null, 0, 0);
+		}
+
+		@Override
+		public List<Player> getPlayersInside() {
+			return List.of();
+		}
+
+		@Override
+		public List<Npc> getNpcs() {
+			return List.of();
+		}
 	}
 }

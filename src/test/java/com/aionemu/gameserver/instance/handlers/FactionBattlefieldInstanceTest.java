@@ -119,10 +119,18 @@ class FactionBattlefieldInstanceTest {
 			}
 
 			@Override
-			protected void stopInstance(Race winner) {}
+			protected void createInstanceReward() {}
 
 			@Override
-			protected void openFirstDoors() {}
+			protected int[] initialDoorIds() {
+				return new int[0];
+			}
+
+			@Override
+			protected void startInstanceTask() {}
+
+			@Override
+			protected void awardPlayer(Player player) {}
 		};
 	}
 

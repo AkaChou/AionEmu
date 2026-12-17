@@ -4,27 +4,16 @@ import com.aionemu.gameserver.instance.handlers.FactionBattlefieldInstance;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.gameobjects.Npc;
-import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.model.instance.InstanceScoreType;
 import com.aionemu.gameserver.model.instance.instancereward.EngulfedOphidanBridgeReward;
 import com.aionemu.gameserver.model.instance.playerreward.EngulfedOphidanBridgePlayerReward;
 import com.aionemu.gameserver.model.items.storage.Storage;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.item.ItemService;
-import com.aionemu.gameserver.services.teleport.TeleportService2;
 import com.aionemu.gameserver.skillengine.SkillEngine;
-import com.aionemu.gameserver.utils.PacketSendUtility;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
-import com.aionemu.gameserver.world.WorldMapInstance;
 import com.aionemu.gameserver.world.zone.ZoneInstance;
 import com.aionemu.gameserver.world.zone.ZoneName;
 
-import java.util.ArrayList;
 import java.time.Duration;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.Future;
 
 /**
  * 奥菲丹战径副本事件处理器。
@@ -35,6 +24,14 @@ import java.util.concurrent.Future;
 
 @InstanceID(301670000)
 public class OphidanWarpathInstance extends FactionBattlefieldInstance {
+	private static final int ELYOS_RELIC_MESSAGE_ID = 1403561;
+	private static final int ASMODIAN_RELIC_MESSAGE_ID = 1403560;
+	private static final int RELIC_WAVE_COUNT = 18;
+	private static final long RELIC_WAVE_START_DELAY_MS = 150_000L;
+	private static final long RELIC_WAVE_INTERVAL_MS = 60_000L;
+	private static final long BATTLE_DEADLINE_MS = 1_200_000L;
+	private static final int[] INITIAL_DOOR_IDS = {176, 177};
+
 	/**
 	 * 能量发生器 / power generator
 	 */
@@ -60,41 +57,12 @@ public class OphidanWarpathInstance extends FactionBattlefieldInstance {
 	private static final PowerGenerator SOUTH_GENERATOR =
 		new PowerGenerator(802039, 802040, 806392, 605.04913f, 553.6015f, 591.4931f, 42);
 	/**
-	 * 门映射 / door map
-	 */
-	private Map<Integer, StaticDoor> doors;
-	/**
 	 * engulfed ophidan bridge reward / engulfed ophidan bridge reward
 	 */
 	protected EngulfedOphidanBridgeReward engulfedOphidanBridgeReward;
-	/**
-	 * warpath 任务 / warpath task
-	 */
-	private final List<Future<?>> warpathTask = new ArrayList<>();
 
 	public OphidanWarpathInstance() {
 		super(Duration.ofMinutes(20));
-	}
-
-	/**
-	 * 登记延迟任务，供实例销毁时统一取消。
-	 * Registers delayed tasks so instance teardown can cancel them.
-	 * @param task 调度任务 / scheduled task
-	 * @return 同一任务 / the same task
-	 */
-	@Override
-	protected Future<?> trackScheduledTask(final Future<?> task) {
-		warpathTask.add(task);
-		return task;
-	}
-
-	protected EngulfedOphidanBridgePlayerReward getPlayerReward(Player player) {
-		engulfedOphidanBridgeReward.regPlayerReward(player);
-		return engulfedOphidanBridgeReward.getPlayerReward(player.getObjectId());
-	}
-
-	private boolean containPlayer(Integer object) {
-		return engulfedOphidanBridgeReward.containPlayer(object);
 	}
 
 	private void removeItems(Player player) {
@@ -102,6 +70,7 @@ public class OphidanWarpathInstance extends FactionBattlefieldInstance {
 		storage.decreaseByItemId(0, storage.getItemCountByItemId(0));
 	}
 
+	@Override
 	protected void startInstanceTask() {
 		scheduleBattleStart(() -> {
 			openBattlefield();
@@ -117,271 +86,31 @@ public class OphidanWarpathInstance extends FactionBattlefieldInstance {
 			sp(806274, 586.42255f, 477.52847f, 620.75189f, (byte) 0, 155); //Cave Teleport Statue.
 			sp(806275, 617.93579f, 508.27386f, 592.09863f, (byte) 0, 156); //Cave Teleport Statue.
 		});
-		warpathTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				refreshScores();
-				// 天族现已拥有封印的雷安遗物。 / The Elyos now own the Sealed Reian Relic.
-				sendMsgByRace(1403561, Race.PC_ALL, 0);
-				spawnChestPartElyos();
-				spawnMechanicalElyos();
+		for (int wave = 0; wave < RELIC_WAVE_COUNT; wave++) {
+			Race race = wave % 2 == 0 ? Race.ELYOS : Race.ASMODIANS;
+			long delayMs = RELIC_WAVE_START_DELAY_MS + wave * RELIC_WAVE_INTERVAL_MS;
+			scheduleBattlefieldTask(() -> refreshRelicFor(race), delayMs);
+		}
+		scheduleBattlefieldTask(() -> {
+			if (!engulfedOphidanBridgeReward.isRewarded()) {
+				stopInstance(engulfedOphidanBridgeReward.getWinnerRaceByScore());
 			}
-		}, 150000)); //...2 Minutes 30s
-		warpathTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				refreshScores();
-				// 魔族现已控制封印的雷安遗物。 / The Asmodians now control the Sealed Reian Relic.
-				sendMsgByRace(1403560, Race.PC_ALL, 0);
-				spawnChestPartAsmodians();
-				spawnMechanicalAsmodians();
-			}
-		}, 210000)); //...3 Minutes 30s
-		warpathTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				refreshScores();
-				// 天族现已拥有封印的雷安遗物。 / The Elyos now own the Sealed Reian Relic.
-				sendMsgByRace(1403561, Race.PC_ALL, 0);
-				spawnChestPartElyos();
-				spawnMechanicalElyos();
-			}
-		}, 270000)); //...4 Minutes 30s
-		warpathTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				refreshScores();
-				// 魔族现已控制封印的雷安遗物。 / The Asmodians now control the Sealed Reian Relic.
-				sendMsgByRace(1403560, Race.PC_ALL, 0);
-				spawnChestPartAsmodians();
-				spawnMechanicalAsmodians();
-			}
-		}, 330000)); //...5 Minutes 30s
-		warpathTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				refreshScores();
-				// 天族现已拥有封印的雷安遗物。 / The Elyos now own the Sealed Reian Relic.
-				sendMsgByRace(1403561, Race.PC_ALL, 0);
-				spawnChestPartElyos();
-				spawnMechanicalElyos();
-			}
-		}, 390000)); //...6 Minutes 30s
-		warpathTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				refreshScores();
-				// 魔族现已控制封印的雷安遗物。 / The Asmodians now control the Sealed Reian Relic.
-				sendMsgByRace(1403560, Race.PC_ALL, 0);
-				spawnChestPartAsmodians();
-				spawnMechanicalAsmodians();
-			}
-		}, 450000)); //...7 Minutes 30s
-		warpathTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				refreshScores();
-				// 天族现已拥有封印的雷安遗物。 / The Elyos now own the Sealed Reian Relic.
-				sendMsgByRace(1403561, Race.PC_ALL, 0);
-				spawnChestPartElyos();
-				spawnMechanicalElyos();
-			}
-		}, 510000)); //...8 Minutes 30s
-		warpathTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-					refreshScores();
-				// 魔族现已控制封印的雷安遗物。 / The Asmodians now control the Sealed Reian Relic.
-				sendMsgByRace(1403560, Race.PC_ALL, 0);
-				spawnChestPartAsmodians();
-				spawnMechanicalAsmodians();
-			}
-		}, 570000)); //...9 Minutes 30s
-		warpathTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-					refreshScores();
-				// 天族现已拥有封印的雷安遗物。 / The Elyos now own the Sealed Reian Relic.
-				sendMsgByRace(1403561, Race.PC_ALL, 0);
-				spawnChestPartElyos();
-				spawnMechanicalElyos();
-			}
-		}, 630000)); //...10 Minutes 30s
-		warpathTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-					refreshScores();
-				// 魔族现已控制封印的雷安遗物。 / The Asmodians now control the Sealed Reian Relic.
-				sendMsgByRace(1403560, Race.PC_ALL, 0);
-				spawnChestPartAsmodians();
-				spawnMechanicalAsmodians();
-			}
-		}, 690000)); //...11 Minutes 30s
-		warpathTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-					refreshScores();
-				// 天族现已拥有封印的雷安遗物。 / The Elyos now own the Sealed Reian Relic.
-				sendMsgByRace(1403561, Race.PC_ALL, 0);
-				spawnChestPartElyos();
-				spawnMechanicalElyos();
-			}
-		}, 750000)); //...12 Minutes 30s
-		warpathTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-					refreshScores();
-				// 魔族现已控制封印的雷安遗物。 / The Asmodians now control the Sealed Reian Relic.
-				sendMsgByRace(1403560, Race.PC_ALL, 0);
-				spawnChestPartAsmodians();
-				spawnMechanicalAsmodians();
-			}
-		}, 810000)); //...13 Minutes 30s
-		warpathTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-					refreshScores();
-				// 天族现已拥有封印的雷安遗物。 / The Elyos now own the Sealed Reian Relic.
-				sendMsgByRace(1403561, Race.PC_ALL, 0);
-				spawnChestPartElyos();
-				spawnMechanicalElyos();
-			}
-		}, 870000)); //...14 Minutes 30s
-		warpathTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-					refreshScores();
-				// 魔族现已控制封印的雷安遗物。 / The Asmodians now control the Sealed Reian Relic.
-				sendMsgByRace(1403560, Race.PC_ALL, 0);
-				spawnChestPartAsmodians();
-				spawnMechanicalAsmodians();
-			}
-		}, 930000)); //...15 Minutes 30s
-		warpathTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-					refreshScores();
-				// 天族现已拥有封印的雷安遗物。 / The Elyos now own the Sealed Reian Relic.
-				sendMsgByRace(1403561, Race.PC_ALL, 0);
-				spawnChestPartElyos();
-				spawnMechanicalElyos();
-			}
-		}, 990000)); //...16 Minutes 30s
-		warpathTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-					refreshScores();
-				// 魔族现已控制封印的雷安遗物。 / The Asmodians now control the Sealed Reian Relic.
-				sendMsgByRace(1403560, Race.PC_ALL, 0);
-				spawnChestPartAsmodians();
-				spawnMechanicalAsmodians();
-			}
-		}, 1050000)); //...17 Minutes 30s
-		warpathTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-					refreshScores();
-				// 天族现已拥有封印的雷安遗物。 / The Elyos now own the Sealed Reian Relic.
-				sendMsgByRace(1403561, Race.PC_ALL, 0);
-				spawnChestPartElyos();
-				spawnMechanicalElyos();
-			}
-		}, 1110000)); //...18 Minutes 30s
-		warpathTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-					refreshScores();
-				// 魔族现已控制封印的雷安遗物。 / The Asmodians now control the Sealed Reian Relic.
-				sendMsgByRace(1403560, Race.PC_ALL, 0);
-				spawnChestPartAsmodians();
-				spawnMechanicalAsmodians();
-			}
-		}, 1170000)); //...19 Minutes 30s
-		warpathTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
-			/**
-			 * 处理 run。
-			 * Handle run.
-			 */
-			@Override
-			public void run() {
-				if (!engulfedOphidanBridgeReward.isRewarded()) {
-					Race winnerRace = engulfedOphidanBridgeReward.getWinnerRaceByScore();
-					stopInstance(winnerRace);
-				}
-			}
-		}, 1200000));
+		}, BATTLE_DEADLINE_MS);
+	}
+
+	private void refreshRelicFor(Race race) {
+		refreshScores();
+		if (race == Race.ELYOS) {
+			// 天族现已拥有封印的雷安遗物。 / The Elyos now own the Sealed Reian Relic.
+			sendMsgByRace(ELYOS_RELIC_MESSAGE_ID, Race.PC_ALL, 0);
+			spawnChestPartElyos();
+			spawnMechanicalElyos();
+		} else {
+			// 魔族现已控制封印的雷安遗物。 / The Asmodians now control the Sealed Reian Relic.
+			sendMsgByRace(ASMODIAN_RELIC_MESSAGE_ID, Race.PC_ALL, 0);
+			spawnChestPartAsmodians();
+			spawnMechanicalAsmodians();
+		}
 	}
 
 	/**
@@ -544,49 +273,14 @@ public class OphidanWarpathInstance extends FactionBattlefieldInstance {
 		spawn(833961, 582.88556f, 481.7509f, 620.74567f, (byte) 84);
 	}
 
+	/** 创建当前地图的奖励对象。 / Creates the reward object for this map. */
 	@Override
-	protected void stopInstance(Race race) {
-		cancelScheduledTasks(warpathTask);
-		engulfedOphidanBridgeReward.setWinnerRace(race);
-		engulfedOphidanBridgeReward.setInstanceScoreType(InstanceScoreType.END_PROGRESS);
-		reward();
-		engulfedOphidanBridgeReward.sendPacket(5, null);
-	}
-
-	/**
-	 * 玩家进入副本时处理。
-	 * Handle a player entering the instance.
-	 *
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onEnterInstance(final Player player) {
-		if (!containPlayer(player.getObjectId())) {
-			engulfedOphidanBridgeReward.regPlayerReward(player);
-		}
-		sendBattlefieldEntry(player);
-	}
-
-	/**
-	 * 副本创建时初始化逻辑。
-	 * Initialize logic when the instance is created.
-	 *
-	 * @param instance 世界地图实例 / world-map instance
-	 */
-	@Override
-	public void onInstanceCreate(WorldMapInstance instance) {
-		super.onInstanceCreate(instance);
+	protected void createInstanceReward() {
 		engulfedOphidanBridgeReward = new EngulfedOphidanBridgeReward(mapId, instanceId, instance);
-		engulfedOphidanBridgeReward.setInstanceScoreType(InstanceScoreType.PREPARING);
-		doors = instance.getDoors();
-		startInstanceTask();
 	}
 
-	protected void reward() {
-		settleRewards(this::awardOphidanWarpath);
-	}
-
-	private void awardOphidanWarpath(Player player) {
+	@Override
+	protected void awardPlayer(Player player) {
 		EngulfedOphidanBridgePlayerReward playerReward = engulfedOphidanBridgeReward.getPlayerReward(player.getObjectId());
 		boolean won = player.getRace().equals(engulfedOphidanBridgeReward.getWinnerRace());
 		var payout = engulfedOphidanBridgeReward.recordPointRewards(playerReward, won, won);
@@ -732,28 +426,9 @@ public class OphidanWarpathInstance extends FactionBattlefieldInstance {
 		SkillEngine.getInstance().getSkill(npc, elyos ? 21336 : 21337, 1, player).useNoAnimationSkill();
 	}
 
-	/**
-	 * 副本销毁时清理资源。
-	 * Clean up resources when the instance is destroyed.
-	 */
 	@Override
-	public void onInstanceDestroy() {
-		engulfedOphidanBridgeReward.clear();
-		isInstanceDestroyed = true;
-		cancelScheduledTasks(warpathTask);
-		doors.clear();
-	}
-
-	protected void openFirstDoors() {
-		openDoor(176);
-		openDoor(177);
-	}
-
-	protected void openDoor(int doorId) {
-		StaticDoor door = doors.get(doorId);
-		if (door != null) {
-			door.setOpen(true);
-		}
+	protected int[] initialDoorIds() {
+		return INITIAL_DOOR_IDS;
 	}
 
 	/**
@@ -767,29 +442,8 @@ public class OphidanWarpathInstance extends FactionBattlefieldInstance {
 		return engulfedOphidanBridgeReward;
 	}
 
-	/**
-	 * 玩家请求退出副本时处理。
-	 * Handle a player exit request.
-	 *
-	 * @param player 玩家 / player
-	 */
 	@Override
-	public void onExitInstance(Player player) {
-		TeleportService2.moveToInstanceExit(player, mapId, player.getRace());
-	}
-
-	/**
-	 * 玩家离开副本时处理。
-	 * Handle a player leaving the instance.
-	 *
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onLeaveInstance(Player player) {
-		//“玩家名”已离开战斗。 / "Player Name" has left the battle.
-		PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1400255, player.getName()));
-		EngulfedOphidanBridgePlayerReward playerReward = engulfedOphidanBridgeReward.getPlayerReward(player.getObjectId());
-		playerReward.endBoostMoraleEffect(player);
+	protected void cleanupPlayerOnLeave(Player player) {
 		removeItems(player);
 	}
 
@@ -804,14 +458,4 @@ public class OphidanWarpathInstance extends FactionBattlefieldInstance {
 		removeItems(player);
 	}
 
-	/**
-	 * 玩家登录到该副本时处理。
-	 * Handle a player logging into this instance.
-	 *
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onPlayerLogin(Player player) {
-		engulfedOphidanBridgeReward.sendPacket(10, player.getObjectId());
-	}
 }

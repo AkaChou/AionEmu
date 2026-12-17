@@ -5,24 +5,16 @@ import com.aionemu.gameserver.instance.handlers.FactionBattlefieldInstance;
 import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.gameobjects.Npc;
-import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.model.instance.InstanceScoreType;
 import com.aionemu.gameserver.model.instance.instancereward.EvergaleCanyonReward;
 import com.aionemu.gameserver.model.instance.playerreward.EvergaleCanyonPlayerReward;
-import com.aionemu.gameserver.network.aion.serverpackets.SM_SYSTEM_MESSAGE;
 import com.aionemu.gameserver.services.item.ItemService;
-import com.aionemu.gameserver.services.teleport.TeleportService2;
-import com.aionemu.gameserver.utils.PacketSendUtility;
 import com.aionemu.gameserver.utils.ThreadPoolManager;
-import com.aionemu.gameserver.world.WorldMapInstance;
 
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.Future;
 
 /**
  * 永风峡谷副本事件处理器。
@@ -33,6 +25,8 @@ import java.util.concurrent.Future;
 
 @InstanceID(302350000)
 public class EvergaleCanyonInstance extends FactionBattlefieldInstance {
+	private static final int[] INITIAL_DOOR_IDS = {352, 507};
+
 	private static final int WAR_POINTS_ITEM_ID = 186000470;
 	private static final int WAR_POINTS_PER_DEATH = 10;
 	private static final int CAPTURE_SCORE = 200;
@@ -110,10 +104,6 @@ public class EvergaleCanyonInstance extends FactionBattlefieldInstance {
 	}
 
 	/**
-	 * 门映射 / door map
-	 */
-	private Map<Integer, StaticDoor> doors;
-	/**
 	 * 种族 killedcommander / race killed commander
 	 */
 	private Race commanderKillerFaction = null;
@@ -121,36 +111,12 @@ public class EvergaleCanyonInstance extends FactionBattlefieldInstance {
 	 * evergale canyon reward / evergale canyon reward
 	 */
 	protected EvergaleCanyonReward evergaleCanyonReward;
-	/**
-	 * evergalecanyon 任务 / evergale canyon task
-	 */
-	private final List<Future<?>> evergaleCanyonTask = new ArrayList<>();
 
 	public EvergaleCanyonInstance() {
 		super(Duration.ofMinutes(30), 10, false);
 	}
 
-	/**
-	 * 登记延迟任务，供实例销毁时统一取消。
-	 * Registers delayed tasks so instance teardown can cancel them.
-	 * @param task 调度任务 / scheduled task
-	 * @return 同一任务 / the same task
-	 */
 	@Override
-	protected Future<?> trackScheduledTask(final Future<?> task) {
-		evergaleCanyonTask.add(task);
-		return task;
-	}
-
-	protected EvergaleCanyonPlayerReward getPlayerReward(Player player) {
-		evergaleCanyonReward.regPlayerReward(player);
-		return evergaleCanyonReward.getPlayerReward(player.getObjectId());
-	}
-
-	private boolean containPlayer(Integer object) {
-		return evergaleCanyonReward.containPlayer(object);
-	}
-
 	protected void startInstanceTask() {
 		scheduleBattleStart(() -> {
 			openBattlefield();
@@ -168,7 +134,7 @@ public class EvergaleCanyonInstance extends FactionBattlefieldInstance {
 			// 传送雕像。 / Teleport Statue.
 			sp(835414, 1035.4257f, 1065.4717f, 350.22650f, (byte) 0, 117, 20000, 0, null);
 		});
-		evergaleCanyonTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		scheduleBattlefieldTask(new Runnable() {
 			/**
 			 * 处理 run。
 			 * Handle run.
@@ -189,8 +155,8 @@ public class EvergaleCanyonInstance extends FactionBattlefieldInstance {
 				sp(246702, 1185.338f, 957.84283f, 368.1132f, (byte) 111, 10000);
 				sp(246703, 743.7306f, 487.89166f, 305.3329f, (byte) 23, 15000);
 			}
-		}, 120000));
-		evergaleCanyonTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		}, 120000);
+		scheduleBattlefieldTask(new Runnable() {
 			/**
 			 * 处理 run。
 			 * Handle run.
@@ -201,8 +167,8 @@ public class EvergaleCanyonInstance extends FactionBattlefieldInstance {
 				sendMsgByRace(1404173, Race.PC_ALL, 0);
 				sp(246704, 747.3699f, 1029.9686f, 334.3001f, (byte) 90, 0);
 			}
-		}, 480000));
-		evergaleCanyonTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		}, 480000);
+		scheduleBattlefieldTask(new Runnable() {
 			/**
 			 * 处理 run。
 			 * Handle run.
@@ -214,45 +180,17 @@ public class EvergaleCanyonInstance extends FactionBattlefieldInstance {
 					stopInstance(winnerRace);
 				}
 			}
-		}, 1800000));
+		}, 1800000);
 	}
 
+	/** 创建当前地图的奖励对象。 / Creates the reward object for this map. */
 	@Override
-	protected void stopInstance(Race race) {
-		cancelScheduledTasks(evergaleCanyonTask);
-		evergaleCanyonReward.setWinnerRace(race);
-		evergaleCanyonReward.setInstanceScoreType(InstanceScoreType.END_PROGRESS);
-		reward();
-		evergaleCanyonReward.sendPacket(5, null);
-	}
-
-	/**
-	 * 玩家进入副本时处理。
-	 * Handle a player entering the instance.
-	 *
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onEnterInstance(final Player player) {
-		if (!containPlayer(player.getObjectId())) {
-			evergaleCanyonReward.regPlayerReward(player);
-		}
-		sendBattlefieldEntry(player);
-	}
-
-	/**
-	 * 副本创建时初始化逻辑。
-	 * Initialize logic when the instance is created.
-	 *
-	 * @param instance 世界地图实例 / world-map instance
-	 */
-	@Override
-	public void onInstanceCreate(WorldMapInstance instance) {
-		super.onInstanceCreate(instance);
-		doors = instance.getDoors();
+	protected void createInstanceReward() {
 		evergaleCanyonReward = new EvergaleCanyonReward(mapId, instanceId, instance);
-		evergaleCanyonReward.setInstanceScoreType(InstanceScoreType.PREPARING);
-		startInstanceTask();
+	}
+
+	@Override
+	protected void afterInstanceCreated() {
 		switch (Rnd.get(1, 2)) {
 			case 1:
 				spawn(835355, 725.68774f, 575.82648f, 321.44675f, (byte) 0, 105); //Firmly Closed Door.
@@ -265,11 +203,8 @@ public class EvergaleCanyonInstance extends FactionBattlefieldInstance {
 		}
 	}
 
-	protected void reward() {
-		settleRewards(this::awardEvergaleCanyon);
-	}
-
-	private void awardEvergaleCanyon(Player player) {
+	@Override
+	protected void awardPlayer(Player player) {
 		EvergaleCanyonPlayerReward playerReward = evergaleCanyonReward.getPlayerReward(player.getObjectId());
 		boolean won = player.getRace().equals(evergaleCanyonReward.getWinnerRace());
 		var payout = evergaleCanyonReward.recordPointRewards(
@@ -482,28 +417,9 @@ public class EvergaleCanyonInstance extends FactionBattlefieldInstance {
 			0, CAPTURE_SPAWN_DELAY_MS, 0, null);
 	}
 
-	/**
-	 * 副本销毁时清理资源。
-	 * Clean up resources when the instance is destroyed.
-	 */
 	@Override
-	public void onInstanceDestroy() {
-		isInstanceDestroyed = true;
-		evergaleCanyonReward.clear();
-		cancelScheduledTasks(evergaleCanyonTask);
-		doors.clear();
-	}
-
-	protected void openFirstDoors() {
-		openDoor(352);
-		openDoor(507);
-	}
-
-	protected void openDoor(int doorId) {
-		StaticDoor door = doors.get(doorId);
-		if (door != null) {
-			door.setOpen(true);
-		}
+	protected int[] initialDoorIds() {
+		return INITIAL_DOOR_IDS;
 	}
 
 	/**
@@ -517,39 +433,4 @@ public class EvergaleCanyonInstance extends FactionBattlefieldInstance {
 		return evergaleCanyonReward;
 	}
 
-	/**
-	 * 玩家请求退出副本时处理。
-	 * Handle a player exit request.
-	 *
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onExitInstance(Player player) {
-		TeleportService2.moveToInstanceExit(player, mapId, player.getRace());
-	}
-
-	/**
-	 * 玩家离开副本时处理。
-	 * Handle a player leaving the instance.
-	 *
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onLeaveInstance(Player player) {
-		//“玩家名”已离开战斗。 / "Player Name" has left the battle.
-		PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1400255, player.getName()));
-		EvergaleCanyonPlayerReward playerReward = evergaleCanyonReward.getPlayerReward(player.getObjectId());
-		playerReward.endBoostMoraleEffect(player);
-	}
-
-	/**
-	 * 玩家登录到该副本时处理。
-	 * Handle a player logging into this instance.
-	 *
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onPlayerLogin(Player player) {
-		evergaleCanyonReward.sendPacket(10, player.getObjectId());
-	}
 }

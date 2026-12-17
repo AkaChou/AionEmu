@@ -5,26 +5,16 @@ import com.aionemu.gameserver.instance.handlers.InstanceID;
 import com.aionemu.gameserver.model.Race;
 import com.aionemu.gameserver.model.drop.DropItem;
 import com.aionemu.gameserver.model.gameobjects.Npc;
-import com.aionemu.gameserver.model.gameobjects.StaticDoor;
 import com.aionemu.gameserver.model.gameobjects.player.Player;
-import com.aionemu.gameserver.model.instance.InstanceScoreType;
 import com.aionemu.gameserver.model.instance.instancereward.LandMarkReward;
 import com.aionemu.gameserver.model.instance.playerreward.LandMarkPlayerReward;
 import com.aionemu.gameserver.model.items.storage.Storage;
 import com.aionemu.gameserver.network.aion.serverpackets.*;
 import com.aionemu.gameserver.services.drop.DropRegistrationService;
 import com.aionemu.gameserver.services.item.ItemService;
-import com.aionemu.gameserver.services.teleport.TeleportService2;
-import com.aionemu.gameserver.utils.PacketSendUtility;
-import com.aionemu.gameserver.utils.ThreadPoolManager;
-import com.aionemu.gameserver.world.WorldMapInstance;
 
-import java.util.ArrayList;
 import java.time.Duration;
-import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.Future;
 
 /**
  * 伊吉尔穹顶地标副本事件处理器。
@@ -35,50 +25,15 @@ import java.util.concurrent.Future;
 
 @InstanceID(301680000)
 public class IdgelDomeLandmarkInstance extends FactionBattlefieldInstance {
-	/**
-	 * 门映射 / door map
-	 */
-	private Map<Integer, StaticDoor> doors;
+	private static final int[] INITIAL_DOOR_IDS = {180, 181};
+
 	/**
 	 * 地标奖励 / landmark reward
 	 */
 	protected LandMarkReward landMarkReward;
-	/**
-	 * 地标任务 / landmark task
-	 */
-	private final List<Future<?>> landMarkTask = new ArrayList<>();
 
 	public IdgelDomeLandmarkInstance() {
 		super(Duration.ofMinutes(20), STANDARD_PLAYER_KILL_POINTS, false);
-	}
-
-	/**
-	 * 登记延迟任务，供实例销毁时统一取消。
-	 * Registers delayed tasks so instance teardown can cancel them.
-	 * @param task 调度任务 / scheduled task
-	 * @return 同一任务 / the same task
-	 */
-	@Override
-	protected Future<?> trackScheduledTask(final Future<?> task) {
-		landMarkTask.add(task);
-		return task;
-	}
-
-	/**
-	 * 返回玩家奖励记录。
-	 * Return the player's reward record.
-	 *
-	 * @param player 玩家 / player
-	 * @return 结果 / result
-	 */
-
-	protected LandMarkPlayerReward getPlayerReward(Player player) {
-		landMarkReward.regPlayerReward(player);
-		return landMarkReward.getPlayerReward(player.getObjectId());
-	}
-
-	private boolean containPlayer(Integer object) {
-		return landMarkReward.containPlayer(object);
 	}
 
 	/**
@@ -115,6 +70,7 @@ public class IdgelDomeLandmarkInstance extends FactionBattlefieldInstance {
 	 * Start instance timer/tasks.
 	 */
 
+	@Override
 	protected void startInstanceTask() {
 		scheduleBattleStart(() -> {
 			openBattlefield();
@@ -125,7 +81,7 @@ public class IdgelDomeLandmarkInstance extends FactionBattlefieldInstance {
 			sendMsgByRace(1403564, Race.PC_ALL, 10000);
 			beginBattle();
 		});
-		landMarkTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		scheduleBattlefieldTask(new Runnable() {
 			/**
 			 * 处理 run。
 			 * Handle run.
@@ -140,8 +96,8 @@ public class IdgelDomeLandmarkInstance extends FactionBattlefieldInstance {
 				sp(834168, 252.9754f, 246.21234f, 92.94253f, (byte) 15, 0); //Bomb Support Box.
 				sp(834169, 276.4865f, 271.9778f, 92.94253f, (byte) 75, 0); //Bomb Restraint Support Box.
 			}
-		}, 300000));
-		landMarkTask.add(ThreadPoolManager.getInstance().schedule(new Runnable() {
+		}, 300000);
+		scheduleBattlefieldTask(new Runnable() {
 			/**
 			 * 处理 run。
 			 * Handle run.
@@ -153,64 +109,17 @@ public class IdgelDomeLandmarkInstance extends FactionBattlefieldInstance {
 					stopInstance(winnerRace);
 				}
 			}
-		}, 1200000));
+		}, 1200000);
 	}
 
-	/**
-	 * 停止副本并结算。
-	 * Stop the instance and settle.
-	 *
-	 * @param race 阵营 / race
-	 */
-
+	/** 创建当前地图的奖励对象。 / Creates the reward object for this map. */
 	@Override
-	protected void stopInstance(Race race) {
-		cancelScheduledTasks(landMarkTask);
-		landMarkReward.setWinnerRace(race);
-		landMarkReward.setInstanceScoreType(InstanceScoreType.END_PROGRESS);
-		reward();
-		landMarkReward.sendPacket(5, null);
-	}
-
-	/**
-	 * 玩家进入副本时处理。
-	 * Handle a player entering the instance.
-	 *
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onEnterInstance(final Player player) {
-		if (!containPlayer(player.getObjectId())) {
-			landMarkReward.regPlayerReward(player);
-		}
-		sendBattlefieldEntry(player);
-	}
-
-	/**
-	 * 副本创建时初始化逻辑。
-	 * Initialize logic when the instance is created.
-	 *
-	 * @param instance 世界地图实例 / world-map instance
-	 */
-	@Override
-	public void onInstanceCreate(WorldMapInstance instance) {
-		super.onInstanceCreate(instance);
+	protected void createInstanceReward() {
 		landMarkReward = new LandMarkReward(mapId, instanceId, instance);
-		landMarkReward.setInstanceScoreType(InstanceScoreType.PREPARING);
-		doors = instance.getDoors();
-		startInstanceTask();
 	}
 
-	/**
-	 * 处理 reward。
-	 * Handle reward.
-	 */
-
-	protected void reward() {
-		settleRewards(this::awardLandMark);
-	}
-
-	private void awardLandMark(Player player) {
+	@Override
+	protected void awardPlayer(Player player) {
 		LandMarkPlayerReward playerReward = landMarkReward.getPlayerReward(player.getObjectId());
 		boolean won = player.getRace().equals(landMarkReward.getWinnerRace());
 		var payout = landMarkReward.recordPointRewards(playerReward, won, won);
@@ -339,40 +248,9 @@ public class IdgelDomeLandmarkInstance extends FactionBattlefieldInstance {
 		updateScore(player, npc, point, false);
 	}
 
-	/**
-	 * 副本销毁时清理资源。
-	 * Clean up resources when the instance is destroyed.
-	 */
 	@Override
-	public void onInstanceDestroy() {
-		isInstanceDestroyed = true;
-		landMarkReward.clear();
-		cancelScheduledTasks(landMarkTask);
-		doors.clear();
-	}
-
-	/**
-	 * 处理 openFirstDoors。
-	 * Handle openFirstDoors.
-	 */
-
-	protected void openFirstDoors() {
-		openDoor(180);
-		openDoor(181);
-	}
-
-	/**
-	 * 打开指定门。
-	 * Open the given door.
-	 *
-	 * @param doorId 门 ID / doorId
-	 */
-
-	protected void openDoor(int doorId) {
-		StaticDoor door = doors.get(doorId);
-		if (door != null) {
-			door.setOpen(true);
-		}
+	protected int[] initialDoorIds() {
+		return INITIAL_DOOR_IDS;
 	}
 
 	/**
@@ -386,29 +264,8 @@ public class IdgelDomeLandmarkInstance extends FactionBattlefieldInstance {
 		return landMarkReward;
 	}
 
-	/**
-	 * 玩家请求退出副本时处理。
-	 * Handle a player exit request.
-	 *
-	 * @param player 玩家 / player
-	 */
 	@Override
-	public void onExitInstance(Player player) {
-		TeleportService2.moveToInstanceExit(player, mapId, player.getRace());
-	}
-
-	/**
-	 * 玩家离开副本时处理。
-	 * Handle a player leaving the instance.
-	 *
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onLeaveInstance(Player player) {
-		//“玩家名”已离开战斗。 / "Player Name" has left the battle.
-		PacketSendUtility.sendPacket(player, new SM_SYSTEM_MESSAGE(1400255, player.getName()));
-		LandMarkPlayerReward playerReward = landMarkReward.getPlayerReward(player.getObjectId());
-		playerReward.endBoostMoraleEffect(player);
+	protected void cleanupPlayerOnLeave(Player player) {
 		removeItems(player);
 	}
 
@@ -423,14 +280,4 @@ public class IdgelDomeLandmarkInstance extends FactionBattlefieldInstance {
 		removeItems(player);
 	}
 
-	/**
-	 * 玩家登录到该副本时处理。
-	 * Handle a player logging into this instance.
-	 *
-	 * @param player 玩家 / player
-	 */
-	@Override
-	public void onPlayerLogin(Player player) {
-		landMarkReward.sendPacket(10, player.getObjectId());
-	}
 }
